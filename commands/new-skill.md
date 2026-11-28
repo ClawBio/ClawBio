@@ -107,8 +107,9 @@ Create `skills/$SKILL_NAME/$SKILL_NAME_UNDERSCORE.py` with:
 - Pathlib for all paths, no hardcoded paths
 - Output: `report.md` + `summary.json` minimum
 - Reproducibility bundle: write `<output_dir>/reproducibility/` with
-  `clawbio.common.reproducibility` (`write_commands_sh`, `write_environment_yml`,
-  `write_checksums` with `anchor=output_dir`). Do not hand-roll these writers,
+  `clawbio.common.reproducibility` (`write_portable_commands_sh` with a `ReproCommand`,
+  `write_environment_yml`, `write_checksums` with `anchor=output_dir`), written last,
+  after `result.json`. Do not hand-roll these writers,
   and keep `reproducibility/` in the SKILL.md `## Output Structure` tree
 - ClawBio disclaimer in every report
 - Graceful error handling for bad input
