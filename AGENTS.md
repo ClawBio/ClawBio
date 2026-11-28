@@ -24,8 +24,8 @@ uv run python clawbio.py list               # List all skills
 uv run python clawbio.py run pharmgx --demo # Run flagship skill demo
 ```
 
-Run every `python` command in this file and in `skills/catalog.json` through `uv run`:
-a bare `python` may be missing or older than 3.12.
+Run every `python` command you find in this repo (this file, `skills/catalog.json`, `commands/`,
+each `SKILL.md`) through `uv run`: a bare `python` may be missing or older than 3.12.
 
 ## Commands
 
