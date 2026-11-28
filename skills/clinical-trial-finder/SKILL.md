@@ -2,6 +2,7 @@
 name: clinical-trial-finder
 description: Find clinical trials for a gene, variant, or condition from ClinicalTrials.gov + EUCTR, with FHIR R4 output
 license: MIT
+compatibility: "Needs network access to clinicaltrials.gov, www.clinicaltrialsregister.eu, www.ebi.ac.uk, api.platform.opentargets.org"
 metadata:
   version: 0.1.0
   author: Duvet05 <gonzalo.galvezc@pucp.edu.pe>
