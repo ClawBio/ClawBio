@@ -12,16 +12,3 @@ Steps:
 4. Open any generated figures
 
 If no skill is specified, show the list of skills that have demos available and ask the user to pick one.
-
-Common demo commands:
-```bash
-python clawbio.py run pharmgx --demo
-python clawbio.py run compare --demo
-python clawbio.py run scrna --demo
-python clawbio.py run clinpgx --demo
-python clawbio.py run prs --demo
-python clawbio.py run gwas --demo
-python clawbio.py run profile --demo
-python skills/ukb-navigator/ukb_navigator.py --demo
-python clawbio.py run galaxy --demo
-```
