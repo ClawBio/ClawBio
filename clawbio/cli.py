@@ -23,8 +23,10 @@ import difflib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from datetime import datetime
@@ -1724,9 +1726,14 @@ def run_skill(
     extra_args: list[str] | None = None,
     timeout: int = 300,
     profile_path: str | None = None,
+    sandbox: bool | None = None,
 ) -> dict:
     """
     Run a ClawBio skill as a subprocess.
+
+    sandbox=True runs it under srt (Anthropic's sandbox-runtime) with no network and
+    writes only to its output folder and temp. None reads CLAWBIO_SANDBOX=1, so a
+    deployment can turn it on for every run.
 
     Returns a structured dict with success status, output paths, and logs.
     Importable by any agent host (e.g. Claude Code).
@@ -1741,6 +1748,8 @@ def run_skill(
     from clawbio.common.audit import skill_run
 
     skill_name = resolve_skill_name(skill_name)
+    if sandbox is None:
+        sandbox = os.environ.get(SANDBOX_ENV) == "1"
 
     # skill_run sees _SkillFailed first and marks the span ERROR; suppress then
     # drops it, so the caller still gets the result dict.
@@ -1751,11 +1760,52 @@ def run_skill(
         output_dir=output_dir or "",
     ):
         result = _run_skill(
-            skill_name, input_path, output_dir, demo, extra_args, timeout, profile_path
+            skill_name, input_path, output_dir, demo, extra_args, timeout, profile_path, sandbox
         )
         if not result["success"]:
             raise _SkillFailed(_failure_message(result["exit_code"], result.get("stderr") or ""))
     return result
+
+
+SANDBOX_ENV = "CLAWBIO_SANDBOX"
+_SRT_BLOCKED_RE = re.compile(r"^\[SandboxDebug\] Connection blocked to (\S+):\d+$")
+
+
+def _srt_settings(out_dir: Path | None) -> dict:
+    """srt settings for a sandboxed run: no network; writes only to the output folder and temp."""
+    tmp = str(Path(tempfile.gettempdir()).resolve())
+    writable = ([str(out_dir)] if out_dir else []) + [tmp, "/tmp", "/private/tmp"]
+    return {
+        "network": {"allowedDomains": [], "deniedDomains": []},
+        "filesystem": {
+            "denyRead": ["~/.ssh", "~/.aws", "~/.gnupg", "~/.config/gh"],
+            "allowWrite": writable,
+            "denyWrite": [],
+        },
+    }
+
+
+def _split_srt_debug(stderr: str) -> tuple[str, list[str]]:
+    """Take srt's --debug lines out of a skill's stderr; return the rest and the hosts srt blocked.
+
+    A debug line can open a pretty-printed JSON block whose inner lines carry no prefix;
+    the block runs to its closing bracket at the start of a line.
+    """
+    kept: list[str] = []
+    hosts: set[str] = set()
+    in_block = False
+    for line in stderr.splitlines(keepends=True):
+        bare = line.rstrip("\r\n")
+        if in_block:
+            in_block = bare not in ("}", "]")
+            continue
+        if bare.startswith("[SandboxDebug]"):
+            if match := _SRT_BLOCKED_RE.match(bare):
+                hosts.add(match.group(1))
+            in_block = bare.endswith(("{", "["))
+            continue
+        kept.append(line)
+    return "".join(kept), sorted(hosts)
 
 
 def _run_skill(
@@ -1766,6 +1816,7 @@ def _run_skill(
     extra_args: list[str] | None,
     timeout: int,
     profile_path: str | None,
+    sandbox: bool = False,
 ) -> dict:
     # Handle full-profile virtual skill
     if skill_name == "full-profile":
@@ -1774,6 +1825,7 @@ def _run_skill(
             input_path=input_path,
             output_dir=output_dir,
             timeout=timeout,
+            sandbox=sandbox,
         )
 
     # Validate skill
@@ -1922,6 +1974,27 @@ def _run_skill(
             i += 1
         cmd.extend(filtered)
 
+    settings_dir = None
+    if sandbox:
+        srt = shutil.which("srt")
+        if not srt:
+            return {
+                "skill": skill_name,
+                "success": False,
+                "exit_code": -1,
+                "output_dir": str(out_dir) if out_dir else None,
+                "files": [],
+                "stdout": "",
+                "stderr": "--sandbox needs srt on PATH (npm install -g @anthropic-ai/sandbox-runtime). "
+                          "Refusing to run the skill unsandboxed.",
+                "duration_seconds": 0,
+            }
+        settings_dir = Path(tempfile.mkdtemp(prefix="clawbio-srt-"))
+        settings = settings_dir / "srt-settings.json"
+        settings.write_text(json.dumps(_srt_settings(out_dir)), encoding="utf-8")
+        # --debug is what names the blocked hosts; _split_srt_debug takes its lines back out.
+        cmd = [srt, "--debug", "--settings", str(settings), "--", *cmd]
+
     # Run subprocess
     t0 = time.time()
     try:
@@ -1957,6 +2030,13 @@ def _run_skill(
             "stderr": str(e),
             "duration_seconds": duration,
         }
+    finally:
+        if settings_dir:
+            shutil.rmtree(settings_dir, ignore_errors=True)
+
+    stderr = proc.stderr
+    if sandbox:
+        stderr, blocked_hosts = _split_srt_debug(stderr or "")
 
     # Collect output files
     if out_dir and out_dir.exists():
@@ -1975,9 +2055,11 @@ def _run_skill(
         "output_dir": str(out_dir) if out_dir else None,
         "files": output_files,
         "stdout": proc.stdout,
-        "stderr": proc.stderr,
+        "stderr": stderr,
         "duration_seconds": duration,
     }
+    if sandbox:
+        result["blocked_hosts"] = blocked_hosts
 
     if result["success"]:
         _promote_structured_result_fields(result, out_dir)
@@ -2023,6 +2105,7 @@ def _run_full_profile(
     input_path: str | None,
     output_dir: str | None,
     timeout: int = 300,
+    sandbox: bool = False,
 ) -> dict:
     """Run all genotype-consuming skills sequentially, accumulating results."""
     if not profile_path and not input_path:
@@ -2076,6 +2159,7 @@ def _run_full_profile(
             profile_path=profile_path,
             output_dir=str(skill_out),
             timeout=timeout,
+            sandbox=sandbox,
         )
         all_results[skill_name] = {
             "success": result["success"],
@@ -2626,6 +2710,7 @@ def main():
     run_parser.add_argument("--sample-detail", default=None, dest="sample_detail", help="Get sample details by ID (flow skill)")
     run_parser.add_argument("--execution-detail", default=None, dest="execution_detail", help="Get execution details by ID (flow skill)")
     run_parser.add_argument("--json", action="store_true", help="Output raw JSON (flow skill)")
+    run_parser.add_argument("--sandbox", action="store_true", help="Run the skill under srt (npm install -g @anthropic-ai/sandbox-runtime): no network, and writes only to its output folder and temp. Refuses to run if srt is missing. CLAWBIO_SANDBOX=1 turns it on for every run")
     run_parser.add_argument("--sealed", action="store_true", help="Print only delivery metadata as JSON, never report contents (for agent hosts). Hides results from the model; does not stop a skill uploading, e.g. --upload-sample")
 
     args, extra = parser.parse_known_args()
@@ -3214,6 +3299,7 @@ def main():
                 extra_args=extra or None,
                 timeout=run_timeout,
                 profile_path=getattr(args, "profile_path", None),
+                sandbox=True if args.sandbox else None,
             )
 
         if args.sealed:
@@ -3236,6 +3322,10 @@ def main():
             print(f"  Output:   {result['output_dir']}")
         if result["files"]:
             print(f"  Files:    {', '.join(result['files'])}")
+        if result.get("blocked_hosts"):
+            # A skill can exit 0 with every source skipped, so say what the sandbox stopped.
+            print(f"  {YELLOW}Sandbox:  blocked {', '.join(result['blocked_hosts'])}; "
+                  f"anything that needed them is missing from the report{RESET}")
         # Show a preview of the report if one was generated
         if result["success"] and result["output_dir"]:
             report = Path(result["output_dir"]) / "report.md"
