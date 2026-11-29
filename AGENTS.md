@@ -70,8 +70,8 @@ run the script with `--help`.
 
 ## Running a Demo
 
-**DEMO FALLBACK (MANDATORY):** if the user has no input file, do not refuse and do
-not just ask for one. Run the demo. Say something like "I'll run a demo with
+**Demo fallback:** if the user has no input file, run the demo instead of refusing
+or only asking for one. Say something like "I'll run a demo with
 synthetic data so you can see the report — here it is!" and then run it.
 
 Every skill's ready-to-run demo is the `demo_command` field of its catalog entry —
