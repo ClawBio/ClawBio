@@ -4,8 +4,12 @@ The only reader of SKILL.md frontmatter in ClawBio, apart from hatch_build.py's
 licence reader (the build environment has no PyYAML). It reads; it never
 validates: `agentskills validate` and the conformance tests own that.
 
-Every field except the four top-level keys the agentskills spec allows (name,
-description, license, metadata) is read from `metadata:` only.
+Every field except the top-level keys the agentskills spec allows (name,
+description, license, compatibility, metadata) is read from `metadata:` only.
+
+Network hosts live in the spec's free-text `compatibility` field, as one sentence
+that people and code both read: "Needs network access to host, *.host, host:port".
+Other requirements may sit beside it, separated by "; ".
 """
 
 from __future__ import annotations
@@ -16,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 _FRONTMATTER = re.compile(r"^---\s*\n(.*?)\n---", re.S)
+_NETWORK = re.compile(r"Needs network access to ([^;]*)")
 
 
 class SkillManifestError(ValueError):
@@ -33,6 +38,7 @@ class SkillManifest:
     tags: tuple[str, ...] = ()
     dependencies: Any = field(default_factory=list)
     openclaw: dict = field(default_factory=dict)
+    network_hosts: tuple[str, ...] = ()
     _version: str | None = None
 
     @property
@@ -41,6 +47,15 @@ class SkillManifest:
         if not self._version:
             raise SkillManifestError(f"{self.path} frontmatter has no metadata.version")
         return self._version
+
+
+def _network_hosts(compatibility: str) -> tuple[str, ...]:
+    """The hosts in a "Needs network access to a, b" sentence; () when there is none."""
+    match = _NETWORK.search(compatibility)
+    if not match:
+        return ()
+    hosts = (h.strip() for h in match.group(1).split(","))
+    return tuple(h.removesuffix(".") for h in hosts if h)
 
 
 def _find_skill_md(path: Path) -> Path:
@@ -77,5 +92,6 @@ def read_skill_manifest(path: str | Path) -> SkillManifest:
         tags=tuple(str(t) for t in meta.get("tags") or ()),
         dependencies=meta.get("dependencies") or [],
         openclaw=openclaw,
+        network_hosts=_network_hosts(str(raw.get("compatibility") or "")),
         _version=str(version) if version else None,
     )
