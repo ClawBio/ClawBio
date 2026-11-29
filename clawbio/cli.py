@@ -309,14 +309,6 @@ UNBUNDLED_SKILLS = {
 }
 
 SKILLS = {
-    "pharmgx": {
-        "script": SKILLS_DIR / "pharmgx-reporter" / "pharmgx_reporter.py",
-        "demo_args": ["--demo"],
-        "description": "Pharmacogenomics reporter (12 genes, 31 SNPs, 51 drugs)",
-        "allowed_extra_flags": set(),
-        "api_module": "skills.pharmgx-reporter.api",
-        "accepts_genotypes": True,
-    },
     "equity": {
         "script": SKILLS_DIR / "equity-scorer" / "equity_scorer.py",
         "demo_args": [
@@ -498,17 +490,6 @@ SKILLS = {
         "demo_args": ["--demo"],
         "description": "Genome comparator (IBS vs George Church + ancestry estimation)",
         "allowed_extra_flags": {"--no-figures", "--aims-panel", "--reference"},
-        "summary_default": True,
-        "accepts_genotypes": True,
-    },
-    "drugphoto": {
-        "script": SKILLS_DIR / "pharmgx-reporter" / "pharmgx_reporter.py",
-        "demo_args": [
-            "--input",
-            str(SKILLS_DIR / "genome-compare" / "data" / "manuel_corpas_23andme.txt.gz"),
-        ],
-        "description": "Drug photo analysis (single-drug PGx lookup from photo identification)",
-        "allowed_extra_flags": {"--drug", "--dose"},
         "summary_default": True,
         "accepts_genotypes": True,
     },
@@ -1458,6 +1439,23 @@ SKILLS = {
         "accepts_genotypes": False,
     },
 }
+
+
+def _add_runtime_skills(skills: dict, skill_dirs: list[Path]) -> None:
+    """Register each folder's `metadata.runtime` entries in `skills`; an alias may be defined once."""
+    from clawbio.common.skill_manifest import SkillManifestError, runtime_entries
+
+    for skill_dir in skill_dirs:
+        for alias, entry in runtime_entries(skill_dir):
+            if alias in skills:
+                raise SkillManifestError(f"'{alias}' is defined in both {skill_dir / 'SKILL.md'} and clawbio/cli.py")
+            skills[alias] = entry
+
+
+from clawbio.common.skill_manifest import runtime_skill_dirs as _runtime_skill_dirs  # noqa: E402
+
+# shortcut: one folder (pharmgx-reporter) is the trial; the rest of SKILLS moves over one skill per PR.
+_add_runtime_skills(SKILLS, _runtime_skill_dirs(SKILLS_DIR))
 
 try:
     from clawbio.skill_intents import DescriptorError, augment_skill_registry_with_descriptors
