@@ -295,3 +295,29 @@ def test_cli_names_hosts_the_sandbox_blocked_even_when_the_skill_exits_0(monkeyp
         clawbio_runner.main()
 
     assert "blocked rest.ensembl.org, www.ebi.ac.uk" in capsys.readouterr().out
+
+
+def test_sandboxed_full_profile_names_every_host_its_skills_were_blocked_from(monkeypatch, tmp_path, capsys):
+    # Each pipeline skill may exit 0 with its remote evidence blocked; the aggregate must keep the hosts.
+    blocked = {"pharmgx": ["rest.ensembl.org"], "prs": ["www.pgscatalog.org", "rest.ensembl.org"]}
+    real_run_full_profile = clawbio_runner._run_full_profile
+
+    def fake_run_skill(**kwargs):
+        name = kwargs["skill_name"]
+        if name == "full-profile":
+            return real_run_full_profile(profile_path=kwargs["profile_path"], input_path=None,
+                                         output_dir=kwargs["output_dir"], sandbox=kwargs["sandbox"])
+        assert kwargs["sandbox"] is True
+        result = {"skill": name, "success": True, "exit_code": 0, "files": [], "stdout": "", "stderr": "",
+                  "duration_seconds": 0, "blocked_hosts": blocked.get(name, [])}
+        return result
+
+    monkeypatch.setattr(clawbio_runner, "run_skill", fake_run_skill)
+    monkeypatch.setattr(sys, "argv", ["clawbio", "run", "full-profile", "--profile", str(tmp_path / "p.json"),
+                                      "--sandbox", "--output", str(tmp_path / "out")])
+    with pytest.raises(SystemExit):
+        clawbio_runner.main()
+
+    assert "blocked rest.ensembl.org, www.pgscatalog.org" in capsys.readouterr().out
+    summary = json.loads((tmp_path / "out" / "pipeline_summary.json").read_text())
+    assert summary["results"]["prs"]["blocked_hosts"] == ["www.pgscatalog.org", "rest.ensembl.org"]

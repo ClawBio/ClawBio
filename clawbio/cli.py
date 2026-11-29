@@ -2166,6 +2166,8 @@ def _run_full_profile(
             "exit_code": result["exit_code"],
             "files": result["files"],
         }
+        if "blocked_hosts" in result:
+            all_results[skill_name]["blocked_hosts"] = result["blocked_hosts"]
         if result["stdout"]:
             combined_stdout.append(f"=== {skill_name} ===\n{result['stdout']}")
         if result["stderr"]:
@@ -2187,7 +2189,7 @@ def _run_full_profile(
     summary_path = out_dir / "pipeline_summary.json"
     summary_path.write_text(json.dumps(summary, indent=2, default=str))
 
-    return {
+    aggregate = {
         "skill": "full-profile",
         "success": not any_failure,
         "exit_code": 0 if not any_failure else 1,
@@ -2197,6 +2199,9 @@ def _run_full_profile(
         "stderr": "\n\n".join(combined_stderr),
         "duration_seconds": duration,
     }
+    if sandbox:
+        aggregate["blocked_hosts"] = sorted({h for r in all_results.values() for h in r.get("blocked_hosts", [])})
+    return aggregate
 
 
 def _store_result_in_profile(profile_path: str, skill_name: str, out_dir: Path) -> None:
