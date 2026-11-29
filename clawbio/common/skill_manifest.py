@@ -101,31 +101,26 @@ def read_skill_manifest(path: str | Path) -> SkillManifest:
 
 # ---- metadata.runtime: how `clawbio run` launches the skill ----------------------------------
 
-_FLAG_SETS = ("allowed_extra_flags", "allowed_extra_flags_without_values", "extra_path_flags")
-_BOOLS = ("accepts_genotypes", "no_input_required", "summary_default")
-_POSITIVE_INTS = ("default_timeout_seconds", "max_output_files_listed")
-_MODE_KEYS = frozenset({"description", "demo_args", "api_module", *_FLAG_SETS, *_BOOLS, *_POSITIVE_INTS})
+# shortcut: only the fields pharmgx-reporter uses; add the rest of a SKILLS entry's fields as skills that use them move.
+_BOOLS = ("accepts_genotypes", "summary_default")
+_MODE_KEYS = frozenset({"description", "demo_args", "api_module", "allowed_extra_flags", *_BOOLS})
 RUNTIME_KEYS = _MODE_KEYS | {"alias", "modes"}
 
 
 def _runtime_entry(block: dict, where: str, skill_dir: Path, script: Path, description: str) -> dict:
     """One SKILLS-style entry from a runtime block or one of its modes. Refuses anything it cannot read exactly."""
-    unknown = sorted(set(block) - _MODE_KEYS)
+    unknown = sorted(str(k) for k in block if k not in _MODE_KEYS)  # str: YAML reads `true:` as a bool key
     if unknown:
         raise SkillManifestError(f"{where} has unknown keys: {', '.join(unknown)}")
     entry: dict[str, Any] = {"script": script, "demo_args": [], "description": description}
     for key, value in block.items():
-        if key in _FLAG_SETS:
+        if key == "allowed_extra_flags":
             if not isinstance(value, list) or not all(isinstance(f, str) and f.startswith("--") for f in value):
                 raise SkillManifestError(f"{where}.{key} must be a list of flags spelled --name")
             entry[key] = set(value)
         elif key in _BOOLS:
             if not isinstance(value, bool):
                 raise SkillManifestError(f"{where}.{key} must be true or false")
-            entry[key] = value
-        elif key in _POSITIVE_INTS:
-            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-                raise SkillManifestError(f"{where}.{key} must be a positive whole number")
             entry[key] = value
         elif key == "demo_args":
             if not isinstance(value, list) or not all(isinstance(a, str) for a in value):
@@ -176,7 +171,7 @@ def runtime_entries(skill_dir: str | Path) -> list[tuple[str, dict]]:
     where = f"{skill_md} metadata.runtime"
     if not isinstance(block, dict):
         raise SkillManifestError(f"{where} must be a mapping")
-    unknown = sorted(set(block) - RUNTIME_KEYS)
+    unknown = sorted(str(k) for k in block if k not in RUNTIME_KEYS)  # str: YAML reads `true:` as a bool key
     if unknown:
         raise SkillManifestError(f"{where} has unknown keys: {', '.join(unknown)}")
     alias = block.get("alias")

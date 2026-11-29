@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from hypothesis import given, settings, strategies as st
+from hypothesis import example, given, settings, strategies as st
 
 from clawbio import cli
 from clawbio.common.skill_manifest import RUNTIME_KEYS, SkillManifestError, runtime_entries
@@ -127,10 +127,17 @@ def test_a_block_without_an_alias_is_refused(tmp_path):
 _KEY = st.text(string.ascii_lowercase + "_", min_size=1, max_size=20).filter(lambda k: k not in RUNTIME_KEYS)
 
 
+def test_a_misspelt_key_is_named_in_the_refusal(tmp_path):
+    folder = _skill(tmp_path, "alias: toy\nallowed_flags:\n- --drug")
+    with pytest.raises(SkillManifestError, match="allowed_flags"):
+        runtime_entries(folder)
+
+
 @settings(deadline=None)
 @given(key=_KEY)
+@example(key="true")  # YAML reads it as a bool key, so the refusal shows it as True
 def test_any_unknown_key_is_refused(tmp_path_factory, key):
-    """A misspelt key (allowed_flags, timeout) must fail loudly, not leave the default in place."""
+    """A misspelt key must fail loudly, not leave the default in place."""
     folder = _skill(tmp_path_factory.mktemp("s"), f"alias: toy\n{key}: 1")
-    with pytest.raises(SkillManifestError, match=key):
+    with pytest.raises(SkillManifestError, match="unknown keys"):
         runtime_entries(folder)
