@@ -172,7 +172,7 @@ skill to AGENTS.md by hand.
 
 Show the user:
 1. Files created (list all with paths)
-2. Conformance checklist result (17/17 or what needs fixing)
+2. Conformance checklist result (18/18 or what needs fixing)
 3. How to run: the exact CLI command
 4. How to trigger: the phrases an agent will respond to
 5. Next steps: stress test with 10 varied inputs, add gotchas for every failure
