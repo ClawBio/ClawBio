@@ -105,7 +105,7 @@ Create `skills/$SKILL_NAME/$SKILL_NAME_UNDERSCORE.py` with:
 - `argparse` CLI with `--input`, `--output`, and `--demo` flags
 - `run()` function that does the core work
 - Pathlib for all paths, no hardcoded paths
-- Output: `report.md` + `summary.json` minimum
+- Output: `report.md` + `result.json` minimum
 - Reproducibility bundle: write `<output_dir>/reproducibility/` with
   `clawbio.common.reproducibility` (`write_portable_commands_sh` with a `ReproCommand`,
   `write_environment_yml`, `write_checksums` with `anchor=output_dir`), written last,
