@@ -324,6 +324,48 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div style="display:grid;gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>docs: add metadata tags to struct-predictor and gwas-lookup skills.</strong> Added catalog-reused keyword tags to both skills' <code style="font-size:0.85rem;">SKILL.md</code> frontmatter and regenerated <code style="font-size:0.85rem;">catalog.json</code>, <code style="font-size:0.85rem;">directory.json</code> and <code style="font-size:0.85rem;">skills.html</code>: struct-predictor (bioinformatics, genomics, protein-properties, foundation-model) and gwas-lookup (genomics, gwas, gwas-catalog, phewas, summary-statistics). Contributed by @fadiuniv1.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #953 and #951 · merged · 28 November 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧩</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(spatial-transcriptomics): load sibling modules under their own names.</strong> <code style="font-size:0.85rem;">_load_sibling</code> loaded the skill's sibling modules under a <code style="font-size:0.85rem;">clawbio_</code>-prefixed name, so coverage and mutation-testing tools, which map code to tests by module name, couldn't connect either sibling to the tests exercising it; AGENTS.md already requires skill-level module names to be unique across skills, so the prefix bought nothing. Verified with mutmut: unmapped mutants in the two sibling files dropped from 1,800 to 0. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #936 · merged · 28 November 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔍</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>docs: require run evidence in bug reports and PR templates; define a slow test as 5 seconds or more.</strong> The bug report and PR templates now ask for pasted command output instead of a description of testing, after two unverified claims from reading code alone nearly made it into a PR; and <code style="font-size:0.85rem;">pytest.ini</code>'s <code style="font-size:0.85rem;">slow</code> marker, previously undefined ("may take minutes" matched nothing), is now set at 5 seconds, the cutoff that carries roughly half the suite's runtime in 0.4% of its tests. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #941, #942 and #935 · merged · 28 November 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">📡</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pathway-enricher): query the WikiPathways library Enrichr serves.</strong> pathway-enricher asked Enrichr for <code style="font-size:0.85rem;">WikiPathways_2023_Human</code>; Enrichr serves <code style="font-size:0.85rem;">WikiPathway_2023_Human</code> and answers an unknown library name with an empty, HTTP-200 response, so every run silently reported zero WikiPathways terms instead of an error. The fix corrects the library id, raises on an unknown library instead of treating it as "no terms", and records failed libraries separately in the report and <code style="font-size:0.85rem;">result.json</code>. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #945 · merged · 28 November 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔬</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(gwas-lookup): read FinnGen R12 results key and case/control counts.</strong> <code style="font-size:0.85rem;">get_phewas</code> read FinnGen associations from a <code style="font-size:0.85rem;">"phenos"</code> key that no longer exists in the R12 API response, so every query reported <code style="font-size:0.85rem;">status: "ok"</code> with zero associations instead of an error; it now reads <code style="font-size:0.85rem;">results</code> and maps <code style="font-size:0.85rem;">n_case</code>/<code style="font-size:0.85rem;">n_control</code> to the skill's own fields. Verified against a live FinnGen R12 fixture. Contributed by @aloneangel45.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #949 · merged · 28 November 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(claw-methylation-cycle): parse 5-column AncestryDNA alleles and skip no-calls.</strong> <code style="font-size:0.85rem;">parse_genotype_file</code> read only the fourth column of 5-column AncestryDNA exports, dropping <code style="font-size:0.85rem;">allele2</code>, so a homozygous call parsed as heterozygous and compound heterozygosity read <code style="font-size:0.85rem;">False</code>; no-call markers were also scored as normal risk instead of <code style="font-size:0.85rem;">not_assessed</code>. Both columns are now combined for AncestryDNA rows and no-calls are omitted, per the skill's Safety Rule 6. Contributed by @chenyangsu.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #956 · merged · 28 November 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🔒</span>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>feat(privacy): add sealed runs and a Hermes plugin that keeps genomic data out of the model.</strong> <code style="font-size:0.85rem;">clawbio.py run --sealed</code> runs a skill and prints only delivery metadata, never report contents, so an agent host can hand the report to the user without its cloud model reading it; a companion Hermes plugin applies the same genomic-data policy to file reads, tool output and outgoing model requests. Contributed by @camlloyd.</div>
@@ -349,48 +391,6 @@ clawbio run pharmgx --demo</pre>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>docs(ukb-navigator): add metadata tags and regenerate catalog.</strong> Added four metadata tags (biobank, genomics, data-retrieval, literature) to <code style="font-size:0.85rem;">skills/ukb-navigator/SKILL.md</code> and regenerated <code style="font-size:0.85rem;">catalog.json</code>, <code style="font-size:0.85rem;">skills.html</code> and <code style="font-size:0.85rem;">directory.json</code> so the skill's keyword badges render. Contributed by @avaldivieso-meraki.</div>
             <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #934 · merged · 25 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🛠️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(catalog): stop guessing a --demo for two skills whose script has none.</strong> <code style="font-size:0.85rem;">generate_catalog.py</code> gave every skill with an entry script a <code style="font-size:0.85rem;">--demo</code> command regardless of whether the script accepted one; clawpathy-autoresearch failed the nightly sweep and clinical-variant-prioritizer silently exited 0 having run nothing. Both now report <code style="font-size:0.85rem;">has_demo: false</code>. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #911 · merged · 25 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧹</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>ci(sweep): skip the six gi-* demos, which need GI_API_KEY.</strong> The nightly demo sweep has no Genomic Intelligence key, so gi-annotation, gi-chromatin, gi-enhancer, gi-expression, gi-promoter and gi-splice failed every night; they are now skipped the same way flow-bio and labstep already are. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #910 · merged · 25 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔧</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(repro): pass CLAWBIO_ROOT to replays in three skills' bundle tests.</strong> Following #901's change to how <code style="font-size:0.85rem;">commands.sh</code> locates the ClawBio checkout, the reproducibility-bundle tests for claw-metagenomics, rare-disease-rnaseq and seq-wrangler replay from a temp folder outside the checkout and need <code style="font-size:0.85rem;">CLAWBIO_ROOT</code> set explicitly; fixes 10 nightly test failures. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #909 · merged · 25 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔤</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix: write proteomics-clock outputs as UTF-8 with LF, and read repository text files as UTF-8 in tests.</strong> proteomics-clock's report, commands.sh and cache sidecars were written with the locale encoding, crashing on Windows for non-cp1252 paths and producing CRLF checksums that fail <code style="font-size:0.85rem;">sha256sum -c</code>; a companion fix adds explicit UTF-8 to 43 reads across <code style="font-size:0.85rem;">tests/</code> that otherwise mis-decode the catalog's non-ASCII keywords and README's box-drawing characters on Windows. Contributed by @mooreneural.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #914 and #915 · merged · 25 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📄</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(commands): run the demo in /analyse when the user has no file.</strong> Step 1 of <code style="font-size:0.85rem;">commands/analyse.md</code> told the agent to ask for an input file, contradicting AGENTS.md's mandatory demo fallback; the command now points to the skill's catalog <code style="font-size:0.85rem;">demo_command</code> (with <code style="font-size:0.85rem;">--output</code>) when no file is given, matching AGENTS.md. Contributed by @mooreneural.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #916 · merged · 25 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📦</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>ci: publish via Trusted Publishing and re-enable metadata check.</strong> Package publishing now authenticates to PyPI over OIDC instead of an API token, now that the trusted publisher is registered; the pinned action's bundled twine also accepts Metadata-Version 2.5, so the release metadata check goes back on. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #799 · merged · 22 November 2026</div>
           </div>
         </div>
       </div>
