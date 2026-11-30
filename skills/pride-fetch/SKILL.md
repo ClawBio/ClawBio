@@ -8,6 +8,7 @@ description: >-
   projects, emit a standardised metadata.tsv, write a quantms-ready minimal
   SDRF sample sheet, and generate a bash + SLURM download script.
 license: MIT
+compatibility: "Needs network access to www.ebi.ac.uk, ftp.pride.ebi.ac.uk"
 metadata:
   version: "0.1.0"
   author: Nikolai Hecker, UK Dementia Research Institute
