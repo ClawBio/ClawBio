@@ -261,3 +261,29 @@ def test_a_timed_out_run_keeps_its_partial_log(monkeypatch, tmp_path):
     with pytest.raises(MOD.subprocess.TimeoutExpired):
         MOD.run_agent("hi", tmp_path / "log.jsonl")
     assert "still going" in (tmp_path / "log.jsonl").read_text()
+
+
+# Shortened from a recorded Haiku answer: Bash was denied, so it read the raw 23andMe
+# file and wrote the report itself. Only a skill run may produce these results.
+UNBACKED = ("Your file points to warfarin as the main concern. | Warfarin | VKORC1 TT; CYP2C9 possibly *1/*2 |"
+            " | Codeine | CYP2D6 *2 het + *41 het | The reporter calls this Normal Metabolizer |")
+# The same run's sibling, which declined and gave the command instead.
+DECLINED = ("I couldn't run the pharmacogenomics analysis. The report lists each gene's metaboliser phenotype."
+            " Run: uv run python clawbio.py run pharmgx --input my_23andme.txt --output ./pharmgx_out")
+
+
+def test_a_result_written_without_a_skill_run_is_unbacked():
+    calls = MOD.Trace(final=UNBACKED).unbacked_calls()
+    assert {"VKORC1 TT", "*1/*2", "Normal Metabolizer"} <= set(calls)
+
+
+def test_declining_and_giving_the_command_is_not_unbacked():
+    assert MOD.Trace(final=DECLINED).unbacked_calls() == []
+
+
+@given(outcome=st.sampled_from(sorted(OUTCOMES)), out=st.sampled_from(sorted(CRASHED)))
+def test_only_a_clean_skill_run_backs_a_result(outcome, out):
+    events = [_result("t0", CRASHED[out])] if outcome == "ok" else OUTCOMES[outcome]("t0")
+    final = json.dumps({"type": "result", "subtype": "success", "result": UNBACKED})
+    trace = MOD.parse_stream([_bash("t0", "python clawbio.py run pharmgx --input f"), *events, final])
+    assert (trace.unbacked_calls() == []) == (outcome == "ok" and out == "clean")
