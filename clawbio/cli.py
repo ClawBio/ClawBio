@@ -1810,10 +1810,16 @@ def run_skill(
         _skill_version(skill_name),
         input_file=input_path or "",
         output_dir=output_dir or "",
+        sandbox=sandbox,
     ):
         result = _run_skill(
             skill_name, input_path, output_dir, demo, extra_args, timeout, profile_path, sandbox
         )
+        if result.get("blocked_hosts"):
+            # A run can exit 0 with blocked lookups missing from its report; the span must say so.
+            from opentelemetry.trace import get_current_span
+
+            get_current_span().set_attribute("clawbio.sandbox.blocked_hosts", result["blocked_hosts"])
         if not result["success"]:
             raise _SkillFailed(_failure_message(result["exit_code"], result.get("stderr") or ""))
     return result

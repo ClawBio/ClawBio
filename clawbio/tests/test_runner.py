@@ -244,6 +244,39 @@ def test_sandbox_reports_blocked_hosts_and_drops_srt_debug_lines(monkeypatch, tm
     assert result["stderr"] == "RuntimeError: GWAS Catalog unreachable\n"
 
 
+def _last_audit_record():
+    return json.loads(Path(os.environ["CLAWBIO_AUDIT_LOG"]).read_text().splitlines()[-1])
+
+
+_BLOCKED = "[SandboxDebug] Connection blocked to www.ebi.ac.uk:443\n[SandboxDebug] Connection blocked to rest.ensembl.org:443\n"
+
+
+@pytest.mark.parametrize("sandbox", [True, False])
+def test_audit_record_says_whether_the_run_was_sandboxed(monkeypatch, tmp_path, sandbox):
+    _sandboxed_gwas(monkeypatch, tmp_path, sandbox=sandbox)
+    assert _last_audit_record()["clawbio.sandbox.enabled"] is sandbox
+
+
+def test_audit_record_names_hosts_blocked_in_a_run_that_still_exited_0(monkeypatch, tmp_path):
+    """The case a reader of the trace would miss: status OK, but evidence is missing from the report."""
+    _sandboxed_gwas(monkeypatch, tmp_path, stderr=_BLOCKED, returncode=0)
+    record = _last_audit_record()
+    assert record["status"] == "OK"
+    assert record["clawbio.sandbox.blocked_hosts"] == ["rest.ensembl.org", "www.ebi.ac.uk"]
+
+
+def test_audit_record_names_hosts_blocked_in_a_failed_run(monkeypatch, tmp_path):
+    _sandboxed_gwas(monkeypatch, tmp_path, stderr=_BLOCKED + "RuntimeError: unreachable\n", returncode=1)
+    record = _last_audit_record()
+    assert record["status"] == "ERROR"
+    assert record["clawbio.sandbox.blocked_hosts"] == ["rest.ensembl.org", "www.ebi.ac.uk"]
+
+
+def test_audit_record_has_no_blocked_hosts_when_nothing_was_blocked(monkeypatch, tmp_path):
+    _sandboxed_gwas(monkeypatch, tmp_path)
+    assert "clawbio.sandbox.blocked_hosts" not in _last_audit_record()
+
+
 _host = st.from_regex(r"[a-z][a-z0-9-]{0,10}(\.[a-z][a-z0-9-]{0,10}){1,3}", fullmatch=True)
 
 
