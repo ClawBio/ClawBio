@@ -35,7 +35,7 @@ from clawbio.common.skill_entry import (  # noqa: E402
     detect_entry_point,
 )
 
-from clawbio.common.skill_manifest import read_skill_manifest  # noqa: E402
+from clawbio.common.skill_manifest import read_skill_manifest, runtime_entries, runtime_skill_dirs  # noqa: E402
 
 
 def _normalize_dependencies(value: object) -> list[str]:
@@ -109,6 +109,9 @@ def _iter_static_skill_registry_entries() -> list[tuple[str, str | None]]:
             entries.append((alias, folder))
         break
 
+    # Skills whose SKILLS entries moved into their SKILL.md (metadata.runtime).
+    for skill_dir in runtime_skill_dirs(SKILLS_DIR):
+        entries.extend((alias, skill_dir.name) for alias, _entry in runtime_entries(skill_dir))
     return entries
 
 
