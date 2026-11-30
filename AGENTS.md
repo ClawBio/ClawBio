@@ -89,6 +89,7 @@ the catalog and SKILL.md `--help` do not make obvious:
 | `just-prs`, `fine-mapping` (SuSiE) | Optional extras: `uv sync --extra just-prs` / `--extra fine-mapping`, then `uv run --extra <name> ...` |
 | nf-core wrappers (`sarek-pipeline`, `rnaseq-pipeline`, `scrnaseq-pipeline`) | `--check` validates the run plan without executing; `--demo` pulls nf-core's public test data (needs network; `NXF_OFFLINE` is detected and reported) |
 | `flow-bio`, `protocols-io`, `labstep`, `galaxy-bridge` | Credentials via env vars or `--login`; see the skill's SKILL.md |
+| Any skill with no network (`clawbio run <skill> --sandbox`) | Needs srt: `npm install -g @anthropic-ai/sandbox-runtime`. Writes go only to `--output` and temp. `CLAWBIO_SANDBOX=1` turns it on for every run. A skill can still exit 0 with its sources blocked: read `blocked_hosts` in the result |
 
 ## Shared Demo Data
 
