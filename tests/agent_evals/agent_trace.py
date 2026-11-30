@@ -163,6 +163,14 @@ def run_agent(prompt: str, log_path: Path, timeout: int = 600) -> Trace:
             raise
     # stderr is where a failed sign-in or crash explains itself; parse_stream skips non-JSON lines.
     log_path.write_text(proc.stdout + proc.stderr)
+    # A usage limit or API error ends the run before the agent acts; scored, it would pass every check.
+    for line in proc.stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") == "result" and event.get("is_error"):
+            raise RuntimeError(f"claude run errored: {event.get('result')}")
     return parse_stream(proc.stdout.splitlines())
 
 
