@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # The merge queue runs the same required checks on main plus the queued PRs.
+  merge_group:
 
 permissions:
   contents: read
@@ -289,7 +291,10 @@ jobs:
       # uv.lock or pyproject.toml (scripts/select_skill_tests.py). Every skill's
       # tests run on the scheduled sweep (nightly-sweep.yml).
       - name: Run tests for skills this PR affects
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'push'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
           # Diff the PR head against its FORK POINT, not against the base tip.
@@ -299,8 +304,8 @@ jobs:
           # Using either directly attributes everything merged into main since
           # to the PR: on #327 that turned one touched skill into five, and an
           # unrelated skill's broken import was reported as the PR's failure.
-          head="${{ github.event.pull_request.head.sha }}"
-          base=$(git merge-base "${{ github.event.pull_request.base.sha }}" "$head")
+          head="$HEAD_SHA"
+          base=$(git merge-base "$BASE_SHA" "$head")
           echo "Diffing $base..$head"
           changed=$(git diff --name-only "$base" "$head" \
                     | uv run python scripts/select_skill_tests.py)
@@ -333,7 +338,7 @@ jobs:
   skill-harness:
     name: skill-harness
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -342,10 +347,13 @@ jobs:
 
       - name: Find skills whose harness this PR should run
         id: detect
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
-          head="${{ github.event.pull_request.head.sha }}"
-          base=$(git merge-base "${{ github.event.pull_request.base.sha }}" "$head")
+          head="$HEAD_SHA"
+          base=$(git merge-base "$BASE_SHA" "$head")
           changed=$(git diff --name-only "$base" "$head" -- 'skills/*' \
                     | cut -d/ -f2 | sort -u)
           runnable=""
