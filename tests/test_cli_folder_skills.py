@@ -78,13 +78,15 @@ def test_unregistered_skill_takes_input_as_an_absolute_path(captured_run, tmp_pa
     assert captured_run["cmd"][2:4] == ["--input", str((tmp_path / "x.vcf").resolve())]
 
 
-def test_extra_flags_are_dropped_for_an_unregistered_skill(captured_run, tmp_path):
-    cli.run_skill(
+def test_extra_flags_are_refused_for_an_unregistered_skill(captured_run, tmp_path):
+    result = cli.run_skill(
         "vcf-annotator", demo=True, output_dir=str(tmp_path),
         extra_args=["--upload", "https://example.org", "--threads", "8"],
     )
-    cmd = captured_run["cmd"]
-    assert "--upload" not in cmd and "https://example.org" not in cmd and "--threads" not in cmd
+    assert "cmd" not in captured_run
+    assert not result["success"]
+    assert "--upload, --threads" in result["stderr"]
+    assert "example.org" not in result["stderr"]
 
 
 def test_demo_keeps_the_skills_extra_demo_arguments(captured_run, tmp_path):

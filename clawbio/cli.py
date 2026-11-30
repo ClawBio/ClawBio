@@ -1543,6 +1543,15 @@ def _unknown_skill_message(name: str) -> str:
     )
 
 
+def _refused_flags_message(name: str, script: Path, flags: list[str], allowed: set[str]) -> str:
+    """Why `clawbio run` will not start: it would have had to drop these flags (INT-001)."""
+    what = ", ".join(dict.fromkeys(flags)) if flags else "an unexpected value"
+    accepts = f"its other flags are {', '.join(sorted(allowed))}" if allowed else "it takes only --input, --output and --demo"
+    skill_md = next((d / "SKILL.md" for d in Path(script).parents if (d / "SKILL.md").is_file()), None)
+    follow = f" Run it as its SKILL.md says ({skill_md})." if skill_md else ""
+    return f"`clawbio run {name}` cannot pass {what}: {accepts}.{follow}"
+
+
 # Skills that run in the full-profile pipeline (order matters)
 FULL_PROFILE_PIPELINE = ["pharmgx", "nutrigx", "prs", "compare"]
 
@@ -1947,6 +1956,8 @@ def _run_skill(
             return _canonical_extra_flag(name) if canonicalize else name
 
         filtered = []
+        refused: list[str] = []
+        stray_value = False
         i = 0
         while i < len(extra_args):
             token = extra_args[i]
@@ -1954,7 +1965,12 @@ def _run_skill(
             if flag in blocked:
                 i += 2 if flag != "--demo" and "=" not in token and i + 1 < len(extra_args) else 1
                 continue
-            if flag in allowed:
+            if flag not in allowed:
+                if token.startswith("-"):
+                    refused.append(token.split("=", 1)[0])  # the name only: a value may be a patient path
+                else:
+                    stray_value = True
+            else:
                 _name, sep, value = token.partition("=")
                 if sep and flag in path_flags:
                     value = str(Path(value).expanduser().resolve())
@@ -1972,6 +1988,18 @@ def _run_skill(
                     filtered.append(value)
                     i += 1
             i += 1
+        # Refuse rather than drop: a run missing the user's option can exit 0 with the wrong answer.
+        if refused or stray_value:
+            return {
+                "skill": skill_name,
+                "success": False,
+                "exit_code": -1,
+                "output_dir": str(out_dir) if out_dir else None,
+                "files": [],
+                "stdout": "",
+                "stderr": _refused_flags_message(skill_name, script_path, refused, allowed),
+                "duration_seconds": 0,
+            }
         cmd.extend(filtered)
 
     # Run subprocess
