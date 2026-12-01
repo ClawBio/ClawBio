@@ -2075,7 +2075,12 @@
       "trigger_keywords": [
         "Differential expression analysis of proteomics data from MaxQuant or DIA-NN output"
       ],
-      "tags": []
+      "tags": [
+        "proteomics",
+        "differential-expression",
+        "bioinformatics",
+        "quality-control"
+      ]
     },
     {
       "name": "protocols-io",
