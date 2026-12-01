@@ -3614,7 +3614,12 @@
         "biopython>=1.80",
         "matplotlib>=3.5"
       ],
-      "tags": [],
+      "tags": [
+        "phylogenetics",
+        "bioinformatics",
+        "genomics",
+        "workflows"
+      ],
       "trigger_keywords": [
         "phylogeny",
         "phylogenetic tree",
