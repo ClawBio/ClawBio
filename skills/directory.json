@@ -1956,7 +1956,12 @@
         "evolutionary tree",
         "molecular phylogeny"
       ],
-      "tags": []
+      "tags": [
+        "phylogenetics",
+        "bioinformatics",
+        "genomics",
+        "workflows"
+      ]
     },
     {
       "name": "polars-bio",
