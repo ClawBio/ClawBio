@@ -3844,7 +3844,12 @@
       "has_demo": true,
       "demo_command": "python skills/proteomics-de/proteomics_de.py --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "proteomics",
+        "differential-expression",
+        "bioinformatics",
+        "quality-control"
+      ],
       "trigger_keywords": [
         "Differential expression analysis of proteomics data from MaxQuant or DIA-NN output"
       ],
