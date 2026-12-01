@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 110,
+  "skill_count": 111,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -17,7 +17,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -64,7 +63,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -122,7 +120,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -169,7 +166,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -177,7 +173,13 @@
       "has_demo": true,
       "demo_command": "python skills/archaic-introgression/archaic_introgression.py --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "genomics",
+        "population-genetics",
+        "ancestry",
+        "vcf",
+        "introgression"
+      ],
       "trigger_keywords": [
         "archaic introgression",
         "Neanderthal DNA",
@@ -205,7 +207,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -249,7 +250,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -307,7 +307,6 @@
         "has_tests": true,
         "has_demo": false,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": false,
@@ -359,7 +358,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -399,7 +397,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -407,7 +404,12 @@
       "has_demo": true,
       "demo_command": "python skills/bio-orchestrator/orchestrator.py --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "bioinformatics",
+        "genomics",
+        "workflows",
+        "reproducibility"
+      ],
       "trigger_keywords": [
         "route",
         "which skill",
@@ -431,7 +433,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -486,7 +487,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -532,7 +532,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -575,7 +574,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -631,7 +629,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -676,7 +673,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -731,7 +727,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -785,7 +780,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -824,14 +818,13 @@
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
-        "has_tests": false,
+        "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
-      "has_tests": false,
+      "has_tests": true,
       "has_demo": true,
       "demo_command": "python clawbio.py run metagenomics --demo",
       "dependencies": [],
@@ -869,7 +862,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -911,7 +903,6 @@
         "has_tests": false,
         "has_demo": false,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": false,
@@ -952,15 +943,14 @@
         "has_skill_md": true,
         "has_script": true,
         "has_tests": false,
-        "has_demo": true,
+        "has_demo": false,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
       "has_tests": false,
-      "has_demo": true,
-      "demo_command": "python skills/clawpathy-autoresearch/__main__.py --demo",
+      "has_demo": false,
+      "demo_command": null,
       "dependencies": [],
       "tags": [
         "meta",
@@ -998,7 +988,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1043,15 +1032,14 @@
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
-        "has_demo": true,
+        "has_demo": false,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
       "has_tests": true,
-      "has_demo": true,
-      "demo_command": "python skills/clinical-variant-prioritizer/prioritize.py --demo",
+      "has_demo": false,
+      "demo_command": null,
       "dependencies": [],
       "tags": [
         "clinical-genomics",
@@ -1087,7 +1075,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1129,14 +1116,13 @@
       "description": "Query the ClinPGx API for pharmacogenomic gene-drug data, clinical annotations, CPIC guidelines, and FDA drug labels",
       "version": "0.1.0",
       "status": "mvp",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "cli-registered",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1173,7 +1159,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1215,7 +1200,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1257,7 +1241,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1285,7 +1268,6 @@
         "has_tests": false,
         "has_demo": false,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": false,
@@ -1327,7 +1309,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1375,7 +1356,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1420,7 +1400,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1513,7 +1492,6 @@
         "has_tests": false,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": false,
@@ -1553,7 +1531,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1603,7 +1580,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1650,7 +1626,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1688,14 +1663,13 @@
       "description": "Compute HEIM diversity and equity metrics from VCF or ancestry data. Generates heterozygosity, FST, PCA plots, and a composite HEIM Equity Score with markdown reports.",
       "version": "0.1.0",
       "status": "mvp",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "cli-registered",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1703,7 +1677,12 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run equity --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "genomics",
+        "population-genetics",
+        "ancestry",
+        "vcf"
+      ],
       "trigger_keywords": [
         "HEIM",
         "equity",
@@ -1731,7 +1710,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1786,7 +1764,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1840,7 +1817,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1890,7 +1866,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1934,14 +1909,13 @@
       "description": "Compare your genome to George Church (PGP-1) and estimate ancestry composition via IBS and EM admixture",
       "version": "0.1.0",
       "status": "mvp",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "cli-registered",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -1985,7 +1959,6 @@
         "has_tests": false,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2026,7 +1999,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2074,7 +2046,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2125,7 +2096,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2180,7 +2150,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2232,7 +2201,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2282,7 +2250,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2333,7 +2300,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2385,7 +2351,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2424,14 +2389,13 @@
       "description": "Federated variant lookup across 8 genomic databases — GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ), GTEx, and more.",
       "version": "0.1.0",
       "status": "mvp",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "cli-registered",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2439,7 +2403,13 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run gwas --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "genomics",
+        "gwas",
+        "gwas-catalog",
+        "phewas",
+        "summary-statistics"
+      ],
       "trigger_keywords": [
         "GWAS",
         "variant lookup",
@@ -2469,7 +2439,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2508,14 +2477,13 @@
       "description": "Calculate polygenic risk scores from DTC genetic data using the PGS Catalog",
       "version": "0.2.0",
       "status": "mvp",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "cli-registered",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2552,7 +2520,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2598,7 +2565,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2637,7 +2603,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2687,7 +2652,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2729,7 +2693,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2774,7 +2737,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2819,7 +2781,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2866,7 +2827,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2914,7 +2874,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -2969,7 +2928,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3010,7 +2968,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3063,7 +3020,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3109,7 +3065,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3158,7 +3113,6 @@
         "has_tests": false,
         "has_demo": false,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": false,
@@ -3216,7 +3170,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3268,7 +3221,6 @@
         "has_tests": false,
         "has_demo": false,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": false,
@@ -3312,14 +3264,13 @@
       "description": "ClawBio wrapper around nf-core/sarek 3.8.1 covering mapping through annotation for germline, tumor-only, and somatic paired analyses.",
       "version": "0.1.0",
       "status": "mvp",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "cli-registered",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3379,7 +3330,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3431,14 +3381,13 @@
       "description": "Personalised nutrition report from consumer genetic data (23andMe, AncestryDNA, VCF) — interrogates nutritionally-relevant SNPs and generates actionable dietary guidance, all computed locally.",
       "version": "0.2.0",
       "status": "mvp",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "cli-registered",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3492,7 +3441,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3532,7 +3480,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3569,7 +3516,7 @@
     {
       "name": "pathway-enricher",
       "cli_alias": "pathway-enricher",
-      "description": "Gene-set pathway enrichment analysis using Enrichr — queries KEGG, GO (BP/MF/CC), Reactome, WikiPathways, MSigDB, and Disease Ontology. Produces ranked pathway tables, interactive bubble charts, and a reproducible Markdown report.",
+      "description": "Gene-set pathway enrichment analysis using Enrichr — queries KEGG, GO (BP/MF/CC), Reactome and WikiPathways. Produces ranked pathway tables, bubble charts, and a reproducible Markdown report.",
       "version": "0.1.0",
       "status": "planned",
       "maturity_tier": "cli-registered",
@@ -3579,7 +3526,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3600,14 +3546,13 @@
       "description": "Pharmacogenomic report from DTC genetic data (23andMe/AncestryDNA) — 12 genes, 31 SNPs, 51 drugs",
       "version": "0.1.0",
       "status": "mvp",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "cli-registered",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3652,7 +3597,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3700,7 +3644,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3755,7 +3698,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3803,7 +3745,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3846,7 +3787,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3897,7 +3837,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3927,7 +3866,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -3963,14 +3901,13 @@
       "description": "Gates polygenic risk score percentiles on trait applicability, score integrity and ancestry transferability, withholding the percentile when it would be uninterpretable and attributing the error to individual SNPs.",
       "version": "0.4.0",
       "status": "planned",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "cli-registered",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4016,7 +3953,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4060,7 +3996,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4097,7 +4032,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4135,7 +4069,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4176,7 +4109,6 @@
         "has_tests": false,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4219,7 +4151,6 @@
         "has_tests": false,
         "has_demo": false,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": false,
@@ -4240,14 +4171,13 @@
       "description": "Differential expression analysis for bulk RNA-seq and pseudo-bulk count matrices with QC, PCA, and contrast testing.",
       "version": "0.1.0",
       "status": "mvp",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "cli-registered",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4297,7 +4227,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4340,7 +4269,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4378,6 +4306,57 @@
       "data_license": ""
     },
     {
+      "name": "scrna-embedding-audit",
+      "cli_alias": "scrna-embedding-audit",
+      "description": "Score one or more single-cell embeddings stored in an h5ad (obsm) against cell-type labels and batch with scIB-style metrics, compute a PCA baseline from the same cells' raw counts in the same run, and state per metric whether each embedding scored higher, lower or not separably from that baseline.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run scrna-embedding-audit --demo",
+      "dependencies": [
+        "python>=3.11",
+        "scanpy>=1.10",
+        "anndata>=0.10",
+        "numpy>=1.24",
+        "pandas>=2.0",
+        "scipy>=1.10",
+        "scikit-learn>=1.3",
+        "matplotlib>=3.7"
+      ],
+      "tags": [
+        "single-cell",
+        "embedding",
+        "batch-integration",
+        "benchmark",
+        "scib",
+        "foundation-model"
+      ],
+      "trigger_keywords": [
+        "audit cell embedding",
+        "score embedding against PCA baseline",
+        "compare embeddings scIB metrics",
+        "batch integration metrics for obsm",
+        "is my scVI embedding better than PCA",
+        "evaluate foundation model embedding",
+        "iLISI cLISI silhouette for an h5ad"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
       "name": "scrna-orchestrator",
       "cli_alias": "scrna",
       "description": "Local Scanpy pipeline for single-cell RNA-seq QC, optional doublet detection, clustering, marker discovery, optional CellTypist annotation, optional latent downstream mode from integrated.h5ad/X_scvi, and optional dataset-level plus within-cluster contrastive marker analysis from raw-count .h5ad or 10x Matrix Market input.",
@@ -4390,7 +4369,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4442,7 +4420,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4498,7 +4475,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4533,14 +4509,13 @@
       "description": "Scaffold a new ClawBio skill from a spec file (JSON/YAML) or interactively — generates SKILL.md, Python skeleton, tests, and updates catalog.json",
       "version": "0.1.0",
       "status": "planned",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "tested",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4582,7 +4557,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4633,7 +4607,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4683,7 +4656,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4691,7 +4663,12 @@
       "has_demo": true,
       "demo_command": "python skills/struct-predictor/struct_predictor.py --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "bioinformatics",
+        "genomics",
+        "protein-properties",
+        "foundation-model"
+      ],
       "trigger_keywords": [],
       "chaining_partners": [],
       "license": "MIT",
@@ -4711,7 +4688,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4755,7 +4731,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4810,7 +4785,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4818,7 +4792,12 @@
       "has_demo": true,
       "demo_command": "python skills/ukb-navigator/ukb_navigator.py --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "biobank",
+        "genomics",
+        "data-retrieval",
+        "literature"
+      ],
       "trigger_keywords": [
         "UK Biobank",
         "UKB",
@@ -4845,7 +4824,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4891,7 +4869,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4927,14 +4904,13 @@
       "description": "Annotate VCF variants with Ensembl VEP, ClinVar, and gnomAD. Ranks variants by impact (HIGH/MODERATE/LOW/MODIFIER) and generates a reproducible report.",
       "version": "0.1.0",
       "status": "planned",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "tested",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -4983,7 +4959,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -5018,14 +4993,13 @@
       "description": "End-to-end WGS to polygenic risk score pipeline. Takes paired-end FASTQ files (or a pre-existing VCF) through nf-core/sarek for variant calling, applies VCF QC (normalisation, hard filtering, Ti/Tv and Het/Hom checks), then computes polygenic risk scores via the PGS Catalog. Fills the FASTQ to VCF gap upstream of the gwas-prs skill.",
       "version": "0.2.0",
       "status": "planned",
-      "maturity_tier": "ci-validated",
+      "maturity_tier": "tested",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": true,
         "benchmark_validated": false
       },
       "has_script": true,
@@ -5077,7 +5051,6 @@
         "has_tests": true,
         "has_demo": true,
         "cli_registered": false,
-        "ci_tested": false,
         "benchmark_validated": false
       },
       "has_script": true,

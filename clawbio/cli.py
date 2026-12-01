@@ -19,17 +19,23 @@ Importable:
 """
 
 import argparse
+import difflib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 from datetime import datetime
 from pathlib import Path
 
 from clawbio import __version__
 from clawbio.contract_alerts import append_contract_alert_log, normalise_contract_alerts
+from clawbio.common.skill_entry import DEMO_EXTRA_ARGS, NO_DEMO, detect_entry_point, run_flags
+from clawbio.common.skill_manifest import SkillManifestError, read_skill_manifest
 
 # --------------------------------------------------------------------------- #
 # Paths
@@ -305,14 +311,6 @@ UNBUNDLED_SKILLS = {
 }
 
 SKILLS = {
-    "pharmgx": {
-        "script": SKILLS_DIR / "pharmgx-reporter" / "pharmgx_reporter.py",
-        "demo_args": ["--demo"],
-        "description": "Pharmacogenomics reporter (12 genes, 31 SNPs, 51 drugs)",
-        "allowed_extra_flags": set(),
-        "api_module": "skills.pharmgx-reporter.api",
-        "accepts_genotypes": True,
-    },
     "equity": {
         "script": SKILLS_DIR / "equity-scorer" / "equity_scorer.py",
         "demo_args": [
@@ -447,6 +445,35 @@ SKILLS = {
         },
         "accepts_genotypes": False,
     },
+    "scrna-embedding-audit": {
+        "script": SKILLS_DIR / "scrna-embedding-audit" / "scrna_embedding_audit.py",
+        "demo_args": ["--demo"],
+        "description": "scRNA Embedding Audit (scIB-style scores for any obsm embedding beside an in-run PCA baseline, half-sampling verdicts)",
+        "allowed_extra_flags": {
+            "--embeddings",
+            "--labels-key",
+            "--batch-key",
+            "--exclude-labels",
+            "--counts-layer",
+            "--allow-non-integer-counts",
+            "--n-top-hvg",
+            "--n-pcs",
+            "--lisi-neighbors",
+            "--graph-neighbors",
+            "--transfer-k",
+            "--max-cells",
+            "--n-resamples",
+            "--random-state",
+            "--expected-input-sha256",
+            "--overwrite",
+        },
+        "allowed_extra_flags_without_values": {
+            "--allow-non-integer-counts",
+            "--overwrite",
+        },
+        "accepts_genotypes": False,
+        "default_timeout_seconds": 1800,
+    },
     "celltype-specificity-profiler": {
         "script": SKILLS_DIR / "celltype-specificity-profiler" / "profiler.py",
         "demo_args": ["--demo"],
@@ -465,17 +492,6 @@ SKILLS = {
         "demo_args": ["--demo"],
         "description": "Genome comparator (IBS vs George Church + ancestry estimation)",
         "allowed_extra_flags": {"--no-figures", "--aims-panel", "--reference"},
-        "summary_default": True,
-        "accepts_genotypes": True,
-    },
-    "drugphoto": {
-        "script": SKILLS_DIR / "pharmgx-reporter" / "pharmgx_reporter.py",
-        "demo_args": [
-            "--input",
-            str(SKILLS_DIR / "genome-compare" / "data" / "manuel_corpas_23andme.txt.gz"),
-        ],
-        "description": "Drug photo analysis (single-drug PGx lookup from photo identification)",
-        "allowed_extra_flags": {"--drug", "--dose"},
         "summary_default": True,
         "accepts_genotypes": True,
     },
@@ -1068,10 +1084,7 @@ SKILLS = {
     },
     "methylation": {
         "script": SKILLS_DIR / "methylation-clock" / "methylation_clock.py",
-        "demo_args": [
-            "--input",
-            str(SKILLS_DIR / "methylation-clock" / "data" / "GSE139307_small.csv.gz"),
-        ],
+        "demo_args": ["--demo"],
         "description": "Epigenetic age from methylation clocks (PyAging)",
         "no_input_required": True,
         "allowed_extra_flags": {
@@ -1429,6 +1442,23 @@ SKILLS = {
     },
 }
 
+
+def _add_runtime_skills(skills: dict, skill_dirs: list[Path]) -> None:
+    """Register each folder's `metadata.runtime` entries in `skills`; an alias may be defined once."""
+    from clawbio.common.skill_manifest import SkillManifestError, runtime_entries
+
+    for skill_dir in skill_dirs:
+        for alias, entry in runtime_entries(skill_dir):
+            if alias in skills:
+                raise SkillManifestError(f"'{alias}' is defined in both {skill_dir / 'SKILL.md'} and clawbio/cli.py")
+            skills[alias] = entry
+
+
+from clawbio.common.skill_manifest import runtime_skill_dirs as _runtime_skill_dirs  # noqa: E402
+
+# shortcut: one folder (pharmgx-reporter) is the trial; the rest of SKILLS moves over one skill per PR.
+_add_runtime_skills(SKILLS, _runtime_skill_dirs(SKILLS_DIR))
+
 try:
     from clawbio.skill_intents import DescriptorError, augment_skill_registry_with_descriptors
 
@@ -1437,6 +1467,92 @@ except DescriptorError as exc:
     # Descriptor routing is optional; keep the static registry usable if a
     # descriptor is malformed or violates descriptor security constraints.
     print(f"Warning: ignored invalid skill intent descriptor: {exc}", file=sys.stderr)
+
+
+def _folder_aliases() -> dict[str, str]:
+    """Skill folder name -> CLI alias, derived from each entry's script path.
+
+    When one folder backs several entries (pharmgx-reporter: pharmgx, drugphoto),
+    the first entry is the folder's main mode.
+    """
+    aliases: dict[str, str] = {}
+    for alias, info in SKILLS.items():
+        aliases.setdefault(info["script"].parent.name, alias)
+    return aliases
+
+
+def resolve_skill_name(name: str) -> str:
+    """Return the SKILLS key for a CLI alias or a skill folder name (gwas-prs -> prs).
+
+    Agents and ClawHub show the folder name; the registry is keyed by alias.
+    Unknown names come back unchanged so the caller reports them.
+    """
+    if name in SKILLS:
+        return name
+    return _folder_aliases().get(name, name)
+
+
+def _folder_skill(name: str) -> tuple[dict | None, str | None]:
+    """A skill folder with no SKILLS entry, as a SKILLS-style entry, or the reason it cannot run.
+
+    Read from the folder itself (SKILL.md + entry point), never from skills/catalog.json.
+    It gets only the standard contract: the script's own --input/--output/--demo, and no
+    extra flags (allowed_extra_flags is empty, so INT-001 holds). (None, None) means the
+    folder has no SKILL.md or no script, and the caller says so.
+    """
+    skill_dir = SKILLS_DIR / name
+    skill_md = skill_dir / "SKILL.md"
+    if not name or "/" in name or name.startswith(".") or not skill_md.is_file():
+        return None, None
+    found = detect_entry_point(skill_dir, name)
+    if found is None:
+        return None, None
+    script = found.resolve()
+    if not script.is_relative_to(skill_dir.resolve()):
+        return None, f"'{name}' has no `clawbio run` entry. Follow its SKILL.md ({skill_md})."
+    if script.suffix != ".py":
+        return None, (
+            f"'{name}' is not a Python skill ({script.name}), and `clawbio run` launches only "
+            f"Python scripts. Follow its SKILL.md ({skill_md})."
+        )
+    flags = set(run_flags(script))
+    if "--output" not in flags:
+        return None, (
+            f"'{name}' has no --output flag, so `clawbio run` cannot keep its files in the "
+            f"output folder. Follow its SKILL.md ({skill_md})."
+        )
+    demo_args = None
+    if "--demo" in flags and name not in NO_DEMO:
+        demo_args = ["--demo", *DEMO_EXTRA_ARGS.get(name, ())]
+    return {
+        "script": script,
+        "demo_args": demo_args,
+        "run_flags": flags,
+        "skill_md": skill_md,
+        "allowed_extra_flags": set(),
+    }, None
+
+
+def _unknown_skill_message(name: str) -> str:
+    skill_md = SKILLS_DIR / name / "SKILL.md"
+    if skill_md.is_file():
+        return f"'{name}' has no `clawbio run` entry. Follow its SKILL.md ({skill_md})."
+    close = difflib.get_close_matches(name, [*SKILLS, *_folder_aliases()], n=3)
+    hint = f" Did you mean: {', '.join(close)}?" if close else ""
+    return (
+        f"Unknown skill '{name}'.{hint} "
+        "Run `clawbio list` to see skills; folder names and aliases both work."
+    )
+
+
+def _refused_flags_message(name: str, script: Path, flags: list[str], allowed: set[str]) -> str:
+    """Why `clawbio run` will not start: it would have had to drop these flags (INT-001)."""
+    what = ", ".join(dict.fromkeys(flags)) if flags else "an unexpected value"
+    accepts = f"its other flags are {', '.join(sorted(allowed))}" if allowed else "it takes only --input, --output and --demo"
+    skill_md = next((d / "SKILL.md" for d in Path(script).parents if (d / "SKILL.md").is_file()), None)
+    follow = f" Run it as its SKILL.md says ({skill_md})." if skill_md else ""
+    return f"`clawbio run {name}` cannot pass {what}: {accepts}.{follow}"
+
 
 # Skills that run in the full-profile pipeline (order matters)
 FULL_PROFILE_PIPELINE = ["pharmgx", "nutrigx", "prs", "compare"]
@@ -1487,7 +1603,10 @@ def list_skills() -> dict:
             )
             indicator = f"{GREEN}has script{RESET}" if has_script else f"{YELLOW}spec only{RESET}"
             print(f"  {DIM}{skill_dir.name:<20}{RESET} Agent-readable skill")
-            print(f"  {'':20} {DIM}[{indicator}] — SKILL.md only (not via clawbio run){RESET}")
+            if _folder_skill(skill_dir.name)[0]:
+                print(f"  {'':20} {DIM}[{indicator}] — clawbio run, standard flags only{RESET}")
+            else:
+                print(f"  {'':20} {DIM}[{indicator}] — SKILL.md only (not via clawbio run){RESET}")
             print()
     
     total = len(SKILLS) + len(md_only)
@@ -1642,13 +1761,13 @@ def _failure_message(exit_code: int, stderr: str) -> str:
 
 def _skill_version(skill_name: str) -> str:
     """The SKILL.md frontmatter version, so an audit record says which methodology ran."""
-    script = SKILLS.get(skill_name, {}).get("script")
-    try:
-        frontmatter = (script.parent / "SKILL.md").read_text(encoding="utf-8").split("---")[1]
-    except (AttributeError, OSError, IndexError):
+    script = SKILLS.get(skill_name, {}).get("script") or (_folder_skill(skill_name)[0] or {}).get("script")
+    if not script:
         return "unknown"
-    match = re.search(r"^\s*version:\s*['\"]?([^'\"\s]+)", frontmatter, re.M)
-    return match.group(1) if match else "unknown"
+    try:
+        return read_skill_manifest(script).version
+    except (SkillManifestError, OSError):
+        return "unknown"  # the audit record must not stop a run
 
 
 def run_skill(
@@ -1659,12 +1778,17 @@ def run_skill(
     extra_args: list[str] | None = None,
     timeout: int = 300,
     profile_path: str | None = None,
+    sandbox: bool | None = None,
 ) -> dict:
     """
     Run a ClawBio skill as a subprocess.
 
+    sandbox=True runs it under srt (Anthropic's sandbox-runtime) with no network and
+    writes only to its output folder and temp. None reads CLAWBIO_SANDBOX=1, so a
+    deployment can turn it on for every run.
+
     Returns a structured dict with success status, output paths, and logs.
-    Importable by any agent (RoboTerri, RoboIsaac, Claude Code).
+    Importable by any agent host (e.g. Claude Code).
 
     Every run is recorded as a skill_run span in the audit log, so a new skill
     is covered as soon as it is registered.
@@ -1675,6 +1799,10 @@ def run_skill(
 
     from clawbio.common.audit import skill_run
 
+    skill_name = resolve_skill_name(skill_name)
+    if sandbox is None:
+        sandbox = os.environ.get(SANDBOX_ENV) == "1"
+
     # skill_run sees _SkillFailed first and marks the span ERROR; suppress then
     # drops it, so the caller still gets the result dict.
     with suppress(_SkillFailed), skill_run(
@@ -1682,13 +1810,60 @@ def run_skill(
         _skill_version(skill_name),
         input_file=input_path or "",
         output_dir=output_dir or "",
+        sandbox=sandbox,
     ):
         result = _run_skill(
-            skill_name, input_path, output_dir, demo, extra_args, timeout, profile_path
+            skill_name, input_path, output_dir, demo, extra_args, timeout, profile_path, sandbox
         )
+        if result.get("blocked_hosts"):
+            # A run can exit 0 with blocked lookups missing from its report; the span must say so.
+            from opentelemetry.trace import get_current_span
+
+            get_current_span().set_attribute("clawbio.sandbox.blocked_hosts", result["blocked_hosts"])
         if not result["success"]:
             raise _SkillFailed(_failure_message(result["exit_code"], result.get("stderr") or ""))
     return result
+
+
+SANDBOX_ENV = "CLAWBIO_SANDBOX"
+_SRT_BLOCKED_RE = re.compile(r"^\[SandboxDebug\] Connection blocked to (\S+):\d+$")
+
+
+def _srt_settings(out_dir: Path | None) -> dict:
+    """srt settings for a sandboxed run: no network; writes only to the output folder and temp."""
+    tmp = str(Path(tempfile.gettempdir()).resolve())
+    writable = ([str(out_dir)] if out_dir else []) + [tmp, "/tmp", "/private/tmp"]
+    return {
+        "network": {"allowedDomains": [], "deniedDomains": []},
+        "filesystem": {
+            "denyRead": ["~/.ssh", "~/.aws", "~/.gnupg", "~/.config/gh"],
+            "allowWrite": writable,
+            "denyWrite": [],
+        },
+    }
+
+
+def _split_srt_debug(stderr: str) -> tuple[str, list[str]]:
+    """Take srt's --debug lines out of a skill's stderr; return the rest and the hosts srt blocked.
+
+    A debug line can open a pretty-printed JSON block whose inner lines carry no prefix;
+    the block runs to its closing bracket at the start of a line.
+    """
+    kept: list[str] = []
+    hosts: set[str] = set()
+    in_block = False
+    for line in stderr.splitlines(keepends=True):
+        bare = line.rstrip("\r\n")
+        if in_block:
+            in_block = bare not in ("}", "]")
+            continue
+        if bare.startswith("[SandboxDebug]"):
+            if match := _SRT_BLOCKED_RE.match(bare):
+                hosts.add(match.group(1))
+            in_block = bare.endswith(("{", "["))
+            continue
+        kept.append(line)
+    return "".join(kept), sorted(hosts)
 
 
 def _run_skill(
@@ -1699,6 +1874,7 @@ def _run_skill(
     extra_args: list[str] | None,
     timeout: int,
     profile_path: str | None,
+    sandbox: bool = False,
 ) -> dict:
     # Handle full-profile virtual skill
     if skill_name == "full-profile":
@@ -1707,11 +1883,21 @@ def _run_skill(
             input_path=input_path,
             output_dir=output_dir,
             timeout=timeout,
+            sandbox=sandbox,
         )
 
-    # Validate skill
-    skill_info = SKILLS.get(skill_name)
-    if not skill_info:
+    # Validate skill: a SKILLS entry, else a catalog skill on the standard contract
+    skill_info, refusal = (SKILLS[skill_name], None) if skill_name in SKILLS else _folder_skill(skill_name)
+    if skill_info and "run_flags" in skill_info:
+        needed = "--demo" if demo else "--input" if input_path or profile_path else None
+        if needed and needed not in skill_info["run_flags"]:
+            refusal = (
+                f"'{skill_name}' has no {needed} flag, so `clawbio run` cannot run it that way. "
+                f"Follow its SKILL.md ({skill_info['skill_md']})."
+            )
+        elif demo and skill_info["demo_args"] is None:
+            refusal = f"'{skill_name}' has no catalog demo. Follow its SKILL.md ({skill_info['skill_md']})."
+    if refusal or not skill_info:
         return {
             "skill": skill_name,
             "success": False,
@@ -1719,7 +1905,7 @@ def _run_skill(
             "output_dir": None,
             "files": [],
             "stdout": "",
-            "stderr": f"Unknown skill '{skill_name}'. Available: {list(SKILLS.keys())}",
+            "stderr": refusal or _unknown_skill_message(skill_name),
             "duration_seconds": 0,
         }
 
@@ -1828,6 +2014,8 @@ def _run_skill(
             return _canonical_extra_flag(name) if canonicalize else name
 
         filtered = []
+        refused: list[str] = []
+        stray_value = False
         i = 0
         while i < len(extra_args):
             token = extra_args[i]
@@ -1835,7 +2023,12 @@ def _run_skill(
             if flag in blocked:
                 i += 2 if flag != "--demo" and "=" not in token and i + 1 < len(extra_args) else 1
                 continue
-            if flag in allowed:
+            if flag not in allowed:
+                if token.startswith("-"):
+                    refused.append(token.split("=", 1)[0])  # the name only: a value may be a patient path
+                else:
+                    stray_value = True
+            else:
                 _name, sep, value = token.partition("=")
                 if sep and flag in path_flags:
                     value = str(Path(value).expanduser().resolve())
@@ -1853,7 +2046,40 @@ def _run_skill(
                     filtered.append(value)
                     i += 1
             i += 1
+        # Refuse rather than drop: a run missing the user's option can exit 0 with the wrong answer.
+        if refused or stray_value:
+            return {
+                "skill": skill_name,
+                "success": False,
+                "exit_code": -1,
+                "output_dir": str(out_dir) if out_dir else None,
+                "files": [],
+                "stdout": "",
+                "stderr": _refused_flags_message(skill_name, script_path, refused, allowed),
+                "duration_seconds": 0,
+            }
         cmd.extend(filtered)
+
+    settings_dir = None
+    if sandbox:
+        srt = shutil.which("srt")
+        if not srt:
+            return {
+                "skill": skill_name,
+                "success": False,
+                "exit_code": -1,
+                "output_dir": str(out_dir) if out_dir else None,
+                "files": [],
+                "stdout": "",
+                "stderr": "--sandbox needs srt on PATH (npm install -g @anthropic-ai/sandbox-runtime). "
+                          "Refusing to run the skill unsandboxed.",
+                "duration_seconds": 0,
+            }
+        settings_dir = Path(tempfile.mkdtemp(prefix="clawbio-srt-"))
+        settings = settings_dir / "srt-settings.json"
+        settings.write_text(json.dumps(_srt_settings(out_dir)), encoding="utf-8")
+        # --debug is what names the blocked hosts; _split_srt_debug takes its lines back out.
+        cmd = [srt, "--debug", "--settings", str(settings), "--", *cmd]
 
     # Run subprocess
     t0 = time.time()
@@ -1890,6 +2116,13 @@ def _run_skill(
             "stderr": str(e),
             "duration_seconds": duration,
         }
+    finally:
+        if settings_dir:
+            shutil.rmtree(settings_dir, ignore_errors=True)
+
+    stderr = proc.stderr
+    if sandbox:
+        stderr, blocked_hosts = _split_srt_debug(stderr or "")
 
     # Collect output files
     if out_dir and out_dir.exists():
@@ -1908,9 +2141,11 @@ def _run_skill(
         "output_dir": str(out_dir) if out_dir else None,
         "files": output_files,
         "stdout": proc.stdout,
-        "stderr": proc.stderr,
+        "stderr": stderr,
         "duration_seconds": duration,
     }
+    if sandbox:
+        result["blocked_hosts"] = blocked_hosts
 
     if result["success"]:
         _promote_structured_result_fields(result, out_dir)
@@ -1956,6 +2191,7 @@ def _run_full_profile(
     input_path: str | None,
     output_dir: str | None,
     timeout: int = 300,
+    sandbox: bool = False,
 ) -> dict:
     """Run all genotype-consuming skills sequentially, accumulating results."""
     if not profile_path and not input_path:
@@ -2009,12 +2245,15 @@ def _run_full_profile(
             profile_path=profile_path,
             output_dir=str(skill_out),
             timeout=timeout,
+            sandbox=sandbox,
         )
         all_results[skill_name] = {
             "success": result["success"],
             "exit_code": result["exit_code"],
             "files": result["files"],
         }
+        if "blocked_hosts" in result:
+            all_results[skill_name]["blocked_hosts"] = result["blocked_hosts"]
         if result["stdout"]:
             combined_stdout.append(f"=== {skill_name} ===\n{result['stdout']}")
         if result["stderr"]:
@@ -2036,7 +2275,7 @@ def _run_full_profile(
     summary_path = out_dir / "pipeline_summary.json"
     summary_path.write_text(json.dumps(summary, indent=2, default=str))
 
-    return {
+    aggregate = {
         "skill": "full-profile",
         "success": not any_failure,
         "exit_code": 0 if not any_failure else 1,
@@ -2046,6 +2285,9 @@ def _run_full_profile(
         "stderr": "\n\n".join(combined_stderr),
         "duration_seconds": duration,
     }
+    if sandbox:
+        aggregate["blocked_hosts"] = sorted({h for r in all_results.values() for h in r.get("blocked_hosts", [])})
+    return aggregate
 
 
 def _store_result_in_profile(profile_path: str, skill_name: str, out_dir: Path) -> None:
@@ -2091,10 +2333,11 @@ def main():
     if (
         len(sys.argv) >= 4
         and sys.argv[1] == "run"
-        and sys.argv[2] in _NFCORE_PIPELINE_SKILLS
+        and resolve_skill_name(sys.argv[2]) in _NFCORE_PIPELINE_SKILLS
         and any(arg in {"-h", "--help"} for arg in sys.argv[3:])
     ):
-        subprocess.run([PYTHON, str(SKILLS[sys.argv[2]]["script"]), "--help"], check=False)
+        script = SKILLS[resolve_skill_name(sys.argv[2])]["script"]
+        subprocess.run([PYTHON, str(script), "--help"], check=False)
         return
 
     parser = argparse.ArgumentParser(
@@ -2116,7 +2359,9 @@ def main():
 
     # run
     run_parser = sub.add_parser("run", help="Run a skill")
-    run_parser.add_argument("skill", help="Skill name (e.g. pharmgx, equity, full-profile)")
+    run_parser.add_argument(
+        "skill", help="Skill folder name or CLI alias (e.g. gwas-prs or prs, pharmgx, full-profile)"
+    )
     run_parser.add_argument("--demo", action="store_true", help="Run with demo data")
     run_parser.add_argument("--input", dest="input_path", help="Path to input file")
     run_parser.add_argument("--output", dest="output_dir", help="Output directory")
@@ -2556,6 +2801,8 @@ def main():
     run_parser.add_argument("--sample-detail", default=None, dest="sample_detail", help="Get sample details by ID (flow skill)")
     run_parser.add_argument("--execution-detail", default=None, dest="execution_detail", help="Get execution details by ID (flow skill)")
     run_parser.add_argument("--json", action="store_true", help="Output raw JSON (flow skill)")
+    run_parser.add_argument("--sandbox", action="store_true", help="Run the skill under srt (npm install -g @anthropic-ai/sandbox-runtime): no network, and writes only to its output folder and temp. Refuses to run if srt is missing. CLAWBIO_SANDBOX=1 turns it on for every run")
+    run_parser.add_argument("--sealed", action="store_true", help="Print only delivery metadata as JSON, never report contents (for agent hosts). Hides results from the model; does not stop a skill uploading, e.g. --upload-sample")
 
     args, extra = parser.parse_known_args()
 
@@ -2578,6 +2825,8 @@ def main():
             sys.exit(1)
 
     elif args.command == "run":
+        # Before every args.skill check below: they compare against aliases.
+        args.skill = resolve_skill_name(args.skill)
         skill_backend_profile = None
         if args.skill == "scrnaseq-pipeline" and _is_scrnaseq_backend_profile(getattr(args, "profile_path", None)):
             skill_backend_profile = args.profile_path
@@ -3121,15 +3370,33 @@ def main():
         if args.timeout == 300:
             run_timeout = SKILLS.get(args.skill, {}).get("default_timeout_seconds", args.timeout)
 
-        result = run_skill(
-            skill_name=args.skill,
-            input_path=args.input_path,
-            output_dir=args.output_dir,
-            demo=args.demo,
-            extra_args=extra or None,
-            timeout=run_timeout,
-            profile_path=getattr(args, "profile_path", None),
-        )
+        output_dir = args.output_dir
+        if args.sealed and not output_dir:
+            # Summary-mode skills print instead of writing a report, and sealed output drops stdout.
+            output_dir = str(DEFAULT_OUTPUT_ROOT / f"{args.skill}_{datetime.now():%Y%m%d_%H%M%S}")
+
+        with ExitStack() as stack:
+            if args.sealed:
+                # In-process runners can print progress before returning their
+                # result. Keep the sealed channel to one metadata JSON document.
+                sink = stack.enter_context(open(os.devnull, "w"))
+                stack.enter_context(redirect_stdout(sink))
+                stack.enter_context(redirect_stderr(sink))
+            result = run_skill(
+                skill_name=args.skill,
+                input_path=args.input_path,
+                output_dir=output_dir,
+                demo=args.demo,
+                extra_args=extra or None,
+                timeout=run_timeout,
+                profile_path=getattr(args, "profile_path", None),
+                sandbox=True if args.sandbox else None,
+            )
+
+        if args.sealed:
+            from clawbio.privacy import seal_result
+            print(json.dumps(seal_result(result)))
+            sys.exit(0 if result["success"] else 1)
 
         # Summary mode: skill printed text to stdout — relay it directly
         if result["output_dir"] is None and result["success"] and result["stdout"]:
@@ -3146,6 +3413,10 @@ def main():
             print(f"  Output:   {result['output_dir']}")
         if result["files"]:
             print(f"  Files:    {', '.join(result['files'])}")
+        if result.get("blocked_hosts"):
+            # A skill can exit 0 with every source skipped, so say what the sandbox stopped.
+            print(f"  {YELLOW}Sandbox:  blocked {', '.join(result['blocked_hosts'])}; "
+                  f"anything that needed them is missing from the report{RESET}")
         # Show a preview of the report if one was generated
         if result["success"] and result["output_dir"]:
             report = Path(result["output_dir"]) / "report.md"

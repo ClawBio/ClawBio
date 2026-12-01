@@ -227,6 +227,8 @@ def test_boolean_flags_never_swallow_the_next_token(skill, monkeypatch, tmp_path
         seen.append(cmd), subprocess.CompletedProcess(cmd, 0, "", ""))[1])
     for flag in boolean:
         seen.clear()
-        cli.run_skill(skill_name=skill, output_dir=str(tmp_path),
-                      extra_args=[flag, "stray-token"])
-        assert "stray-token" not in seen[0], f"{skill}: {flag} swallowed the next token"
+        result = cli.run_skill(skill_name=skill, output_dir=str(tmp_path),
+                               extra_args=[flag, "stray-token"])
+        # Not swallowed as the flag's value, so it is a stray value and the run is refused.
+        assert not seen, f"{skill}: {flag} swallowed the next token"
+        assert not result["success"]
