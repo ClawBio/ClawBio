@@ -7,6 +7,7 @@ description: >-
   submissions). Fetch study metadata by accession, list and download attached
   files, search across collections, and write a harmonised metadata.tsv.
 license: MIT
+compatibility: "Needs network access to www.ebi.ac.uk, ftp.ebi.ac.uk"
 metadata:
   version: "0.1.0"
   author: Nikolai Hecker, UK Dementia Research Institute

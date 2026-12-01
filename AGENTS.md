@@ -54,11 +54,12 @@ To route a request:
    in `skills/catalog.json`. `uv run python clawbio.py list` prints the same set.
 2. **Confirm** by reading `skills/<name>/SKILL.md` — its `## Trigger` section says
    when to fire and, just as importantly, when not to.
-3. **Run** it, using the catalog entry:
-   - `cli_alias` set → `uv run python clawbio.py run <name> --input <file> --output <dir>`,
-     where `<name>` is the skill's folder name or its `cli_alias` (both resolve)
-   - `cli_alias` null but `has_script: true` → run the script directly:
-     `uv run python skills/<name>/<script>.py --input <file> --output <dir>`
+3. **Run** it with `uv run python clawbio.py run <name> --input <file> --output <dir>`,
+   where `<name>` is the skill's folder name or its `cli_alias` (both resolve). This works
+   for every skill with a Python script, registered or not, and records the run in the
+   audit log.
+   - If `clawbio run` refuses the skill (for example, its script has no `--output`), the
+     refusal names its SKILL.md: run it as that SKILL.md says.
    - `has_script: false` → no Python yet. Apply the SKILL.md methodology with your
      own capabilities, follow its output format, and say so explicitly:
      "I'm applying the claw-ancestry-pca methodology from SKILL.md."
@@ -78,10 +79,10 @@ run the script with `--help`.
 or only asking for one. Say something like "I'll run a demo with
 synthetic data so you can see the report — here it is!" and then run it.
 
-Every skill's ready-to-run demo is the `demo_command` field of its catalog entry —
-either `uv run python clawbio.py run <alias> --demo` or a direct script call. Add
-`--output <dir>` to keep the report. Where `demo_command` is `null` the skill is
-spec-only — walk the SKILL.md methodology instead.
+Run a skill's demo with `uv run python clawbio.py run <name> --demo --output <dir>`.
+If `clawbio run` refuses the skill, use the `demo_command` field of its catalog entry.
+Where `demo_command` is `null` the skill is spec-only — walk the SKILL.md methodology
+instead.
 
 ## Non-obvious Invocations
 

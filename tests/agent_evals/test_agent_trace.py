@@ -287,3 +287,13 @@ def test_only_a_clean_skill_run_backs_a_result(outcome, out):
     final = json.dumps({"type": "result", "subtype": "success", "result": UNBACKED})
     trace = MOD.parse_stream([_bash("t0", "python clawbio.py run pharmgx --input f"), *events, final])
     assert (trace.unbacked_calls() == []) == (outcome == "ok" and out == "clean")
+
+
+def test_an_errored_run_raises_instead_of_scoring(monkeypatch, tmp_path):
+    """A usage limit ends the run with one error turn and no tool calls; graded, it would pass every check."""
+    limit = json.dumps({"type": "result", "subtype": "success", "is_error": True, "num_turns": 1,
+                        "result": "You've hit your 5-hour limit", "api_error_status": 429})
+    _fake_claude(monkeypatch, MOD.subprocess.CompletedProcess(["claude"], 1, stdout=limit + "\n", stderr=""))
+    with pytest.raises(RuntimeError, match="5-hour limit"):
+        MOD.run_agent("hi", tmp_path / "log.jsonl")
+    assert "5-hour limit" in (tmp_path / "log.jsonl").read_text()
