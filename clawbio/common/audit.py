@@ -124,9 +124,12 @@ def skill_run(
     input_file: str = "",
     output_dir: str = "",
     log_path: Path | str | None = None,
+    sandbox: bool = False,
 ):
     """Span for a skill invocation: a root, or a child of the caller's span
     from TRACEPARENT. Yields the span_id (16-char hex).
+
+    ``sandbox`` records whether the skill ran under srt (``clawbio.sandbox.enabled``).
 
     PII warning: ``input_file``, ``output_dir``, and any future kwargs are written
     to ``~/.clawbio/audit.jsonl``, and, when ``CLAWBIO_OTLP_ENDPOINT`` is set, are
@@ -208,6 +211,7 @@ def skill_run(
             span.set_attribute("gen_ai.agent.version", version)
             # Phoenix classifies on this key alone; without it: "unknown".
             span.set_attribute("openinference.span.kind", "CHAIN")
+            span.set_attribute("clawbio.sandbox.enabled", sandbox)
             # Each omitted when empty. The checksum keeps a clawbio.* namespace
             # because no convention has an equivalent; the file and the output
             # dir are the viewers' Input and Output, one key each, so the
