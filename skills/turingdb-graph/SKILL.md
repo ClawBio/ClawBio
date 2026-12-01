@@ -197,8 +197,8 @@ python skills/turingdb-graph/turingdb_graph.py --stop-server
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--host` | `localhost:6666` | TuringDB host and port (`http://localhost:6666` is also accepted) |
-| `--data-dir` | `~/.turing` | TuringDB data directory (ignored by `--demo`) |
+| `--host` | `localhost:6666` | TuringDB host and port (legacy `http://` prefix accepted; HTTPS and URL credentials/paths rejected) |
+| `--data-dir` | `~/.turing` | TuringDB data directory (ignored by `--demo`; explicit paths are retained in replay) |
 | `--no-auto-start` | off | Fail fast if the server is not running |
 | `--output` (`--out`) | `./output` | Output directory for reports |
 
@@ -270,7 +270,7 @@ output_directory/
 All cohort analyses run as fixed Cypher queries that return raw rows, with aggregation performed in pandas. This avoids TuringDB's current GROUP BY limitation and keeps the aggregation logic auditable in Python.
 
 1. **Patient demographics**: count, age min/max/mean/median via `pd.to_numeric`. Missing ages excluded, not imputed.
-2. **Top conditions**: `MATCH (p:Patient)-[:HAS]->(c:MedicalCondition)` returns `(patient, condition)` pairs; pandas `groupby().nunique()` counts distinct patients per condition.
+2. **Top conditions**: `MATCH (p:Patient)-[:HAS]->(c:MedicalCondition)` returns `(patient, condition)` pairs; pandas `groupby().nunique()` counts distinct patients per condition. All ranked tables break equal-count ties alphabetically by label.
 3. **Top medications**: same pattern via `:TOOK_MEDICATION` edges.
 4. **Comorbidities**: cartesian self-join on conditions per patient; self-pairs filtered, pairs normalised via `min()`/`max()` to avoid double-counting, then filtered to pairs co-occurring in >= 2 patients.
 5. **Comedications**: same pattern on medications.
@@ -305,7 +305,7 @@ TuringDB's `LOAD GML` stores properties with a type suffix: `displayName` become
 - **Writes outside a change do not persist.** Always wrap `CREATE`/`SET` in `new_change()` ... `CHANGE SUBMIT`. This is the most common mistake when extending the skill.
 - **The daemon must match the Python package version.** If `turingdb` was upgraded but an old daemon is still running, `LOAD CSV + CREATE` and other features will fail. Stop the old daemon first: `--stop-server`.
 - **One in-process engine per Python process.** A second `TuringDB(type="embedded", ...)` in the same process fails with "Could not initialize system event handler", so tests that run the demo start it in a subprocess.
-- **turingdb 3.x takes the host and port separately.** Its client rejects a URL such as `http://localhost:6666` as `host`; the skill splits `--host` into host and port before connecting, so both forms work on the command line.
+- **turingdb 3.x takes the host and port separately.** Its client rejects a URL such as `http://localhost:6666` as `host`; the skill splits `--host` into host and port before connecting, so both documented forms work on the command line. The 3.x client uses its native protocol; HTTPS, credentials, paths, queries and fragments are rejected instead of silently discarded.
 
 ## Safety
 

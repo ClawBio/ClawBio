@@ -60,10 +60,25 @@ def split_host(host: str) -> tuple[str, int]:
     Accepts ``localhost:6666``, ``localhost`` and, as earlier releases of this skill
     documented, ``http://localhost:6666``; turingdb 3.x rejects a URL as ``host``.
     """
-    parts = urlsplit(host if "://" in host else f"//{host}")
-    if not parts.hostname:
-        raise ValueError(f"--host must be a host name or host:port, got {host!r}")
-    return parts.hostname, parts.port or DEFAULT_PORT
+    error = (
+        "--host must be a host name or host:port, optionally prefixed with http://; "
+        "HTTPS, credentials, paths, queries and fragments are not supported"
+    )
+    if any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in host):
+        raise ValueError(error)
+    try:
+        parts = urlsplit(host if "://" in host else f"//{host}")
+        hostname, port = parts.hostname, parts.port
+    except ValueError:
+        raise ValueError(error) from None
+    if (not hostname or parts.scheme not in ("", "http")
+            or parts.username is not None or parts.password is not None
+            or parts.path or parts.query or parts.fragment or parts.netloc.endswith(":")):
+        raise ValueError(error)
+    port = DEFAULT_PORT if port is None else port
+    if not 1 <= port <= 65535:
+        raise ValueError("--host port must be between 1 and 65535")
+    return hostname, port
 
 
 @dataclass
@@ -87,6 +102,8 @@ class Connection:
         if self.embedded:
             self.client = self._client()
             return
+        # Validate before client construction or the auto-start fallback.
+        split_host(self.host)
         try:
             self.client = self._client()
             self.client.list_loaded_graphs()  # probe
@@ -452,18 +469,19 @@ def analyse_cohort(
     # Only run analyses whose edge type exists in the graph
     edge_types = set(conn.client.query("CALL db.edgeTypes()")["edgeType"].tolist())
 
+    # groupby sorts labels; a stable count sort preserves alphabetical order for ties.
     top_conditions = []
     if "HAS" in edge_types and "MedicalCondition" in labels:
         df = conn.client.query(COHORT_QUERIES["top_conditions"])
         top_conditions = (df.drop_duplicates().groupby("condition")["patient"].nunique()
-                          .rename("patients").sort_values(ascending=False)
+                          .rename("patients").sort_values(ascending=False, kind="stable")
                           .head(top_n).reset_index().to_dict(orient="records"))
 
     top_medications = []
     if "TOOK_MEDICATION" in edge_types and "Medication" in labels:
         df = conn.client.query(COHORT_QUERIES["top_medications"])
         top_medications = (df.drop_duplicates().groupby("medication")["patient"].nunique()
-                           .rename("patients").sort_values(ascending=False)
+                           .rename("patients").sort_values(ascending=False, kind="stable")
                            .head(top_n).reset_index().to_dict(orient="records"))
 
     top_comorbidities = []
@@ -477,7 +495,7 @@ def analyse_cohort(
         df_pair = (df.drop_duplicates()
                    .groupby(["condition_a", "condition_b"])["patient"].nunique()
                    .rename("patients").reset_index())
-        df_pair = df_pair[df_pair["patients"] >= 2].sort_values("patients", ascending=False).head(top_n)
+        df_pair = df_pair[df_pair["patients"] >= 2].sort_values("patients", ascending=False, kind="stable").head(top_n)
         top_comorbidities = df_pair.to_dict(orient="records")
 
     top_comedications = []
@@ -491,7 +509,7 @@ def analyse_cohort(
         df_pair = (df.drop_duplicates()
                    .groupby(["medication_a", "medication_b"])["patient"].nunique()
                    .rename("patients").reset_index())
-        df_pair = df_pair[df_pair["patients"] >= 2].sort_values("patients", ascending=False).head(top_n)
+        df_pair = df_pair[df_pair["patients"] >= 2].sort_values("patients", ascending=False, kind="stable").head(top_n)
         top_comedications = df_pair.to_dict(orient="records")
 
     junior = int(conn.client.query(COHORT_QUERIES["junior_count"]).iloc[0, 0])
@@ -732,6 +750,8 @@ def _replay_args(args: argparse.Namespace, out_dir: Path) -> list[str | ReproPat
     if not args.demo:  # the demo runs in-process and never reads these
         if args.host != DEFAULT_HOST:
             replay += ["--host", q(args.host)]
+        if getattr(args, "data_dir", None) is not None:
+            replay += ["--data-dir", ReproPath(args.data_dir.resolve())]
         if args.no_auto_start:
             replay.append("--no-auto-start")
     if args.demo:

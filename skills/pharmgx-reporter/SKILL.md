@@ -10,6 +10,23 @@ metadata:
   - CPIC
   - DTC-genetics
   - precision-medicine
+  runtime:
+    alias: pharmgx
+    demo_args:
+    - --demo
+    api_module: skills.pharmgx-reporter.api
+    accepts_genotypes: true
+    modes:
+      drugphoto:
+        description: Drug photo analysis (single-drug PGx lookup from photo identification)
+        demo_args:
+        - --input
+        - ../genome-compare/data/manuel_corpas_23andme.txt.gz
+        allowed_extra_flags:
+        - --drug
+        - --dose
+        summary_default: true
+        accepts_genotypes: true
   openclaw:
     requires:
       bins:

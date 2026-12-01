@@ -168,8 +168,8 @@ def test_demo_output_matches_snapshot(tmp_path):
 |---|---|
 | Hypertension | 6 |
 | Diabetes Type 2 | 4 |
-| Asthma | 3 |
 | Arthritis | 3 |
+| Asthma | 3 |
 | Cancer | 2 |
 | Migraine | 2 |
 
@@ -178,8 +178,8 @@ def test_demo_output_matches_snapshot(tmp_path):
 | medication | patients |
 |---|---|
 | Metformin | 4 |
-| Ibuprofen | 3 |
 | Amlodipine | 3 |
+| Ibuprofen | 3 |
 | Lisinopril | 3 |
 | Salbutamol | 3 |
 | Sumatriptan | 2 |
@@ -212,11 +212,11 @@ def test_demo_output_matches_snapshot(tmp_path):
       "patients": 4
     },
     {
-      "condition": "Asthma",
+      "condition": "Arthritis",
       "patients": 3
     },
     {
-      "condition": "Arthritis",
+      "condition": "Asthma",
       "patients": 3
     },
     {
@@ -234,11 +234,11 @@ def test_demo_output_matches_snapshot(tmp_path):
       "patients": 4
     },
     {
-      "medication": "Ibuprofen",
+      "medication": "Amlodipine",
       "patients": 3
     },
     {
-      "medication": "Amlodipine",
+      "medication": "Ibuprofen",
       "patients": 3
     },
     {
