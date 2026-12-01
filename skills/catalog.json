@@ -2491,7 +2491,12 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run prs --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "gwas",
+        "polygenic-risk-scores",
+        "genomics",
+        "bioinformatics"
+      ],
       "trigger_keywords": [
         "polygenic risk",
         "PRS",
