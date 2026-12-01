@@ -4,6 +4,11 @@ description: Gene-set pathway enrichment analysis using Enrichr — queries KEGG
 license: MIT
 metadata:
   version: 0.1.0
+  tags:
+  - pathway-enrichment
+  - bioinformatics
+  - transcriptomics
+  - genomics
   openclaw:
     requires:
       bins:

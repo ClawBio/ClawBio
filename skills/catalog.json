@@ -3533,7 +3533,12 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run pathway-enricher --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "pathway-enrichment",
+        "bioinformatics",
+        "transcriptomics",
+        "genomics"
+      ],
       "trigger_keywords": [],
       "chaining_partners": [],
       "license": "MIT",
