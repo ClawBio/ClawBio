@@ -1350,7 +1350,12 @@
       "description": "Calculate polygenic risk scores from DTC genetic data using the PGS Catalog",
       "version": "0.2.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "gwas",
+        "polygenic-risk-scores",
+        "genomics",
+        "bioinformatics"
+      ]
     },
     {
       "name": "gwas-sumstats-harmonize",
