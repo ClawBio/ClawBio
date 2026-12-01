@@ -28,6 +28,9 @@ from typing import Any, Mapping
 # until someone adds it here.
 SEALED_FIELDS = ("skill", "success", "exit_code", "duration_seconds", "output_dir", "files")
 
+# A host name, with an optional port: what srt reports when the sandbox blocks a connection.
+_HOST_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}(?:\.[A-Za-z0-9-]{1,63})*(?::\d{1,5})?")
+
 SEALED_NOTE = "Do not read, open or summarise the output files. The host delivers report.md to the user unopened."
 
 
@@ -36,8 +39,13 @@ def seal_result(result: Mapping[str, Any]) -> dict:
 
     Drops stdout, stderr, report text and every field not in SEALED_FIELDS.
     ``success`` is True only when the result says exactly ``True``.
+    Keeps the hosts a ``--sandbox`` run was blocked from, so a report missing a source
+    doesn't read as complete; an entry that isn't a host name is dropped.
     """
     sealed = {key: result[key] for key in SEALED_FIELDS if key in result}
+    hosts = [h for h in result.get("blocked_hosts") or [] if isinstance(h, str) and _HOST_RE.fullmatch(h)]
+    if hosts:
+        sealed["blocked_hosts"] = hosts
     sealed["success"] = result.get("success") is True
     # A fixed hint, never stderr: a failed run's stderr can carry the input's contents.
     if str(result.get("stderr", "")).startswith("Unknown skill"):
@@ -56,8 +64,9 @@ GENOMIC_EXTENSIONS = (".vcf", ".vcf.gz", ".fastq", ".fastq.gz", ".fq", ".fq.gz",
 WITHHELD = "[withheld by clawbio-privacy: genomic data is not shown to the model]"
 
 # The only flags a sealed run may carry, spelled in full: the sealed note's `run <skill> --input <path> --sealed`,
-# plus the demo and a local PatientProfile. Add one only for a real sealed use, and only if it never sends data away.
-SEALED_RUN_FLAGS = frozenset({"--input", "--demo", "--profile", "--sealed"})
+# plus the demo, a local PatientProfile, and --sandbox, which only takes network and writes away.
+# Add one only for a real sealed use, and only if it never sends data away.
+SEALED_RUN_FLAGS = frozenset({"--input", "--demo", "--profile", "--sealed", "--sandbox"})
 
 _GENOMIC_EXT_RE = re.compile(r"\S+?(" + "|".join(re.escape(e) for e in GENOMIC_EXTENSIONS) + r")\b", re.I)
 _RSID_RE = re.compile(r"\brs\d{3,}\b")
