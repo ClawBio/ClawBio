@@ -63,7 +63,8 @@ def test_sealed_blocked_hosts_are_only_host_names(hosts):
     kept = seal_result(_result(blocked_hosts=hosts)).get("blocked_hosts", [])
     assert set(kept) <= set(hosts)
     assert all(privacy._HOST_RE.fullmatch(h) for h in kept)
-    assert "api.clinpgx.org" in kept or "api.clinpgx.org" not in hosts
+    # A real host name is never dropped. A count, not `in`: CodeQL reads `"host" in x` as URL sanitizing.
+    assert kept.count("api.clinpgx.org") == hosts.count("api.clinpgx.org")
 
 
 def test_sealed_result_fails_closed_on_missing_success():
