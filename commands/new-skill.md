@@ -105,10 +105,11 @@ Create `skills/$SKILL_NAME/$SKILL_NAME_UNDERSCORE.py` with:
 - `argparse` CLI with `--input`, `--output`, and `--demo` flags
 - `run()` function that does the core work
 - Pathlib for all paths, no hardcoded paths
-- Output: `report.md` + `summary.json` minimum
+- Output: `report.md` + `result.json` minimum
 - Reproducibility bundle: write `<output_dir>/reproducibility/` with
-  `clawbio.common.reproducibility` (`write_commands_sh`, `write_environment_yml`,
-  `write_checksums` with `anchor=output_dir`). Do not hand-roll these writers,
+  `clawbio.common.reproducibility` (`write_portable_commands_sh` with a `ReproCommand`,
+  `write_environment_yml`, `write_checksums` with `anchor=output_dir`), written last,
+  after `result.json`. Do not hand-roll these writers,
   and keep `reproducibility/` in the SKILL.md `## Output Structure` tree
 - ClawBio disclaimer in every report
 - Graceful error handling for bad input
@@ -163,6 +164,9 @@ skill to AGENTS.md by hand.
 
 - Make sure `trigger_keywords` in the skill's SKILL.md frontmatter cover the phrases
   users will actually type (minimum 3), since that is what agents route on
+- Register the script in the `SKILLS` dict in `clawbio/cli.py` (script path, demo_args,
+  description, allowed_extra_flags). The catalog takes the skill's `cli_alias` from there,
+  and its `demo_command` becomes `python clawbio.py run <alias> --demo`
 - Run `python scripts/generate_catalog.py`
 - Confirm the new entry appears with the right `cli_alias` and `demo_command`:
   `python clawbio.py list`
@@ -171,7 +175,7 @@ skill to AGENTS.md by hand.
 
 Show the user:
 1. Files created (list all with paths)
-2. Conformance checklist result (17/17 or what needs fixing)
+2. Conformance checklist result (18/18 or what needs fixing)
 3. How to run: the exact CLI command
 4. How to trigger: the phrases an agent will respond to
 5. Next steps: stress test with 10 varied inputs, add gotchas for every failure
