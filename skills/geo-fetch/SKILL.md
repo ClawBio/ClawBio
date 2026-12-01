@@ -8,6 +8,7 @@ description: >-
   Run Selector files, and emit a standardised metadata.tsv plus a pipeline-ready
   nf-core/rnaseq or nf-core/scrnaseq samplesheet.csv.
 license: MIT
+compatibility: "Needs network access to eutils.ncbi.nlm.nih.gov, www.ncbi.nlm.nih.gov, ftp.ncbi.nlm.nih.gov, www.ebi.ac.uk"
 metadata:
   version: "0.1.0"
   author: Nikolai Hecker, UK Dementia Research Institute

@@ -120,6 +120,15 @@ Follow the [ClawHub submission guide](https://clawhub.ai/docs/submit).
 ## Skill Guidelines
 
 1. **Local-first**: No mandatory cloud data uploads. Network calls only for public databases (PubMed, PDB, UniProt).
+   Declare every host your code fetches from in the spec's `compatibility` field, as one sentence:
+
+   ```yaml
+   compatibility: "Needs network access to clinicaltrials.gov, www.ebi.ac.uk"
+   ```
+
+   Hosts take srt's allow-list syntax (`*.example.org`, `host:port`). Other requirements can share the
+   field, separated by `; `. Leave the field out if the skill never goes online. `read_skill_manifest`
+   reads the list, and a test fails a sentence it can't parse.
 2. **Reproducible**: Generate audit logs and reproducibility bundles.
 3. **One job well**: Each skill does one thing. Compose via the Bio Orchestrator.
 4. **Documented**: Include example queries, expected outputs, and dependency lists.

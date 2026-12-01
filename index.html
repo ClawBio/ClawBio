@@ -79,7 +79,7 @@
     .skill-badge { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 0.2rem 0.6rem; border-radius: 999px; }
     .badge-mvp { background: rgba(63,185,80,0.15); color: var(--accent); border: 1px solid rgba(63,185,80,0.4); }
     .badge-planned { background: rgba(139,148,158,0.15); color: var(--text-muted); border: 1px solid var(--border); }
-    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1.5rem; }
     .feature-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 1.75rem; }
     .feature-icon { font-size: 2rem; margin-bottom: 1rem; }
     .feature-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 0.5rem; }
@@ -99,15 +99,36 @@
     footer a { color: var(--text-muted); text-decoration: none; }
     footer a:hover { color: var(--text); }
     .footer-links { display: flex; gap: 1.5rem; justify-content: center; margin-bottom: 1rem; flex-wrap: wrap; }
+    .updates-list > * > div { min-width: 0; overflow-wrap: anywhere; }
+    /* Narrow screens: the nine nav links need about 900px, so below 60em they fold behind a Menu button.
+       Without JavaScript the links stay in one row that scrolls sideways instead of widening the page. */
+    .nav-toggle { display: none; }
+    .nav-links a:focus-visible, .nav-toggle:focus-visible { outline: 2px solid var(--accent2); outline-offset: 3px; border-radius: 4px; }
+    @media (max-width: 60em) {
+      nav { padding: 0 1rem; gap: 1rem; }
+      .nav-links { min-width: 0; overflow-x: auto; gap: 1.25rem; scrollbar-width: none; white-space: nowrap; }
+      .js .nav-toggle { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.9rem; background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+      .nav-toggle .icon-close, .nav-toggle[aria-expanded="true"] .icon-menu { display: none; }
+      .nav-toggle[aria-expanded="true"] .icon-close { display: block; }
+      .js .nav-links { display: none; position: absolute; top: 60px; left: 0; right: 0; flex-direction: column; gap: 0; background: var(--bg); border-bottom: 1px solid var(--border); padding: 0.25rem 1rem 0.75rem; max-height: calc(100dvh - 60px); overflow-y: auto; white-space: normal; }
+      .js nav[data-open] .nav-links { display: flex; }
+      .js .nav-links a { display: flex; align-items: center; min-height: 48px; font-size: 1rem; border-bottom: 1px solid var(--bg3); }
+      .js .nav-links li:last-child a { border-bottom: 0; }
+    }
   </style>
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
-  <nav>
+  <nav aria-label="Main">
     <a class="nav-logo" href="#"><span>🦖</span> ClawBio</a>
-    <ul class="nav-links">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">
+      <svg class="icon-menu" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h13M2.5 9h13M2.5 13.5h13"/></svg>
+      <svg class="icon-close" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14"/></svg>
+      Menu
+    </button>
+    <ul class="nav-links" id="nav-links">
       <li><a href="skills.html">Skills</a></li>
       <li><a href="#why">Why ClawBio</a></li>
-      <li><a href="#showcase">Showcase</a></li>
       <li><a href="#community">Community</a></li>
       <li><a href="https://luma.com/clawbio" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700;">📅 Events</a></li>
       <li><a href="/benchmarks.html" style="color:var(--accent);font-weight:600;">Benchmarks</a></li>
@@ -133,7 +154,6 @@
       <a class="btn btn-primary" href="https://github.com/ClawBio/ClawBio" target="_blank">⭐ View on GitHub</a>
       <a class="btn btn-primary" href="/benchmarks.html" style="background:var(--accent2);color:#0d1117;">📊 Leaderboard · 161/182</a>
       <a class="btn btn-secondary" href="https://github.com/ClawBio/ClawBio/blob/main/CONTRIBUTING.md" target="_blank">🧬 Submit a Skill</a>
-      <a class="btn btn-secondary" href="https://t.me/RoboTerri_bot" target="_blank">🤖 Try RoboTerri</a>
     </div>
     <div class="hero-pills">
       <span class="pill">bioinformatics</span><span class="pill">genomics</span><span class="pill">reproducibility</span><span class="pill">population-genetics</span><span class="pill">equity</span><span class="pill">ai-agents</span><span class="pill">local-first</span><span class="pill">openclaw</span>
@@ -166,7 +186,7 @@
         The runnable skills execute on your machine and hand back the report, the structured result, and a <code style="font-size:0.85rem;">commands.sh</code> with SHA-256 checksums, so the analysis can be replayed without the agent that produced it.
       </p>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;align-items:start;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:1.5rem;align-items:start;">
         <div>
           <div style="background:var(--bg3,#161b22);border:1px solid var(--border);border-radius:8px;padding:0.7rem 1rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.95rem;color:var(--accent);text-align:left;white-space:nowrap;overflow-x:auto;">
             <span style="color:var(--text-muted);user-select:none;">&gt; </span>/plugin marketplace add ClawBio/ClawBio
@@ -279,31 +299,6 @@ clawbio run pharmgx --demo</pre>
       <p style="color:var(--text-muted);margin-top:1.5rem;font-size:0.95rem;">+ <span data-stat="more_skills">104</span> more skills in the <a href="skills.html" style="color:var(--accent);">full skill directory</a> · <a href="/benchmarks.html" style="color:var(--accent2);">see which ones are publicly benchmarked &rarr;</a></p>
     </div>
   </section>
-  <section id="showcase">
-    <div class="section-inner">
-      <div class="section-label">In Production</div>
-      <div class="section-title">ClawBio skills, running in conversation</div>
-      <p class="section-sub">ClawBio skills aren't just CLI tools — they power live AI agents that talk to real users every day.</p>
-      <div class="showcase-card">
-        <img class="showcase-avatar" src="/img/roboterri-avatar.png" alt="RoboTerri avatar">
-        <div>
-          <div class="showcase-name">RoboTerri</div>
-          <div class="showcase-role">Telegram AI Agent</div>
-          <div class="showcase-desc">A bioinformatics intelligence agent on Telegram — inspired by Professor Teresa K. Attwood, a pioneer of bioinformatics education and research. Run pharmacogenomics reports from your own genetic data. Snap a photo of your medication, get personalised dosage guidance. Local-first, with reproducibility support where the underlying skill writes a replay bundle.</div>
-          <div class="showcase-skills">
-            <span class="showcase-skill">PharmGx Reporter</span>
-            <span class="showcase-skill">Drug Photo Lookup</span>
-            <span class="showcase-skill">NutriGx Advisor</span>
-            <span class="showcase-skill">Genome Compare</span>
-            <span class="showcase-skill">Equity Scorer</span>
-            <span class="showcase-skill">Metagenomics</span>
-            <span class="showcase-skill">GWAS Lookup</span>
-            <span class="showcase-skill">scRNA Orchestrator</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
   <section id="community">
     <div class="section-inner">
       <div class="section-label">Community</div>
@@ -349,75 +344,75 @@ clawbio run pharmgx --demo</pre>
     <div class="section-inner">
       <div class="section-label">Recent Updates</div>
       <div class="section-title">Latest from the community</div>
-      <div style="display:grid;gap:0.75rem;max-width:700px;">
+      <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🔒</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(ukb-navigator): add metadata tags and regenerate catalog.</strong> Added four metadata tags (biobank, genomics, data-retrieval, literature) to <code style="font-size:0.85rem;">skills/ukb-navigator/SKILL.md</code> and regenerated <code style="font-size:0.85rem;">catalog.json</code>, <code style="font-size:0.85rem;">skills.html</code> and <code style="font-size:0.85rem;">directory.json</code> so the skill's keyword badges render. Contributed by @avaldivieso-meraki.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #934 · merged · 25 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(cli): add --sandbox to run a skill under srt with no network.</strong> <code style="font-size:0.85rem;">clawbio run &lt;skill&gt; --sandbox</code> now runs the skill under Anthropic's sandbox-runtime: no network access, and writes limited to the output folder and temp. <code style="font-size:0.85rem;">CLAWBIO_SANDBOX=1</code> turns it on for every run. A skill can still exit 0 with its sources blocked, so the CLI now reports <code style="font-size:0.85rem;">blocked_hosts</code> alongside the result. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #976 · merged · 30 November 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🛠️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🚦</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(catalog): stop guessing a --demo for two skills whose script has none.</strong> <code style="font-size:0.85rem;">generate_catalog.py</code> gave every skill with an entry script a <code style="font-size:0.85rem;">--demo</code> command regardless of whether the script accepted one; clawpathy-autoresearch failed the nightly sweep and clinical-variant-prioritizer silently exited 0 having run nothing. Both now report <code style="font-size:0.85rem;">has_demo: false</code>. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #911 · merged · 25 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>ci: run the required checks on the merge queue.</strong> The 11 required checks ran only on <code style="font-size:0.85rem;">pull_request</code> and <code style="font-size:0.85rem;">push</code>, so a queued PR would have waited forever once the merge queue is switched on; <code style="font-size:0.85rem;">ci.yml</code> and <code style="font-size:0.85rem;">codeql.yml</code> now also trigger on <code style="font-size:0.85rem;">merge_group</code>, with the skill-harness diff comparing the queue's base and head SHAs the same way it compares a PR's. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #979 · merged · 30 November 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧹</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🛡️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>ci(sweep): skip the six gi-* demos, which need GI_API_KEY.</strong> The nightly demo sweep has no Genomic Intelligence key, so gi-annotation, gi-chromatin, gi-enhancer, gi-expression, gi-promoter and gi-splice failed every night; they are now skipped the same way flow-bio and labstep already are. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #910 · merged · 25 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(cli): refuse a run instead of dropping flags outside INT-001.</strong> <code style="font-size:0.85rem;">clawbio run</code> used to drop a flag outside a skill's allowlist and run anyway, so a run could exit 0 without the option the caller asked for; it now refuses to start and names the dropped flag and the skill's <code style="font-size:0.85rem;">SKILL.md</code>, never the flag's value. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #980 · merged · 30 November 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔧</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">⚙️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(repro): pass CLAWBIO_ROOT to replays in three skills' bundle tests.</strong> Following #901's change to how <code style="font-size:0.85rem;">commands.sh</code> locates the ClawBio checkout, the reproducibility-bundle tests for claw-metagenomics, rare-disease-rnaseq and seq-wrangler replay from a temp folder outside the checkout and need <code style="font-size:0.85rem;">CLAWBIO_ROOT</code> set explicitly; fixes 10 nightly test failures. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #909 · merged · 25 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(skills): read a skill's clawbio run settings from its SKILL.md.</strong> A trial of single-sourcing the CLI's <code style="font-size:0.85rem;">SKILLS</code> dict: pharmgx-reporter is the first skill to declare its aliases, demo arguments and allowed flags directly in a <code style="font-size:0.85rem;">metadata.runtime</code> block in its own <code style="font-size:0.85rem;">SKILL.md</code>. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #981 · merged · 30 November 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔤</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🏥</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix: write proteomics-clock outputs as UTF-8 with LF, and read repository text files as UTF-8 in tests.</strong> proteomics-clock's report, commands.sh and cache sidecars were written with the locale encoding, crashing on Windows for non-cp1252 paths and producing CRLF checksums that fail <code style="font-size:0.85rem;">sha256sum -c</code>; a companion fix adds explicit UTF-8 to 43 reads across <code style="font-size:0.85rem;">tests/</code> that otherwise mis-decode the catalog's non-ASCII keywords and README's box-drawing characters on Windows. Contributed by @mooreneural.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #914 and #915 · merged · 25 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(clinical-trial-finder): fix EUCTR endpoint, HTML parser, and error surfacing.</strong> The EUCTR lookup called a retired REST endpoint that now returns HTTP 404; it now queries EUCTR's live HTML search endpoint with a proper <code style="font-size:0.85rem;">HTMLParser</code>, raises an error instead of silently returning no results, and surfaces EUCTR's status explicitly in the report. Contributed by @aloneangel45.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #954 · merged · 30 November 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📄</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📚</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(commands): run the demo in /analyse when the user has no file.</strong> Step 1 of <code style="font-size:0.85rem;">commands/analyse.md</code> told the agent to ask for an input file, contradicting AGENTS.md's mandatory demo fallback; the command now points to the skill's catalog <code style="font-size:0.85rem;">demo_command</code> (with <code style="font-size:0.85rem;">--output</code>) when no file is given, matching AGENTS.md. Contributed by @mooreneural.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #916 · merged · 25 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>docs: a batch of AGENTS.md and slash-command corrections.</strong> AGENTS.md's <code style="font-size:0.85rem;">uv run</code> rule now covers <code style="font-size:0.85rem;">commands/</code> and every <code style="font-size:0.85rem;">SKILL.md</code>, not just itself and the catalog; a new known-answer test requirement for scoring and classification code; the demo-fallback rule restated without shouted capitals; a dead reference to an uncommitted render dropped from locuscompare-region-render's <code style="font-size:0.85rem;">SKILL.md</code>; and five fixes to <code style="font-size:0.85rem;">/new-skill</code> and <code style="font-size:0.85rem;">/run-demo</code>, registering a skill before regenerating the catalog, reporting the conformance checklist as 18/18, naming <code style="font-size:0.85rem;">result.json</code> as the minimum output, and writing the replay script with <code style="font-size:0.85rem;">write_portable_commands_sh</code>. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #973, #972, #971, #970, #969, #968, #964, #974 and #975 · merged · 29 November 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📦</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📱</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>ci: publish via Trusted Publishing and re-enable metadata check.</strong> Package publishing now authenticates to PyPI over OIDC instead of an API token, now that the trusted publisher is registered; the pinned action's bundled twine also accepts Metadata-Version 2.5, so the release metadata check goes back on. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #799 · merged · 22 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(site): fold the homepage nav into a menu on narrow screens.</strong> The nine nav links forced sideways scrolling on a phone (848px wide at a 375px viewport); below 960px they now fold behind a Menu button, with focus-visible outlines added and three other containers fixed so they no longer widen a 320px page. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #967 · merged · 29 November 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧪</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🗂️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test: snapshot demo outputs inline across 13 skills.</strong> A run of 13 PRs each add a <code style="font-size:0.85rem;">demo_snapshot</code> test pinning a skill's committed demo outputs, so a change that moves a result or a number fails CI: prs-applicability-gate, ena-fetch, geo-fetch, pride-fetch, lit-synthesizer, arrayexpress-fetch, biostudies-fetch, busco-assessor, crispr-screen-triage, deepspot-m, drug-repurposing-screen, galaxy-bridge and bioqc-mcp. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #823 and 12 more · merged · 19–21 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(cli): run any skill folder on the standard flags.</strong> <code style="font-size:0.85rem;">clawbio run</code> can now launch any skill folder with a Python script, not only those registered in the <code style="font-size:0.85rem;">SKILLS</code> dict; of the 49 skills that had no entry, 29 can now run through <code style="font-size:0.85rem;">clawbio run</code> on the standard <code style="font-size:0.85rem;">--input</code>/<code style="font-size:0.85rem;">--output</code>/<code style="font-size:0.85rem;">--demo</code> flags, the first step toward sealed runs for every skill. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #962 · merged · 29 November 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🛠️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🌐</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(reproducibility): stop writing the checkout path into commands.sh.</strong> <code style="font-size:0.85rem;">write_portable_commands_sh</code> wrote the generating machine's checkout path into every <code style="font-size:0.85rem;">commands.sh</code> as the default <code style="font-size:0.85rem;">CLAWBIO_ROOT</code>, so a replay bundle only worked on the machine that produced it; it now finds the checkout from the bundle's own location or the current directory, or exits with a clear hint when run outside one. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #901 · merged · 21 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(skills): declare network hosts in SKILL.md compatibility.</strong> A skill can now declare the hosts it fetches from as one sentence in the Agent Skills spec's <code style="font-size:0.85rem;">compatibility</code> field; clinical-trial-finder is the first to declare its four hosts, which <code style="font-size:0.85rem;">read_skill_manifest</code> now exposes as <code style="font-size:0.85rem;">network_hosts</code> for other agent hosts and a future per-skill network allow-list. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #977 · merged · 29 November 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔁</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🦠</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix: move 5 skills onto the shared reproducibility writers.</strong> claw-metagenomics, rare-disease-rnaseq, seq-wrangler, eqtl-catalogue-region-fetch and locuscompare-region-render each hand-rolled their own reproducibility bundle; all five now use <code style="font-size:0.85rem;">clawbio.common.reproducibility</code>, fixing unquoted replay paths and checksums that could not resolve from the output directory along the way. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #895 and 4 more · merged · 20–21 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(claw-metagenomics): use the 2024 WHO priority pathogens list.</strong> claw-metagenomics reported ARG classifications against WHO's bacterial priority pathogens list, but its code and <code style="font-size:0.85rem;">SKILL.md</code> table still carried the 2017 list; both now reflect the 2024 list, pinned with a new test. Contributed by @tridev-tej.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #940 · merged · 29 November 2026</div>
           </div>
         </div>
       </div>
@@ -504,7 +499,7 @@ clawbio run pharmgx --demo</pre>
     <div class="section-inner">
       <h2>Get started in 30 seconds</h2>
       <p>Install with pip, conda, as a Claude Code plugin, or as Agent Skills in any editor that reads them. Every skill includes demo data.</p>
-      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1.5rem;font-family:monospace;font-size:0.9rem;text-align:left;max-width:540px;margin:0 auto 2rem;line-height:2;">
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1.5rem;font-family:monospace;font-size:0.9rem;text-align:left;max-width:540px;margin:0 auto 2rem;line-height:2;overflow-x:auto;">
         <span style="color:#8b949e"># Option 1: pip (recommended)</span><br>
         <span style="color:var(--accent2)">pip install clawbio</span><br>
         <span style="color:var(--accent2)">clawbio run pharmgx --demo</span><br><br>
@@ -520,7 +515,6 @@ clawbio run pharmgx --demo</pre>
       <div class="hero-ctas">
         <a class="btn btn-primary" href="https://luma.com/clawbio" target="_blank" rel="noopener noreferrer" style="background:var(--accent2);color:#0d1117;">📅 Follow Event Calendar</a>
         <a class="btn btn-primary" href="https://github.com/ClawBio/ClawBio" target="_blank">⭐ Star on GitHub</a>
-        <a class="btn btn-secondary" href="https://t.me/RoboTerri_bot" target="_blank">🤖 Try RoboTerri</a>
         <a class="btn btn-secondary" href="https://docs.clawbio.ai" target="_blank">📄 Documentation</a>
       </div>
     </div>
@@ -539,5 +533,22 @@ clawbio run pharmgx --demo</pre>
     </div>
     <p>🦖 ClawBio — MIT License · Built by <a href="https://www.linkedin.com/in/manuelcorpas" target="_blank">Manuel Corpas</a> and the community</p>
   </footer>
+  <script>
+    (() => {
+      const nav = document.querySelector('nav');
+      const button = nav.querySelector('.nav-toggle');
+      const links = nav.querySelector('.nav-links');
+      const setOpen = (open) => {
+        button.setAttribute('aria-expanded', String(open));
+        nav.toggleAttribute('data-open', open);
+      };
+      button.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+      links.addEventListener('click', (event) => { if (event.target.closest('a')) setOpen(false); });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && nav.hasAttribute('data-open')) { setOpen(false); button.focus(); }
+      });
+      matchMedia('(min-width: 60.0625em)').addEventListener('change', (event) => { if (event.matches) setOpen(false); });
+    })();
+  </script>
 </body>
 </html>

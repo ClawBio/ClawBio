@@ -704,8 +704,9 @@ def test_security_filter_rejects_unsupported_flags_for_illumina(tmp_path):
         output_dir=str(output_dir),
         extra_args=["--bogus", "nope", "--metadata-provider", "none"],
     )
-    assert result["success"] is True
-    assert (output_dir / "result.json").exists()
+    assert result["success"] is False
+    assert "--bogus" in result["stderr"]
+    assert not (output_dir / "result.json").exists()
 
 
 def test_sample_manifest_csv_contains_expected_columns(tmp_path):
