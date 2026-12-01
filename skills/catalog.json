@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 110,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -928,49 +928,6 @@
       "chaining_partners": [
         "equity-scorer"
       ],
-      "license": "MIT",
-      "model_license": "",
-      "data_license": ""
-    },
-    {
-      "name": "clawpathy-autoresearch",
-      "cli_alias": null,
-      "description": "Eval-driven skill tuning. Given a task and an LLM-judge rubric, iteratively rewrites a SKILL.md until a downstream executor agent performs well against the judge. Low-code: all evaluation is LLM-as-judge, not deterministic Python.",
-      "version": "1.0.0",
-      "status": "planned",
-      "maturity_tier": "scripted",
-      "maturity_evidence": {
-        "has_skill_md": true,
-        "has_script": true,
-        "has_tests": false,
-        "has_demo": false,
-        "cli_registered": false,
-        "benchmark_validated": false
-      },
-      "has_script": true,
-      "has_tests": false,
-      "has_demo": false,
-      "demo_command": null,
-      "dependencies": [],
-      "tags": [
-        "meta",
-        "autoresearch",
-        "skill-tuning",
-        "llm-judge",
-        "eval-driven"
-      ],
-      "trigger_keywords": [
-        "auto research",
-        "autoresearch",
-        "tune a skill",
-        "skill tuning",
-        "improve a skill",
-        "eval-driven",
-        "clawpathy",
-        "replicate paper",
-        "reproduce paper"
-      ],
-      "chaining_partners": [],
       "license": "MIT",
       "model_license": "",
       "data_license": ""

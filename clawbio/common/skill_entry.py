@@ -25,10 +25,9 @@ DEMO_EXTRA_ARGS = {
     "ancestry-risk-profiler": ("--ancestry", "SAS"),
 }
 
-# Entry scripts with no --demo: the guessed `<script> --demo` would crash
-# (clawpathy needs a workspace and the claude CLI) or exit 0 having run nothing
-# (the prioritizer is an importable API; its default panel is not committed).
-NO_DEMO = {"clawpathy-autoresearch", "clinical-variant-prioritizer"}
+# The prioritizer is an importable API. A guessed demo command would exit
+# successfully without running an analysis.
+NO_DEMO = {"clinical-variant-prioritizer"}
 
 
 def detect_entry_point(skill_dir: Path, folder_name: str) -> Path | None:
