@@ -22,9 +22,9 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
 
 ## Drug Photo — *Personal Scale*
 
-Snap a photo of any medication in Telegram. ClawBio identifies the drug from the packaging and returns a personalised dosage card against your own genotype.
+Send a photo of any medication to an agent with a vision model. ClawBio identifies the drug from the packaging and returns a personalised dosage card against your own genotype.
 
-- Claude vision extracts drug name and visible dose from the photo
+- The agent's vision model extracts drug name and visible dose from the photo
 - Cross-references your 23andMe genotype against 31 PGx SNPs
 - Four-tier classification: **STANDARD DOSING / USE WITH CAUTION / AVOID / INSUFFICIENT DATA**
 - Correct VKORC1 complement-strand handling (23andMe reports minus strand for rs9923231)
@@ -34,7 +34,6 @@ Snap a photo of any medication in Telegram. ClawBio identifies the drug from the
 python pharmgx_reporter.py --drug warfarin --dose "5mg" --input my_23andme.txt --output report
 ```
 
-> No command needed in Telegram — send any medication photo and RoboTerri triggers the skill automatically.
 
 ## GWAS Lookup — *Population Scale*
 

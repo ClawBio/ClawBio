@@ -173,7 +173,13 @@
       "has_demo": true,
       "demo_command": "python skills/archaic-introgression/archaic_introgression.py --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "genomics",
+        "population-genetics",
+        "ancestry",
+        "vcf",
+        "introgression"
+      ],
       "trigger_keywords": [
         "archaic introgression",
         "Neanderthal DNA",
@@ -398,7 +404,12 @@
       "has_demo": true,
       "demo_command": "python skills/bio-orchestrator/orchestrator.py --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "bioinformatics",
+        "genomics",
+        "workflows",
+        "reproducibility"
+      ],
       "trigger_keywords": [
         "route",
         "which skill",
@@ -807,13 +818,13 @@
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
-        "has_tests": false,
+        "has_tests": true,
         "has_demo": true,
         "cli_registered": true,
         "benchmark_validated": false
       },
       "has_script": true,
-      "has_tests": false,
+      "has_tests": true,
       "has_demo": true,
       "demo_command": "python clawbio.py run metagenomics --demo",
       "dependencies": [],
@@ -932,14 +943,14 @@
         "has_skill_md": true,
         "has_script": true,
         "has_tests": false,
-        "has_demo": true,
+        "has_demo": false,
         "cli_registered": false,
         "benchmark_validated": false
       },
       "has_script": true,
       "has_tests": false,
-      "has_demo": true,
-      "demo_command": "python skills/clawpathy-autoresearch/__main__.py --demo",
+      "has_demo": false,
+      "demo_command": null,
       "dependencies": [],
       "tags": [
         "meta",
@@ -1021,14 +1032,14 @@
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
-        "has_demo": true,
+        "has_demo": false,
         "cli_registered": false,
         "benchmark_validated": false
       },
       "has_script": true,
       "has_tests": true,
-      "has_demo": true,
-      "demo_command": "python skills/clinical-variant-prioritizer/prioritize.py --demo",
+      "has_demo": false,
+      "demo_command": null,
       "dependencies": [],
       "tags": [
         "clinical-genomics",
@@ -1666,7 +1677,12 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run equity --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "genomics",
+        "population-genetics",
+        "ancestry",
+        "vcf"
+      ],
       "trigger_keywords": [
         "HEIM",
         "equity",
@@ -2387,7 +2403,13 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run gwas --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "genomics",
+        "gwas",
+        "gwas-catalog",
+        "phewas",
+        "summary-statistics"
+      ],
       "trigger_keywords": [
         "GWAS",
         "variant lookup",
@@ -3494,7 +3516,7 @@
     {
       "name": "pathway-enricher",
       "cli_alias": "pathway-enricher",
-      "description": "Gene-set pathway enrichment analysis using Enrichr — queries KEGG, GO (BP/MF/CC), Reactome, WikiPathways, MSigDB, and Disease Ontology. Produces ranked pathway tables, interactive bubble charts, and a reproducible Markdown report.",
+      "description": "Gene-set pathway enrichment analysis using Enrichr — queries KEGG, GO (BP/MF/CC), Reactome and WikiPathways. Produces ranked pathway tables, bubble charts, and a reproducible Markdown report.",
       "version": "0.1.0",
       "status": "planned",
       "maturity_tier": "cli-registered",
@@ -4641,7 +4663,12 @@
       "has_demo": true,
       "demo_command": "python skills/struct-predictor/struct_predictor.py --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "bioinformatics",
+        "genomics",
+        "protein-properties",
+        "foundation-model"
+      ],
       "trigger_keywords": [],
       "chaining_partners": [],
       "license": "MIT",
@@ -4765,7 +4792,12 @@
       "has_demo": true,
       "demo_command": "python skills/ukb-navigator/ukb_navigator.py --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "biobank",
+        "genomics",
+        "data-retrieval",
+        "literature"
+      ],
       "trigger_keywords": [
         "UK Biobank",
         "UKB",

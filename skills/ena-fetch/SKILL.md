@@ -8,6 +8,7 @@ description: >-
   advanced metadata searches, and emitting a standardised metadata.tsv plus a
   pipeline-ready nf-core/rnaseq or nf-core/scrnaseq samplesheet.csv.
 license: MIT
+compatibility: "Needs network access to www.ebi.ac.uk, ftp.sra.ebi.ac.uk"
 metadata:
   version: "0.1.0"
   author: Nikolai Hecker, UK Dementia Research Institute

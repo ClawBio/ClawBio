@@ -21,6 +21,8 @@
 
 ---
 
+<a id="install-in-30-seconds"></a>
+
 ## Install
 
 ```bash
@@ -40,6 +42,16 @@ uv sync                             # installs from pyproject.toml + uv.lock
 uv run python clawbio.py run pharmgx --demo
 ```
 
+<a id="quick-start-1"></a>
+<a id="install-and-run"></a>
+<a id="use-as-a-python-library"></a>
+<a id="install-as-a-claude-code-plugin"></a>
+<a id="slash-commands"></a>
+<a id="try-all-skills"></a>
+<a id="run-with-your-own-data"></a>
+<a id="run-tests"></a>
+<a id="dependencies"></a>
+
 Library calls, slash commands, every demo, running on your own data, tests and per-skill dependencies: [docs/usage.md](docs/usage.md).
 
 <p align="center">
@@ -48,9 +60,11 @@ Library calls, slash commands, every demo, running on your own data, tests and p
 
 ---
 
+<a id="what-clawbio-does-today"></a>
+
 ## What ClawBio does
 
-Snap a photo of a medication in Telegram. ClawBio identifies the drug from the packaging, queries your pharmacogenomic profile from [your own genome](docs/demo-genome.md), and returns a personalised dosage card, on your machine, in seconds:
+Snap a photo of a medication and send it to your agent. ClawBio identifies the drug from the packaging, queries your pharmacogenomic profile from [your own genome](docs/demo-genome.md), and returns a personalised dosage card, on your machine, in seconds:
 
 <p align="center">
   <img src="skills/drug-photo/demo-images/00-00-warfarin.jpg" width="360" alt="Warfarin 2mg medication packaging — ClawBio identifies the drug from a photo and returns a personalised pharmacogenomic report">
@@ -59,7 +73,20 @@ Snap a photo of a medication in Telegram. ClawBio identifies the drug from the p
 > **Warfarin** | CYP2C9 \*1/\*2 Intermediate · VKORC1 High Sensitivity
 > **AVOID — DO NOT USE** · Standard dose causes over-anticoagulation in this genotype.
 
+<a id="skills-in-detail"></a>
+<a id="pharmgx-reporter--personal-scale"></a>
+<a id="drug-photo--personal-scale"></a>
+<a id="gwas-lookup--population-scale"></a>
+<a id="ukb-navigator--research-scale"></a>
+<a id="ancestry-pca--population-scale"></a>
+<a id="semantic-similarity-index--systemic-scale"></a>
+
 Or look up a variant (such as [rs9923231](https://www.ncbi.nlm.nih.gov/snp/rs9923231)) across nine genomic databases at once, combine thousands of small-effect variants into a polygenic risk score, or ask the [UK Biobank](https://www.ukbiobank.ac.uk/) schema in plain English which fields measure blood pressure or grip strength. More examples: [docs/skill-highlights.md](docs/skill-highlights.md).
+
+<a id="the-problem"></a>
+<a id="what-is-clawbio"></a>
+<a id="why-not-just-use-an-llm"></a>
+<a id="provenance-and-reproducibility"></a>
 
 ## Why skills, not just an LLM
 
@@ -89,6 +116,8 @@ ClawBio's demo data is built on a real, fully open human genome: the **Corpasome
 
 See [docs/reference-genome.md](docs/reference-genome.md) for use cases, subsets, and citation details.
 
+<a id="validation--benchmarking"></a>
+
 ## Validation
 
 Skills are scored against curated ground truth with objective metrics. The public leaderboard tracks **161 / 182 tests passing (88.5%)** across 10 audited skills, up from 80 / 140 (57.1%) at the original audit: see [benchmarks.html](https://clawbio.ai/benchmarks.html). The suite, its ground truth and how to run it: [docs/benchmarking.md](docs/benchmarking.md).
@@ -97,13 +126,30 @@ Skills are scored against curated ground truth with objective metrics. The publi
 
 Browse every skill in the [skill directory](https://clawbio.ai/skills.html) or [`skills/catalog.json`](skills/catalog.json), or run `python clawbio.py list`.
 
+<a id="hosted-inference--genomic-intelligence"></a>
+
 - **Hosted inference:** the `gi-*` skills (promoter, splice, enhancer, chromatin, expression, annotation) call the hosted [Genomic Intelligence](https://genomicintelligence.ai) API (`api.genomicintelligence.ai`), unlike most skills. A shared hackathon key ships in `.env.example` (50 concurrent / 120 rpm, opt-in only). API reference: <https://docs.genomicintelligence.ai>; production keys: **contact@genomicintelligence.ai**.
+<a id="galaxy-integration"></a>
+
 - **Galaxy:** [Galaxy Bridge](skills/galaxy-bridge/) searches and runs 8,000+ [usegalaxy.org](https://usegalaxy.org) tools from the CLI.
+<a id="genomebook"></a>
+<a id="pipeline"></a>
+<a id="data"></a>
+<a id="quick-start"></a>
+<a id="what-it-models"></a>
+
 - **Genomebook:** a synthetic-genetics sandbox that turns character profiles into diploid genomes and breeds offspring: [docs/genomebook.md](docs/genomebook.md).
+
+<a id="conversational-interfaces"></a>
+<a id="openclaw-gateway"></a>
+<a id="architecture"></a>
 
 ## Chat interfaces
 
-**RoboTerri** runs ClawBio over Telegram against a real, CC0-licensed human genome: [try it, no install needed](https://t.me/RoboTerri_bot). For the strongest privacy, a self-hosted **OpenClaw gateway** puts a browser webchat in front of skills running on your own machine. Both, and how to run your own: [docs/conversational-interfaces.md](docs/conversational-interfaces.md). How the pieces fit: [docs/architecture.md](docs/architecture.md).
+A self-hosted **OpenClaw gateway** puts a browser webchat in front of skills running on your own machine. Setup: [docs/conversational-interfaces.md](docs/conversational-interfaces.md). How the pieces fit: [docs/architecture.md](docs/architecture.md).
+
+<a id="contributing-a-skill"></a>
+<a id="wanted-skills"></a>
 
 ## Contributing
 
@@ -129,6 +175,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Hackathon work is coordinated on Slack i
 ## Versioning
 
 ClawBio follows [Semantic Versioning](https://semver.org/). The current release is **v0.7.1** (5 Sep 2026): tagged releases publish to PyPI on their own again. [Release notes](https://github.com/ClawBio/ClawBio/releases/tag/v0.7.1) · [CHANGELOG.md](CHANGELOG.md) · DOI [10.5281/zenodo.19420648](https://doi.org/10.5281/zenodo.19420648).
+
+<a id="presentations-and-demos"></a>
 
 ## Links
 
