@@ -663,7 +663,12 @@
       "description": "Extract numerical data from scientific figure images using Claude vision + OpenCV calibration. Supports 26+ plot types including bar charts, scatter plots, forest plots, Kaplan-Meier curves, box plots, and more.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "data-extraction",
+        "figure-digitization",
+        "meta-analysis",
+        "bioinformatics"
+      ]
     },
     {
       "name": "de-summary",
