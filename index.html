@@ -346,6 +346,20 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔒</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(cli): add --sandbox to run a skill under srt with no network.</strong> <code style="font-size:0.85rem;">clawbio run &lt;skill&gt; --sandbox</code> now runs the skill under Anthropic's sandbox-runtime: no network access, and writes limited to the output folder and temp. <code style="font-size:0.85rem;">CLAWBIO_SANDBOX=1</code> turns it on for every run. A skill can still exit 0 with its sources blocked, so the CLI now reports <code style="font-size:0.85rem;">blocked_hosts</code> alongside the result. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #976 · merged · 30 November 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🚦</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>ci: run the required checks on the merge queue.</strong> The 11 required checks ran only on <code style="font-size:0.85rem;">pull_request</code> and <code style="font-size:0.85rem;">push</code>, so a queued PR would have waited forever once the merge queue is switched on; <code style="font-size:0.85rem;">ci.yml</code> and <code style="font-size:0.85rem;">codeql.yml</code> now also trigger on <code style="font-size:0.85rem;">merge_group</code>, with the skill-harness diff comparing the queue's base and head SHAs the same way it compares a PR's. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #979 · merged · 30 November 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🛡️</span>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>fix(cli): refuse a run instead of dropping flags outside INT-001.</strong> <code style="font-size:0.85rem;">clawbio run</code> used to drop a flag outside a skill's allowlist and run anyway, so a run could exit 0 without the option the caller asked for; it now refuses to start and names the dropped flag and the skill's <code style="font-size:0.85rem;">SKILL.md</code>, never the flag's value. Contributed by @camlloyd.</div>
@@ -399,20 +413,6 @@ clawbio run pharmgx --demo</pre>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>fix(claw-metagenomics): use the 2024 WHO priority pathogens list.</strong> claw-metagenomics reported ARG classifications against WHO's bacterial priority pathogens list, but its code and <code style="font-size:0.85rem;">SKILL.md</code> table still carried the 2017 list; both now reflect the 2024 list, pinned with a new test. Contributed by @tridev-tej.</div>
             <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #940 · merged · 29 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(archaic-introgression): add discovery tags.</strong> Added five discovery tags (genomics, population-genetics, ancestry, vcf, introgression) to archaic-introgression's <code style="font-size:0.85rem;">SKILL.md</code> frontmatter and regenerated <code style="font-size:0.85rem;">catalog.json</code>, <code style="font-size:0.85rem;">directory.json</code> and <code style="font-size:0.85rem;">skills.html</code> so the keyword badges render. Contributed by @sshnox.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #944 · merged · 29 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs: add metadata tags to struct-predictor and gwas-lookup skills.</strong> Added catalog-reused keyword tags to both skills' <code style="font-size:0.85rem;">SKILL.md</code> frontmatter and regenerated <code style="font-size:0.85rem;">catalog.json</code>, <code style="font-size:0.85rem;">directory.json</code> and <code style="font-size:0.85rem;">skills.html</code>: struct-predictor (bioinformatics, genomics, protein-properties, foundation-model) and gwas-lookup (genomics, gwas, gwas-catalog, phewas, summary-statistics). Contributed by @fadiuniv1.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #953 and #951 · merged · 28 November 2026</div>
           </div>
         </div>
       </div>
