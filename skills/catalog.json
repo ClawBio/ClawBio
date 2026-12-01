@@ -1248,7 +1248,12 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run data-extract --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "data-extraction",
+        "figure-digitization",
+        "meta-analysis",
+        "bioinformatics"
+      ],
       "trigger_keywords": [],
       "chaining_partners": [],
       "license": "MIT",
