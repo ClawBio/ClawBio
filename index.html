@@ -349,73 +349,73 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔒</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(cli): add --sandbox to run a skill under srt with no network.</strong> <code style="font-size:0.85rem;">clawbio run &lt;skill&gt; --sandbox</code> now runs the skill under Anthropic's sandbox-runtime: no network access, and writes limited to the output folder and temp. <code style="font-size:0.85rem;">CLAWBIO_SANDBOX=1</code> turns it on for every run. A skill can still exit 0 with its sources blocked, so the CLI now reports <code style="font-size:0.85rem;">blocked_hosts</code> alongside the result. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #976 · merged · 30 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>Add metadata tags to five more skills.</strong> Metadata tags added to the data-extractor, gwas-prs, phylogenetics-builder, proteomics-de and pathway-enricher skills. Contributed by @s1reyash.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1002, #1003, #1004, #1005 and #1006 · merged · 1 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🚦</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📌</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>ci: run the required checks on the merge queue.</strong> The 11 required checks ran only on <code style="font-size:0.85rem;">pull_request</code> and <code style="font-size:0.85rem;">push</code>, so a queued PR would have waited forever once the merge queue is switched on; <code style="font-size:0.85rem;">ci.yml</code> and <code style="font-size:0.85rem;">codeql.yml</code> now also trigger on <code style="font-size:0.85rem;">merge_group</code>, with the skill-harness diff comparing the queue's base and head SHAs the same way it compares a PR's. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #979 · merged · 30 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test(dnasp): snapshot the demo outputs inline.</strong> A new <code style="font-size:0.85rem;">demo_snapshot</code> test pins the dnasp catalog demo's text outputs (<code style="font-size:0.85rem;">result.json</code>, <code style="font-size:0.85rem;">summary.json</code>, <code style="font-size:0.85rem;">results.tsv</code>, <code style="font-size:0.85rem;">ld_pairs.tsv</code>, <code style="font-size:0.85rem;">report.md</code>), so a change that moves a diversity statistic now fails CI. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #829 · merged · 1 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🛡️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📌</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(cli): refuse a run instead of dropping flags outside INT-001.</strong> <code style="font-size:0.85rem;">clawbio run</code> used to drop a flag outside a skill's allowlist and run anyway, so a run could exit 0 without the option the caller asked for; it now refuses to start and names the dropped flag and the skill's <code style="font-size:0.85rem;">SKILL.md</code>, never the flag's value. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #980 · merged · 30 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test(fine-mapping): snapshot the demo outputs inline.</strong> A <code style="font-size:0.85rem;">demo_snapshot</code> test now pins every text output of the fine-mapping catalog demo &mdash; <code style="font-size:0.85rem;">report.md</code>, <code style="font-size:0.85rem;">result.json</code>, <code style="font-size:0.85rem;">fine_mapping.json</code>, <code style="font-size:0.85rem;">credible_sets.tsv</code> and <code style="font-size:0.85rem;">pips.tsv</code> &mdash; so a change that moves a PIP, credible set or report number now fails CI. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #805 · merged · 1 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">⚙️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📝</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(skills): read a skill's clawbio run settings from its SKILL.md.</strong> A trial of single-sourcing the CLI's <code style="font-size:0.85rem;">SKILLS</code> dict: pharmgx-reporter is the first skill to declare its aliases, demo arguments and allowed flags directly in a <code style="font-size:0.85rem;">metadata.runtime</code> block in its own <code style="font-size:0.85rem;">SKILL.md</code>. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #981 · merged · 30 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(readme): cut the README to install, pitch and pointers.</strong> README.md goes from 698 lines to 142; the long sections &mdash; quick start, skill deep-dives, Galaxy integration, Genomebook, architecture &mdash; move word for word into <code style="font-size:0.85rem;">docs/</code>, leaving the README as install, the pitch, and pointers to the rest. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #846 · merged · 1 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🏥</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📏</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(clinical-trial-finder): fix EUCTR endpoint, HTML parser, and error surfacing.</strong> The EUCTR lookup called a retired REST endpoint that now returns HTTP 404; it now queries EUCTR's live HTML search endpoint with a proper <code style="font-size:0.85rem;">HTMLParser</code>, raises an error instead of silently returning no results, and surfaces EUCTR's status explicitly in the report. Contributed by @aloneangel45.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #954 · merged · 30 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>ci: label PRs by size.</strong> Every PR is now labelled <code style="font-size:0.85rem;">size/xs</code> through <code style="font-size:0.85rem;">size/xl</code> by lines changed via pr-size-labeler, with a non-blocking comment asking authors of PRs over 1,000 lines to split them; <code style="font-size:0.85rem;">skills/catalog.json</code> and <code style="font-size:0.85rem;">uv.lock</code> don't count toward the size. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #761 · merged · 1 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📚</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🔁</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs: a batch of AGENTS.md and slash-command corrections.</strong> AGENTS.md's <code style="font-size:0.85rem;">uv run</code> rule now covers <code style="font-size:0.85rem;">commands/</code> and every <code style="font-size:0.85rem;">SKILL.md</code>, not just itself and the catalog; a new known-answer test requirement for scoring and classification code; the demo-fallback rule restated without shouted capitals; a dead reference to an uncommitted render dropped from locuscompare-region-render's <code style="font-size:0.85rem;">SKILL.md</code>; and five fixes to <code style="font-size:0.85rem;">/new-skill</code> and <code style="font-size:0.85rem;">/run-demo</code>, registering a skill before regenerating the catalog, reporting the conformance checklist as 18/18, naming <code style="font-size:0.85rem;">result.json</code> as the minimum output, and writing the replay script with <code style="font-size:0.85rem;">write_portable_commands_sh</code>. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #973, #972, #971, #970, #969, #968, #964, #974 and #975 · merged · 29 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(variant-annotation): write the reproducibility bundle with the shared helpers.</strong> The skill hand-rolled its bundle and wrote only <code style="font-size:0.85rem;">commands.sh</code>, recording machine paths; it now uses <code style="font-size:0.85rem;">clawbio.common.reproducibility</code> for a portable <code style="font-size:0.85rem;">commands.sh</code>, <code style="font-size:0.85rem;">environment.yml</code> and checksums written after <code style="font-size:0.85rem;">result.json</code>, and drops out of <code style="font-size:0.85rem;">contract_known_gaps.json</code>. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #856 · merged · 1 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📱</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🐍</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(site): fold the homepage nav into a menu on narrow screens.</strong> The nine nav links forced sideways scrolling on a phone (848px wide at a 375px viewport); below 960px they now fold behind a Menu button, with focus-visible outlines added and three other containers fixed so they no longer widen a 320px page. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #967 · merged · 29 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(skills): point reproducibility bundles and metadata at Python 3.12.</strong> ClawBio has required Python &ge;3.12 since #768, but 41 skill files &mdash; <code style="font-size:0.85rem;">environment.yml</code> templates, <code style="font-size:0.85rem;">SKILL.md</code> <code style="font-size:0.85rem;">python:</code> ranges, and one wrapper's pinned-versions file &mdash; still pointed new environments at 3.11; all are now updated to 3.12. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #828 · merged · 1 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🗂️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🙈</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(cli): run any skill folder on the standard flags.</strong> <code style="font-size:0.85rem;">clawbio run</code> can now launch any skill folder with a Python script, not only those registered in the <code style="font-size:0.85rem;">SKILLS</code> dict; of the 49 skills that had no entry, 29 can now run through <code style="font-size:0.85rem;">clawbio run</code> on the standard <code style="font-size:0.85rem;">--input</code>/<code style="font-size:0.85rem;">--output</code>/<code style="font-size:0.85rem;">--demo</code> flags, the first step toward sealed runs for every skill. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #962 · merged · 29 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(agents): reports must not record an input's absolute path.</strong> AGENTS.md's Code Style now states that reports and <code style="font-size:0.85rem;">result.json</code> must not contain an input's absolute path &mdash; only a file name or a path relative to the working directory &mdash; after analyze-fasta was found leaking the user's home folder into shared reports (#808); <code style="font-size:0.85rem;">reproducibility/commands.sh</code> stays the documented exception. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #809 · merged · 1 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧪</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test(agent-evals): raise on an errored claude run instead of scoring it.</strong> <code style="font-size:0.85rem;">run_agent</code> now raises when a Claude Code run ends in an error result, such as hitting a usage limit, instead of handing the eval harness a trace to score; the transcript is still written to the log first. Found live when a usage-limited run turned a 3-of-3 batch result into 3-of-4. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #987 · merged · 1 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🌐</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(skills): declare network hosts in SKILL.md compatibility.</strong> A skill can now declare the hosts it fetches from as one sentence in the Agent Skills spec's <code style="font-size:0.85rem;">compatibility</code> field; clinical-trial-finder is the first to declare its four hosts, which <code style="font-size:0.85rem;">read_skill_manifest</code> now exposes as <code style="font-size:0.85rem;">network_hosts</code> for other agent hosts and a future per-skill network allow-list. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #977 · merged · 29 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🦠</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(claw-metagenomics): use the 2024 WHO priority pathogens list.</strong> claw-metagenomics reported ARG classifications against WHO's bacterial priority pathogens list, but its code and <code style="font-size:0.85rem;">SKILL.md</code> table still carried the 2017 list; both now reflect the 2024 list, pinned with a new test. Contributed by @tridev-tej.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #940 · merged · 29 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(skills): declare network hosts for the archive fetch skills.</strong> arrayexpress-fetch, biostudies-fetch, ena-fetch, geo-fetch and pride-fetch now declare the hosts they fetch from in <code style="font-size:0.85rem;">SKILL.md</code> <code style="font-size:0.85rem;">compatibility</code>, following clinical-trial-finder (#977); a new test checks every host each skill's code calls directly is declared, and live sandboxed runs against each declared host list exited 0 with nothing blocked. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #985 · merged · 1 December 2026</div>
           </div>
         </div>
       </div>
