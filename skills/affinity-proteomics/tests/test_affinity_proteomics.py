@@ -130,6 +130,45 @@ def test_sample_qc_column_name_does_not_change_flagged_samples(tmp_path_factory,
     assert kept["QC_Warning"][1] == flags.count("WARN")
 
 
+# Header and first rows of a real Olink Explore export, which separates fields
+# with ";". Source: Dube et al., "Raw Olink data", figshare,
+# doi:10.6084/m9.figshare.22811915.v1 (CC BY 4.0), file 20212016_Dube_NPX_2021-11-30.csv,
+# downloaded 2026-12-02.
+OLINK_EXPLORE_SEMICOLON = """\
+SampleID;Index;OlinkID;UniProt;Assay;MissingFreq;Panel;Panel_Lot_Nr;PlateID;QC_Warning;LOD;NPX;Normalization;Assay_Warning
+SSNA-001B-PR1;1;OID20838;Q9UJY5;GGA1;0.6250;Neurology;B04414;20212016_SS210415;PASS;0.2178;-0.1219;Plate control;PASS
+SSNA-015-PT1;2;OID20838;Q9UJY5;GGA1;0.6250;Neurology;B04414;20212016_SS210415;PASS;0.2178;-0.0869;Plate control;PASS
+"""
+
+
+def test_parse_npx_reads_semicolon_separated_olink_export(tmp_path):
+    npx = tmp_path / "explore.csv"
+    npx.write_text(OLINK_EXPLORE_SEMICOLON)
+
+    data = parse_olink_npx(npx)
+
+    assert data.expression.loc["SSNA-001B-PR1", "OID20838"] == -0.1219
+    assert data.expression.loc["SSNA-015-PT1", "OID20838"] == -0.0869
+    assert data.protein_info.loc["OID20838", "gene_symbol"] == "GGA1"
+
+
+@settings(deadline=None)
+@given(
+    sep=st.sampled_from([",", ";"]),
+    npx=st.lists(st.floats(-5, 15, allow_nan=False).map(lambda v: round(v, 4)), min_size=1, max_size=5),
+)
+def test_parse_npx_values_do_not_depend_on_separator(tmp_path_factory, sep, npx):
+    """Every NPX value written with either Olink separator reads back unchanged."""
+    path = tmp_path_factory.mktemp("npx") / "npx.csv"
+    rows = [sep.join(["SampleID", "OlinkID", "Assay", "NPX"])]
+    rows += [sep.join([f"S{i}", "OID1", "IL6", str(v)]) for i, v in enumerate(npx)]
+    path.write_text("\n".join(rows) + "\n")
+
+    data = parse_olink_npx(path)
+
+    assert data.expression["OID1"].tolist() == npx
+
+
 # ---------------------------------------------------------------------------
 # Unit tests — SomaLogic parser
 # ---------------------------------------------------------------------------

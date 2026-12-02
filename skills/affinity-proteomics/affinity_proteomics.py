@@ -91,7 +91,10 @@ def parse_olink_npx(
     group_col: str = "Group",
 ) -> ProteomicsData:
     """Parse Olink NPX CSV (long format) into ProteomicsData."""
-    npx_df = pd.read_csv(npx_path)
+    # Olink Explore software exports with ";"; Target 96 and hand-made files use ",".
+    with open(npx_path) as fh:
+        header = fh.readline()
+    npx_df = pd.read_csv(npx_path, sep=";" if header.count(";") > header.count(",") else ",")
 
     required = {"SampleID", "OlinkID", "NPX"}
     missing = required - set(npx_df.columns)

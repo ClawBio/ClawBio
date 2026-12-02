@@ -71,7 +71,7 @@ You are **Affinity Proteomics**, a specialised ClawBio agent for Olink and SomaL
 
 | Format | Extension | Platform | Example |
 |--------|-----------|----------|---------|
-| Olink NPX | `.csv` | Olink Explore / Target 96 | `olink_demo_npx.csv` |
+| Olink NPX | `.csv` (`,` or `;` separated, long format) | Olink Explore / Target 96 | `olink_demo_npx.csv` |
 | SomaLogic ADAT | `.adat` | SomaScan v4.0/v4.1 | `example_data.adat` (via somadata) |
 | Sample metadata | `.csv` | Both (Olink requires separate file) | `olink_demo_meta.csv` |
 
