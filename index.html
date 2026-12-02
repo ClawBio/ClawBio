@@ -91,6 +91,9 @@
     .showcase-desc { color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; }
     .showcase-skills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.8rem; }
     .showcase-skill { background: rgba(63,185,80,0.12); border: 1px solid rgba(63,185,80,0.3); color: var(--accent); font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; }
+    /* 8 then 4 columns: both divide the 16 avatars, so every row is full. Keep the count a multiple of 8. */
+    .contrib-grid { display: grid; grid-template-columns: repeat(8, 84px); gap: 1.4rem; justify-content: center; }
+    @media (max-width: 890px) { .contrib-grid { grid-template-columns: repeat(4, minmax(0, 84px)); column-gap: 0.75rem; } }
     @media (max-width: 600px) { .showcase-card { grid-template-columns: 1fr; text-align: center; justify-items: center; } }
     .cta-section { text-align: center; background: radial-gradient(ellipse 80% 60% at 50% 110%, rgba(63,185,80,0.1) 0%, transparent 70%); border-top: 1px solid var(--border); }
     .cta-section h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 700; margin-bottom: 1rem; }
@@ -426,68 +429,68 @@ clawbio run pharmgx --demo</pre>
     <div class="section-inner" style="text-align:center;">
       <div class="section-title">Built in the open by a global community</div>
       <p style="color:var(--text-muted);max-width:660px;margin:0 auto 2.5rem;">More than <span data-stat="contributors">76</span> contributors from labs around the world have shipped skills, fixes, and benchmarks into ClawBio. Every skill is a piece of someone's domain expertise, frozen into reproducible code that any agent can call.</p>
-      <div style="display:flex;flex-wrap:wrap;gap:1.4rem;justify-content:center;max-width:900px;margin:0 auto;">
-        <a href="https://github.com/camlloyd" target="_blank" title="Cameron Lloyd" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+      <div class="contrib-grid">
+        <a href="https://github.com/camlloyd" target="_blank" title="Cameron Lloyd" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/camlloyd.png?size=128" alt="Cameron Lloyd" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Cameron Lloyd</span>
         </a>
-        <a href="https://github.com/jaymoore-research" target="_blank" title="Jay Moore" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/jaymoore-research" target="_blank" title="Jay Moore" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/jaymoore-research.png?size=128" alt="Jay Moore" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Jay Moore</span>
         </a>
-        <a href="https://github.com/YonghaoZhao722" target="_blank" title="Yonghao Zhao" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/YonghaoZhao722" target="_blank" title="Yonghao Zhao" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/YonghaoZhao722.png?size=128" alt="Yonghao Zhao" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Yonghao Zhao</span>
         </a>
-        <a href="https://github.com/smoe" target="_blank" title="Steffen Möller" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/smoe" target="_blank" title="Steffen Möller" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/smoe.png?size=128" alt="Steffen Möller" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Steffen Möller</span>
         </a>
-        <a href="https://github.com/danilomonge" target="_blank" title="Danilo Monge" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/danilomonge" target="_blank" title="Danilo Monge" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/danilomonge.png?size=128" alt="Danilo Monge" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Danilo Monge</span>
         </a>
-        <a href="https://github.com/drdaviddelorenzo" target="_blank" title="David de Lorenzo" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/drdaviddelorenzo" target="_blank" title="David de Lorenzo" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/drdaviddelorenzo.png?size=128" alt="David de Lorenzo" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">David de Lorenzo</span>
         </a>
-        <a href="https://github.com/dalloliogm" target="_blank" title="Giovanni Dall'Olio" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/dalloliogm" target="_blank" title="Giovanni Dall'Olio" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/dalloliogm.png?size=128" alt="Giovanni Dall'Olio" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Giovanni Dall'Olio</span>
         </a>
-        <a href="https://github.com/sooraj-codes" target="_blank" title="Sooraj" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/sooraj-codes" target="_blank" title="Sooraj" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/sooraj-codes.png?size=128" alt="Sooraj" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Sooraj</span>
         </a>
-        <a href="https://github.com/Babajan-B" target="_blank" title="Babajan Banaganapalli" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/Babajan-B" target="_blank" title="Babajan Banaganapalli" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/Babajan-B.png?size=128" alt="Babajan Banaganapalli" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Babajan Banaganapalli</span>
         </a>
-        <a href="https://github.com/RezaJF" target="_blank" title="Reza Jabal" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/RezaJF" target="_blank" title="Reza Jabal" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/RezaJF.png?size=128" alt="Reza Jabal" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Reza Jabal</span>
         </a>
-        <a href="https://github.com/alexharston" target="_blank" title="Alex Harston" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/alexharston" target="_blank" title="Alex Harston" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/alexharston.png?size=128" alt="Alex Harston" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Alex Harston</span>
         </a>
-        <a href="https://github.com/boldakov" target="_blank" title="Alexander Boldakov" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/boldakov" target="_blank" title="Alexander Boldakov" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/boldakov.png?size=128" alt="Alexander Boldakov" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Alexander Boldakov</span>
         </a>
-        <a href="https://github.com/romainstuder" target="_blank" title="romainstuder" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/romainstuder" target="_blank" title="romainstuder" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/romainstuder.png?size=128" alt="romainstuder" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">romainstuder</span>
         </a>
-        <a href="https://github.com/madaraviv" target="_blank" title="madaraviv" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/madaraviv" target="_blank" title="madaraviv" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/madaraviv.png?size=128" alt="madaraviv" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">madaraviv</span>
         </a>
-        <a href="https://github.com/clinicaerus" target="_blank" title="UNIMED Consulting" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/clinicaerus" target="_blank" title="UNIMED Consulting" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/clinicaerus.png?size=128" alt="UNIMED Consulting" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">UNIMED Consulting</span>
         </a>
-        <a href="https://github.com/familygenome" target="_blank" title="familygenome" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/familygenome" target="_blank" title="familygenome" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/familygenome.png?size=128" alt="familygenome" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">familygenome</span>
         </a>
