@@ -487,14 +487,6 @@ SKILLS = {
         },
         "accepts_genotypes": False,
     },
-    "compare": {
-        "script": SKILLS_DIR / "genome-compare" / "genome_compare.py",
-        "demo_args": ["--demo"],
-        "description": "Genome comparator (IBS vs George Church + ancestry estimation)",
-        "allowed_extra_flags": {"--no-figures", "--aims-panel", "--reference"},
-        "summary_default": True,
-        "accepts_genotypes": True,
-    },
     "prs": {
         "script": SKILLS_DIR / "gwas-prs" / "gwas_prs.py",
         "demo_args": ["--demo"],
