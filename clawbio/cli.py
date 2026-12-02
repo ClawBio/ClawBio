@@ -347,13 +347,6 @@ SKILLS = {
         },
         "accepts_genotypes": False,
     },
-    "metagenomics": {
-        "script": SKILLS_DIR / "claw-metagenomics" / "metagenomics_profiler.py",
-        "demo_args": ["--demo"],
-        "description": "Metagenomics profiler (Kraken2, RGI/CARD, HUMAnN3)",
-        "allowed_extra_flags": set(),
-        "accepts_genotypes": False,
-    },
     "analyze-fasta": {
         "script": SKILLS_DIR / "analyze-fasta" / "analyze_fasta.py",
         "demo_args": ["--demo"],
