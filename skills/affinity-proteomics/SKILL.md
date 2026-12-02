@@ -61,7 +61,7 @@ You are **Affinity Proteomics**, a specialised ClawBio agent for Olink and SomaL
 ## Core Capabilities
 
 1. **Dual-platform support**: Olink NPX (CSV/Parquet) and SomaLogic ADAT under one interface
-2. **Platform-specific QC**: Olink (QC_Warning, LOD, sample median) / SomaLogic (RowCheck, ColCheck, normalisation scale factors, MAD outlier filtering)
+2. **Platform-specific QC**: Olink (QC_Warning or SampleQC, LOD, sample median) / SomaLogic (RowCheck, ColCheck, normalisation scale factors, MAD outlier filtering)
 3. **Differential abundance**: t-test or Mann-Whitney U with Benjamini-Hochberg FDR correction
 4. **Visualisation**: Volcano plot, heatmap (top N proteins), PCA plot
 5. **Structured reporting**: Markdown report, result.json, per-protein TSV, reproducibility bundle

@@ -13,8 +13,10 @@ import json
 import sys
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from inline_snapshot import snapshot
+from hypothesis import assume, given, settings, strategies as st
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL_DIR))
@@ -80,6 +82,52 @@ class TestOlinkParser:
     def test_protein_info_has_gene(self, demo_npx, demo_meta):
         data = parse_olink_npx(demo_npx, demo_meta)
         assert "gene_symbol" in data.protein_info.columns
+
+    def test_sampleqc_column_is_read_as_qc_warning(self, demo_npx, demo_meta, tmp_path):
+        """OlinkAnalyze documents the sample QC column as "QC_Warning or SampleQC"
+        (OlinkAnalyze-Vignette.Rmd L160, Olink-Proteomics/OlinkRPackage@7385f47), so
+        renaming it must not change which samples are flagged (#1041)."""
+        npx = tmp_path / "npx_sampleqc.csv"
+        lines = demo_npx.read_text().splitlines(keepends=True)
+        npx.write_text(lines[0].replace("QC_Warning", "SampleQC") + "".join(lines[1:]))
+
+        data = parse_olink_npx(npx, demo_meta)
+
+        assert data.expression.shape[0] == 78
+        assert data.qc_summary["qc_warned_samples"] == 2
+        assert data.qc_summary["sample_qc_column"] == "SampleQC"
+
+    def test_file_without_sample_qc_column_keeps_every_sample(self, demo_npx, demo_meta, tmp_path):
+        npx = tmp_path / "npx_noqc.csv"
+        pd.read_csv(demo_npx).drop(columns="QC_Warning").to_csv(npx, index=False)
+
+        data = parse_olink_npx(npx, demo_meta)
+
+        assert data.expression.shape[0] == 80
+        assert data.qc_summary["qc_warned_samples"] == 0
+        assert data.qc_summary["sample_qc_column"] is None
+
+
+@settings(deadline=None)
+@given(flags=st.lists(st.sampled_from(["PASS", "WARN"]), min_size=1, max_size=6))
+def test_sample_qc_column_name_does_not_change_flagged_samples(tmp_path_factory, flags):
+    """The same flags give the same samples whether the column is QC_Warning or SampleQC."""
+    assume("PASS" in flags)  # an all-WARN file leaves no samples, a separate crash
+    kept = {}
+    for column in ("QC_Warning", "SampleQC"):
+        path = tmp_path_factory.mktemp("npx") / "npx.csv"
+        pd.DataFrame({
+            "SampleID": [f"S{i}" for i in range(len(flags))],
+            "OlinkID": "OID1",
+            "Assay": "IL6",
+            column: flags,
+            "NPX": 1.0,
+        }).to_csv(path, index=False)
+        data = parse_olink_npx(path)
+        kept[column] = (list(data.expression.index), data.qc_summary["qc_warned_samples"])
+
+    assert kept["QC_Warning"] == kept["SampleQC"]
+    assert kept["QC_Warning"][1] == flags.count("WARN")
 
 
 # ---------------------------------------------------------------------------
@@ -371,6 +419,7 @@ def test_demo_output_matches_snapshot(tmp_path):
 ## QC Summary
 
 - total_samples: 80
+- sample_qc_column: QC_Warning
 - qc_warned_samples: 2
 - samples_after_qc: 78
 - total_proteins: 40
@@ -409,6 +458,7 @@ def test_demo_output_matches_snapshot(tmp_path):
   ],
   "qc_summary": {
     "total_samples": 80,
+    "sample_qc_column": "QC_Warning",
     "qc_warned_samples": 2,
     "samples_after_qc": 78,
     "total_proteins": 40
