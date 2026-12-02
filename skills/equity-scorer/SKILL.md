@@ -10,6 +10,17 @@ metadata:
   - population-genetics
   - ancestry
   - vcf
+  runtime:
+    alias: equity
+    demo_args:
+    - --input
+    - ../../examples/demo_populations.vcf
+    - --pop-map
+    - ../../examples/demo_population_map.csv
+    allowed_extra_flags:
+    - --weights
+    - --pop-map
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

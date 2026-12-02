@@ -311,18 +311,6 @@ UNBUNDLED_SKILLS = {
 }
 
 SKILLS = {
-    "equity": {
-        "script": SKILLS_DIR / "equity-scorer" / "equity_scorer.py",
-        "demo_args": [
-            "--input",
-            str(EXAMPLES_DIR / "demo_populations.vcf"),
-            "--pop-map",
-            str(EXAMPLES_DIR / "demo_population_map.csv"),
-        ],
-        "description": "HEIM equity scorer (FST, heterozygosity, population representation)",
-        "allowed_extra_flags": {"--weights", "--pop-map"},
-        "accepts_genotypes": False,  # needs VCF/CSV file, not genotype dict
-    },
     "nutrigx": {
         "script": SKILLS_DIR / "nutrigx" / "nutrigx.py",
         "demo_args": [
