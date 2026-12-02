@@ -162,7 +162,7 @@ Each paper contains `title`, `authors` (display string), `journal`, `date`, `pmi
 
 **API change from 0.1.0:** `fetch_papers()` now returns full text in `abstract`; callers needing the old short text should use the separate excerpt function or the saved summary. Abstracts are never shortened in the API parser.
 
-The reproducibility bundle records the resolved command and suggested dependencies, with output-relative checksums. It contains no API keys. Bash and the original checkout are required to execute `commands.sh`; paths may need adjustment on another machine. It repeats a live search, so PubMed records and LLM responses may change. Saved JSON preserves the source text and summaries from the original run.
+The reproducibility bundle records the resolved command and suggested dependencies, with output-relative checksums. It contains no API keys. `commands.sh` needs Bash and a ClawBio checkout: it finds the checkout from where it runs or from `CLAWBIO_ROOT`, and writes back into the bundle's own output directory, so it replays from any machine or copied folder. An `--input` run is recorded as `--query` with the file's text, so replay does not need the query file. It repeats a live search, so PubMed records and LLM responses may change. Saved JSON preserves the source text and summaries from the original run.
 
 ## Example Output
 
