@@ -495,16 +495,6 @@ SKILLS = {
         "summary_default": True,
         "accepts_genotypes": True,
     },
-    "prs": {
-        "script": SKILLS_DIR / "gwas-prs" / "gwas_prs.py",
-        "demo_args": ["--demo"],
-        "description": "GWAS Polygenic Risk Score calculator (PGS Catalog, 3000+ scores)",
-        "allowed_extra_flags": {
-            "--trait", "--pgs-id", "--panel-id", "--min-overlap",
-            "--max-variants", "--build",
-        },
-        "accepts_genotypes": True,
-    },
     "prs-abstain": {
         "script": SKILLS_DIR / "prs-abstain" / "prs_abstain.py",
         "demo_args": ["--demo"],
