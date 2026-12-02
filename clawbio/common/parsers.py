@@ -426,9 +426,11 @@ def parse_vcf_matrix(filepath: str | Path):
                     allele_indices = gt_str.split("/")
                     if len(allele_indices) == 1:
                         # Haploid genotype (e.g. chrX males): treat as homozygous
-                        row.append(int(allele_indices[0]) * 2)
+                        row.append(2 if int(allele_indices[0]) > 0 else 0)
                     else:
-                        row.append(int(allele_indices[0]) + int(allele_indices[1]))
+                        # Count non-reference alleles (ALT > 0) so multi-allelic
+                        # calls like 0/2, 1/2, and 2/2 stay within 0..2.
+                        row.append(min(2, sum(1 for a in allele_indices if int(a) > 0)))
             genotype_rows.append(row)
 
     if not samples:
