@@ -63,6 +63,10 @@ To route a request:
    - `has_script: false` → no Python yet. Apply the SKILL.md methodology with your
      own capabilities, follow its output format, and say so explicitly:
      "I'm applying the claw-ancestry-pca methodology from SKILL.md."
+   - `has_script: true` but the run is denied or fails → stop there. Do not read the
+     user's data and work out the results yourself: no genotypes, star alleles,
+     phenotypes or drug advice. The script is the methodology. Say why it didn't run
+     and give the user the exact command.
 4. **Show** the user the output — open any generated figures and explain the results.
 
 Never invent an alias, a flag, or a demo path. If it is not in `skills/catalog.json`
