@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from hypothesis import example, given, settings, strategies as st
 from inline_snapshot import snapshot
 
 from clawbio.common import demo_runner
@@ -962,10 +963,10 @@ def test_dpyd_homozygous_d949v_is_intermediate():
 
 
 def test_dpyd_partial_panel_with_detected_variant_is_flagged():
-    """An untested DPYD SNP could turn a single-variant Intermediate into Poor."""
+    """An untested DPYD SNP could turn a single-variant Intermediate into Poor (#602/#991)."""
     diplotype, phenotype = _dpyd({"rs3918290": "CT"})
     assert "1/4 SNPs tested" in diplotype
-    assert phenotype.startswith("Indeterminate")
+    assert phenotype.startswith("Intermediate or Poor Metabolizer")
 
 
 def test_dpyd_partial_panel_poor_is_not_downgraded():
@@ -987,6 +988,141 @@ def test_dpyd_without_hapb3_is_not_called_normal():
     """Testing only *2A/*13/D949V cannot rule out HapB3, so it must not read Normal."""
     genotypes = {r: g for r, g in _DPYD_REF.items() if r != "rs75017182"}
     assert _dpyd(genotypes)[1].startswith("Indeterminate")
+
+
+# --- #991 & #603: detected reduced/no-function DPYD allele with untested SNPs ---
+# CPIC DPYD activity score bands (api.cpicpgx.org gene_result):
+# AS 2.0 Normal; AS 1.0 and 1.5 Intermediate; AS 0.5 and 0.0 Poor.
+# CPIC fluoropyrimidine recommendation: AS 1.0/1.5 reduce starting dose by 50%;
+# AS 0.5 avoid (or strongly reduced dose with early TDM if no alternative).
+
+_NO_HAPB3 = {r: g for r, g in _DPYD_REF.items() if r != "rs75017182"}
+_NO_STAR13 = {r: g for r, g in _DPYD_REF.items() if r != "rs55886062"}
+_DPYD_REF_BASE = {"rs3918290": "C", "rs55886062": "A", "rs67376798": "T", "rs75017182": "G"}
+_DPYD_RSIDS = list(_DPYD_REF_BASE.keys())
+
+
+def test_issue_991_hapb3_het_with_star13_untested_is_not_indeterminate():
+    """#991: HapB3 het (AS 1.5) with *13 untested is at least Intermediate, possibly Poor."""
+    diplotype, phenotype = _dpyd({**_NO_STAR13, "rs75017182": "GC"})
+    assert diplotype == "Normal/HapB3 (3/4 SNPs tested; *13 not tested)"
+    assert phenotype == "Intermediate or Poor Metabolizer (*13 not tested)"
+
+    profiles = {"DPYD": {"diplotype": diplotype, "phenotype": phenotype}}
+    drugs = lookup_drugs(profiles)
+    for name in ("Fluorouracil", "Capecitabine"):
+        entry = next(e for e in drugs["caution"] if e["drug"] == name)
+        assert "50%" in entry["note"]
+        assert "activity score 1.5 or lower" in entry["note"]
+        assert "Poor Metabolizer because *13 was not tested" in entry["note"]
+        assert "strongly reduced dose" in entry["note"]
+        single = lookup_single_drug(name, profiles)
+        assert single["classification"] == "caution"
+        assert single["note"] == entry["note"]
+    assert not any(e["gene"] == "DPYD" for e in drugs["indeterminate"])
+
+
+def test_issue_991_hapb3_het_with_d949v_untested_is_intermediate():
+    """HapB3 het (AS 1.5) with only D949V untested has worst case D949V/HapB3 (AS 1.0): both IM."""
+    g = {r: g for r, g in _DPYD_REF.items() if r != "rs67376798"}
+    diplotype, phenotype = _dpyd({**g, "rs75017182": "GC"})
+    assert diplotype == "Normal/HapB3 (3/4 SNPs tested; D949V not tested)"
+    assert phenotype == "Intermediate Metabolizer (D949V not tested)"
+    assert phenotype_to_key(phenotype) == "intermediate_metabolizer"
+
+
+def test_issue_603_2a_het_with_hapb3_untested_is_im_or_pm():
+    """#603 mirror case: *2A het (AS 1.0) with HapB3 untested reaches AS 0.5 (Poor)."""
+    diplotype, phenotype = _dpyd({**_NO_HAPB3, "rs3918290": "CT"})
+    assert phenotype == "Intermediate or Poor Metabolizer (HapB3 not tested)"
+    entry = _batch_entry({"DPYD": {"diplotype": diplotype, "phenotype": phenotype}}, "Fluorouracil")
+    assert entry["classification"] == "caution"
+    assert "activity score 1.0 or lower" in entry["note"]
+    assert "HapB3 was not tested" in entry["note"]
+    assert "strongly reduced dose" in entry["note"]
+
+
+def test_issue_603_2a_het_with_star13_untested_omits_as05_fallback():
+    """*2A het with *13 untested has worst case *2A/*13 (AS 0.0): avoid only, no AS 0.5 fallback."""
+    diplotype, phenotype = _dpyd({**_NO_STAR13, "rs3918290": "CT"})
+    assert phenotype == "Intermediate or Poor Metabolizer (*13 not tested)"
+    entry = _batch_entry({"DPYD": {"diplotype": diplotype, "phenotype": phenotype}}, "Fluorouracil")
+    assert "Poor Metabolizer because *13 was not tested" in entry["note"]
+    assert "strongly reduced dose" not in entry["note"]
+
+
+def test_issue_991_cli_repro_hapb3_report(tmp_path, monkeypatch):
+    """End-to-end #991 repro: demo_patient + rs75017182 GC reports IM/PM + CAUTION."""
+    import pharmgx_reporter
+
+    inp = tmp_path / "hapb3.txt"
+    inp.write_text(DEMO.read_text() + "\nrs75017182\t1\t98045449\tGC\n")
+    out = tmp_path / "out"
+    monkeypatch.setattr(
+        sys, "argv",
+        ["pharmgx_reporter.py", "--input", str(inp), "--output", str(out), "--no-enrich"],
+    )
+    pharmgx_reporter.main()
+    report = (out / "report.md").read_text()
+    dpyd_row = next(l for l in report.splitlines() if l.startswith("| DPYD |"))
+    assert "Normal/HapB3 (3/4 SNPs tested; *13 not tested)" in dpyd_row
+    assert "Intermediate or Poor Metabolizer (*13 not tested)" in dpyd_row
+    for drug in ("Capecitabine", "Fluorouracil"):
+        drug_row = next(l for l in report.splitlines() if l.startswith(f"| {drug} |"))
+        assert "| CAUTION " in drug_row
+        assert "*13 was not tested" in drug_row
+        assert "INSUFFICIENT DATA" not in drug_row
+
+
+def _dpyd_gt_from_counts(counts):
+    variants = GENE_DEFS["DPYD"]["variants"]
+    return {
+        rsid: (_DPYD_REF_BASE[rsid] * (2 - c)) + (variants[rsid]["alt"] * c)
+        for rsid, c in zip(_DPYD_RSIDS, counts)
+    }
+
+
+@given(
+    counts=st.tuples(
+        st.integers(0, 2), st.integers(0, 2), st.integers(0, 2), st.integers(0, 2),
+    ).filter(lambda c: sum(c) >= 1),
+    drop_mask=st.tuples(
+        st.booleans(), st.booleans(), st.booleans(), st.booleans(),
+    ),
+)
+@example(counts=(0, 0, 0, 1), drop_mask=(False, True, False, False))
+@settings(deadline=None)
+def test_dpyd_untested_snps_never_weaken_detected_variant(counts, drop_mask):
+    """#991 property: adding untested SNPs when a reduced/no-function allele remains tested
+    never yields Normal, Indeterminate, or Unknown — always at least Intermediate Metabolizer."""
+    full_gt = _dpyd_gt_from_counts(counts)
+    partial_gt = {
+        rsid: full_gt[rsid]
+        for rsid, c, drop in zip(_DPYD_RSIDS, counts, drop_mask)
+        if not drop
+    }
+    # Only consider panels where at least one detected variant allele remains tested.
+    remaining_variants = sum(
+        c for c, drop in zip(counts, drop_mask) if not drop
+    )
+    if remaining_variants == 0:
+        return
+
+    diplotype, phenotype = _dpyd(partial_gt)
+    assert not phenotype.startswith(("Normal", "Indeterminate", "Unknown")), (diplotype, phenotype)
+    key = phenotype_to_key(phenotype)
+    assert key in {
+        "intermediate_metabolizer",
+        "intermediate_or_poor_metabolizer",
+        "poor_metabolizer",
+    }, (diplotype, phenotype, key)
+
+    drugs = lookup_drugs({"DPYD": {"diplotype": diplotype, "phenotype": phenotype}})
+    for drug_name in ("Fluorouracil", "Capecitabine"):
+        assert any(
+            d["drug"] == drug_name
+            for d in drugs["caution"] + drugs["avoid"]
+        ), (drug_name, phenotype, drugs)
 
 
 # CPIC fluorouracil/capecitabine recommendation at DPYD activity score 1.0
