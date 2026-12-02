@@ -51,6 +51,22 @@ def test_sealed_result_keeps_only_delivery_metadata():
     assert sealed["output_dir"] == "/tmp/out"
 
 
+def test_sealed_result_says_which_hosts_the_sandbox_blocked():
+    # Without them, a sealed sandboxed run that lost a source reads as a complete report.
+    sealed = seal_result(_result(blocked_hosts=["api.clinpgx.org", "rest.ensembl.org"]))
+    assert sealed["blocked_hosts"] == ["api.clinpgx.org", "rest.ensembl.org"]
+
+
+@given(hosts=st.lists(st.text(max_size=30), max_size=5))
+@example(hosts=["api.clinpgx.org", "rs3892097 AA", "x/../report.md", "*4/*4"])
+def test_sealed_blocked_hosts_are_only_host_names(hosts):
+    kept = seal_result(_result(blocked_hosts=hosts)).get("blocked_hosts", [])
+    assert set(kept) <= set(hosts)
+    assert all(privacy._HOST_RE.fullmatch(h) for h in kept)
+    # A real host name is never dropped. A count, not `in`: CodeQL reads `"host" in x` as URL sanitizing.
+    assert kept.count("api.clinpgx.org") == hosts.count("api.clinpgx.org")
+
+
 def test_sealed_result_fails_closed_on_missing_success():
     sealed = seal_result({"skill": "pharmgx", "stdout": "data"})
     assert sealed["success"] is False
@@ -269,14 +285,16 @@ def test_a_flag_that_sends_data_away_never_rides_along_with_a_sealed_run(flag):
 
 @given(name=st.text(alphabet="abcdefghijklmnopqrstuvwxyz0123456789-", min_size=1, max_size=20))
 @example(name="")  # a bare `--`
+@example(name="sandbox")
 def test_only_allowlisted_flags_ride_along_with_a_sealed_run(name):
     flag = f"--{name}"
-    assert privacy.is_sealed_run(f"{_SEALED} {flag}") == (flag in {"--input", "--demo", "--profile", "--sealed"})
+    assert privacy.is_sealed_run(f"{_SEALED} {flag}") == (flag in {"--input", "--demo", "--profile", "--sealed", "--sandbox"})
 
 
 def test_every_allowlisted_flag_keeps_a_run_sealed():
     assert privacy.is_sealed_run("python clawbio.py run pharmgx --input=/tmp/s.vcf --profile /tmp/p.json --sealed")
     assert privacy.is_sealed_run("python clawbio.py run pharmgx --demo --sealed")
+    assert privacy.is_sealed_run("python clawbio.py run pharmgx --input /tmp/s.vcf --sealed --sandbox")
 
 
 @pytest.mark.parametrize("body", [
