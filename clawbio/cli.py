@@ -369,13 +369,6 @@ SKILLS = {
         "allowed_extra_flags": {"--input2", "--n-reads", "--fraction", "--seed"},
         "accepts_genotypes": False,
     },
-    "phylo": {
-        "script": SKILLS_DIR / "phylogenetics-builder" / "phylogenetics_builder.py",
-        "demo_args": ["--demo"],
-        "description": "Build maximum-likelihood phylogenetic trees from aligned FASTA data using IQ-TREE 2",
-        "allowed_extra_flags": set(),
-        "accepts_genotypes": False,
-    },
     "spatial": {
         "script": SKILLS_DIR / "spatial-transcriptomics" / "spatial_transcriptomics.py",
         "demo_args": ["--demo"],
