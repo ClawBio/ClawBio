@@ -634,20 +634,6 @@ SKILLS = {
         "no_input_required": True,
         "accepts_genotypes": False,
     },
-    "illumina": {
-        "script": SKILLS_DIR / "illumina-bridge" / "illumina_bridge.py",
-        "demo_args": ["--demo"],
-        "description": "Illumina / DRAGEN bundle import and metadata normalization",
-        "allowed_extra_flags": {
-            "--vcf",
-            "--qc",
-            "--sample-sheet",
-            "--metadata-provider",
-            "--ica-project-id",
-            "--ica-run-id",
-        },
-        "accepts_genotypes": False,
-    },
     "data-extract": {
         "script": SKILLS_DIR / "data-extractor" / "data_extractor.py",
         "demo_args": ["--demo"],
