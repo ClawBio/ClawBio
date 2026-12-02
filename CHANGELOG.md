@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- Retired `clawpathy-autoresearch` from the active skills catalog. The source is preserved in [the retirement archive](skills/RETIRED/clawpathy-autoresearch/).
+
 ### Added
 - **Five public-archive fetch skills, ported from
   [UKDRI/informatics_data_skills](https://github.com/UKDRI/informatics_data_skills)
