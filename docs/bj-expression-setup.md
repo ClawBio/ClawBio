@@ -33,15 +33,23 @@ people who already have BioSkryb's approval.
 To get access:
 
 1. Read BioSkryb's terms and obtain BioSkryb's approval for your use.
-2. Ask the Aeneas Bio team that referred you for the items in the table below.
+2. Download the files listed in the tables below.
 3. Send them your GitHub user name so they can grant you read access to two private repositories.
 
-| Item | What it is |
-|---|---|
-| A download link and SHA-256 checksum for `bj-expression-2.0.0-sn6.zip` | The pipeline build, a git repository with the tag `2.0.0-sn6` checked out |
-| A download link and SHA-256 checksum for the references archive | About 41 GB: GRCh38 references with indexes already built, the cell-typing reference and the housekeeping genes |
-| A download link and SHA-256 checksum for `ResolveOME_v2.1-RNA.tar.gz` | The five-sample test data (about 217 MB). The data is also available from BioSkryb's BaseJumper platform (see Phase 5). |
-| Read access to `aeneas-vw/bj-expression-patches` and `aeneas-vw/bj-expression-driver` | Private repositories: repaired container scripts, and the batch driver |
+| Item | What it is | Download |
+|---|---|---|
+| `bj-expression-intronic-2.0.0-sn6.zip` | The pipeline build: a git repository with the tag `2.0.0-sn6` checked out, in a folder named `bj-expression-2.0.0-sn6` | https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-intronic-2.0.0-sn6.zip |
+| `NucleiExpresionSkill.References.tar.gz` | About 41 GB: GRCh38 references with indexes already built, the cell-typing reference and the housekeeping genes. It unpacks to `GenomeReferences/`. | https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/NucleiExpresionSkill.References.tar.gz |
+| `ResolveOME_v2.1-RNA.tar.gz` | The five-sample test data (about 228 MB). The data is also available from BioSkryb's BaseJumper platform (see Phase 5). | https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/ResolveOME_v2.1-RNA.tar.gz |
+| Read access to `aeneas-vw/bj-expression-patches` and `aeneas-vw/bj-expression-driver` | Private repositories: repaired container scripts, and the batch driver | Granted by the Aeneas Bio team |
+
+Checksums for the downloads (Prompts 6, 7 and 11 check them):
+
+| File | Size in bytes | SHA-256 | MD5 |
+|---|---|---|---|
+| `bj-expression-intronic-2.0.0-sn6.zip` | 255,260 | `3007fce7ea794fd731b970b15660e93358f400e0bcb8e10dbee2d0da5e924893` | `3291e4f710893b17c9bc0d94b4f2f888` |
+| `NucleiExpresionSkill.References.tar.gz` | 41,463,756,800 | `26cad654a400811db22c1b7df152d758c180611cd2ef469c84b3f8154ed6bb0e` | `a0e75c235c2117a7f2fe46ba5bb2a63b` |
+| `ResolveOME_v2.1-RNA.tar.gz` | 227,563,520 | `412e4522f32916599bc28865883f58927bd68c20a73884abca524c880bf48eff` | `6b5e2d6999b0925eb8b39bfda60d554e` |
 
 ### How to use the prompts
 
@@ -86,7 +94,7 @@ Nothing is installed yet. Give this checklist to whoever manages your machine, a
 | CPUs | 8 or more recommended | Fewer CPUs run fewer samples at once and take longer |
 | Free disk in your home folder | 400 GB or more recommended (stop below 150 GB) | References about 39 GB unpacked, container images about 22 GB, each run tens of GB |
 | Home folder | Writable, and the only place data may live | The pipeline's containers see only the home folder |
-| Outbound HTTPS (port 443) to | `github.com`, `api.github.com`, `quay.io`, `public.ecr.aws`, `conda.anaconda.org`, `pypi.org`, `files.pythonhosted.org`, `www.bioskryb.com`, the host in each download link you were given, and `s3.us-east-1.amazonaws.com` if you will download from S3 | Package installs, container images, downloads and the repositories |
+| Outbound HTTPS (port 443) to | `github.com`, `api.github.com`, `quay.io`, `public.ecr.aws`, `conda.anaconda.org`, `pypi.org`, `files.pythonhosted.org`, `www.bioskryb.com`, `aeneas-public.s3.us-east-1.amazonaws.com` (the download host), and `s3.us-east-1.amazonaws.com` if you will download from S3 | Package installs, container images, downloads and the repositories |
 | Inbound ports | None | Nothing is served from the machine |
 | Docker | Not needed | The pipeline uses Apptainer |
 
@@ -178,7 +186,7 @@ Run these checks from the ClawBio worktrees, with ~/envs/seqtk/bin and ~/envs/ba
 every output under ~/scratch. Report PASS or FAIL for each with the evidence, and show me each report.md.
 1. Setup check, machine stage, on this machine (live, with the network check), from
    ~/ClawBio-worktrees/bj-expression-setup:
-   python clawbio.py run bj-setup --output ~/scratch/setup_machine --host <download host from my links>
+   python clawbio.py run bj-setup --output ~/scratch/setup_machine --host aeneas-public.s3.us-east-1.amazonaws.com
    Add --s3 if I will download from S3. Show me the verdict and the "What to do next" list.
 2. The ClawBio flagship demo: python clawbio.py run pharmgx --demo --output ~/scratch/demo_pharmgx
 3. python clawbio.py run seqtk-downsample --demo --output ~/scratch/demo_seqtk
@@ -217,13 +225,16 @@ nextflow run by hand for this pipeline.
 ### Prompt 6: download and install the pipeline
 
 ```
-Download and install the pipeline from the link I was given, and change nothing inside it:
+Download and install the pipeline from the URL below, and change nothing inside it:
 1. Create ~/downloads if it is missing. In a detached tmux session, from ~/downloads, run
-   curl -fL -C - -O "<download URL of bj-expression-2.0.0-sn6.zip>"
+   curl -fL -C - -O "https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-intronic-2.0.0-sn6.zip"
    (-f stops on an HTTP error, -L follows redirects, -C - resumes an interrupted download, -O keeps the
    file's name). Tell me the session name. When it ends, report the file size.
-2. Compute sha256sum of the downloaded file and compare it with <the checksum I was given>. Stop if they differ.
-3. Unzip it into my home folder so that ~/bj-expression-2.0.0-sn6 exists.
+2. Compute sha256sum and md5sum of the downloaded file and compare them with
+   3007fce7ea794fd731b970b15660e93358f400e0bcb8e10dbee2d0da5e924893 and 3291e4f710893b17c9bc0d94b4f2f888.
+   Stop if either differs.
+3. Unzip it into my home folder. The zip holds a folder named bj-expression-2.0.0-sn6, so
+   ~/bj-expression-2.0.0-sn6 must exist afterwards.
 4. Verify that git -C ~/bj-expression-2.0.0-sn6 describe --tags --exact-match prints 2.0.0-sn6 and that
    git -C ~/bj-expression-2.0.0-sn6 status --porcelain prints nothing.
 Report each result.
@@ -235,14 +246,15 @@ the same `curl` command again and it continues where it left off.
 ### Prompt 7: download and install the reference files
 
 ```
-Download and install the reference files from the link I was given:
+Download and install the reference files from the URL below:
 1. Check that my home folder has at least 90 GB free (the archive plus the unpacked copy).
 2. Create ~/downloads if it is missing. In a detached tmux session, from ~/downloads, run
-   curl -fL -C - -O "<download URL of the references archive>"
+   curl -fL -C - -O "https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/NucleiExpresionSkill.References.tar.gz"
    Tell me the session name and how to watch it (for example by looking at the file size grow). If it stops,
    the same command continues where it left off.
-3. When it ends, compute sha256sum of the archive and compare it with <the checksum I was given>. Stop if
-   they differ.
+3. When it ends, compute sha256sum and md5sum of the archive and compare them with
+   26cad654a400811db22c1b7df152d758c180611cd2ef469c84b3f8154ed6bb0e
+   and a0e75c235c2117a7f2fe46ba5bb2a63b. Stop if either differs.
 4. Unpack it with tar -xf <archive> -C ~ so that ~/GenomeReferences exists. Use a detached tmux session and
    tell me its name and how to watch it.
 5. When it finishes, verify under ~/GenomeReferences/refs:
@@ -339,15 +351,18 @@ The tarball below carries the files with a checksum.
 ```
 Download and unpack the test data:
 1. In a detached tmux session, from ~/downloads, run
-   curl -fL -C - -O "<download URL of ResolveOME_v2.1-RNA.tar.gz>"
-2. Compute sha256sum of the file and compare it with <the checksum I was given>. Stop if they differ.
-3. Unpack it with tar -xzf ResolveOME_v2.1-RNA.tar.gz -C ~/snRNA-Data, then run
-   cd ~/snRNA-Data/ResolveOME_v2.1-RNA && sha256sum -c checksums.sha256 and report the result.
-4. Read README_TEST_DATA.md in that folder and tell me, in plain language, what each part is for.
+   curl -fL -C - -O "https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/ResolveOME_v2.1-RNA.tar.gz"
+2. Compute sha256sum and md5sum of the file and compare them with
+   412e4522f32916599bc28865883f58927bd68c20a73884abca524c880bf48eff and 6b5e2d6999b0925eb8b39bfda60d554e.
+   Stop if either differs.
+3. Unpack it with tar -xf ResolveOME_v2.1-RNA.tar.gz -C ~/snRNA-Data (tar detects by itself whether the file is
+   compressed), then list ~/snRNA-Data/ResolveOME_v2.1-RNA and report what is in it.
+4. Tell me, in plain language, what the FASTQS folder, the BAM files and the MultiQC report are for. Name any
+   other files in the folder and say I do not need them.
 Do not change any file in that folder.
 ```
 
-**You should see:** every checksum `OK` and an explanation of the folder: `FASTQS/` (five pairs), one BAM per
+**You should see:** matching checksums and an explanation of the folder: `FASTQS/` (five pairs), one BAM per
 sample, and a MultiQC report.
 
 **Two exercises, if you want them.** They show the tools you can use to prepare your own data. They are optional
