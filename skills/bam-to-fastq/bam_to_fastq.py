@@ -2,11 +2,10 @@
 """bam-to-fastq: convert a BAM back to FASTQ.
 
 One task only. Paired-end uses `bedtools bamtofastq`; single-end uses
-`samtools fastq` (bedtools wrote single-end reads twice in testing). With
-`--tags`, paired-end also uses `samtools fastq -T '*'`, because bedtools'
-`-tags` flag builds the second end from R2/Q2 tags instead of keeping SAM
-tags. Every run counts primary records before and after each step and fails
-on any mismatch.
+`samtools fastq` (bedtools wrote single-end reads twice in testing). Both
+keep primary records only. `--tags` is single-end only: bedtools' `-tags` flag
+builds the second end from R2/Q2 tags instead of keeping SAM tags. Every run
+counts primary records before and after each step and fails on any mismatch.
 """
 
 from __future__ import annotations
@@ -123,34 +122,6 @@ def count_fastq(path: Path) -> int:
     return sum(1 for _ in fastq_names(path))
 
 
-SAM_TAG_FIELD = re.compile(r"^[A-Za-z][A-Za-z0-9]:[AifZHB]:")
-
-
-def header_has_sam_tags(header: str) -> bool:
-    """True if a FASTQ header line carries a tab-separated TAG:TYPE:VALUE field.
-
-    `samtools fastq -T` appends tags as tab-separated fields after the read name.
-    A space-separated comment (e.g. an Illumina `1:N:0:ACGT`) is not a SAM tag.
-    """
-    return any(SAM_TAG_FIELD.match(f) for f in header.rstrip("\n").split("\t")[1:])
-
-
-def check_tags_present(path: Path, n: int = DEFAULT_CHECK_N) -> None:
-    """Fail unless at least one of the first n records carries a SAM tag."""
-    with _open_text(path) as fh:
-        for i, line in enumerate(fh):
-            if i % 4 == 0:
-                if header_has_sam_tags(line):
-                    return
-                if i // 4 + 1 >= n:
-                    break
-    raise BamToFastqError(
-        f"--tags was requested but {path.name} has no SAM tags in its read headers: "
-        "the BAM records carry no optional tags (BC, RG, ...), so there is nothing to "
-        "keep. Re-run without --tags, or use a BAM that carries the tags you need."
-    )
-
-
 def check_name_grouped(bam: Path, n: int = DEFAULT_CHECK_N) -> tuple[bool, str, int, str | None]:
     """Sample the first n records; check each read name is one contiguous block.
 
@@ -226,6 +197,10 @@ def convert(
     """Convert one BAM. Returns the result dict (the caller writes the files)."""
     if not bam.is_file():
         raise BamToFastqError(f"input not found: {bam}")
+    if paired and tags:
+        raise BamToFastqError(
+            "--tags is not supported with --paired: bedtools' -tags builds R2 from the R2/Q2 tags, "
+            "not from the mate read. Run without --tags.")
     require_tools(paired)
     prefix = prefix or re.sub(r"\.bam$", "", bam.name)
     out_dir = output_dir / "fastq"
@@ -280,7 +255,7 @@ def convert(
             # stream to scratch so it is never held in memory (the count check
             # below catches any loss).
             stray = tmp / "stray.fastq"
-            if paired and not tags:
+            if paired:
                 raw = [tmp / "R1.fastq", tmp / "R2.fastq"]
                 # bedtools has no primary-only option: a supplementary record that
                 # sorts first would be written as R1. Hand it primary records only.
@@ -289,15 +264,6 @@ def convert(
                 cmd = ["bedtools", "bamtofastq", "-i", str(primary),
                        "-fq", str(raw[0]), "-fq2", str(raw[1])]
                 _run(cmd)
-            elif paired:
-                # bedtools -tags builds R2 from R2/Q2 tags, so tags go through
-                # samtools, which keeps the real mate reads and the SAM tags.
-                raw = [tmp / "R1.fastq", tmp / "R2.fastq"]
-                cmd = ["samtools", "fastq", "-F", "0x900",
-                       "-1", str(raw[0]), "-2", str(raw[1]),
-                       "-0", str(tmp / "other.fastq"), "-s", str(tmp / "singletons.fastq"),
-                       "-T", "*", str(src)]
-                _run(cmd, stdout_to=stray)
             else:
                 raw = [tmp / "out.fastq"]
                 cmd = ["samtools", "fastq", "-F", "0x900", "-0", str(raw[0])]
@@ -323,27 +289,22 @@ def convert(
             f"(input primary records: {counts['input_bam']}). "
             + ("" if paired else "A paired BAM needs --paired.")
         )
-    try:
-        if paired:
+    if paired:
+        try:
             check_pair_names(*targets)
-        if tags:
-            # every output file must carry tags: R2 included, not only R1
+        except BamToFastqError:
             for t in targets:
-                check_tags_present(t)
-    except BamToFastqError:
-        for t in targets:
-            t.unlink(missing_ok=True)
-        raise
-    use_bedtools = paired and not tags
+                t.unlink(missing_ok=True)
+            raise
     versions = {"samtools": tool_version("samtools")}
-    if use_bedtools:
+    if paired:
         versions["bedtools"] = tool_version("bedtools")
     return {
         "skill": "bam-to-fastq",
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "input": display_path(bam),
         "paired": paired,
-        "tool": "bedtools bamtofastq" if use_bedtools else "samtools fastq",
+        "tool": "bedtools bamtofastq" if paired else "samtools fastq",
         "tool_versions": versions,
         "name_sorted_first": name_sort,
         "sort_check": sort_check,
@@ -455,7 +416,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--name-sort", action="store_true",
                    help="Run `samtools sort -n` first (needed for coordinate-sorted BAMs)")
     p.add_argument("--prefix", help="Output file prefix (default: BAM name)")
-    p.add_argument("--tags", action="store_true", help="Keep the BAM's SAM tags in the FASTQ headers (R1 and R2); fails if the BAM carries none")
+    p.add_argument("--tags", action="store_true", help="Keep SAM tags in the FASTQ headers (single-end only)")
     p.add_argument("--skip-check", action="store_true",
                    help="Skip the pre-run name-sort check (paired-end only)")
     p.add_argument("--check-n", type=int, default=DEFAULT_CHECK_N,

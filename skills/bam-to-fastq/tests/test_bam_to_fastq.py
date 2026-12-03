@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import gzip
 import json
-import random
 import re
 import shutil
 import subprocess
@@ -60,52 +59,22 @@ def read_names(path: Path) -> list[str]:
         return [line.split()[0] for i, line in enumerate(fh) if i % 4 == 0]
 
 
-COMP = str.maketrans("ACGT", "TGCA")
 
 
-def revcomp(seq: str) -> str:
-    return seq.translate(COMP)[::-1]
 
 
-def tagged_pairs(n: int = 1000, seed: int = 7) -> tuple[list[str], dict]:
-    """n name-sorted pairs carrying BC/RG/NM tags, plus the expected FASTQ reads.
 
-    The R2 mate is flag 147 (reverse strand), so its FASTQ read is the reverse
-    complement of the SAM sequence, with the quality string reversed.
-    """
-    rng = random.Random(seed)
-    recs, expected = [], {}
+
+
+
+
+
+def paired_bam(tmp_path: Path, n: int = 1000, so: str = "queryname") -> Path:
+    """n name-sorted pairs."""
+    recs = []
     for i in range(n):
-        name = f"p{i:04d}"
-        s1 = "".join(rng.choice("ACGT") for _ in range(20))
-        s2 = "".join(rng.choice("ACGT") for _ in range(20))
-        q1 = "".join(rng.choice("5I#?") for _ in range(20))
-        q2 = "".join(rng.choice("5I#?") for _ in range(20))
-        p1, p2 = 100 + i * 10, 300 + i * 10
-        bc = f"BC:Z:ACGT{i % 4}"
-        recs.append(f"{name}\t99\tc1\t{p1}\t60\t20M\t=\t{p2}\t120\t{s1}\t{q1}\t{bc}\tRG:Z:g1\tNM:i:0")
-        recs.append(f"{name}\t147\tc1\t{p2}\t60\t20M\t=\t{p1}\t-120\t{s2}\t{q2}\t{bc}\tRG:Z:g1\tNM:i:1")
-        expected[name] = {"r1": (s1, q1), "r2": (revcomp(s2), q2[::-1]), "bc": bc}
-    return recs, expected
-
-
-def tagged_bam(tmp_path: Path, n: int = 1000, so: str = "queryname") -> tuple[Path, dict]:
-    recs, expected = tagged_pairs(n)
-    if so == "coordinate":
-        recs = sorted(recs, key=lambda r: int(r.split("\t")[3]))
-    return make_bam(tmp_path / "tagged.bam", recs, so=so), expected
-
-
-def strip_tags(src: Path, dst: Path) -> Path:
-    """Copy a BAM keeping only the 11 mandatory SAM columns (no optional tags)."""
-    sam = subprocess.run(["samtools", "view", "-h", str(src)],
-                         capture_output=True, text=True, check=True).stdout
-    kept = [ln if ln.startswith("@") else "\t".join(ln.split("\t")[:11])
-            for ln in sam.splitlines()]
-    sam_path = dst.with_suffix(".sam")
-    sam_path.write_text("\n".join(kept) + "\n")
-    subprocess.run(["samtools", "view", "-b", "-o", str(dst), str(sam_path)], check=True)
-    return dst
+        recs += pair(f"p{i:04d}", 100 + i * 10, 300 + i * 10)
+    return make_bam(tmp_path / "paired.bam", recs, so=so)
 
 
 def fastq_records(path: Path) -> list[tuple[str, str, str]]:
@@ -212,10 +181,10 @@ class TestSupplementary:
         recs = []
         for i in range(3):
             recs += [
-                f"r{i}\t2115\tc1\t{500 + i}\t60\t4M\t=\t{100 + i}\t0\tGGGG\tJJJJ\tBC:Z:AAAA",
-                f"r{i}\t355\tc1\t{600 + i}\t0\t4M\t=\t{100 + i}\t0\tCCCC\tKKKK\tBC:Z:AAAA",
-                f"r{i}\t99\tc1\t{10 + i}\t60\t4M\t=\t{100 + i}\t44\tACGT\tIIII\tBC:Z:AAAA",
-                f"r{i}\t147\tc1\t{100 + i}\t60\t4M\t=\t{10 + i}\t-44\tTTGA\tIIII\tBC:Z:AAAA",
+                f"r{i}\t2115\tc1\t{500 + i}\t60\t4M\t=\t{100 + i}\t0\tGGGG\tJJJJ",
+                f"r{i}\t355\tc1\t{600 + i}\t0\t4M\t=\t{100 + i}\t0\tCCCC\tKKKK",
+                f"r{i}\t99\tc1\t{10 + i}\t60\t4M\t=\t{100 + i}\t44\tACGT\tIIII",
+                f"r{i}\t147\tc1\t{100 + i}\t60\t4M\t=\t{10 + i}\t-44\tTTGA\tIIII",
             ]
         return make_bam(tmp_path / "supp.bam", recs, so=so)
 
@@ -232,60 +201,16 @@ class TestSupplementary:
         b.convert(bam, tmp_path / "out", paired=True)
         self.check(tmp_path / "out")
 
-    @needs_tools
-    def test_tags_paired_path_drops_supplementary_and_secondary(self, tmp_path):
-        bam = self.bam_with_supplementary(tmp_path)
-        b.convert(bam, tmp_path / "out", paired=True, tags=True)
-        self.check(tmp_path / "out")
+
+
 
 
 @needs_tools
 class TestTags:
-    """--tags keeps the SAM tags in the FASTQ headers of every output file."""
+    """--tags keeps SAM tags for single-end reads. With --paired it is refused for now:
+    bedtools' own -tags flag builds R2 from R2/Q2 tags, which would silently give a wrong R2."""
 
-    def check_reads(self, out_dir: Path, expected: dict, prefix="tagged"):
-        r1 = fastq_records(out_dir / "fastq" / f"{prefix}_R1.fastq.gz")
-        r2 = fastq_records(out_dir / "fastq" / f"{prefix}_R2.fastq.gz")
-        assert len(r1) == len(r2) == len(expected)
-        for (h1, seq1, q1), (h2, seq2, q2) in zip(r1, r2):
-            name = re.sub(r"/[12]$", "", h1.split("\t")[0])
-            assert name == re.sub(r"/[12]$", "", h2.split("\t")[0])
-            exp = expected[name]
-            # tags present on both ends, in the header
-            assert exp["bc"] in h1.split("\t")[1:] and exp["bc"] in h2.split("\t")[1:]
-            assert "RG:Z:g1" in h1.split("\t") and "RG:Z:g1" in h2.split("\t")
-            # R1 and R2 are the real mate reads, not tag-derived copies
-            assert (seq1, q1) == exp["r1"]
-            assert (seq2, q2) == exp["r2"]
-
-    def test_paired_tags_in_both_headers_1000_pairs(self, tmp_path):
-        bam, expected = tagged_bam(tmp_path)
-        res = b.convert(bam, tmp_path / "out", paired=True, tags=True)
-        assert res["counts"]["fastq"] == [1000, 1000]
-        assert res["tool"] == "samtools fastq"
-        self.check_reads(tmp_path / "out", expected)
-
-    def test_paired_tags_with_name_sort_on_coordinate_sorted_bam(self, tmp_path):
-        bam, expected = tagged_bam(tmp_path, so="coordinate")
-        res = b.convert(bam, tmp_path / "out", paired=True, tags=True, name_sort=True)
-        assert res["counts"] == {"input_bam": 2000, "name_sorted_bam": 2000, "fastq": [1000, 1000]}
-        self.check_reads(tmp_path / "out", expected)
-
-    def test_paired_tags_output_is_byte_reproducible(self, tmp_path):
-        bam, _ = tagged_bam(tmp_path, n=50)
-        a = b.convert(bam, tmp_path / "o1", paired=True, tags=True)
-        c = b.convert(bam, tmp_path / "o2", paired=True, tags=True)
-        assert [f["sha256"] for f in a["files"]] == [f["sha256"] for f in c["files"]]
-
-    def test_paired_without_tags_flag_keeps_headers_clean(self, tmp_path):
-        bam, _ = tagged_bam(tmp_path, n=50)
-        res = b.convert(bam, tmp_path / "out", paired=True)
-        assert res["tool"] == "bedtools bamtofastq"
-        for i in (1, 2):
-            for header, _, _ in fastq_records(tmp_path / "out" / "fastq" / f"tagged_R{i}.fastq.gz"):
-                assert "\t" not in header and "BC:Z" not in header
-
-    def test_single_end_tags_still_work(self, tmp_path):
+    def test_single_end_tags_keep_the_sam_tags(self, tmp_path):
         bam = make_bam(tmp_path / "se.bam", [
             "s1\t0\tc1\t10\t60\t4M\t*\t0\t0\tACGT\tIIII\tBC:Z:AAAA",
             "s2\t0\tc1\t20\t60\t4M\t*\t0\t0\tACGT\tIIII\tBC:Z:CCCC",
@@ -294,37 +219,17 @@ class TestTags:
         headers = [h for h, _, _ in fastq_records(tmp_path / "out" / "fastq" / "se.fastq.gz")]
         assert [h.split("\t")[1] for h in headers] == ["BC:Z:AAAA", "BC:Z:CCCC"]
 
-    def test_paired_tags_on_bam_without_tags_fails_loudly_1000_pairs(self, tmp_path):
-        tagged, _ = tagged_bam(tmp_path)
-        bare = strip_tags(tagged, tmp_path / "bare.bam")
-        assert b.count_bam(bare) == 2000
-        with pytest.raises(b.BamToFastqError, match="no SAM tags"):
-            b.convert(bare, tmp_path / "out", paired=True, tags=True)
-        assert not list((tmp_path / "out" / "fastq").glob("*.fastq.gz"))
+    def test_paired_with_tags_is_refused_before_any_work(self, tmp_path):
+        bam = paired_bam(tmp_path, n=5)
+        with pytest.raises(b.BamToFastqError, match="--tags is not supported with --paired"):
+            b.convert(bam, tmp_path / "out", paired=True, tags=True)
+        assert not (tmp_path / "out" / "fastq").exists() or not list((tmp_path / "out" / "fastq").glob("*"))
         assert not list((tmp_path / "out").glob(".tmp-*"))
 
-    def test_single_end_tags_on_bam_without_tags_fails_loudly(self, tmp_path):
-        bam = make_bam(tmp_path / "se.bam", TestSingleEnd().records())
-        with pytest.raises(b.BamToFastqError, match="no SAM tags"):
-            b.convert(bam, tmp_path / "out", tags=True)
-        assert not list((tmp_path / "out" / "fastq").glob("*.fastq.gz"))
-
-    def test_bam_without_tags_converts_when_tags_not_requested(self, tmp_path):
-        tagged, _ = tagged_bam(tmp_path, n=50)
-        bare = strip_tags(tagged, tmp_path / "bare.bam")
-        res = b.convert(bare, tmp_path / "out", paired=True)
-        assert res["counts"]["fastq"] == [50, 50]
-
-    def test_cli_records_tags_flag_and_reports_error_exit_code(self, tmp_path, capsys):
-        tagged, _ = tagged_bam(tmp_path, n=20)
-        assert b.main(["--input", str(tagged), "--output", str(tmp_path / "ok"),
-                       "--paired", "--tags"]) == 0
-        assert "--tags" in (tmp_path / "ok" / "reproducibility" / "commands.sh").read_text()
-        bare = strip_tags(tagged, tmp_path / "bare.bam")
-        assert b.main(["--input", str(bare), "--output", str(tmp_path / "bad"),
-                       "--paired", "--tags"]) == 1
-        assert "no SAM tags" in capsys.readouterr().err
-        assert not (tmp_path / "bad" / "result.json").exists()
+    def test_cli_reports_the_refusal(self, tmp_path, capsys):
+        bam = paired_bam(tmp_path, n=5)
+        assert b.main(["--input", str(bam), "--output", str(tmp_path / "out"), "--paired", "--tags"]) == 1
+        assert "--tags is not supported with --paired" in capsys.readouterr().err
 
 
 @needs_tools
@@ -332,26 +237,26 @@ class TestPairedBamWithoutPairedFlag:
     """A paired BAM run single-end must fail the count check and leave nothing."""
 
     def test_1000_pairs_fail_count_check_and_leave_no_output(self, tmp_path):
-        bam, _ = tagged_bam(tmp_path)
+        bam = paired_bam(tmp_path)
         with pytest.raises(b.BamToFastqError, match="A paired BAM needs --paired"):
             b.convert(bam, tmp_path / "out")
         assert not list((tmp_path / "out" / "fastq").glob("*"))
         assert not list((tmp_path / "out").glob(".tmp-*"))
 
     def test_with_tags_still_fails_count_check(self, tmp_path):
-        bam, _ = tagged_bam(tmp_path, n=50)
+        bam = paired_bam(tmp_path, n=50)
         with pytest.raises(b.BamToFastqError, match="count mismatch"):
             b.convert(bam, tmp_path / "out", tags=True)
 
     def test_cli_exit_code_and_message(self, tmp_path, capsys):
-        bam, _ = tagged_bam(tmp_path, n=20)
+        bam = paired_bam(tmp_path, n=20)
         assert b.main(["--input", str(bam), "--output", str(tmp_path / "out")]) == 1
         assert "--paired" in capsys.readouterr().err
         assert not (tmp_path / "out" / "result.json").exists()
 
     def test_stray_reads_are_not_buffered_in_memory(self, tmp_path, monkeypatch):
         """samtools fastq writes unplaceable reads to stdout; that stream goes to a file."""
-        bam, _ = tagged_bam(tmp_path, n=20)
+        bam = paired_bam(tmp_path, n=20)
         seen = []
         real_run = subprocess.run
 
@@ -404,22 +309,8 @@ class TestProperties:
         fq.write_text("".join(f"@r{i}/1\nA\n+\nI\n" for i in range(n)))
         assert b.count_fastq(fq) == n
 
-    tag_field = st.builds(
-        lambda t, ty, v: f"{t}:{ty}:{v}",
-        st.from_regex(r"[A-Za-z][A-Za-z0-9]", fullmatch=True),
-        st.sampled_from(list("AifZHB")),
-        st.text(alphabet=st.characters(min_codepoint=33, max_codepoint=126, blacklist_characters="@\t"), max_size=10),
-    )
 
-    @given(name=name, fields=st.lists(tag_field, min_size=1, max_size=4))
-    def test_any_header_with_a_tag_field_is_detected(self, name, fields):
-        assert b.header_has_sam_tags("\t".join([name, *fields]))
 
-    @given(name=name, comment=st.sampled_from(["", " 1:N:0:ACGT", " BC:Z:AAA"]),
-           mate=st.sampled_from(["", "/1", "/2"]))
-    def test_header_without_tab_separated_fields_is_never_tagged(self, name, comment, mate):
-        # a space-separated comment (Illumina style) is not a SAM tag column
-        assert not b.header_has_sam_tags(f"{name}{mate}{comment}")
 
 
 @needs_tools
