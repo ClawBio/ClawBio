@@ -17,8 +17,11 @@ import sys
 from pathlib import Path
 
 import pytest
+from inline_snapshot import snapshot
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
+
+from clawbio.common import demo_runner
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPT = SKILL_DIR / "bj_expression_wrapper.py"
@@ -1449,3 +1452,109 @@ def test_capture_refuses_when_a_branch_has_no_completed_multiqc_task(tmp_path):
     import pytest as _pt
     with _pt.raises(RuntimeError, match="no completed MultiQC task for the exon branch"):
         mod.capture_multiqc_inputs(tmp_path / "out", work, trace)
+
+
+# ──────────────────────────────────────────────
+# The demo is deterministic, so a snapshot of its outputs does not flake
+# ──────────────────────────────────────────────
+
+def test_demo_plan_has_no_per_run_timestamp_in_its_command(tmp_path):
+    outs = []
+    for n in ("a", "b"):
+        out = tmp_path / n
+        run_cli(["--demo", "--output", out])
+        outs.append(result_json(out)["command"].replace(str(out), "<OUT>"))
+    assert outs[0] == outs[1]
+    assert "trace_<UTC>.tsv" in outs[0]
+
+
+# Pins the demo's outputs (AGENTS.md "Demo snapshot tests"). A change that moves a demo value
+# fails here; refresh with `pytest skills/bj-expression-wrapper/tests -m demo_snapshot
+# --inline-snapshot=fix`, and the PR diff shows what moved.
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    assert demo_runner.demo_outputs("bj-expression-wrapper", tmp_path) == snapshot({'report.md': """\
+# bj-expression-wrapper Report
+
+**Date**: <TIMESTAMP>
+**Status**: demo_plan_only
+**Genome**: GRCh38
+**Samples**: 2 (synthetic_sampleA, synthetic_sampleB)
+
+> **Plan only.** This demo validated a synthetic sample sheet and wrote the plan. Nothing was run: no pipeline, Nextflow or container was used.
+
+## Subsampling
+
+**10 reads from each file.** The pipeline's `n_reads` was set to 20 because it counts R1 and R2 together. It samples by fraction with seed 123, so the numbers are approximate. Reads are trimmed to read_length bp only where sampling happens.
+
+| Sample | Reads per file available | Sampled? | Expected per file |
+|---|--:|---|--:|
+| synthetic_sampleA | 20 | yes | 10 |
+| synthetic_sampleB | 20 | yes | 10 |
+
+## Parameters
+
+Only these were set by the wrapper beyond the required ones: n_reads. Everything else is BioSkryb's default for the pinned tag.
+
+## Pipeline licence
+
+BJ-Expression is BioSkryb software, used under BioSkryb's terms (https://www.bioskryb.com/basejumper/local-license/). This wrapper contains none of its code.
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
+""", 'result.json': """\
+{
+  "skill": "bj-expression-wrapper",
+  "generated_at": "<TIMESTAMP>",
+  "status": "demo_plan_only",
+  "terms_accepted": false,
+  "pipeline": null,
+  "tools": {},
+  "profile": "docker",
+  "results_materialised": null,
+  "exon_materialised": null,
+  "work_removed": null,
+  "work_cleanup_reason": null,
+  "exon_duplicate": null,
+  "subsampling": {
+    "mode": "reads_per_file",
+    "reads_per_file": 10,
+    "pipeline_n_reads": 20,
+    "seed": 123,
+    "trim_to_bp": null,
+    "min_reads": null,
+    "samples": {
+      "synthetic_sampleA": {
+        "r1": 20,
+        "r2": 20,
+        "pairs": 20,
+        "sampling_active": true,
+        "expected_reads_per_file": 10
+      },
+      "synthetic_sampleB": {
+        "r1": 20,
+        "r2": 20,
+        "pairs": 20,
+        "sampling_active": true,
+        "expected_reads_per_file": 10
+      }
+    },
+    "warnings": []
+  },
+  "nextflow_version_requested": "25.04.6",
+  "extra_config": null,
+  "params": {
+    "input_csv": "<OUTPUT_DIR>/reproducibility/samplesheet.normalised.csv",
+    "publish_dir": "<OUTPUT_DIR>/results",
+    "timestamp": "clawbio",
+    "genome": "GRCh38",
+    "n_reads": 20
+  },
+  "samples": [
+    "synthetic_sampleA",
+    "synthetic_sampleB"
+  ],
+  "command": "cd <OUTPUT_DIR>/nextflow_run && NXF_VER=25.04.6 nextflow run '<path-to-bj-expression-checkout>/main.nf' -params-file <OUTPUT_DIR>/reproducibility/params.json -work-dir <OUTPUT_DIR>/work -ansi-log false -with-trace '<OUTPUT_DIR>/nextflow_run/trace_<UTC>.tsv'",
+  "disclaimer": "ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."
+}
+"""})

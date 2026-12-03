@@ -1069,7 +1069,9 @@ def run(args: argparse.Namespace) -> int:
     run_dir = out_dir / "nextflow_run"
     # One trace file per invocation: Nextflow will not overwrite an existing trace
     # file, so a fixed name made a --resume report the PREVIOUS run's trace.
-    trace_path = new_trace_path(run_dir)
+    # A demo runs nothing, so its planned command shows a fixed placeholder: the demo output
+    # is then identical on every run (the demo snapshot test relies on that).
+    trace_path = run_dir / "trace_<UTC>.tsv" if mode == "demo" else new_trace_path(run_dir)
     cmd = build_command(pipeline["path"] if pipeline else "<path-to-bj-expression-checkout>",
                         repro / "params.json", out_dir / "work", args.profile, args.resume,
                         kept_config, trace_path)
