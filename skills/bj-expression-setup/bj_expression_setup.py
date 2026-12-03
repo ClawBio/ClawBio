@@ -477,7 +477,7 @@ def collect_machine(offline: bool = False, home: Path | None = None, s3: bool = 
     try:
         mem = parse_meminfo(Path("/proc/meminfo").read_text())
     except OSError:
-        pass
+        mem = None  # unreadable: memory stays unknown and the check reports it as unknown
     memory = {"total_gib": mem["total_gib"] if mem else None, "available_gib": mem["available_gib"] if mem else None,
               "limit_gib": None}
     if mem:
@@ -486,7 +486,7 @@ def collect_machine(offline: bool = False, home: Path | None = None, s3: bool = 
             try:
                 cg.append(Path(f).read_text())
             except OSError:
-                pass
+                continue  # no such limit file on this system (cgroup v1 or v2 differ); try the next
         eff = effective_memory_gib(mem["total_gib"], cg)
         memory["limit_gib"] = eff if eff < mem["total_gib"] else None
     try:

@@ -5,7 +5,6 @@ import copy
 import http.server
 import importlib.util
 import json
-import math
 import subprocess
 import sys
 import threading
@@ -198,7 +197,9 @@ def test_a_blocked_required_host_is_a_stop_that_tells_it_which_host_to_open():
     p = ready_profile()
     p["network"]["hosts"]["quay.io"] = {"dns": True, "status": None, "error": "timed out"}
     c = by_id(MOD.evaluate(p, "machine"), "host:quay.io")
-    assert c["status"] == "fail" and "quay.io" in c["fix"] and "outbound HTTPS" in c["fix"]
+    assert c["status"] == "fail"
+    assert c["fix"] == ("Ask your IT team to allow outbound HTTPS (port 443) to quay.io, then run this check "
+                        "again.")
     assert MOD.verdict_of(MOD.evaluate(p, "machine")) == "NO_GO"
 
 
