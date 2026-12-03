@@ -40,7 +40,7 @@ def test_every_container_registry_is_declared():
 
 
 def test_the_default_reference_bucket_is_declared():
-    assert "bioskryb-public-data.s3.amazonaws.com" in declared_hosts()
+    assert {"bioskryb-public-data.s3.amazonaws.com"} <= declared_hosts()
 
 
 def test_data_handling_row_names_every_declared_host_and_no_github_step():
