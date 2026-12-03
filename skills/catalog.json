@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 112,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -4426,6 +4426,51 @@
         "x_scvi",
         "doublet",
         "celltypist"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
+      "name": "scrna-pseudobulk",
+      "cli_alias": "scrna-pseudobulk",
+      "description": "Aggregate raw single-cell counts into per-cell-type pseudobulk count and metadata tables (one column per biological sample), ready for the rnaseq differential-expression skill.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run scrna-pseudobulk --demo",
+      "dependencies": [
+        "python>=3.10",
+        "anndata>=0.10",
+        "pandas>=2.0",
+        "numpy",
+        "scipy"
+      ],
+      "tags": [
+        "scrna",
+        "pseudobulk",
+        "single-cell",
+        "differential-expression",
+        "h5ad"
+      ],
+      "trigger_keywords": [
+        "pseudobulk",
+        "pseudo-bulk",
+        "aggregate single-cell counts",
+        "per cell type differential expression",
+        "donor-level differential expression scrna"
       ],
       "chaining_partners": [],
       "license": "MIT",
