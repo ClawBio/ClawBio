@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import pandas as pd
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL_DIR))
@@ -79,6 +80,51 @@ class TestOlinkParser:
     def test_protein_info_has_gene(self, demo_npx, demo_meta):
         data = parse_olink_npx(demo_npx, demo_meta)
         assert "gene_symbol" in data.protein_info.columns
+
+    @staticmethod
+    def _npx_with_flags(path: Path, flags: dict[str, str | None]) -> Path:
+        rows = [
+            {"SampleID": sample, "OlinkID": oid, "NPX": npx, "QC_Warning": flag}
+            for sample, flag in flags.items()
+            for oid, npx in (("OID1", 1.0), ("OID2", 2.0))
+        ]
+        pd.DataFrame(rows).to_csv(path, index=False)
+        return path
+
+    @pytest.mark.parametrize("flag", ["WARN", "Warning", "WARNING", "warning", " warn "])
+    def test_qc_warning_spelling_variants_are_honoured(self, tmp_path, flag):
+        """Olink writes the sample QC flag as WARN, Warning or WARNING (#1046)."""
+        npx = self._npx_with_flags(tmp_path / "npx.csv", {"S_warned": flag, "S_passed": "PASS"})
+
+        data = parse_olink_npx(npx)
+
+        assert data.qc_summary["qc_warned_samples"] == 1
+        assert "S_warned" not in data.expression.index
+        assert "S_passed" in data.expression.index
+
+    def test_pass_and_missing_qc_flags_are_not_warnings(self, tmp_path):
+        npx = self._npx_with_flags(
+            tmp_path / "npx.csv",
+            {"S_pass": "PASS", "S_lower_pass": "pass", "S_missing": None},
+        )
+
+        data = parse_olink_npx(npx)
+
+        assert data.qc_summary["qc_warned_samples"] == 0
+        assert set(data.expression.index) == {"S_pass", "S_lower_pass", "S_missing"}
+
+    def test_npx_without_qc_column_keeps_every_sample(self, tmp_path):
+        npx = tmp_path / "npx_no_qc.csv"
+        pd.DataFrame([
+            {"SampleID": sample, "OlinkID": oid, "NPX": npx_value}
+            for sample in ("S1", "S2")
+            for oid, npx_value in (("OID1", 1.0), ("OID2", 2.0))
+        ]).to_csv(npx, index=False)
+
+        data = parse_olink_npx(npx)
+
+        assert data.qc_summary["qc_warned_samples"] == 0
+        assert set(data.expression.index) == {"S1", "S2"}
 
 
 # ---------------------------------------------------------------------------
