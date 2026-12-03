@@ -85,6 +85,21 @@ class DiffAbundanceResult:
 # ---------------------------------------------------------------------------
 # Olink NPX parser
 # ---------------------------------------------------------------------------
+def _olink_qc_warning_mask(flags: pd.Series) -> pd.Series:
+    """Mask the samples Olink flagged with a QC warning.
+
+    Olink exports spell the sample QC flag as ``WARN``, ``Warning`` or
+    ``WARNING`` depending on the product, and OlinkAnalyze itself matches
+    ``grepl("WARN", ...)``. An exact ``== "WARN"`` comparison therefore keeps
+    every other spelling in the analysis without any notice (#1046).
+    """
+    normalised = flags.astype("string").str.strip().str.upper()
+    return normalised.str.contains("WARN", regex=False, na=False)
+
+
+# ---------------------------------------------------------------------------
+# Olink NPX parser
+# ---------------------------------------------------------------------------
 def parse_olink_npx(
     npx_path: Path,
     meta_path: Path | None = None,
@@ -98,7 +113,8 @@ def parse_olink_npx(
     if missing:
         raise ValueError(f"NPX file missing columns: {missing}")
 
-    qc_warned = npx_df[npx_df.get("QC_Warning", pd.Series(dtype=str)).eq("WARN")]
+    qc_flags = npx_df.get("QC_Warning", pd.Series(pd.NA, index=npx_df.index, dtype="string"))
+    qc_warned = npx_df[_olink_qc_warning_mask(qc_flags)]
     warned_samples = set(qc_warned["SampleID"].unique()) if len(qc_warned) > 0 else set()
 
     clean = npx_df[~npx_df["SampleID"].isin(warned_samples)].copy()
