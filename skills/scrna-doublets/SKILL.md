@@ -95,6 +95,12 @@ You are **scRNA Doublets**, a specialised ClawBio agent for single-cell QC. Your
 - **Without it**: `scrna-orchestrator --doublet-method scrublet` scores all cells pooled, so scores from different libraries share one threshold, and it saves no cleaned `.h5ad`.
 - **With it**: Each sample is scored on its own and a `filtered.h5ad` is written for `scrna-embedding`.
 
+## Core Capabilities
+
+1. **Per-sample Scrublet**: scores each sample on its own (`--batch-key sample`), so doublet thresholds are not set by pooled samples.
+2. **Optional QC pre-filter**: `--min-genes` and `--min-cells` before scoring.
+3. **Doublet-free export**: `filtered.h5ad` keeps raw counts for `scrna-embedding`, with a per-sample table and score histogram.
+
 ## Scope
 
 **One skill, one task.** This skill detects and removes doublets. It does not normalize, cluster, annotate or integrate.
@@ -127,6 +133,14 @@ uv run python clawbio.py run scrna-doublets --demo   # synthetic two-sample data
 
 Flags: `--batch-key`, `--layer`, `--min-genes`, `--min-cells`, `--expected-doublet-rate`, `--random-state`.
 
+## Demo
+
+```bash
+uv run python clawbio.py run scrna-doublets --demo --output /tmp/scrna_doublets_demo
+```
+
+Synthetic counts with planted doublets; offline.
+
 ## Algorithm / Methodology
 
 Scrublet simulates doublets by summing random cell pairs, scores each real cell with a k-nearest-neighbour classifier against them, and sets the cut-off per sample from the bimodal score distribution (scanpy uses a scikit-image threshold).
@@ -134,6 +148,11 @@ Scrublet simulates doublets by summing random cell pairs, scores each real cell 
 **Key parameters**:
 - Expected doublet rate: scanpy default 0.05 unless `--expected-doublet-rate` is set (source: Wolock et al. 2019).
 - Minimum cells per sample: 50 (needed for Scrublet's PCA and neighbour graph).
+
+## Example Queries
+
+- "Remove doublets from each donor before integration"
+- "Run Scrublet per sample on this h5ad"
 
 ## Example Output
 
@@ -170,6 +189,10 @@ output_directory/
     ├── environment.yml     # Environment snapshot
     └── checksums.sha256    # Output checksums, relative to output_directory
 ```
+
+## Dependencies
+
+`scanpy`, `anndata`, `scikit-image` (scanpy's Scrublet threshold), `numpy`, `pandas`, `matplotlib`.
 
 ## Gotchas
 
