@@ -444,7 +444,8 @@ The agent dispatches and explains. The skill executes. The agent must not change
 - the user names BJ-Expression, BioSkryb or BaseJumper RNA-seq
 - the input is a sheet of demultiplexed paired FASTQs with one nucleus per pair (no barcodes or UMIs)
 
-**Chaining partners**:
+## Chaining Partners
+
 - `seqtk-downsample` (where installed): make small FASTQs for a trial run
 - `multiqc-reporter`: aggregate QC from the published outputs
 - `rnaseq-de`: differential expression from the published count tables

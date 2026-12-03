@@ -81,3 +81,13 @@ def test_trigger_section_and_role_line_match_the_single_nucleus_scope():
     assert "salmon" not in trigger.lower()
     role = text.split("# 🧫 BJ-Expression Wrapper", 1)[1].split("##", 1)[0]
     assert "single-nucleus" in role.lower() and "bulk" not in role.lower()
+
+
+def test_chaining_partners_is_its_own_section_naming_real_skills():
+    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    assert re.search(r"^## Chaining Partners$", text, re.M)
+    section = text.split("## Chaining Partners", 1)[1].split("\n## ", 1)[0]
+    partners = re.findall(r"`([a-z0-9-]+)`", section)
+    assert partners
+    for name in partners:
+        assert (ROOT / "skills" / name).is_dir(), f"{name} is not a skill in this repo"
