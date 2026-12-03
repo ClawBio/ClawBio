@@ -126,3 +126,11 @@ def test_skill_md_has_no_repeated_intended_use_paragraph():
 
 def test_skill_md_does_not_cite_unnamed_runs():
     assert "run1" not in skill_text()
+
+
+def test_reference_archive_is_named_with_its_checksum_and_no_placeholder():
+    text = skill_text()
+    assert "<GenomeReferences archive>" not in text
+    assert "NucleiExpresionSkill.References.tar.gz" in text
+    assert "26cad654a400811db22c1b7df152d758c180611cd2ef469c84b3f8154ed6bb0e" in text
+    assert "tar -xzf" not in text, "the archive is a plain tar, not gzip"

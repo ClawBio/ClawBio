@@ -214,11 +214,12 @@ A run needs the GRCh38 reference files in one folder (`--genomes-base`). BioSkry
 
 ### Option A: the supplied GenomeReferences archive (reproduces the reference workflow exactly)
 
-Aeneas Bio supplies the references as one archive of the `GenomeReferences` folder (about 39 GB unpacked). The folder structure is preserved and the indexes are already built, so nothing needs to be indexed. Unpack it anywhere with enough space and check the checksum you were given first:
+Aeneas Bio supplies the references as one archive of the `GenomeReferences` folder (41,463,756,800 bytes as downloaded, about 39 GB unpacked). The folder structure is preserved and the indexes are already built, so nothing needs to be indexed. The file name ends in `.tar.gz`, but the contents are an uncompressed tar, so unpack it with plain `tar -xf`. Download it, check the checksum, then unpack it anywhere with enough space:
 
 ```bash
-sha256sum <GenomeReferences archive>          # compare with the checksum Aeneas Bio sent
-tar -xf <GenomeReferences archive> -C ~/      # creates ~/GenomeReferences
+curl -O https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/NucleiExpresionSkill.References.tar.gz
+echo "26cad654a400811db22c1b7df152d758c180611cd2ef469c84b3f8154ed6bb0e  NucleiExpresionSkill.References.tar.gz" | sha256sum -c -
+tar -xf NucleiExpresionSkill.References.tar.gz -C ~/      # creates ~/GenomeReferences
 ```
 
 Then pass `--genomes-base ~/GenomeReferences/refs`. What is inside:
