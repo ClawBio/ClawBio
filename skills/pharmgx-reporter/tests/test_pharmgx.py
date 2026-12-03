@@ -1337,7 +1337,18 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:ffe44b340edfbb21",
-  "datasets": [],
+  "datasets": [
+    {
+      "namespace": "https://api.cpicpgx.org",
+      "name": "diplotype_phenotype",
+      "version": "2026-10-05"
+    },
+    {
+      "namespace": "https://files.cpicpgx.org",
+      "name": "DPYD_Diplotype_Phenotype_Table.xlsx",
+      "version": "2026-08-07"
+    }
+  ],
   "summary": {
     "total_snps_in_file": 23,
     "pgx_snps_found": 23,
