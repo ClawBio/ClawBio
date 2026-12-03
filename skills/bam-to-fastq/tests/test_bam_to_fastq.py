@@ -239,6 +239,7 @@ class TestSupplementary:
         self.check(tmp_path / "out")
 
 
+@needs_tools
 class TestTags:
     """--tags keeps the SAM tags in the FASTQ headers of every output file."""
 
