@@ -21,7 +21,7 @@ from hypothesis import strategies as st
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 MODULE = SKILL_DIR / "apptainer_sandboxes.py"
-IMAGES_FILE = SKILL_DIR / "bj_expression_2_0_0_rna_images.txt"
+IMAGES_FILE = SKILL_DIR / "bj_expression_2_0_0_sn6_rna_images.txt"
 
 
 def load():
@@ -104,14 +104,16 @@ def test_property_cache_names_are_single_path_components(image):
 # The committed image list
 # ──────────────────────────────────────────────
 
-def test_image_list_is_the_17_public_images_with_distinct_cache_names():
+def test_image_list_is_the_16_sn6_public_images_with_distinct_cache_names():
     mod = load()
     images = mod.read_images(IMAGES_FILE)
-    assert len(images) == 17
-    assert len(set(images)) == 17
+    assert len(images) == 16
+    assert "quay.io/biocontainers/star:2.7.11b--h5ca1c30_8" in images
+    assert not any("salmon" in i or "star:2.7.6a" in i for i in images)
+    assert len(set(images)) == 16
     for im in images:
         assert re.fullmatch(r"(public\.ecr\.aws/v2u5x5f1/basejumper|quay\.io/biocontainers/[a-z0-9_.-]+):\S+", im), im
-    assert len({mod.cache_name(i) for i in images}) == 17
+    assert len({mod.cache_name(i) for i in images}) == 16
 
 
 def test_read_images_skips_comments_and_blanks(tmp_path):
@@ -202,7 +204,7 @@ def test_cli_dry_run_lists_work_and_runs_nothing(fake, capsys):
     code = mod.main(["--cache-dir", str(cache), "--dry-run"])
     out = capsys.readouterr().out
     assert code == 0
-    assert out.count(".img") >= 17
+    assert out.count(".img") >= 16
     assert not any(c["args"][:1] == ["build"] for c in calls(fake["log"]))
     assert not cache.exists() or not list(cache.glob("*.img"))
 

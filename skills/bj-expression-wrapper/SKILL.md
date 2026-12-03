@@ -123,11 +123,14 @@ FASTQs may be local (`.fastq.gz`, `.fq.gz`, `.fastq`, `.fq`) or remote URLs such
 5. **Plan** (prescriptive): write the normalised sheet, `params.json` and one fixed `nextflow run` command.
 6. **Execute** (prescriptive): run in `<output>/nextflow_run`; logs go to files.
 7. **Summarise** (flexible): list outputs, missing outputs and dropped samples; explain them.
+8. **Report back** (prescriptive): the last line of a run is `BJ-EXPRESSION STATUS: <status> | folder=... | samples=N | ignored_failures=N | missing_outputs=N | samples_missing=N | work_removed=...`. Start long runs as a background command; when it exits, the agent reads that line from the output and tells the user. The wrapper sends no email and opens no network connection of its own.
 
 ## Getting the pipeline (you do this, once)
 
+This skill runs the single-nucleus build of BJ-Expression, tag **`2.0.0-sn6`**. Use your own checkout at that tag and pass its folder with `--pipeline-dir`. BioSkryb's stock `2.0.0` is not the pipeline for this skill: it runs Salmon, has no intron-inclusive counts and does not write the outputs the wrapper requires.
+
 ```bash
-git clone --branch 2.0.0 --depth 1 https://github.com/BioSkryb/bj-expression.git ~/bj-expression
+git -C ~/bj-expression-intronic describe --tags --exact-match   # must print 2.0.0-sn6
 ```
 
 BioSkryb's terms (https://www.bioskryb.com/basejumper/local-license/) limit use to internal research and bar giving third parties access to the service. Read them before running.
@@ -137,7 +140,7 @@ BioSkryb's terms (https://www.bioskryb.com/basejumper/local-license/) limit use 
 The BJ-Expression pipeline is BioSkryb Genomics' software. This skill (MIT) contains none of
 it and ClawBio does not redistribute it. To use the wrapper you do three things yourself:
 
-1. Clone BioSkryb's repository: https://github.com/BioSkryb/bj-expression (the pinned tag above).
+1. Have a checkout of the single-nucleus build at tag `2.0.0-sn6`. It derives from BioSkryb's repository (https://github.com/BioSkryb/bj-expression, tag 2.0.0). You are responsible for holding the right to use and modify that code under BioSkryb's terms.
 2. Read and accept BioSkryb's terms: https://www.bioskryb.com/basejumper/local-license/.
 3. Pass your checkout to the wrapper with `--pipeline-dir`, and confirm the terms with
    `--accept-bioskryb-terms`. The wrapper cannot accept them for you.
@@ -146,13 +149,13 @@ The wrapper touches BioSkryb's code in exactly three places, and changes none of
 
 | Connection | What happens |
 |---|---|
-| Pin | `--pipeline-version` (default `2.0.0`) must equal the checkout's git tag, and the checkout must have no uncommitted changes. Otherwise the wrapper stops. `--allow-dirty-pipeline` overrides this and is recorded as `dirty: true` in `result.json`. |
+| Pin | `--pipeline-version` (default `2.0.0-sn6`) must equal the checkout's git tag, and the checkout must have no uncommitted changes. Otherwise the wrapper stops. `--allow-dirty-pipeline` overrides this and is recorded as `dirty: true` in `result.json`. |
 | Launch | The wrapper writes a Nextflow params file and runs `nextflow run <pipeline-dir>/main.nf -params-file ... -work-dir ... [-c <extra-config>] [-profile <profile>] [-resume]`. |
 | Read back | It reads the pipeline's published results and trace, then checks, summarises and copies them. |
 
-Intended use: regular single-cell expression work on demultiplexed FASTQ pairs, as BioSkryb's
-pipeline describes. A modified or forked pipeline is outside this skill's scope. If you run
-one, you are responsible for its licence, and the run is recorded as dirty.
+Intended use: single-nucleus expression work on demultiplexed FASTQ pairs, one pair per nucleus.
+The checkout must be the tagged `2.0.0-sn6` build with no local edits. Any other checkout, or a
+dirty one, is refused unless you override it, and the override is recorded as dirty.
 
 ## Parameter reference
 
@@ -220,7 +223,7 @@ What it writes, and why each format is what it is (all read from the pipeline's 
 | `tx2gene` | From that GTF | 5 columns, no header: transcript ID, transcript biotype, gene ID, gene biotype, gene symbol. Transcript IDs must equal the Salmon FASTA IDs exactly (both carry `.version`) |
 | `bed_files_dir` | One `<biotype>_transcripts.bed` per transcript biotype | Read only by the insert-size step; the file-name prefix is the biotype label |
 | Salmon input | Ensembl 104 cDNA + ncRNA, filtered to transcripts present in tx2gene, plus the genome as decoys | Every Salmon transcript must be in tx2gene |
-| `star_index`, Salmon index | `build-indexes` runs STAR 2.7.6a and Salmon 1.6.0 (the pipeline's versions) inside the sandboxes | Needs a lot of RAM: it refuses to start below a free-memory floor (conservative estimates, not measurements: STAR 40 GiB, Salmon 16 GiB; override with `--min-free-gb-star/-salmon`) |
+| `star_index`, Salmon index | `build-indexes` runs STAR 2.7.6a and Salmon 1.6.0 (the stock 2.0.0 versions; 2.0.0-sn6 aligns with STAR 2.7.11b, and index compatibility with that version was not tested here) inside the sandboxes | Needs a lot of RAM: it refuses to start below a free-memory floor (conservative estimates, not measurements: STAR 40 GiB, Salmon 16 GiB; override with `--min-free-gb-star/-salmon`) |
 | `genebody_ref` | `housekeeping --genes FILE`: 12-column BED of every transcript of the listed genes | List is two columns (Ensembl gene ID, symbol); matched on the unversioned ID because list and GTF versions differ; misses and symbol disagreements go to `housekeeping_report.json` |
 | cell-typing RDS | `celltype --rds FILE` copies it to `<root>/dev-resources/rnaseq_celltype_qbio/db_celltype_qbio.RDS` (the script runs `readRDS` on exactly that name; a copy, so containers that cannot see the source mount still find it) and reads its entry names in the container | The script needs five named entries; `celltype_report.json` says which are missing. A list without them is wired in but that step fails and is ignored (see Gotchas) |
 
@@ -322,7 +325,7 @@ Expected output: a report saying the plan for two synthetic samples was validate
 
 ## Algorithm / Methodology
 
-BJ-Expression 2.0.0 (BioSkryb) per its README: optional seqtk downsampling and trimming, cutadapt and fastp, Salmon pseudo-alignment, STAR alignment, HTSeq counting, Qualimap, custom cell typing and PCA, then MultiQC. This wrapper does not change that method.
+BJ-Expression 2.0.0-sn6, the single-nucleus build derived from BioSkryb's 2.0.0: optional seqtk downsampling and trimming, cutadapt and fastp, STAR alignment (STARsolo SmartSeq mode), primary-read extraction, HTSeq counting on two feature types (`-t gene` for the intron-inclusive primary results, `-t exon` for the `_exon` duplicate), Qualimap, insert size, gene-body coverage, cell typing, master statistics and QC plots, then MultiQC. Salmon is not run. This wrapper does not change that method.
 
 **Source of truth for defaults** is the pinned `nextflow.config` and `main.nf`, not the README, which disagrees with them on several values.
 
@@ -340,7 +343,7 @@ BJ-Expression 2.0.0 (BioSkryb) per its README: optional seqtk downsampling and t
 **Status**: success
 **Genome**: GRCh38
 **Samples**: 2 (s1, s2)
-**Pipeline**: BioSkryb bj-expression 2.0.0 (commit 3f1c0a9d2b7e)
+**Pipeline**: bj-expression 2.0.0-sn6 (commit 3f1c0a9d2b7e)
 
 > **Warning:** no alignment was published for: s2. BJ-Expression filters out
 > samples with fewer reads than `min_reads` before quantification, so they
@@ -377,7 +380,7 @@ Docker needs a Carolina Cloud VM; containers cannot run it. The README suggests 
 
 ## Gotchas
 
-- **The model will want to read defaults from the README. Do not.** It says `--reads_csv` where the code takes `--input_csv`, calls subsampling skipped by default when the config does not, and gives a different read length than the config. Use the pinned `nextflow.config`. It also lists `pipeline_metrics_summary.csv` as an output; 2.0.0 writes `qualimap_stats_mqc.csv` and `pipeline_metrics_summary_percents.csv` instead (the first real run was wrongly flagged `incomplete` because the wrapper required the README's name).
+- **The model will want to read defaults from the README. Do not.** It says `--reads_csv` where the code takes `--input_csv`, calls subsampling skipped by default when the config does not, and gives a different read length than the config. Use the pinned `nextflow.config`. It also lists `pipeline_metrics_summary.csv` as an output; 2.0.0-sn6 writes `qualimap_stats_mqc.csv` and `pipeline_metrics_summary_percents.csv` instead (the first real run was wrongly flagged `incomplete` because the wrapper required the README's name).
 - **The model will want to use the newest Nextflow. Do not.** Nextflow 26.x cannot parse this pipeline's config (it includes two profile files that are not in the public repo). 25.04.6 and 24.10.5 parse it (config parse only; a full run on 24.10.5 was not tried). The wrapper pins 25.04.6.
 - **The model will want to say the pipeline copies its results. It does not.** BioSkryb's 37 `publishDir` directives set no mode, so Nextflow publishes symlinks into `work/`, and a config override does not change that (tested). Deleting `work/` would break every published result. After a successful run the wrapper replaces each link with a SHA-256-verified real copy (`results_materialised` in `result.json`); `work/` is then only needed for `--resume`, so after a successful run the wrapper removes it (`work_removed` in `result.json`). Broken links or failed copies are reported, left as symlinks, and `work/` is kept.
 - **The model will want to say the sandbox workaround is proven. It is not.** It was tested end to end with Nextflow 25.04.6 and one real image (seqtk 1.3) only. Whether other images, or many tasks sharing one writable sandbox, behave the same is untested.
@@ -430,5 +433,5 @@ The first command is the same spec check ClawBio's CI runs. The second runs the 
 
 ## Citations
 
-- [BioSkryb bj-expression](https://github.com/BioSkryb/bj-expression): the pipeline wrapped here (tag 2.0.0)
+- [BioSkryb bj-expression](https://github.com/BioSkryb/bj-expression): the upstream pipeline (tag 2.0.0) from which the single-nucleus build `2.0.0-sn6` wrapped here derives
 - Chung et al. 2024, Nature 629:384-392, https://doi.org/10.1038/s41586-024-07292-5: listed under References in BioSkryb's README (the README does not say which pipeline step the paper used)

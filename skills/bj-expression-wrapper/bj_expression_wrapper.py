@@ -43,8 +43,7 @@ SKILL_DIR = Path(__file__).resolve().parent
 DEMO_CSV = SKILL_DIR / "examples" / "demo_samplesheet.csv"
 
 PROG = "bj-expression-wrapper"
-PIPELINE_REPO = "https://github.com/BioSkryb/bj-expression.git"
-DEFAULT_PIPELINE_VERSION = "2.0.0"
+DEFAULT_PIPELINE_VERSION = "2.0.0-sn6"
 # bj-expression hard-codes `seqtk sample -s123` for read 2 (read 1 uses seqtk_sample_seed), so any
 # other seed would put the two mates of each pair out of sync.
 REQUIRED_SEED = 123
@@ -211,10 +210,10 @@ def check_pipeline_source(pipeline_dir: Path | None, version: str,
                           allow_dirty: bool) -> dict:
     """The checkout must be the pinned tag, unmodified (unless allowed)."""
     how_to = (
-        f"Get the pipeline yourself, from BioSkryb, at the pinned tag:\n"
-        f"  git clone --branch {version} --depth 1 {PIPELINE_REPO}\n"
-        f"then pass --pipeline-dir <that folder>. Using it is subject to "
-        f"BioSkryb's terms: {LICENSE_URL}")
+        f"Use your own checkout of the single-nucleus build of BJ-Expression at tag {version}, "
+        f"then pass --pipeline-dir <that folder>. The stock BioSkryb 2.0.0 does not write the "
+        f"outputs this wrapper expects. Using the pipeline is subject to BioSkryb's terms: "
+        f"{LICENSE_URL}")
     if pipeline_dir is None:
         raise WrapperError(f"--pipeline-dir is required.\n{how_to}")
     d = Path(pipeline_dir).expanduser().resolve()
@@ -233,7 +232,8 @@ def check_pipeline_source(pipeline_dir: Path | None, version: str,
             f"{d} has uncommitted changes, so the run would not match tag "
             f"{version}. Revert them, or pass --allow-dirty-pipeline "
             "(recorded in the result).")
-    return {"repo": PIPELINE_REPO, "path": str(d), "version": version,
+    origin = re.sub(r"//[^/@]+@", "//", _git(d, "remote", "get-url", "origin")) or None
+    return {"repo": origin, "path": str(d), "version": version,
             "commit": commit, "dirty": dirty, "license_url": LICENSE_URL}
 
 
@@ -1155,11 +1155,6 @@ def run(args: argparse.Namespace) -> int:
                 result["work_removed"], result["work_cleanup_reason"] = cleanup_work(
                     out_dir / "work", *reports)
 
-    if mode == "run":
-        # Email the final status before result.json is written, so the file (and the bundle's
-        # checksums) record the notification outcome once. A mail failure is recorded, not fatal.
-        result["notification"] = send_status_email(result, out_dir)
-        print(f"{PROG}: status email: {result['notification']}")
     (out_dir / "result.json").write_text(json.dumps(result, indent=2) + "\n")
     write_report(out_dir, result)
     write_bundle(out_dir, None if mode == "demo" else command_text, kept_config)
@@ -1179,75 +1174,23 @@ def run(args: argparse.Namespace) -> int:
             print(f"{PROG}: error: {msg} (--strict)", file=sys.stderr)
         else:
             print(f"{PROG}: WARNING: {msg}")
+    if mode == "run":
+        print(format_status_line(result, out_dir))
     return exit_code
 
 
-NOTIFY_CONFIG = Path.home() / ".config" / "bj-expression" / "notify.env"
-NOTIFY_REQUIRED = ("BJ_NOTIFY_TO", "BJ_SMTP_HOST", "BJ_SMTP_FROM")
+def format_status_line(result: dict, out_dir: Path) -> str:
+    """One line a calling agent can read to learn how the run ended.
 
-
-def load_notify_config(path: Path = NOTIFY_CONFIG) -> dict:
-    """KEY=VALUE lines from notify.env; BJ_* environment variables override the file."""
-    cfg: dict = {}
-    if path.is_file():
-        for line in path.read_text().splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            cfg[key.strip()] = value.strip().strip('"').strip("'")
-    cfg.update({k: v for k, v in os.environ.items() if k.startswith("BJ_")})
-    return cfg
-
-
-def build_status_email(result: dict, out_dir: Path, sender: str, recipient: str):
-    from email.message import EmailMessage
-
-    status = result.get("status")
-    trace = result.get("trace") or {}
-    msg = EmailMessage()
-    msg["Subject"] = f"[bj-expression] {out_dir.name}: {status}"
-    msg["From"] = sender
-    msg["To"] = recipient
-    lines = [
-        f"Run folder: {out_dir}",
-        f"Status: {status}",
-        f"Pipeline: {result.get('pipeline', {}).get('version')} "
-        f"commit {str(result.get('pipeline', {}).get('commit', ''))[:8]}",
-        f"Samples: {len(result.get('samples', []) or [])}",
-        f"Tasks in trace: {trace.get('tasks')}, retried: {len(trace.get('retried_tasks') or [])}",
-        f"Ignored failures: {', '.join(result.get('ignored_failures') or []) or 'none'}",
-        f"Missing outputs: {', '.join(result.get('missing_outputs') or []) or 'none'}",
-        f"Samples missing from outputs: "
-        f"{', '.join(result.get('samples_missing_from_outputs') or []) or 'none'}",
-        f"Work directory removed: {result.get('work_removed')} ({result.get('work_cleanup_reason')})",
-        f"Report: {out_dir / 'report.md'}",
-    ]
-    msg.set_content("\n".join(lines) + "\n")
-    return msg
-
-
-def send_status_email(result: dict, out_dir: Path, config_path: Path = NOTIFY_CONFIG) -> str:
-    """Email the run status. Never raises: returns a short outcome string for result.json."""
-    import smtplib
-    import ssl
-
-    try:
-        cfg = load_notify_config(config_path)
-        missing = [k for k in NOTIFY_REQUIRED if not cfg.get(k)]
-        if missing:
-            return f"not sent: not configured (missing {', '.join(missing)})"
-        msg = build_status_email(result, out_dir, cfg["BJ_SMTP_FROM"], cfg["BJ_NOTIFY_TO"])
-        port = int(cfg.get("BJ_SMTP_PORT", "587"))
-        with smtplib.SMTP(cfg["BJ_SMTP_HOST"], port, timeout=60) as smtp:
-            if cfg.get("BJ_SMTP_STARTTLS", "1") == "1":
-                smtp.starttls(context=ssl.create_default_context())
-            if cfg.get("BJ_SMTP_USER"):
-                smtp.login(cfg["BJ_SMTP_USER"], cfg.get("BJ_SMTP_PASSWORD", ""))
-            smtp.send_message(msg)
-        return f"sent to {cfg['BJ_NOTIFY_TO']}"
-    except Exception as exc:  # the run result must survive a mail failure
-        return f"not sent: {type(exc).__name__}: {exc}"
+    The wrapper opens no network connection and sends no mail. When it runs as a background
+    command, the agent is told the command finished and reads this line from its output.
+    """
+    return (f"BJ-EXPRESSION STATUS: {result['status']} | folder={out_dir} "
+            f"| samples={len(result.get('samples') or [])} "
+            f"| ignored_failures={len(result.get('ignored_failures') or [])} "
+            f"| missing_outputs={len(result.get('missing_outputs') or [])} "
+            f"| samples_missing={len(result.get('samples_missing_from_outputs') or [])} "
+            f"| work_removed={result.get('work_removed')}")
 
 
 def main(argv: list[str] | None = None) -> int:

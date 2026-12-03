@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the human (GRCh38) reference files BJ-Expression 2.0.0 expects, from
+"""Build the human (GRCh38) reference files BJ-Expression 2.0.0-sn6 expects, from
 public sources, so a run does not depend on BioSkryb's S3 bucket.
 
 Inputs (all public): the NCBI GRCh38 no-alt analysis-set genome, the Ensembl 104

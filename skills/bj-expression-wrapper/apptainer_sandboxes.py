@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent
-DEFAULT_IMAGES_FILE = SKILL_DIR / "bj_expression_2_0_0_rna_images.txt"
+DEFAULT_IMAGES_FILE = SKILL_DIR / "bj_expression_2_0_0_sn6_rna_images.txt"
 
 
 class SandboxError(Exception):

@@ -23,7 +23,7 @@ from hypothesis import strategies as st
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPT = SKILL_DIR / "bj_expression_wrapper.py"
 LICENSE_URL = "https://www.bioskryb.com/basejumper/local-license/"
-PIPELINE_TAG = "2.0.0"
+PIPELINE_TAG = "2.0.0-sn6"
 
 
 def _load_module():
@@ -169,7 +169,7 @@ def make_pipeline(tmp_path: Path, tag: str | None = PIPELINE_TAG,
     d = tmp_path / "bj-expression"
     d.mkdir()
     (d / "main.nf").write_text("// fake bj-expression\n")
-    (d / "nextflow.config").write_text("manifest { version = '2.0.0' }\n")
+    (d / "nextflow.config").write_text("manifest { version = '2.0.0-sn6' }\n")
     subprocess.run([*GIT, "init", "-q", "-b", "main"], cwd=d, check=True)
     subprocess.run([*GIT, "add", "."], cwd=d, check=True)
     subprocess.run([*GIT, "commit", "-q", "-m", "init"], cwd=d, check=True)
@@ -438,7 +438,7 @@ def test_missing_pipeline_dir_explains_how_to_get_it_and_the_licence(setup):
                    "--pipeline-dir", setup["tmp"] / "nowhere", "--reads-per-file", "5",
                    "--accept-bioskryb-terms"], env=setup["env"], expect=None)
     assert res.returncode != 0
-    assert "git clone" in res.stderr and LICENSE_URL in res.stderr
+    assert "2.0.0-sn6" in res.stderr and "single-nucleus" in res.stderr and LICENSE_URL in res.stderr
 
 
 def test_checkout_not_at_the_pinned_tag_is_refused(tmp_path):
@@ -1259,7 +1259,7 @@ def test_mates_with_different_read_counts_are_refused(tmp_path):
 
 def test_the_trim_length_comes_from_the_pinned_pipeline_config(tmp_path):
     s = counted_setup(tmp_path, {"s1": (100, 100)})
-    (s["pipeline"] / "nextflow.config").write_text("manifest { version = '2.0.0' }\nparams {\n  read_length = 50\n}\n")
+    (s["pipeline"] / "nextflow.config").write_text("manifest { version = '2.0.0-sn6' }\nparams {\n  read_length = 50\n}\n")
     subprocess.run([*GIT, "-C", str(s["pipeline"]), "commit", "-q", "-am", "cfg"], check=True)
     subprocess.run([*GIT, "-C", str(s["pipeline"]), "tag", "-f", PIPELINE_TAG], check=True)
     run_cli(base_args(s, "--accept-bioskryb-terms", "--reads-per-file", "10"), env=s["env"])
@@ -1353,46 +1353,59 @@ def test_the_report_says_when_work_was_removed_and_that_resume_is_gone(setup):
 
 
 # ──────────────────────────────────────────────
-# Status email at the end of a run
+# Final status line for the agent (the wrapper sends no mail and opens no network connection)
 # ──────────────────────────────────────────────
 
-def _notify_result(status="success"):
-    return {"status": status, "pipeline": {"version": "2.0.0-sn2", "commit": "4cce486103c4"},
+def _status_result(status="success"):
+    return {"status": status, "pipeline": {"version": PIPELINE_TAG, "commit": "4cce486103c4"},
             "samples": ["a", "b"], "trace": {"tasks": 5, "retried_tasks": []},
             "ignored_failures": [], "missing_outputs": [], "samples_missing_from_outputs": [],
             "work_removed": True, "work_cleanup_reason": "removed after verified success"}
 
 
-def test_status_email_is_skipped_without_config_and_never_raises(tmp_path):
+def test_default_pipeline_version_is_the_single_nucleus_tag():
     mod = _load_module()
-    outcome = mod.send_status_email(_notify_result(), tmp_path, config_path=tmp_path / "none.env")
-    assert outcome.startswith("not sent: not configured")
+    assert mod.DEFAULT_PIPELINE_VERSION == "2.0.0-sn6"
 
 
-def test_status_email_is_sent_over_smtp_with_the_run_summary(tmp_path, monkeypatch):
-    from unittest import mock
+def test_status_line_is_one_line_with_status_samples_and_folder(tmp_path):
     mod = _load_module()
-    cfg = tmp_path / "notify.env"
-    cfg.write_text("BJ_NOTIFY_TO=info@aeneas.bio\nBJ_SMTP_HOST=smtp.example.test\n"
-                   "BJ_SMTP_PORT=2525\nBJ_SMTP_FROM=pipeline@example.test\nBJ_SMTP_STARTTLS=0\n")
-    with mock.patch("smtplib.SMTP") as smtp_cls:
-        smtp = smtp_cls.return_value.__enter__.return_value
-        outcome = mod.send_status_email(_notify_result(), tmp_path / "AZ_all_b01", config_path=cfg)
-    assert outcome == "sent to info@aeneas.bio"
-    smtp_cls.assert_called_once_with("smtp.example.test", 2525, timeout=60)
-    sent = smtp.send_message.call_args.args[0]
-    assert sent["To"] == "info@aeneas.bio"
-    assert "AZ_all_b01: success" in sent["Subject"]
-    assert "Work directory removed: True" in sent.get_content()
+    line = mod.format_status_line(_status_result(), tmp_path / "AZ_all_b01")
+    assert "\n" not in line
+    assert line.startswith("BJ-EXPRESSION STATUS: success")
+    assert "AZ_all_b01" in line and "samples=2" in line and "ignored_failures=0" in line
 
 
-def test_status_email_failure_is_reported_not_raised(tmp_path):
+def test_status_line_names_missing_outputs_and_ignored_failures(tmp_path):
     mod = _load_module()
-    cfg = tmp_path / "notify.env"
-    cfg.write_text("BJ_NOTIFY_TO=info@aeneas.bio\nBJ_SMTP_HOST=127.0.0.1\nBJ_SMTP_PORT=1\n"
-                   "BJ_SMTP_FROM=pipeline@example.test\nBJ_SMTP_STARTTLS=0\n")
-    outcome = mod.send_status_email(_notify_result("failed"), tmp_path, config_path=cfg)
-    assert outcome.startswith("not sent: ")
+    r = _status_result("success_with_ignored_failures")
+    r["ignored_failures"] = ["RNA_QC_PLOTS (qc_plots)"]
+    r["missing_outputs"] = ["multiqc_report"]
+    r["samples_missing_from_outputs"] = ["a"]
+    line = mod.format_status_line(r, tmp_path)
+    assert "success_with_ignored_failures" in line
+    assert "ignored_failures=1" in line and "missing_outputs=1" in line
+    assert "samples_missing=1" in line
+
+
+def test_wrapper_source_has_no_mail_or_notification_code():
+    text = SCRIPT.read_text()
+    for banned in ("smtplib", "BJ_SMTP", "BJ_NOTIFY", "notify.env", "send_status_email"):
+        assert banned not in text, banned
+
+
+def test_run_prints_the_status_line_and_records_no_notification(setup):
+    proc = run_cli(base_args(setup, "--accept-bioskryb-terms"), env=setup["env"])
+    assert "BJ-EXPRESSION STATUS: " in proc.stdout
+    assert "notification" not in result_json(setup["out"])
+
+
+def test_missing_pipeline_message_names_the_single_nucleus_tag(tmp_path):
+    mod = _load_module()
+    with pytest.raises(mod.WrapperError) as exc:
+        mod.check_pipeline_source(None, "2.0.0-sn6", allow_dirty=False)
+    assert "2.0.0-sn6" in str(exc.value)
+    assert "git clone --branch" not in str(exc.value)
 
 
 # ──────────────────────────────────────────────
