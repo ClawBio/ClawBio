@@ -349,73 +349,73 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📵</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>Add metadata tags to five more skills.</strong> Metadata tags added to the data-extractor, gwas-prs, phylogenetics-builder, proteomics-de and pathway-enricher skills. Contributed by @s1reyash.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1002, #1003, #1004, #1005 and #1006 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(homepage): remove the Telegram links.</strong> Removed the Telegram button from the "Contribute a skill" section and the Telegram link from the homepage footer; Slack stays as the community link. The workshop pages keep their Telegram links. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1015 · merged · 2 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📌</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🧭</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(dnasp): snapshot the demo outputs inline.</strong> A new <code style="font-size:0.85rem;">demo_snapshot</code> test pins the dnasp catalog demo's text outputs (<code style="font-size:0.85rem;">result.json</code>, <code style="font-size:0.85rem;">summary.json</code>, <code style="font-size:0.85rem;">results.tsv</code>, <code style="font-size:0.85rem;">ld_pairs.tsv</code>, <code style="font-size:0.85rem;">report.md</code>), so a change that moves a diversity statistic now fails CI. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #829 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(homepage): simplify the nav.</strong> Dropped Marketplace and Research from the top nav &mdash; Marketplace read as a store for a section already on the page, Research duplicated Docs and the footer &mdash; and gave every remaining nav link the same styling, with GitHub shown as its icon. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1014 · merged · 2 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📌</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🔲</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(fine-mapping): snapshot the demo outputs inline.</strong> A <code style="font-size:0.85rem;">demo_snapshot</code> test now pins every text output of the fine-mapping catalog demo &mdash; <code style="font-size:0.85rem;">report.md</code>, <code style="font-size:0.85rem;">result.json</code>, <code style="font-size:0.85rem;">fine_mapping.json</code>, <code style="font-size:0.85rem;">credible_sets.tsv</code> and <code style="font-size:0.85rem;">pips.tsv</code> &mdash; so a change that moves a PIP, credible set or report number now fails CI. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #805 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(homepage): fill every row of the contributors grid.</strong> The 16 contributor avatars wrapped with flex-wrap, leaving narrower screens a part-filled last row; they now sit in a grid of 8 columns, or 4 below 890px, both dividing 16 evenly so every row fills. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1013 · merged · 2 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📝</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🔒</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(readme): cut the README to install, pitch and pointers.</strong> README.md goes from 698 lines to 142; the long sections &mdash; quick start, skill deep-dives, Galaxy integration, Genomebook, architecture &mdash; move word for word into <code style="font-size:0.85rem;">docs/</code>, leaving the README as install, the pitch, and pointers to the rest. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #846 · merged · 1 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📏</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>ci: label PRs by size.</strong> Every PR is now labelled <code style="font-size:0.85rem;">size/xs</code> through <code style="font-size:0.85rem;">size/xl</code> by lines changed via pr-size-labeler, with a non-blocking comment asking authors of PRs over 1,000 lines to split them; <code style="font-size:0.85rem;">skills/catalog.json</code> and <code style="font-size:0.85rem;">uv.lock</code> don't count toward the size. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #761 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(methylation-clock): unpickle a --geo-id download only if its hash is pinned.</strong> <code style="font-size:0.85rem;">--geo-id</code> fetches a <code style="font-size:0.85rem;">.pkl</code> from Hugging Face and unpickles it, which runs code if the file changes underneath; downloads are now checked against SHA-256 hashes pinned to PyAging 0.5.7's five GEO pickles before unpickling, and refused otherwise. <code style="font-size:0.85rem;">--input</code> is unchanged. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1001 · merged · 2 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🔁</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(variant-annotation): write the reproducibility bundle with the shared helpers.</strong> The skill hand-rolled its bundle and wrote only <code style="font-size:0.85rem;">commands.sh</code>, recording machine paths; it now uses <code style="font-size:0.85rem;">clawbio.common.reproducibility</code> for a portable <code style="font-size:0.85rem;">commands.sh</code>, <code style="font-size:0.85rem;">environment.yml</code> and checksums written after <code style="font-size:0.85rem;">result.json</code>, and drops out of <code style="font-size:0.85rem;">contract_known_gaps.json</code>. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #856 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pubmed-summariser): write a portable reproducibility/commands.sh.</strong> The skill's <code style="font-size:0.85rem;">commands.sh</code> recorded absolute script and output paths, so it only replayed on the machine that made it; it now uses <code style="font-size:0.85rem;">write_portable_commands_sh</code>, as AGENTS.md requires, so replay works from a copied bundle with <code style="font-size:0.85rem;">CLAWBIO_ROOT</code> set. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1000 · merged · 2 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🐍</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🛡️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(skills): point reproducibility bundles and metadata at Python 3.12.</strong> ClawBio has required Python &ge;3.12 since #768, but 41 skill files &mdash; <code style="font-size:0.85rem;">environment.yml</code> templates, <code style="font-size:0.85rem;">SKILL.md</code> <code style="font-size:0.85rem;">python:</code> ranges, and one wrapper's pinned-versions file &mdash; still pointed new environments at 3.11; all are now updated to 3.12. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #828 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(privacy): let a sealed run use --sandbox and report what it blocked.</strong> A sealed run under the clawbio-privacy Hermes plugin could not use <code style="font-size:0.85rem;">--sandbox</code> at all, and even outside Hermes its sealed output dropped <code style="font-size:0.85rem;">blocked_hosts</code>, hiding a missing source behind a report that looked complete. <code style="font-size:0.85rem;">--sandbox</code> is now allow-listed for sealed runs, and sealed output keeps <code style="font-size:0.85rem;">blocked_hosts</code> entries that look like host names. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #999 · merged · 2 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🙈</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🛑</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(agents): reports must not record an input's absolute path.</strong> AGENTS.md's Code Style now states that reports and <code style="font-size:0.85rem;">result.json</code> must not contain an input's absolute path &mdash; only a file name or a path relative to the working directory &mdash; after analyze-fasta was found leaking the user's home folder into shared reports (#808); <code style="font-size:0.85rem;">reproducibility/commands.sh</code> stays the documented exception. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #809 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(agents): when a skill's script can't run, stop instead of working out results.</strong> AGENTS.md's skill routing now says explicitly to stop and give the user the exact command when a skill's script is denied or fails, rather than reading their data and working out genotypes, star alleles or drug advice by hand. A live Haiku eval went from writing results itself in 7 of 13 runs to 0 of 14 after the rule was added. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #986 · merged · 2 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧪</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(agent-evals): raise on an errored claude run instead of scoring it.</strong> <code style="font-size:0.85rem;">run_agent</code> now raises when a Claude Code run ends in an error result, such as hitting a usage limit, instead of handing the eval harness a trace to score; the transcript is still written to the log first. Found live when a usage-limited run turned a 3-of-3 batch result into 3-of-4. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #987 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(parsers): count non-ref alleles in parse_vcf_matrix for multi-allelic calls.</strong> <code style="font-size:0.85rem;">parse_vcf_matrix</code> summed raw allele indices, so a multi-allelic genotype like <code style="font-size:0.85rem;">1/2</code> or <code style="font-size:0.85rem;">2/2</code> produced a dosage of 3 or 4 instead of the 0&ndash;2 range equity-scorer and claw-ancestry-pca expect; it now counts non-reference alleles, capped at 2, for diploid and haploid calls alike. Contributed by @techkayacodes.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1020 · merged · 2 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🌐</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📍</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(skills): declare network hosts for the archive fetch skills.</strong> arrayexpress-fetch, biostudies-fetch, ena-fetch, geo-fetch and pride-fetch now declare the hosts they fetch from in <code style="font-size:0.85rem;">SKILL.md</code> <code style="font-size:0.85rem;">compatibility</code>, following clinical-trial-finder (#977); a new test checks every host each skill's code calls directly is declared, and live sandboxed runs against each declared host list exited 0 with nothing blocked. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #985 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(gwas-prs): correct GRCh37 positions for rs7072776 and rs3101336 in demo panels.</strong> Fixed copied GRCh37 coordinates for rs7072776 and rs3101336 across the gwas-prs and prs-abstain demo panels and genotype files, matching dbSNP GRCh37.p13, and added a test guarding the demo panels against duplicate positions. Contributed by @Mazen-alshryfy.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1017 · merged · 2 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔭</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(homepage): make Browse skills the lead hero button.</strong> The hero had four equal buttons and none led to the skill library; added a large "Browse skills" button under the tagline and demoted the other four (Events, GitHub, Leaderboard, Submit a Skill) to secondary. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1016 · merged · 2 December 2026</div>
           </div>
         </div>
       </div>
