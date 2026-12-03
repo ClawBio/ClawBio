@@ -9,6 +9,18 @@ metadata:
   - polygenic-risk-scores
   - genomics
   - bioinformatics
+  runtime:
+    alias: prs
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --trait
+    - --pgs-id
+    - --panel-id
+    - --min-overlap
+    - --max-variants
+    - --build
+    accepts_genotypes: true
   openclaw:
     requires:
       bins:
