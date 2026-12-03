@@ -110,8 +110,9 @@ def test_skill_md_describes_the_zip_delivery_everywhere():
     assert "fetches its references at run time" not in text
 
 
-def test_skill_md_is_platform_neutral_about_docker():
+def test_skill_and_messages_are_platform_neutral_about_docker():
     assert "Carolina" not in skill_text()
+    assert "Carolina" not in (SKILL_DIR / "bj_expression_wrapper.py").read_text(encoding="utf-8")
 
 
 def test_skill_md_states_the_zip_is_for_approved_customers():

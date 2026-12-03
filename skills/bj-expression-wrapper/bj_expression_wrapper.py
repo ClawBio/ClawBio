@@ -276,8 +276,8 @@ def preflight_tools(profile: str, nxf_version: str = DEFAULT_NEXTFLOW_VERSION) -
     if profile == "docker":
         if not shutil.which("docker"):
             problems.append(
-                "docker not found on PATH. Install Docker (needs a Carolina "
-                "Cloud VM, not a container), or use --profile singularity.")
+                "docker not found on PATH. Install Docker (it does not run inside an "
+                "unprivileged container; use a VM), or use --profile singularity.")
         else:
             ok = subprocess.run(["docker", "info"], capture_output=True).returncode == 0
             if ok:
