@@ -564,7 +564,7 @@
     {
       "name": "bj-expression-wrapper",
       "cli_alias": "bj-expression",
-      "description": "Run BioSkryb's BJ-Expression RNA-seq pipeline (seqtk, fastp, Salmon, STAR, HTSeq, Qualimap, MultiQC) on demultiplexed FASTQ pairs through Nextflow, with preflight checks, a pinned tag and a reproducibility bundle.",
+      "description": "Run the single-nucleus build (tag 2.0.0-sn6) of BioSkryb's BJ-Expression pipeline (seqtk, fastp, STAR, HTSeq, Qualimap, MultiQC; intron-inclusive and exon counts) on demultiplexed FASTQ pairs through Nextflow, with preflight checks, a pinned tag and a reproducibility bundle.",
       "version": "0.1.0",
       "status": "planned",
       "maturity_tier": "cli-registered",
@@ -581,13 +581,14 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run bj-expression --demo",
       "dependencies": [
-        "python>=3.11"
+        "python>=3.12"
       ],
       "tags": [
         "rnaseq",
         "nextflow",
         "bioskryb",
-        "salmon",
+        "single-nucleus",
+        "intron",
         "star",
         "htseq"
       ],
@@ -596,7 +597,7 @@
         "bioskryb rnaseq",
         "basejumper expression",
         "rnaseq from demultiplexed fastq pairs",
-        "salmon star htseq pipeline"
+        "single-nucleus rnaseq intron exon counts"
       ],
       "chaining_partners": [],
       "license": "MIT",

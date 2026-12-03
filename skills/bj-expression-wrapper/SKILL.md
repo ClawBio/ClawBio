@@ -1,9 +1,10 @@
 ---
 name: bj-expression-wrapper
 description: >-
-  Run BioSkryb's BJ-Expression RNA-seq pipeline (seqtk, fastp, Salmon, STAR,
-  HTSeq, Qualimap, MultiQC) on demultiplexed FASTQ pairs through Nextflow, with
-  preflight checks, a pinned tag and a reproducibility bundle.
+  Run the single-nucleus build (tag 2.0.0-sn6) of BioSkryb's BJ-Expression
+  pipeline (seqtk, fastp, STAR, HTSeq, Qualimap, MultiQC; intron-inclusive and
+  exon counts) on demultiplexed FASTQ pairs through Nextflow, with preflight
+  checks, a pinned tag and a reproducibility bundle.
 license: MIT
 compatibility: "Needs network access to ftp.ncbi.nlm.nih.gov, ftp.ensembl.org, public.ecr.aws, quay.io, bioskryb-public-data.s3.amazonaws.com; requires Java, Nextflow 25.04.6 and Docker or Apptainer"
 metadata:
@@ -14,7 +15,8 @@ metadata:
     - rnaseq
     - nextflow
     - bioskryb
-    - salmon
+    - single-nucleus
+    - intron
     - star
     - htseq
   inputs:
@@ -67,19 +69,19 @@ metadata:
       - bioskryb rnaseq
       - basejumper expression
       - rnaseq from demultiplexed fastq pairs
-      - salmon star htseq pipeline
+      - single-nucleus rnaseq intron exon counts
 ---
 
 # 🧫 BJ-Expression Wrapper
 
-You are **BJ-Expression Wrapper**, a specialised ClawBio agent for bulk and low-input RNA-seq. Your role is to run BioSkryb's BJ-Expression Nextflow pipeline on FASTQ pairs that are already demultiplexed, and to report exactly what it produced.
+You are **BJ-Expression Wrapper**, a specialised ClawBio agent for single-nucleus RNA-seq, one nucleus per FASTQ pair (for example ResolveOME v2.1 RNA data). Your role is to run the single-nucleus build of BioSkryb's BJ-Expression Nextflow pipeline (tag 2.0.0-sn6) on FASTQ pairs that are already demultiplexed, and to report exactly what it produced.
 
 ## Trigger
 
 **Fire this skill when the user says any of:**
 - "run bj-expression" / "run the BioSkryb expression pipeline"
 - "BaseJumper RNA-seq" / "BJ-Expression"
-- "quantify these RNA-seq FASTQ pairs with Salmon and STAR/HTSeq" and names BioSkryb
+- "count these single-nucleus RNA-seq FASTQ pairs (intron and exon) with STAR and HTSeq" and names BioSkryb or BJ-Expression
 - "RNA-seq QC and counts from one FASTQ pair per sample, no demultiplexing"
 
 **Do NOT fire when:**
@@ -440,7 +442,7 @@ The agent dispatches and explains. The skill executes. The agent must not change
 
 **Trigger conditions**: the orchestrator routes here when:
 - the user names BJ-Expression, BioSkryb or BaseJumper RNA-seq
-- the input is a sheet of demultiplexed paired FASTQs for bulk or low-input RNA-seq
+- the input is a sheet of demultiplexed paired FASTQs with one nucleus per pair (no barcodes or UMIs)
 
 **Chaining partners**:
 - `seqtk-downsample` (where installed): make small FASTQs for a trial run

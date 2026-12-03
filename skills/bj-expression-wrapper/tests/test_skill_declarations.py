@@ -56,3 +56,28 @@ def test_declared_python_is_the_projects_minimum():
     """CONTRIBUTING: Python 3.12+. The frontmatter must not promise an older interpreter."""
     deps = read_skill_manifest(SKILL_DIR).dependencies
     assert deps["python"] == ">=3.12"
+
+
+def _front():
+    import yaml
+    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    return yaml.safe_load(re.match(r"^---\n(.*?)\n---", text, re.S).group(1))
+
+
+def test_frontmatter_describes_the_single_nucleus_build_without_salmon():
+    """2.0.0-sn6 runs no Salmon step (rnaseq.nf has no SALMONQUANT call; real traces show none)."""
+    f = _front()
+    meta = f["metadata"]
+    labels = " ".join([f["description"], *meta["tags"], *meta["openclaw"]["trigger_keywords"]]).lower()
+    assert "salmon" not in labels
+    assert "single-nucleus" in f["description"].lower() and "2.0.0-sn6" in f["description"]
+    assert "intron" in f["description"].lower() and "exon" in f["description"].lower()
+    assert len(meta["openclaw"]["trigger_keywords"]) >= 3
+
+
+def test_trigger_section_and_role_line_match_the_single_nucleus_scope():
+    text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+    trigger = text.split("## Trigger", 1)[1].split("## ", 1)[0]
+    assert "salmon" not in trigger.lower()
+    role = text.split("# 🧫 BJ-Expression Wrapper", 1)[1].split("##", 1)[0]
+    assert "single-nucleus" in role.lower() and "bulk" not in role.lower()
