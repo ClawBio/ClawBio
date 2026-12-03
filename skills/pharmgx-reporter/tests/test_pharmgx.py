@@ -1053,7 +1053,7 @@ def test_issue_603_2a_het_with_star13_untested_omits_as05_fallback():
 
 def test_issue_991_cli_repro_hapb3_report(tmp_path, monkeypatch):
     """End-to-end #991 repro: demo_patient + rs75017182 GC reports IM/PM + CAUTION."""
-    import pharmgx_reporter
+    from pharmgx_reporter import main as pharmgx_main
 
     inp = tmp_path / "hapb3.txt"
     inp.write_text(DEMO.read_text() + "\nrs75017182\t1\t98045449\tGC\n")
@@ -1062,7 +1062,7 @@ def test_issue_991_cli_repro_hapb3_report(tmp_path, monkeypatch):
         sys, "argv",
         ["pharmgx_reporter.py", "--input", str(inp), "--output", str(out), "--no-enrich"],
     )
-    pharmgx_reporter.main()
+    pharmgx_main()
     report = (out / "report.md").read_text()
     dpyd_row = next(l for l in report.splitlines() if l.startswith("| DPYD |"))
     assert "Normal/HapB3 (3/4 SNPs tested; *13 not tested)" in dpyd_row
