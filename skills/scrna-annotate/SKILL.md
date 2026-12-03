@@ -168,6 +168,14 @@ python clawbio.py run scrna-annotate --demo
 
 Flags: `--use-rep`, `--n-neighbors`, `--leiden-resolution`, `--random-state`, `--n-top-hvg`, `--n-pcs`, `--min-genes`, `--min-cells`, `--max-mt-pct`, `--backend`, `--annotation-model`, `--label-map`, `--author-labels-key`.
 
+## Demo
+
+```bash
+uv run python clawbio.py run scrna-annotate --demo --output /tmp/scrna_annotate_demo
+```
+
+Offline; labels are synthetic and the report says so.
+
 ## Algorithm / Methodology
 
 1. **QC and preprocessing** (`scrna` functions): min genes 200, min cells 3, max mitochondrial 20 percent; normalise to 1e4, log1p, 2000 Seurat HVGs.
@@ -175,6 +183,11 @@ Flags: `--use-rep`, `--n-neighbors`, `--leiden-resolution`, `--random-state`, `-
 3. **Labels**: `celltypist.annotate(majority_voting=False)`, confidence is the maximum class probability. Cluster majority is the label with most cells (ties alphabetical); support is its share.
 
 **Key parameters** (source: scrna-orchestrator defaults): neighbors 15, resolution 1.0, seed 0.
+
+## Example Queries
+
+- "Give me per-cell cell type labels for integrated.h5ad"
+- "Apply my curated label map to these clusters"
 
 ## Example Output
 
