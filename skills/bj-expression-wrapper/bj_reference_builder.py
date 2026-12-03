@@ -14,8 +14,9 @@ Formats were read from the pipeline's own scripts, not guessed:
   bed_files_dir <biotype>_transcripts.bed files (insert-size step, GRCh38 only)
 
 The result mirrors the layout of `genomes_base`, so pass the output root as
-`--genomes-base`. STAR and Salmon indexes are built separately (they need a lot
-of RAM) with the commands this module produces.
+`--genomes-base`. The STAR index (STAR 2.7.11b, sparse suffix array D=3, written to
+star_2711b_sparseD3_rebuild) is built separately with `build-indexes` because it needs a
+lot of RAM. 2.0.0-sn6 does not run Salmon, so the Salmon index is opt-in (`--with-salmon`).
 """
 
 from __future__ import annotations
@@ -37,6 +38,8 @@ SAFE_BIOTYPE = re.compile(r"[A-Za-z0-9_]+")
 # Layout under genomes_base, as in BioSkryb's genomes.config for GRCh38.
 SEQ = Path("genomes/Homo_sapiens/NCBI/GRCh38/Sequence")
 STAR_DIR = SEQ / "star_chr_eqnames_wgs"
+# Where 2.0.0-sn6's genomes.config reads the STAR index (STAR 2.7.11b, sparse suffix array D=3).
+STAR_INDEX_DIR = SEQ / "star_2711b_sparseD3_rebuild"
 SALMON_DIR = SEQ / "salmon_chr_eqnames_wgs"
 GTF_NAME = "Homo_sapiens.GRCh38.104.chr.gtf"
 TX2GENE_PATH = SEQ / "salmon" / "Ensemble_GRCh38_cDNA-ncRNA.complete.tx2gene"
@@ -218,10 +221,12 @@ def missing_from_tx2gene(ids, known: set[str]) -> list[str]:
 # ──────────────────────────────────────────────
 
 def star_index_command(genome_fa: Path, gtf: Path, outdir: Path, threads: int,
-                       sjdb_overhang: int = 100, log_prefix: Path | None = None) -> list[str]:
+                       sjdb_overhang: int = 100, log_prefix: Path | None = None,
+                       sa_sparse_d: int = 3) -> list[str]:
     cmd = ["STAR", "--runMode", "genomeGenerate", "--runThreadN", str(threads),
            "--genomeDir", str(outdir), "--genomeFastaFiles", str(genome_fa),
-           "--sjdbGTFfile", str(gtf), "--sjdbOverhang", str(sjdb_overhang)]
+           "--sjdbGTFfile", str(gtf), "--sjdbOverhang", str(sjdb_overhang),
+           "--genomeSAsparseD", str(sa_sparse_d)]
     if log_prefix is not None:
         cmd += ["--outFileNamePrefix", str(log_prefix)]
     return cmd
@@ -390,10 +395,10 @@ def place_celltype_ref(out: Path, rds: Path, force: bool = False,
 # build-indexes: STAR and Salmon inside the sandboxes, with a RAM guard
 # ──────────────────────────────────────────────
 
-# The pipeline aligns with STAR 2.7.6a and quantifies with Salmon 1.6.0, so the
-# indexes are built with exactly those versions (the sandboxes from
-# apptainer_sandboxes.py).
-STAR_IMAGE = "quay.io/biocontainers/star:2.7.6a--0"
+# 2.0.0-sn6 aligns with STAR 2.7.11b (STARsolo) and does not run Salmon, so the STAR index is
+# built with that version (the sandbox from apptainer_sandboxes.py). The Salmon index is
+# opt-in (with_salmon) and needs its own sandbox, which the sn6 image list does not include.
+STAR_IMAGE = "quay.io/biocontainers/star:2.7.11b--h5ca1c30_8"
 SALMON_IMAGE = "quay.io/biocontainers/salmon:1.6.0--h84f40af_0"
 # Free-memory floors, in GiB. CONSERVATIVE ESTIMATES, not measurements: a human
 # STAR index is commonly quoted at about 30 GB, Salmon with decoys at well under
@@ -431,20 +436,22 @@ def _salmon_complete(d: Path) -> list[str]:
 
 def build_indexes(out: Path, sandboxes: Path, threads: int, only: str | None = None,
                   sjdb_overhang: int = 100, min_free_gb: dict | None = None,
-                  bind: Path | None = None, meminfo_text: str | None = None) -> dict:
+                  bind: Path | None = None, meminfo_text: str | None = None,
+                  with_salmon: bool = False) -> dict:
     import subprocess
     out, sandboxes = Path(out), Path(sandboxes)
     work = out / "_work"
-    need = [out / "prepare_report.json", out / STAR_DIR / GTF_NAME,
-            work / "genome.fa", work / "gentrome.fa", work / "decoys.txt"]
+    which = ["star", *(["salmon"] if with_salmon else [])] if only is None else [only]
+    need = [out / "prepare_report.json", out / STAR_DIR / GTF_NAME, work / "genome.fa"]
+    if "salmon" in which:
+        need += [work / "gentrome.fa", work / "decoys.txt"]
     if not all(p.is_file() for p in need):
         raise BuilderError(f"{out} has no prepared references; run 'prepare' first")
-    which = ["star", "salmon"] if only is None else [only]
     apptainer = shutil.which("apptainer") or shutil.which("singularity")
     if not apptainer:
         raise BuilderError("apptainer not found on PATH")
 
-    targets = {"star": (out / STAR_DIR / "index_ensemble", _star_complete, STAR_IMAGE),
+    targets = {"star": (out / STAR_INDEX_DIR, _star_complete, STAR_IMAGE),
                "salmon": (out / SALMON_DIR / "index", _salmon_complete, SALMON_IMAGE)}
     report: dict[str, str] = {}
     todo = []
@@ -558,7 +565,7 @@ def prepare(downloads: Path, out: Path, versions: str = "auto") -> dict:
         "gtf_transcripts_without_fasta_sequence": len(tx_ids - kept_ids),
         "layout": {"gtf": str(out / STAR_DIR / GTF_NAME), "tx2gene": str(out / TX2GENE_PATH),
                    "biotypes_dir": str(star_dir / "biotypes"),
-                   "star_index_dir": str(star_dir / "index_ensemble"),
+                   "star_index_dir": str(out / STAR_INDEX_DIR),
                    "salmon_index_dir": str(salmon_dir / "index"),
                    "work": str(work)},
     }
@@ -581,11 +588,13 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--force", action="store_true", help="Replace a different file already there")
     c.add_argument("--no-inspect", action="store_true",
                    help="Do not read the list's entry names in the container")
-    b = sub.add_parser("build-indexes", help="Build the STAR and Salmon indexes in the sandboxes (needs lots of RAM)")
+    b = sub.add_parser("build-indexes", help="Build the STAR index (and optionally the Salmon index) in the sandboxes (needs lots of RAM)")
     b.add_argument("--out", type=Path, required=True, help="The root 'prepare' wrote")
     b.add_argument("--sandboxes", type=Path, default=Path.home() / "bj-expression-sandboxes")
     b.add_argument("--threads", type=int, default=8)
     b.add_argument("--only", choices=("star", "salmon"))
+    b.add_argument("--with-salmon", action="store_true",
+                   help="Also build the Salmon index (2.0.0-sn6 does not run Salmon)")
     b.add_argument("--sjdb-overhang", type=int, default=100)
     b.add_argument("--min-free-gb-star", type=float, default=DEFAULT_MIN_FREE_GB["star"])
     b.add_argument("--min-free-gb-salmon", type=float, default=DEFAULT_MIN_FREE_GB["salmon"])
@@ -624,7 +633,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             rep = build_indexes(args.out, args.sandboxes, args.threads, args.only,
                                 args.sjdb_overhang,
-                                {"star": args.min_free_gb_star, "salmon": args.min_free_gb_salmon})
+                                {"star": args.min_free_gb_star, "salmon": args.min_free_gb_salmon},
+                                with_salmon=args.with_salmon)
         except BuilderError as exc:
             print(f"bj-reference-builder: error: {exc}", file=sys.stderr)
             return 1

@@ -257,6 +257,7 @@ def test_star_command_matches_the_aligner_version_and_uses_the_renamed_gtf():
     assert "--runMode genomeGenerate" in s and "--genomeFastaFiles /w/genome.fa" in s
     assert "--sjdbGTFfile /w/x.gtf" in s and "--sjdbOverhang 100" in s
     assert "--genomeDir /w/idx" in s and "--runThreadN 8" in s
+    assert "--genomeSAsparseD 3" in s, "the shipped sn6 index uses a sparse suffix array (D=3)"
 
 
 def test_salmon_command_uses_decoys_and_the_gentrome():
@@ -485,7 +486,7 @@ def idx_env(tmp_path, monkeypatch):
     monkeypatch.setenv("FAKE_IDX_LOG", str(log))
     monkeypatch.delenv("FAKE_IDX_FAIL", raising=False)
     sb = tmp_path / "sandboxes"
-    for im in ("quay.io-biocontainers-star-2.7.6a--0.img",
+    for im in ("quay.io-biocontainers-star-2.7.11b--h5ca1c30_8.img",
                "quay.io-biocontainers-salmon-1.6.0--h84f40af_0.img"):
         (sb / im).mkdir(parents=True)
     return log, sb
@@ -522,25 +523,36 @@ def test_low_memory_refuses_before_running_anything_and_mentions_the_resize(tmp_
     with pytest.raises(mod.BuilderError, match="resize"):
         mod.build_indexes(out, sb, threads=4, meminfo_text=MEM_LOW)
     assert idx_calls(log) == [], "must not start STAR when it could be OOM-killed"
-    assert not (out / mod.STAR_DIR / "index_ensemble").exists()
+    assert not (out / mod.STAR_INDEX_DIR).exists()
 
 
-def test_both_indexes_are_built_in_their_sandboxes_with_the_prepared_files(tmp_path, monkeypatch):
+def test_default_builds_only_the_sn6_star_index_where_the_pipeline_reads_it(tmp_path, monkeypatch):
     mod = load()
     log, sb = idx_env(tmp_path, monkeypatch)
     out = prepared_refs(mod, tmp_path)
     rep = mod.build_indexes(out, sb, threads=4, meminfo_text=MEM_OK)
     calls = idx_calls(log)
     star = next(c for c in calls if "STAR" in c["args"])["args"]
-    salmon = next(c for c in calls if "salmon" in c["args"])["args"]
-    assert star[:2] == ["exec", "--writable"] and "star-2.7.6a" in " ".join(star)
+    assert star[:2] == ["exec", "--writable"] and "star-2.7.11b" in " ".join(star)
+    assert "--genomeSAsparseD" in star and star[star.index("--genomeSAsparseD") + 1] == "3"
     assert str(out / mod.STAR_DIR / mod.GTF_NAME) in star and str(out / "_work/genome.fa") in star
+    assert mod.STAR_INDEX_DIR.name == "star_2711b_sparseD3_rebuild"
+    assert (out / mod.STAR_INDEX_DIR / "Genome").is_file()
+    assert rep == {"star": "built"}, "2.0.0-sn6 does not run Salmon, so no Salmon index by default"
+    assert not any("salmon" in c["args"] for c in calls)
+    assert all(str(out) in " ".join(c["args"]) for c in calls)  # home/out is bound
+
+
+def test_with_salmon_also_builds_the_salmon_index(tmp_path, monkeypatch):
+    mod = load()
+    log, sb = idx_env(tmp_path, monkeypatch)
+    out = prepared_refs(mod, tmp_path)
+    rep = mod.build_indexes(out, sb, threads=4, with_salmon=True, meminfo_text=MEM_OK)
+    salmon = next(c for c in idx_calls(log) if "salmon" in c["args"])["args"]
     assert "salmon-1.6.0" in " ".join(salmon)
     assert str(out / "_work/gentrome.fa") in salmon and str(out / "_work/decoys.txt") in salmon
-    assert (out / mod.STAR_DIR / "index_ensemble" / "Genome").is_file()
     assert (out / mod.SALMON_DIR / "index" / "info.json").is_file()
-    assert rep["star"] == "built" and rep["salmon"] == "built"
-    assert all(str(out) in " ".join(c["args"]) for c in calls)  # home/out is bound
+    assert rep == {"star": "built", "salmon": "built"}
 
 
 def test_star_runs_in_the_work_dir_so_its_scratch_files_stay_under_the_output(tmp_path, monkeypatch):
@@ -559,7 +571,7 @@ def test_existing_complete_indexes_are_skipped(tmp_path, monkeypatch):
     mod.build_indexes(out, sb, threads=4, meminfo_text=MEM_OK)
     n = len(idx_calls(log))
     rep = mod.build_indexes(out, sb, threads=4, meminfo_text=MEM_OK)
-    assert rep["star"] == "skipped" and rep["salmon"] == "skipped"
+    assert rep == {"star": "skipped"}
     assert len(idx_calls(log)) == n
 
 
@@ -592,7 +604,7 @@ def test_missing_sandbox_names_the_image_and_the_fix(tmp_path, monkeypatch):
     log, sb = idx_env(tmp_path, monkeypatch)
     out = prepared_refs(mod, tmp_path)
     import shutil as _sh
-    _sh.rmtree(sb / "quay.io-biocontainers-star-2.7.6a--0.img")
+    _sh.rmtree(sb / "quay.io-biocontainers-star-2.7.11b--h5ca1c30_8.img")
     with pytest.raises(mod.BuilderError, match="apptainer_sandboxes"):
         mod.build_indexes(out, sb, threads=4, meminfo_text=MEM_OK)
 

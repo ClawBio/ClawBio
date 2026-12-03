@@ -127,11 +127,15 @@ FASTQs may be local (`.fastq.gz`, `.fq.gz`, `.fastq`, `.fq`) or remote URLs such
 
 ## Getting the pipeline (you do this, once)
 
-This skill runs the single-nucleus build of BJ-Expression, tag **`2.0.0-sn6`**. Use your own checkout at that tag and pass its folder with `--pipeline-dir`. BioSkryb's stock `2.0.0` is not the pipeline for this skill: it runs Salmon, has no intron-inclusive counts and does not write the outputs the wrapper requires.
+This skill runs the single-nucleus build of BJ-Expression, tag **`2.0.0-sn6`**. The build is distributed as a zip file, `bj-expression-2.0.0-sn6.zip`, which you receive from Aeneas Bio. You do not need access to any GitHub repository, and nothing is cloned. The zip holds the pipeline as a git repository with the tag `2.0.0-sn6` checked out, so the wrapper can verify it.
 
 ```bash
-git -C ~/bj-expression-intronic describe --tags --exact-match   # must print 2.0.0-sn6
+unzip bj-expression-2.0.0-sn6.zip -d ~/                          # creates ~/bj-expression-2.0.0-sn6
+git -C ~/bj-expression-2.0.0-sn6 describe --tags --exact-match   # must print 2.0.0-sn6
+git -C ~/bj-expression-2.0.0-sn6 status --porcelain              # must print nothing
 ```
+
+Pass that folder with `--pipeline-dir ~/bj-expression-2.0.0-sn6`. Do not edit files inside it: the wrapper refuses a checkout that has local changes (unless you override it, and the override is recorded). BioSkryb's stock `2.0.0` is not the pipeline for this skill: it runs Salmon, has no intron-inclusive counts and does not write the outputs the wrapper requires.
 
 BioSkryb's terms (https://www.bioskryb.com/basejumper/local-license/) limit use to internal research and bar giving third parties access to the service. Read them before running.
 
@@ -140,7 +144,7 @@ BioSkryb's terms (https://www.bioskryb.com/basejumper/local-license/) limit use 
 The BJ-Expression pipeline is BioSkryb Genomics' software. This skill (MIT) contains none of
 it and ClawBio does not redistribute it. To use the wrapper you do three things yourself:
 
-1. Have a checkout of the single-nucleus build at tag `2.0.0-sn6`. It derives from BioSkryb's repository (https://github.com/BioSkryb/bj-expression, tag 2.0.0). You are responsible for holding the right to use and modify that code under BioSkryb's terms.
+1. Unzip the single-nucleus build you received (`bj-expression-2.0.0-sn6.zip`, tag `2.0.0-sn6`). It derives from BioSkryb's repository (https://github.com/BioSkryb/bj-expression, tag 2.0.0). You are responsible for holding the right to use that code under BioSkryb's terms.
 2. Read and accept BioSkryb's terms: https://www.bioskryb.com/basejumper/local-license/.
 3. Pass your checkout to the wrapper with `--pipeline-dir`, and confirm the terms with
    `--accept-bioskryb-terms`. The wrapper cannot accept them for you.
@@ -182,7 +186,7 @@ dirty one, is refused unless you override it, and the override is recorded as di
 | `--instrument` | `instrument` | Sequencer name, for example `NovaSeq`. |
 | `--skip-cutadapt`, `--skip-qc-plots`, `--skip-subsampling` | same names | Skip that pipeline stage. |
 | `--max-cpus`, `--max-memory` | `max_cpus`, `max_memory` | Resource ceilings. Do not exceed the host's memory. |
-| `--genomes-base` | `genomes_base` | Root of the reference bundle (default: BioSkryb's public S3). |
+| `--genomes-base` | `genomes_base` | Root of the reference files: the folder that contains `genomes/` (the supplied GenomeReferences archive unpacks to `<folder>/refs`). Default: BioSkryb's public S3, which is not readable anonymously. |
 
 **Runtime**
 
@@ -205,14 +209,40 @@ dirty one, is refused unless you override it, and the override is recorded as di
 **Checks that run nothing:** `--check` (inputs, checkout, tools), `--count-reads` (read counts per
 FASTQ), and `--demo` (a bundled synthetic sheet; writes the plan only).
 
-## Building the human reference files yourself
+## Reference files
 
-BioSkryb's reference bundle (`s3://bioskryb-public-data`) is not readable anonymously, so `bj_reference_builder.py` builds the GRCh38 files from public sources and writes them in the layout `--genomes-base` expects:
+A run needs the GRCh38 reference files in one folder (`--genomes-base`). BioSkryb's bundle (`s3://bioskryb-public-data`) is not readable anonymously, so there are two ways to get them.
+
+### Option A: the supplied GenomeReferences archive (reproduces the reference workflow exactly)
+
+Aeneas Bio supplies the references as one archive of the `GenomeReferences` folder (about 39 GB unpacked). The folder structure is preserved and the indexes are already built, so nothing needs to be indexed. Unpack it anywhere with enough space and check the checksum you were given first:
+
+```bash
+sha256sum <GenomeReferences archive>          # compare with the checksum Aeneas Bio sent
+tar -xf <GenomeReferences archive> -C ~/      # creates ~/GenomeReferences
+```
+
+Then pass `--genomes-base ~/GenomeReferences/refs`. What is inside:
+
+| Path under `refs/` | What it is |
+|---|---|
+| `genomes/Homo_sapiens/NCBI/GRCh38/Sequence/star_2711b_sparseD3_rebuild/` | STAR 2.7.11b index (about 13 GB), the path 2.0.0-sn6 reads. Built with `--sjdbGTFfile <Ensembl 104 GTF> --sjdbOverhang 100 --genomeSAsparseD 3` |
+| `.../Sequence/star_chr_eqnames_wgs/` | The Ensembl 104 GTF with `chr`-style contig names, the per-biotype BED files (`biotypes/`) and the housekeeping-gene BED |
+| `.../Sequence/salmon/` and `.../salmon_chr_eqnames_wgs/` | The `tx2gene` table and a Salmon index (17 GB). 2.0.0-sn6 does not run Salmon, so the index is not read |
+| `dev-resources/rnaseq_celltype_qbio/db_celltype_qbio.RDS` | The cell-typing reference the pipeline reads |
+| `_work/` | The prepared genome FASTA and transcript files the indexes were built from |
+| `prepare_report.json`, `celltype_report.json`, `housekeeping_report.json` | What each build step checked and produced |
+
+Outside `refs/`, the archive also holds `downloads/` (the public source files, with their checksums), `celltype_input/`, `housekeeping_genes.tsv` and `scripts/`. The files are read-only, which is fine: a run only reads them.
+
+### Option B: build your own (different indexes, a different machine, or a check of the archive)
+
+`bj_reference_builder.py` builds the GRCh38 files from public sources and writes them in the layout `--genomes-base` expects. Expect the result to match the archive in layout, not in bytes.
 
 ```bash
 mkdir ~/bj-refs-downloads && bash skills/bj-expression-wrapper/download_references.sh ~/bj-refs-downloads
 python skills/bj-expression-wrapper/bj_reference_builder.py prepare \
-  --downloads ~/bj-refs-downloads --out ~/bj-expression-refs/refs
+  --downloads ~/bj-refs-downloads --out ~/my-refs/refs
 ```
 
 What it writes, and why each format is what it is (all read from the pipeline's own scripts):
@@ -222,22 +252,22 @@ What it writes, and why each format is what it is (all read from the pipeline's 
 | `gtf_file` | Ensembl 104 GTF, contigs renamed `1` to `chr1`, `MT` to `chrM` | Must match the genome FASTA's `chr` names or HTSeq counts nothing; only primary chromosomes are kept |
 | `tx2gene` | From that GTF | 5 columns, no header: transcript ID, transcript biotype, gene ID, gene biotype, gene symbol. Transcript IDs must equal the Salmon FASTA IDs exactly (both carry `.version`) |
 | `bed_files_dir` | One `<biotype>_transcripts.bed` per transcript biotype | Read only by the insert-size step; the file-name prefix is the biotype label |
-| Salmon input | Ensembl 104 cDNA + ncRNA, filtered to transcripts present in tx2gene, plus the genome as decoys | Every Salmon transcript must be in tx2gene |
-| `star_index`, Salmon index | `build-indexes` runs STAR 2.7.6a and Salmon 1.6.0 (the stock 2.0.0 versions; 2.0.0-sn6 aligns with STAR 2.7.11b, and index compatibility with that version was not tested here) inside the sandboxes | Needs a lot of RAM: it refuses to start below a free-memory floor (conservative estimates, not measurements: STAR 40 GiB, Salmon 16 GiB; override with `--min-free-gb-star/-salmon`) |
+| `star_index` | `build-indexes` runs STAR 2.7.11b with `--genomeSAsparseD 3 --sjdbOverhang 100` inside a sandbox and writes `star_2711b_sparseD3_rebuild/` | The folder name must match the pipeline's `genomes.config`. Needs a lot of RAM: it refuses to start below a free-memory floor (conservative estimates, not measured). The archive's index was built with the same flags |
+| Salmon index (optional) | `build-indexes --with-salmon`, from Ensembl 104 cDNA + ncRNA filtered to transcripts present in tx2gene, plus the genome as decoys | 2.0.0-sn6 does not run Salmon. Needs its own sandbox, which the sn6 image list does not include |
 | `genebody_ref` | `housekeeping --genes FILE`: 12-column BED of every transcript of the listed genes | List is two columns (Ensembl gene ID, symbol); matched on the unversioned ID because list and GTF versions differ; misses and symbol disagreements go to `housekeeping_report.json` |
-| cell-typing RDS | `celltype --rds FILE` copies it to `<root>/dev-resources/rnaseq_celltype_qbio/db_celltype_qbio.RDS` (the script runs `readRDS` on exactly that name; a copy, so containers that cannot see the source mount still find it) and reads its entry names in the container | The script needs five named entries; `celltype_report.json` says which are missing. A list without them is wired in but that step fails and is ignored (see Gotchas) |
+| cell-typing RDS | `celltype --rds FILE` copies it to `<root>/dev-resources/rnaseq_celltype_qbio/db_celltype_qbio.RDS` (the script runs `readRDS` on exactly that name; a copy, so containers that cannot see the source mount still find it) and reads its entry names in the container | The script needs five named entries; `celltype` reports any that are missing. The pipeline retries that step twice and then ignores a failure, so check the report |
 
-After `prepare` and `housekeeping`, build the indexes (once the machine has the RAM), then point runs at the root:
+After `prepare` and `housekeeping`, build the index (once the machine has the RAM), then point runs at the root:
 
 ```bash
 export PATH=~/envs/bj-expression/bin:$PATH      # apptainer, java, nextflow
 python skills/bj-expression-wrapper/bj_reference_builder.py build-indexes \
-  --out ~/bj-expression-refs/refs --threads 16
+  --out ~/my-refs/refs --threads 16
 python skills/bj-expression-wrapper/bj_expression_wrapper.py \
-  --input samples.csv --pipeline-dir ~/bj-expression --output ~/runs/rna1 \
-  --genomes-base ~/bj-expression-refs/refs --profile singularity \
+  --input samples.csv --pipeline-dir ~/bj-expression-2.0.0-sn6 --output ~/runs/rna1 \
+  --genomes-base ~/my-refs/refs --profile singularity \
   --extra-config ~/bj-expression-sandboxes/sandbox.config \
-  --max-cpus 16 --max-memory 60.GB --accept-bioskryb-terms
+  --reads-per-file all --max-cpus 16 --max-memory 60.GB --accept-bioskryb-terms
 ```
 
 `--genomes-base` redirects all seven reference parameters (checked by resolving the pipeline's own config with the wrapper's params file).
@@ -264,16 +294,16 @@ python skills/bj-expression-wrapper/bj_expression_wrapper.py --input samples.csv
 
 # 2. Check everything without running (no terms flag needed). --reads-per-file is required here too.
 python skills/bj-expression-wrapper/bj_expression_wrapper.py \
-  --input samples.csv --pipeline-dir ~/bj-expression --output ~/runs/rna1 --reads-per-file 200000 --check
+  --input samples.csv --pipeline-dir ~/bj-expression-2.0.0-sn6 --output ~/runs/rna1 --reads-per-file 200000 --check
 
 # 3. Run: you choose how many reads to take from EACH file, or 'all'
 python skills/bj-expression-wrapper/bj_expression_wrapper.py \
-  --input samples.csv --pipeline-dir ~/bj-expression --output ~/runs/rna1 \
+  --input samples.csv --pipeline-dir ~/bj-expression-2.0.0-sn6 --output ~/runs/rna1 \
   --reads-per-file 200000 --accept-bioskryb-terms --max-cpus 8 --max-memory 50.GB
 
 # Singularity instead of Docker; mouse genome; continue an earlier run
 python skills/bj-expression-wrapper/bj_expression_wrapper.py \
-  --input samples.csv --pipeline-dir ~/bj-expression --output ~/runs/rna1 --reads-per-file all \
+  --input samples.csv --pipeline-dir ~/bj-expression-2.0.0-sn6 --output ~/runs/rna1 --reads-per-file all \
   --accept-bioskryb-terms --profile singularity --genome GRCm39 --resume
 
 # Demo: plans a run on synthetic data, runs nothing
@@ -386,7 +416,7 @@ Docker needs a Carolina Cloud VM; containers cannot run it. The README suggests 
 - **The model will want to say the sandbox workaround is proven. It is not.** It was tested end to end with Nextflow 25.04.6 and one real image (seqtk 1.3) only. Whether other images, or many tasks sharing one writable sandbox, behave the same is untested.
 - **The model will want to treat a SingleR RDS as a drop-in `db_celltype_qbio.RDS`. It is not.** The pipeline's cell-typing script reads a named list with `HPCA_singleR` (labels `label.main2`) and four BioSkryb-built references `GTEx_singleR`, `GTExmeds_singleR`, `TCGA_STN_singleR`, `TCGA_PT_singleR` (labels `Treatment`). Other lists fail that step, and the pipeline then retries twice and ignores the failure.
 - **The pipeline ignores failed tasks after two retries.** A run can exit 0 with steps missing. The wrapper reads Nextflow's trace and sets `status` to `success_with_ignored_failures` and lists the tasks; never report a clean run from the exit code alone. If no trace was written, `ignored_failures` is `null`, which means unknown, not none. Every invocation writes its own `trace_<UTC>.tsv` (path in `result.json`): Nextflow refuses to overwrite an existing trace file, which once made a `--resume` report the previous run's failures and miss its own.
-- **The model will want to clone or vendor the pipeline for the user. Do not.** It is under BioSkryb's terms, not an open-source licence. The user fetches it and passes `--pipeline-dir`; the wrapper never downloads it.
+- **The model will want to download, clone or vendor the pipeline for the user. Do not.** It is under BioSkryb's terms, not an open-source licence, and the single-nucleus build is distributed by Aeneas Bio as a zip. The user unzips it and passes `--pipeline-dir`; the wrapper never downloads or fetches it.
 - **The model will want to say every input sample was analysed. Do not.** Samples below `min_reads` are dropped before quantification and simply absent from the counts. Read `samples_missing_from_outputs` in `result.json`.
 - **The model will want to treat Nextflow exit 0 as success. Do not.** The wrapper also requires the key outputs; otherwise the status is `incomplete`.
 - **The model will want to pre-downsample the FASTQs "to save time". Do not by default.** The pipeline already downsamples (seed 123) and a second pass changes the sample.
