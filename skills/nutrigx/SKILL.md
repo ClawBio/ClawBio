@@ -14,6 +14,12 @@ metadata:
   - 23andme
   - ancestrydna
   - vcf
+  runtime:
+    alias: nutrigx
+    demo_args:
+    - --input
+    - ./tests/synthetic_patient.csv
+    accepts_genotypes: true
   openclaw:
     requires:
       bins:

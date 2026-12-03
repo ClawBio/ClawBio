@@ -323,16 +323,6 @@ SKILLS = {
         "allowed_extra_flags": {"--weights", "--pop-map"},
         "accepts_genotypes": False,  # needs VCF/CSV file, not genotype dict
     },
-    "nutrigx": {
-        "script": SKILLS_DIR / "nutrigx" / "nutrigx.py",
-        "demo_args": [
-            "--input",
-            str(SKILLS_DIR / "nutrigx" / "tests" / "synthetic_patient.csv"),
-        ],
-        "description": "Nutrigenomics advisor (diet, vitamins, caffeine, lactose)",
-        "allowed_extra_flags": set(),
-        "accepts_genotypes": True,
-    },
     "dnasp": {
         "script": SKILLS_DIR / "dnasp" / "dnasp.py",
         # DnaSP validates its alternative --vcf and --hka-file inputs itself.
