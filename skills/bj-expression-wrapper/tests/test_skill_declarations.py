@@ -91,3 +91,37 @@ def test_chaining_partners_is_its_own_section_naming_real_skills():
     assert partners
     for name in partners:
         assert (ROOT / "skills" / name).is_dir(), f"{name} is not a skill in this repo"
+
+
+def skill_text() -> str:
+    return (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+
+
+def test_skill_md_image_count_matches_the_image_list():
+    lines = (SKILL_DIR / "bj_expression_2_0_0_sn6_rna_images.txt").read_text().splitlines()
+    n = len([ln for ln in lines if ln.strip() and not ln.startswith("#")])
+    assert f"builds all {n} images" in skill_text()
+
+
+def test_skill_md_describes_the_zip_delivery_everywhere():
+    text = skill_text()
+    assert "your own checkout" not in text.lower()
+    assert "checkout of BioSkryb/bj-expression" not in text
+    assert "fetches its references at run time" not in text
+
+
+def test_skill_md_is_platform_neutral_about_docker():
+    assert "Carolina" not in skill_text()
+
+
+def test_skill_md_states_the_zip_is_for_approved_customers():
+    text = skill_text()
+    assert "already received approval and accepted BioSkryb's terms of use" in text
+
+
+def test_skill_md_has_no_repeated_intended_use_paragraph():
+    assert "Intended use: single-nucleus expression work" not in skill_text()
+
+
+def test_skill_md_does_not_cite_unnamed_runs():
+    assert "run1" not in skill_text()

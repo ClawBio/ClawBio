@@ -28,7 +28,7 @@ metadata:
       required: true
     - name: pipeline_dir
       type: directory
-      description: Your own checkout of BioSkryb/bj-expression at the pinned tag
+      description: The unzipped bj-expression-2.0.0-sn6 folder (a git checkout at the pinned tag)
       required: true
   outputs:
     - name: report
@@ -138,18 +138,18 @@ git -C ~/bj-expression-2.0.0-sn6 describe --tags --exact-match   # must print 2.
 git -C ~/bj-expression-2.0.0-sn6 status --porcelain              # must print nothing
 ```
 
-Pass that folder with `--pipeline-dir ~/bj-expression-2.0.0-sn6`. Do not edit files inside it: the wrapper refuses a checkout that has local changes (unless you override it, and the override is recorded). BioSkryb's stock `2.0.0` is not the pipeline for this skill: it runs Salmon, has no intron-inclusive counts and does not write the outputs the wrapper requires.
+Pass that folder with `--pipeline-dir ~/bj-expression-2.0.0-sn6`. Do not edit files inside it: the wrapper refuses a checkout that has local changes (unless you override it, and the override is recorded). The wrapper checks for exactly this tag and refuses any other checkout, so it only ever runs the single-nucleus build.
 
-BioSkryb's terms (https://www.bioskryb.com/basejumper/local-license/) limit use to internal research and bar giving third parties access to the service. Read them before running.
+BioSkryb's terms (https://www.bioskryb.com/basejumper/local-license/) limit use to internal research and bar giving third parties access to the service. The zip, and any pipeline code used in this configuration, is for customers who have already received approval and accepted BioSkryb's terms of use. Read the terms before running.
 
 ## Where the pipeline code lives, and how the wrapper connects to it
 
 The BJ-Expression pipeline is BioSkryb Genomics' software. This skill (MIT) contains none of
 it and ClawBio does not redistribute it. To use the wrapper you do three things yourself:
 
-1. Unzip the single-nucleus build you received (`bj-expression-2.0.0-sn6.zip`, tag `2.0.0-sn6`). It derives from BioSkryb's repository (https://github.com/BioSkryb/bj-expression, tag 2.0.0). You are responsible for holding the right to use that code under BioSkryb's terms.
-2. Read and accept BioSkryb's terms: https://www.bioskryb.com/basejumper/local-license/.
-3. Pass your checkout to the wrapper with `--pipeline-dir`, and confirm the terms with
+1. Unzip the single-nucleus build you received (see Getting the pipeline). It derives from BioSkryb's repository (https://github.com/BioSkryb/bj-expression, tag 2.0.0).
+2. Confirm you are an approved customer who has accepted BioSkryb's terms (link above).
+3. Pass the folder to the wrapper with `--pipeline-dir`, and confirm the terms with
    `--accept-bioskryb-terms`. The wrapper cannot accept them for you.
 
 The wrapper touches BioSkryb's code in exactly three places, and changes none of it:
@@ -160,10 +160,6 @@ The wrapper touches BioSkryb's code in exactly three places, and changes none of
 | Launch | The wrapper writes a Nextflow params file and runs `nextflow run <pipeline-dir>/main.nf -params-file ... -work-dir ... [-c <extra-config>] [-profile <profile>] [-resume]`. |
 | Read back | It reads the pipeline's published results and trace, then checks, summarises and copies them. |
 
-Intended use: single-nucleus expression work on demultiplexed FASTQ pairs, one pair per nucleus.
-The checkout must be the tagged `2.0.0-sn6` build with no local edits. Any other checkout, or a
-dirty one, is refused unless you override it, and the override is recorded as dirty.
-
 ## Parameter reference
 
 **Required, and run mode**
@@ -172,7 +168,7 @@ dirty one, is refused unless you override it, and the override is recorded as di
 |---|---|
 | `--input` | Sample sheet CSV: `biosampleName,read1,read2[,groups]`. |
 | `--output` | Output directory (must not already hold a `result.json`, unless `--resume`). |
-| `--pipeline-dir` | Your checkout of BioSkryb/bj-expression. |
+| `--pipeline-dir` | The unzipped `bj-expression-2.0.0-sn6` folder. |
 | `--reads-per-file N\|all` | Required for a run or `--check`. Reads to keep from each file of a pair, or `all` for none dropped. |
 | `--accept-bioskryb-terms` | Required to run. Confirms you accepted BioSkryb's terms. |
 
@@ -277,12 +273,12 @@ python skills/bj-expression-wrapper/bj_expression_wrapper.py \
 
 ## Choosing how many reads to use
 
-Before anything starts, the wrapper counts the reads in every FASTQ and prints them (R1 / R2 / pairs). You then choose `--reads-per-file N` (reads kept from EACH file of a pair) or `all`. There is no silent default. What the pipeline's SEQTK step really does, read from its code and confirmed on run1:
+Before anything starts, the wrapper counts the reads in every FASTQ and prints them (R1 / R2 / pairs). You then choose `--reads-per-file N` (reads kept from EACH file of a pair) or `all`. There is no silent default. What the pipeline's SEQTK step really does, read from its code and confirmed on batch 1 of a real sample set:
 
 | Fact | Consequence |
 |---|---|
-| Its `n_reads` is divided by the reads of **R1 and R2 together** | The old default `n_reads = 100000` kept only about 50,000 reads **per file**. On run1 that was 11-24% of each sample's reads. The wrapper sets `n_reads = 2 x N` for you. |
-| It samples by **fraction** (`seqtk sample`) | The count per file is approximate (run1: 49,690-49,981 for a target of 50,000). |
+| Its `n_reads` is divided by the reads of **R1 and R2 together** | The old default `n_reads = 100000` kept only about 50,000 reads **per file**. On batch 1 of a real sample set that was 11-24% of each sample's reads. The wrapper sets `n_reads = 2 x N` for you. |
+| It samples by **fraction** (`seqtk sample`) | The count per file is approximate (batch 1: 49,690-49,981 for a target of 50,000). |
 | It trims reads to `read_length` (default 50) **only when it samples** | If N is not below a sample's reads, the files are copied unchanged and are **not trimmed**. `all` skips the step, so nothing is trimmed. Mixing samples that are sampled and samples that are not mixes 50 bp and full-length reads. The wrapper warns. |
 | Read 2 is always sampled with a **hard-coded `-s123`** | Any other `--seed` would put the mates out of sync, so the wrapper allows only 123. |
 | Samples with R1+R2 below `min_reads` (5000) are dropped | The wrapper warns before the run. |
@@ -338,7 +334,7 @@ The sandbox recommendation is a judgement from those signals. To confirm it, pas
 
 ## Hosts without Docker (for example a gVisor container)
 
-Apptainer cannot mount `.sif` images there, so Nextflow's normal pull fails. A sandbox *directory* run with `--writable` works, and Nextflow uses one found in `singularity.cacheDir` under the name it would have given the pulled image. `apptainer_sandboxes.py` builds all 17 images the RNA-seq path needs and writes the config:
+Apptainer cannot mount `.sif` images there, so Nextflow's normal pull fails. A sandbox *directory* run with `--writable` works, and Nextflow uses one found in `singularity.cacheDir` under the name it would have given the pulled image. `apptainer_sandboxes.py` builds all 16 images the RNA-seq path needs and writes the config:
 
 ```bash
 python skills/bj-expression-wrapper/apptainer_sandboxes.py \
@@ -407,13 +403,13 @@ output_directory/
 - Java 17 and `nextflow` (on PATH; the wrapper pins the release it runs)
 - Docker (default) or Apptainer/Singularity (`--profile singularity`)
 - `git`
-- A checkout of `BioSkryb/bj-expression` at the pinned tag (you supply it)
+- The unzipped `bj-expression-2.0.0-sn6` folder (you supply it)
 
-Docker needs a Carolina Cloud VM; containers cannot run it. The README suggests about 8 CPUs and 50 GB of memory for a typical set, 16 CPUs and 60 GB for larger ones. The pipeline fetches its references at run time from BioSkryb's public S3 bucket.
+Docker does not run inside an unprivileged container; use a VM, or Apptainer (see the section on hosts without Docker). The README suggests about 8 CPUs and 50 GB of memory for a typical set, 16 CPUs and 60 GB for larger ones. You supply the reference files with `--genomes-base` (see Reference files).
 
 ## Gotchas
 
-- **The model will want to read defaults from the README. Do not.** It says `--reads_csv` where the code takes `--input_csv`, calls subsampling skipped by default when the config does not, and gives a different read length than the config. Use the pinned `nextflow.config`. It also lists `pipeline_metrics_summary.csv` as an output; 2.0.0-sn6 writes `qualimap_stats_mqc.csv` and `pipeline_metrics_summary_percents.csv` instead (the first real run was wrongly flagged `incomplete` because the wrapper required the README's name).
+- **The model will want to read defaults from the README. Do not.** It says `--reads_csv` where the code takes `--input_csv`, calls subsampling skipped by default when the config does not, and gives a different read length than the config. Use the pinned `nextflow.config`. It also lists `pipeline_metrics_summary.csv` as an output; 2.0.0-sn6 writes `qualimap_stats_mqc.csv` and `pipeline_metrics_summary_percents.csv` instead (the first real batch was wrongly flagged `incomplete` because the wrapper required the README's name).
 - **The model will want to use the newest Nextflow. Do not.** Nextflow 26.x cannot parse this pipeline's config (it includes two profile files that are not in the public repo). 25.04.6 and 24.10.5 parse it (config parse only; a full run on 24.10.5 was not tried). The wrapper pins 25.04.6.
 - **The model will want to say the pipeline copies its results. It does not.** BioSkryb's 37 `publishDir` directives set no mode, so Nextflow publishes symlinks into `work/`, and a config override does not change that (tested). Deleting `work/` would break every published result. After a successful run the wrapper replaces each link with a SHA-256-verified real copy (`results_materialised` in `result.json`); `work/` is then only needed for `--resume`, so after a successful run the wrapper removes it (`work_removed` in `result.json`). Broken links or failed copies are reported, left as symlinks, and `work/` is kept.
 - **The model will want to say the sandbox workaround is proven. It is not.** It was tested end to end with Nextflow 25.04.6 and one real image (seqtk 1.3) only. Whether other images, or many tasks sharing one writable sandbox, behave the same is untested.
@@ -424,8 +420,8 @@ Docker needs a Carolina Cloud VM; containers cannot run it. The README suggests 
 - **The model will want to treat Nextflow exit 0 as success. Do not.** The wrapper also requires the key outputs; otherwise the status is `incomplete`.
 - **The model will want to pre-downsample the FASTQs "to save time". Do not by default.** The pipeline already downsamples (seed 123) and a second pass changes the sample.
 - **The model will want to say the pipeline uses 100,000 reads per file by default. It does not.** Its `n_reads` counts R1 and R2 together, so that default was ~50,000 per file, and the wrapper no longer applies any default: the user chooses `--reads-per-file`. Never pick a number for the user.
-- **The model will want to run this inside a ClawBio container. Do not.** Docker-in-Docker is unsupported there and the memory is usually too small for STAR. Use a VM.
-- **The `groups` requirement comes from BioSkryb's README and was not verified in the QC-plots code.** If a run fails on it, report that to the user.
+- **The model will want to run Docker inside a container. Do not.** Docker-in-Docker is unsupported in unprivileged containers, and their memory is usually too small for STAR. Use a VM, or Apptainer with the sandbox steps.
+- **`groups` drives the QC plots.** Without it the consensus cluster image is not created. The user checks the `groups` column when reviewing the sample sheet the driver script wrote.
 
 ## Safety
 
