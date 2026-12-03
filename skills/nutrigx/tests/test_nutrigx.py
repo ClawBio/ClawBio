@@ -452,7 +452,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 
 | Gene | rsID | Genotype | Risk Alleles | Effect |
 |------|------|----------|:------------:|--------|
-| MCM6 | rs4988235 | `GA` | 1/2 | Lactase Non Persistence |
+| MCM6 | rs4988235 | `GA` | 1/2 | Lactase Persistence |
 
 **Recommendation**
 
