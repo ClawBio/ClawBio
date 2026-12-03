@@ -110,16 +110,12 @@ You are **scRNA Annotate**, a specialised ClawBio agent for single-cell annotati
 
 - **Without it**: Users re-run scanpy by hand and hope the Leiden clusters match the report.
 - **With it**: One command rebuilds the same clusters with the orchestrator's own code and writes labels per cell.
-- **Why ClawBio**: Clustering, QC and the CellTypist model guard are the `scrna` functions, not a copy. The curated label map is a plain CSV a human edits.
 
 ## Core Capabilities
 
-1. **Same clusters as `scrna`**: Calls the orchestrator's `qc_filter`, `run_preprocess` and `run_embedding_cluster`, so `--use-rep X_scvi` with defaults gives identical cluster sizes.
-2. **Per-cell CellTypist labels**: Local model only, labels and max probability stored per cell.
-3. **Cluster majority**: Majority label, support fraction and mean confidence per cluster; ties resolve alphabetically, as in `scrna`.
-4. **Curated label map**: `--label-map labels.csv` writes coarse lineages to `obs["cell_type"]`; the raw CellTypist majority stays in `obs["celltypist_cluster_label"]`.
-5. **Validation**: `--author-labels-key` writes a cluster by author-label purity table.
-6. **Editable template**: `tables/cluster_label_map_template.csv` is prefilled with the majority labels.
+1. **Same clusters as `scrna`**: reuses the orchestrator's QC, preprocessing and clustering code, so `--use-rep X_scvi` gives identical cluster sizes.
+2. **Per-cell and per-cluster labels**: local CellTypist model, majority label, support and mean confidence; ties resolve alphabetically.
+3. **Curated map and validation**: `--label-map` writes coarse lineages to `obs["cell_type"]`; `--author-labels-key` writes a purity table.
 
 ## Scope
 
@@ -164,40 +160,21 @@ python skills/scrna-annotate/scrna_annotate.py \
 python skills/scrna-annotate/scrna_annotate.py \
   --input integrated.h5ad --output annotate_out --backend none
 
-# Demo mode (offline, synthetic data)
-python skills/scrna-annotate/scrna_annotate.py --demo --output /tmp/demo
-
-# Via ClawBio runner (use --timeout for real data)
+# Via ClawBio runner (--timeout for real data); --demo is offline and synthetic:
+# 240 cells, 3 clusters, synthetic labels (not CellTypist), demo_label_map.csv merging two clusters
 python clawbio.py run scrna-annotate --input integrated.h5ad --output annotate_out --timeout 3600
 python clawbio.py run scrna-annotate --demo
 ```
 
 Flags: `--use-rep`, `--n-neighbors`, `--leiden-resolution`, `--random-state`, `--n-top-hvg`, `--n-pcs`, `--min-genes`, `--min-cells`, `--max-mt-pct`, `--backend`, `--annotation-model`, `--label-map`, `--author-labels-key`.
 
-## Demo
-
-```bash
-python clawbio.py run scrna-annotate --demo
-```
-
-Expected output: 240 synthetic cells in 3 Leiden clusters, synthetic labels (clearly marked, not CellTypist), `demo_label_map.csv` merging two clusters into one group, a purity table against the synthetic truth, and `annotated.h5ad`. No network or model needed.
-
 ## Algorithm / Methodology
 
-1. **QC and preprocessing**: `scrna` functions: min genes 200, min cells 3, max mitochondrial 20 percent; normalise to 1e4, log1p, 2000 Seurat HVGs.
-2. **Graph**: latent input uses `sc.pp.neighbors(use_rep=...)`; otherwise scale, PCA (arpack) on HVGs, then neighbors.
-3. **Clustering**: UMAP and `sc.tl.leiden` (leidenalg backend) with the seed given.
-4. **Cell labels**: `celltypist.annotate(majority_voting=False)`; confidence is the maximum class probability.
-5. **Cluster majority**: label with most cells; ties break alphabetically; support is its share of the cluster.
+1. **QC and preprocessing** (`scrna` functions): min genes 200, min cells 3, max mitochondrial 20 percent; normalise to 1e4, log1p, 2000 Seurat HVGs.
+2. **Graph and clusters**: `sc.pp.neighbors(use_rep=...)` for latent input, else scale and PCA (arpack) on HVGs; UMAP and `sc.tl.leiden` (leidenalg) with the seed given.
+3. **Labels**: `celltypist.annotate(majority_voting=False)`, confidence is the maximum class probability. Cluster majority is the label with most cells (ties alphabetical); support is its share.
 
 **Key parameters** (source: scrna-orchestrator defaults): neighbors 15, resolution 1.0, seed 0.
-
-## Example Queries
-
-- "Give me per-cell cell types for integrated.h5ad"
-- "Label the Leiden clusters and keep the labels so I can build pseudobulk"
-- "Collapse the CellTypist labels into T, B, NK, monocyte and DC"
-- "How well do the clusters agree with the author annotations?"
 
 ## Example Output
 
@@ -213,9 +190,6 @@ Expected output: 240 synthetic cells in 3 Leiden clusters, synthetic labels (cle
 | Cluster | Cells | Majority label | Support | Mean confidence | Final cell_type |
 |---|---|---|---|---|---|
 | 0 | 3373 | Tcm/Naive helper T cells | 0.477 | 0.6541 | CD4 T |
-| 1 | 3031 | Intermediate macrophages | 0.4995 | 0.5588 | CD14+ Monocytes |
-
-*ClawBio is a research tool. Not a medical device.*
 ```
 
 ## Output Structure
@@ -241,12 +215,7 @@ output_directory/
 
 ## Dependencies
 
-**Required**:
-- `scanpy` >= 1.10, `anndata` >= 0.10, `leidenalg`, `python-igraph`: clustering
-- `scikit-image`: needed by the orchestrator's shared code paths
-
-**Optional**:
-- `celltypist` plus a local model (for example `Immune_All_Low.pkl`): needed unless `--backend none`
+`scanpy`, `anndata`, `leidenalg`, `python-igraph`, `scikit-image`; `celltypist` plus a local model unless `--backend none`.
 
 ## Gotchas
 
@@ -261,7 +230,6 @@ output_directory/
 - **Local-first**: No data leaves the machine; no network calls.
 - **Disclaimer**: Every report carries the ClawBio medical disclaimer.
 - **Audit trail**: Command, environment and checksums are written to `reproducibility/`.
-- **No hallucinated science**: Labels come from the local model or the user's own map.
 
 ## Agent Boundary
 
@@ -269,9 +237,7 @@ The agent (LLM) dispatches and explains. The skill (Python) executes. The agent 
 
 ## Integration with Bio Orchestrator
 
-**Trigger conditions**: the orchestrator routes here when:
-- The user asks for per-cell labels, an annotated `.h5ad`, or a curated cluster-to-lineage map
-- Input is `integrated.h5ad` and the next step needs cell-type labels
+Routed here for per-cell labels, an annotated `.h5ad`, or a curated cluster-to-lineage map.
 
 **Chaining partners**:
 - `scrna-embedding`: its `integrated.h5ad` is the usual input.
@@ -280,12 +246,10 @@ The agent (LLM) dispatches and explains. The skill (Python) executes. The agent 
 
 ## Maintenance
 
-- **Review cadence**: Re-check when `scrna-orchestrator` changes its clustering or QC defaults, and on each CellTypist release.
-- **Staleness signals**: Cluster sizes no longer match `scrna`; a CellTypist model format change.
+- **Review cadence**: Re-check when `scrna-orchestrator` changes its clustering or QC defaults, and on each CellTypist release; stale if cluster sizes stop matching `scrna`.
 - **Deprecation**: If `scrna` starts writing per-cell labels and an `.h5ad`, archive this skill to `skills/_deprecated/`.
 
 ## Citations
 
 - [CellTypist](https://www.celltypist.org/): immune cell annotation models.
-- [Scanpy](https://scanpy.readthedocs.io/): graph, UMAP and Leiden.
 - [Traag et al. 2019](https://www.nature.com/articles/s41598-019-41695-z): Leiden algorithm.

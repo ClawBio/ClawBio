@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
 """ClawBio scRNA Annotate: per-cell CellTypist labels, cluster majority, curated label map.
 
-Closes the gap that `scrna` (scrna-orchestrator) writes reports but no per-cell
-labels: it rebuilds the orchestrator's graph and Leiden clustering with the same
-code, labels every cell with a local CellTypist model, and exports `annotated.h5ad`.
-
-Usage:
-    python scrna_annotate.py --input integrated.h5ad --output out_dir
-    python scrna_annotate.py --demo --output out_dir
+Rebuilds the scrna-orchestrator's graph and Leiden clusters with the same code, labels
+every cell with a local CellTypist model, and exports `annotated.h5ad`.
 """
 
 from __future__ import annotations
@@ -54,8 +49,6 @@ def _orchestrator():
     if _ORCH_MODULE is None:
         path = SKILL_DIR.parent / "scrna-orchestrator" / "scrna_orchestrator.py"
         spec = importlib.util.spec_from_file_location("scrna_orchestrator_for_annotate", path)
-        if spec is None or spec.loader is None:
-            raise RuntimeError(f"Cannot load scrna-orchestrator from {path}")
         module = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = module
         spec.loader.exec_module(module)
@@ -87,8 +80,7 @@ def _predict_celltypist(adata_norm, model_name: str) -> tuple[pd.DataFrame, dict
     result = celltypist.annotate(work, model=model, majority_voting=False)
     labels = result.predicted_labels["predicted_labels"].reindex(work.obs_names)
     confidence = result.probability_matrix.max(axis=1).reindex(work.obs_names)
-    frame = pd.DataFrame({"label": labels.astype(str).to_numpy(), "confidence": confidence.to_numpy()},
-                         index=work.obs_names)
+    frame = pd.DataFrame({"label": labels.astype(str).to_numpy(), "confidence": confidence.to_numpy()}, index=work.obs_names)
     return frame, {"backend": "celltypist", "model": model_path.name, "overlap_genes": overlap}
 
 
@@ -202,9 +194,8 @@ def _render_report(*, header: str, summary: dict[str, Any], annotations: pd.Data
     if notes:
         lines += ["## Notes", ""] + [f"- {n}" for n in notes] + [""]
     lines += ["## Outputs", "", "- `annotated.h5ad` (counts in `layers['counts']`, labels in `obs`)",
-              "- `tables/cluster_annotations.csv`", "- `tables/cluster_label_map_template.csv` (edit, then re-run with `--label-map`)",
-              "- `figures/umap_leiden.png`, `figures/umap_cell_type.png`",
-              "- `reproducibility/commands.sh`, `environment.yml`, `checksums.sha256`", ""]
+              "- `tables/cluster_annotations.csv`, `tables/cluster_label_map_template.csv` (edit, then re-run with `--label-map`)",
+              "- `figures/umap_leiden.png`, `figures/umap_cell_type.png`", "- `reproducibility/` bundle", ""]
     return "\n".join(lines) + generate_report_footer()
 
 
@@ -287,33 +278,28 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     annotated.obsm["X_umap"] = adata_graph.obsm["X_umap"]
     if "X_pca" in adata_graph.obsm and not resolved_rep:
         annotated.obsm["X_pca"] = adata_graph.obsm["X_pca"]
-    annotated.uns["clawbio_scrna_annotate"] = {
-        "backend": str(meta["backend"]), "model": str(meta["model"]),
-        "graph_basis": resolved_rep or "pca", "label_map_applied": str(label_map is not None)}
+    annotated.uns["clawbio_scrna_annotate"] = {"backend": str(meta["backend"]), "model": str(meta["model"]),
+                                               "graph_basis": resolved_rep or "pca", "label_map_applied": str(label_map is not None)}
     annotated.write_h5ad(output_dir / "annotated.h5ad")
 
-    annotations.to_csv(tables_dir / "cluster_annotations.csv", index=False)
-    pd.DataFrame({"cluster": annotations["cluster"], "label": annotations["predicted_cell_type"]}).to_csv(
-        tables_dir / "cluster_label_map_template.csv", index=False)
-    table_paths = [tables_dir / "cluster_annotations.csv", tables_dir / "cluster_label_map_template.csv"]
+    template = pd.DataFrame({"cluster": annotations["cluster"], "label": annotations["predicted_cell_type"]})
+    tables = {"cluster_annotations": (annotations, False), "cluster_label_map_template": (template, False)}
     if purity is not None:
-        purity.to_csv(tables_dir / "cluster_author_purity.csv", index=False)
-        crosstab.to_csv(tables_dir / "cluster_author_crosstab.csv")
-        table_paths += [tables_dir / "cluster_author_purity.csv", tables_dir / "cluster_author_crosstab.csv"]
+        tables.update(cluster_author_purity=(purity, False), cluster_author_crosstab=(crosstab, True))
+    table_paths = []
+    for name, (frame, keep_index) in tables.items():
+        table_paths.append(tables_dir / f"{name}.csv")
+        frame.to_csv(table_paths[-1], index=keep_index)
 
-    _plot_umap(annotated, "leiden", figures_dir / "umap_leiden.png", "Leiden clusters")
-    _plot_umap(annotated, "cell_type", figures_dir / "umap_cell_type.png", "cell_type")
     figure_paths = [figures_dir / "umap_leiden.png", figures_dir / "umap_cell_type.png"]
+    for key, path, title in zip(("leiden", "cell_type"), figure_paths, ("Leiden clusters", "cell_type")):
+        _plot_umap(annotated, key, path, title)
 
     version = skill_version(__file__)
     n_clusters = int(annotations.shape[0])
-    summary = {
-        "Cells (after QC)": int(annotated.n_obs),
-        "Leiden clusters": n_clusters,
-        "Graph basis": resolved_rep or "pca",
-        "Annotation backend": meta["backend"],
-        "Annotation model": meta["model"],
-    }
+    summary = {"Cells (after QC)": int(annotated.n_obs), "Leiden clusters": n_clusters,
+               "Graph basis": resolved_rep or "pca", "Annotation backend": meta["backend"],
+               "Annotation model": meta["model"]}
     input_files = [Path(p) for p in input_source["files"]] if input_source else None
     header = generate_report_header("scRNA Annotate Report", SKILL_NAME, version, input_files,
                                     {"Mode": "demo (synthetic)" if args.demo else "input"})
@@ -368,19 +354,13 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    if not args.demo and not args.input:
-        print("ERROR: Provide --input <input.h5ad|10x_dir> or --demo", file=sys.stderr)
-        sys.exit(1)
     try:
         result = run_pipeline(args)
     except Exception as exc:  # noqa: BLE001
         print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(1)
-    print("\nscRNA Annotate complete")
-    print(f"  Report: {result['report_path']}")
-    print(f"  Output: {result['output_dir']}")
-    print(f"  Cells: {result['n_cells']}")
-    print(f"  Leiden clusters: {result['n_clusters']}")
+    print(f"\nscRNA Annotate complete\n  Report: {result['report_path']}\n  Output: {result['output_dir']}\n"
+          f"  Cells: {result['n_cells']}\n  Leiden clusters: {result['n_clusters']}")
 
 
 if __name__ == "__main__":
