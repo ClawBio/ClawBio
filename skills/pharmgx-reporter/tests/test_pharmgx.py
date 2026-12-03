@@ -85,9 +85,9 @@ def _profiles():
 
 
 def test_cyp2c19_diplotype():
-    """Demo patient: rs4244285 AG (*2 het) + rs12248560 CT (*17 het) → phase ambiguity."""
+    """Demo patient: rs4244285 AG (*2 het) + rs12248560 CT (*17 het) → *2/*17."""
     p = _profiles()
-    assert "Indeterminate (phase ambiguity" in p["CYP2C19"]["diplotype"]
+    assert p["CYP2C19"]["diplotype"] == "*17/*2"
 
 
 def test_cyp2d6_diplotype():
@@ -117,9 +117,38 @@ def test_cyp3a5_diplotype():
 # ── Phenotype Assignment ──────────────────────────────────────────────────────
 
 def test_cyp2c19_intermediate():
-    """CYP2C19 *2 het + *17 het: phase ambiguity flagged as Indeterminate."""
+    """CYP2C19 *2 het + *17 het: CPIC diplotype table assigns *2/*17 Intermediate (#989)."""
     p = _profiles()
-    assert "Indeterminate" in p["CYP2C19"]["phenotype"]
+    assert p["CYP2C19"]["phenotype"] == "Intermediate Metabolizer"
+
+
+# Each pair is a no-function allele with a normal/increased-function allele, so
+# cis and trans give the same phenotype and the CPIC diplotype table applies.
+# Expected values from api.cpicpgx.org/v1/diplotype (generesult), e.g.
+# genesymbol=eq.CYP2C19&diplotype=eq.*2/*17 -> "Intermediate Metabolizer".
+@pytest.mark.parametrize("gene, genotypes, diplotype, phenotype", [
+    ("CYP2C19", {"rs4244285": "AG", "rs12248560": "CT"}, "*17/*2", "Intermediate Metabolizer"),
+    ("CYP2C19", {"rs4986893": "AG", "rs12248560": "CT"}, "*17/*3", "Intermediate Metabolizer"),
+    ("CYP2C19", {"rs28399504": "AG", "rs12248560": "CT"}, "*17/*4", "Intermediate Metabolizer"),
+    ("CYP2D6", {"rs3892097": "CT", "rs16947": "AG"}, "*2/*4", "Intermediate Metabolizer"),
+    ("CYP2D6", {"rs5030655": "AC", "rs16947": "AG"}, "*2/*6", "Intermediate Metabolizer"),
+])
+def test_no_function_with_normal_or_increased_het_takes_cpic_call(gene, genotypes, diplotype, phenotype):
+    """Phase cannot change these phenotypes, so they are not withheld as phase-ambiguous (#989)."""
+    d = call_diplotype(gene, {r: {"genotype": g} for r, g in genotypes.items()})
+    assert d == diplotype
+    assert call_phenotype(gene, d) == phenotype
+
+
+@pytest.mark.parametrize("gene, genotypes", [
+    ("CYP2C19", {"rs4244285": "AG", "rs4986893": "AG"}),   # *2/*3 (PM) vs *1/(*2+*3) (IM)
+    ("TPMT", {"rs1800460": "CT", "rs1142345": "CT"}),      # *3B/*3C (PM) vs *1/*3A (IM)
+    ("CYP2B6", {"rs28399499": "CT", "rs3745274": "GT"}),    # *9/*18 (PM) vs *1/(*9+*18) (IM)
+])
+def test_two_reduced_function_hets_stay_phase_ambiguous(gene, genotypes):
+    """Two heterozygous no/decreased-function alleles are still withheld (phase-dependent here)."""
+    d = call_diplotype(gene, {r: {"genotype": g} for r, g in genotypes.items()})
+    assert d.startswith("Indeterminate (phase ambiguity")
 
 
 def test_cyp2d6_star2_star41_is_normal():
@@ -202,12 +231,12 @@ def test_drug_lookup_returns_all_categories():
     assert total > 0
 
 
-def test_clopidogrel_indeterminate_for_phase_ambiguous():
-    """CYP2C19 *2+*17 phase ambiguity -> Clopidogrel should be indeterminate."""
+def test_clopidogrel_caution_for_cyp2c19_star2_star17():
+    """CYP2C19 *2/*17 is Intermediate (CPIC) -> Clopidogrel caution, not indeterminate (#989)."""
     p = _profiles()
     results = lookup_drugs(p)
-    clop = [d for d in results["indeterminate"] if d["drug"] == "Clopidogrel"]
-    assert len(clop) == 1, "Clopidogrel should be in indeterminate list when CYP2C19 is phase-ambiguous"
+    clop = [d for d in results["caution"] if d["drug"] == "Clopidogrel"]
+    assert len(clop) == 1, "Clopidogrel should be caution for a CYP2C19 Intermediate Metabolizer"
 
 
 def test_codeine_standard_for_normal_cyp2d6():
@@ -807,8 +836,8 @@ def test_demo_file_is_grch37_and_still_yields_real_diplotypes():
     # GRCh37 override used to destroy.
     assert "Indeterminate" not in calls["CYP2C9"]
     assert "Indeterminate" not in call_phenotype("CYP2C9", calls["CYP2C9"])
-    # Remaining Indeterminates must be scientific (e.g. CYP2C19 *2/*17 phase
-    # ambiguity), never coordinate-related.
+    # Remaining Indeterminates must be scientific (e.g. incomplete coverage),
+    # never coordinate-related.
     determinate = [g for g, d in calls.items() if "Indeterminate" not in d]
     assert len(determinate) >= 8, f"only {len(determinate)} genes called: {calls}"
 
@@ -1116,7 +1145,7 @@ def test_demo_output_matches_snapshot(tmp_path):
 
 ## DATA QUALITY WARNING
 
-**5 gene(s) have unmapped diplotypes**: CYP2C19, DPYD, TPMT, UGT1A1, NUDT15. These diplotypes could not be matched to a known phenotype. Clinical pharmacogenomic testing is recommended.
+**4 gene(s) have unmapped diplotypes**: DPYD, TPMT, UGT1A1, NUDT15. These diplotypes could not be matched to a known phenotype. Clinical pharmacogenomic testing is recommended.
 
 **Gene-Specific Limitations:**
 
@@ -1158,10 +1187,10 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 
 | Category | Count |
 |----------|-------|
-| Standard dosing | 31 |
-| Use with caution | 10 |
+| Standard dosing | 40 |
+| Use with caution | 11 |
 | Avoid / use alternative | 1 |
-| Insufficient data | 17 |
+| Insufficient data | 7 |
 
 ### Actionable Alerts
 
@@ -1171,6 +1200,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 
 **USE WITH CAUTION:**
 
+- **Clopidogrel** (Plavix) [CYP2C19]
 - **Phenytoin** (Dilantin) [CYP2C9]
 - **Celecoxib** (Celebrex) [CYP2C9]
 - **Flurbiprofen** (Ansaid) [CYP2C9]
@@ -1188,7 +1218,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 
 | Gene | Full Name | Diplotype | Phenotype |
 |------|-----------|-----------|-----------|
-| CYP2C19 | Cytochrome P450 2C19 | Indeterminate (phase ambiguity: *2(rs4244285) + *17(rs12248560)) | Indeterminate (phase ambiguity: *2(rs4244285) + *17(rs12248560)) |
+| CYP2C19 | Cytochrome P450 2C19 | *17/*2 | Intermediate Metabolizer |
 | CYP2D6 | Cytochrome P450 2D6 | *2/*41 | Normal Metabolizer |
 | CYP2C9 | Cytochrome P450 2C9 | *1/*2 | Intermediate Metabolizer |
 | VKORC1 | Vitamin K Epoxide Reductase | TT | High Warfarin Sensitivity |
@@ -1242,6 +1272,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 |------|-------|-------|------|--------|
 | Warfarin | Coumadin | Anticoagulant | CYP2C9+VKORC1 | AVOID |
 | Celecoxib | Celebrex | NSAID | CYP2C9 | CAUTION |
+| Clopidogrel | Plavix | Antiplatelet Agent | CYP2C19 | CAUTION |
 | Efavirenz | Sustiva | Antiretroviral | CYP2B6 | CAUTION |
 | Flurbiprofen | Ansaid | NSAID | CYP2C9 | CAUTION |
 | Ibuprofen | Advil / Motrin | NSAID | CYP2C9 | CAUTION |
@@ -1254,51 +1285,50 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | Atazanavir | Reyataz | Antiretroviral | UGT1A1 | INDETERMINATE - INSUFFICIENT DATA |
 | Azathioprine | Imuran | Immunosuppressant | TPMT | INDETERMINATE - INSUFFICIENT DATA |
 | Capecitabine | Xeloda | Antineoplastic | DPYD | INDETERMINATE - INSUFFICIENT DATA |
-| Citalopram | Celexa | SSRI Antidepressant | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
-| Clopidogrel | Plavix | Antiplatelet Agent | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
-| Dexlansoprazole | Dexilant | Proton Pump Inhibitor | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
-| Escitalopram | Lexapro | SSRI Antidepressant | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
-| Esomeprazole | Nexium | Proton Pump Inhibitor | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
 | Fluorouracil | 5-FU | Antineoplastic | DPYD | INDETERMINATE - INSUFFICIENT DATA |
 | Irinotecan | Camptosar | Antineoplastic | UGT1A1 | INDETERMINATE - INSUFFICIENT DATA |
-| Lansoprazole | Prevacid | Proton Pump Inhibitor | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
 | Mercaptopurine | Purinethol | Immunosuppressant | TPMT | INDETERMINATE - INSUFFICIENT DATA |
-| Omeprazole | Prilosec | Proton Pump Inhibitor | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
-| Pantoprazole | Protonix | Proton Pump Inhibitor | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
-| Sertraline | Zoloft | SSRI Antidepressant | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
 | Thioguanine | Tabloid | Immunosuppressant | TPMT | INDETERMINATE - INSUFFICIENT DATA |
-| Voriconazole | Vfend | Antifungal | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
 | Amitriptyline | Elavil | Tricyclic Antidepressant | CYP2D6 | STANDARD |
 | Aripiprazole | Abilify | Antipsychotic | CYP2D6 | STANDARD |
 | Atomoxetine | Strattera | ADHD Medication | CYP2D6 | STANDARD |
 | Atorvastatin | Lipitor | Statin | SLCO1B1 | STANDARD |
 | Bupropion | Wellbutrin / Zyban | Antidepressant / Smoking Cessation | CYP2B6 | STANDARD |
+| Citalopram | Celexa | SSRI Antidepressant | CYP2C19 | STANDARD |
 | Clomipramine | Anafranil | Tricyclic Antidepressant | CYP2D6 | STANDARD |
 | Clozapine | Clozaril | Antipsychotic | CYP1A2 | STANDARD |
 | Codeine | Tylenol w/ Codeine | Opioid Analgesic | CYP2D6 | STANDARD |
 | Desipramine | Norpramin | Tricyclic Antidepressant | CYP2D6 | STANDARD |
+| Dexlansoprazole | Dexilant | Proton Pump Inhibitor | CYP2C19 | STANDARD |
 | Dextromethorphan | Robitussin DM | Antitussive | CYP2D6 | STANDARD |
 | Diclofenac | Voltaren | NSAID | CYP2C9 | STANDARD |
 | Doxepin | Sinequan | Tricyclic Antidepressant | CYP2D6 | STANDARD |
+| Escitalopram | Lexapro | SSRI Antidepressant | CYP2C19 | STANDARD |
+| Esomeprazole | Nexium | Proton Pump Inhibitor | CYP2C19 | STANDARD |
 | Fluoxetine | Prozac | SSRI Antidepressant | CYP2D6 | STANDARD |
 | Haloperidol | Haldol | Antipsychotic | CYP2D6 | STANDARD |
 | Hydrocodone | Vicodin | Opioid Analgesic | CYP2D6 | STANDARD |
 | Imipramine | Tofranil | Tricyclic Antidepressant | CYP2D6 | STANDARD |
+| Lansoprazole | Prevacid | Proton Pump Inhibitor | CYP2C19 | STANDARD |
 | Metoprolol | Lopressor | Beta-Blocker | CYP2D6 | STANDARD |
 | Nortriptyline | Pamelor | Tricyclic Antidepressant | CYP2D6 | STANDARD |
+| Omeprazole | Prilosec | Proton Pump Inhibitor | CYP2C19 | STANDARD |
 | Ondansetron | Zofran | Antiemetic | CYP2D6 | STANDARD |
 | Oxycodone | OxyContin | Opioid Analgesic | CYP2D6 | STANDARD |
+| Pantoprazole | Protonix | Proton Pump Inhibitor | CYP2C19 | STANDARD |
 | Paroxetine | Paxil | SSRI Antidepressant | CYP2D6 | STANDARD |
 | Pravastatin | Pravachol | Statin | SLCO1B1 | STANDARD |
 | Propafenone | Rythmol | Antiarrhythmic | CYP2D6 | STANDARD |
 | Risperidone | Risperdal | Antipsychotic | CYP2D6 | STANDARD |
 | Rosuvastatin | Crestor | Statin | SLCO1B1 | STANDARD |
+| Sertraline | Zoloft | SSRI Antidepressant | CYP2C19 | STANDARD |
 | Simvastatin | Zocor | Statin | SLCO1B1 | STANDARD |
 | Tacrolimus | Prograf | Immunosuppressant | CYP3A5 | STANDARD |
 | Tamoxifen | Nolvadex | SERM (Oncology) | CYP2D6 | STANDARD |
 | Tramadol | Ultram | Opioid Analgesic | CYP2D6 | STANDARD |
 | Trimipramine | Surmontil | Tricyclic Antidepressant | CYP2D6 | STANDARD |
 | Venlafaxine | Effexor | SNRI Antidepressant | CYP2D6 | STANDARD |
+| Voriconazole | Vfend | Antifungal | CYP2C19 | STANDARD |
 
 ---
 
@@ -1344,17 +1374,17 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
     "pgx_snps_total": 33,
     "genes_profiled": 13,
     "drugs_assessed": 59,
-    "drugs_standard": 31,
-    "drugs_caution": 10,
+    "drugs_standard": 40,
+    "drugs_caution": 11,
     "drugs_avoid": 1,
-    "drugs_indeterminate": 17,
+    "drugs_indeterminate": 7,
     "clinpgx_enriched": 0
   },
   "data": {
     "gene_profiles": {
       "CYP2C19": {
-        "diplotype": "Indeterminate (phase ambiguity: *2(rs4244285) + *17(rs12248560))",
-        "phenotype": "Indeterminate (phase ambiguity: *2(rs4244285) + *17(rs12248560))"
+        "diplotype": "*17/*2",
+        "phenotype": "Intermediate Metabolizer"
       },
       "CYP2D6": {
         "diplotype": "*2/*41",
@@ -1407,6 +1437,69 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
     },
     "drug_recommendations": {
       "standard": [
+        {
+          "drug": "Omeprazole",
+          "brand": "Prilosec",
+          "class": "Proton Pump Inhibitor",
+          "gene": "CYP2C19",
+          "classification": "standard"
+        },
+        {
+          "drug": "Pantoprazole",
+          "brand": "Protonix",
+          "class": "Proton Pump Inhibitor",
+          "gene": "CYP2C19",
+          "classification": "standard"
+        },
+        {
+          "drug": "Lansoprazole",
+          "brand": "Prevacid",
+          "class": "Proton Pump Inhibitor",
+          "gene": "CYP2C19",
+          "classification": "standard"
+        },
+        {
+          "drug": "Esomeprazole",
+          "brand": "Nexium",
+          "class": "Proton Pump Inhibitor",
+          "gene": "CYP2C19",
+          "classification": "standard"
+        },
+        {
+          "drug": "Dexlansoprazole",
+          "brand": "Dexilant",
+          "class": "Proton Pump Inhibitor",
+          "gene": "CYP2C19",
+          "classification": "standard"
+        },
+        {
+          "drug": "Citalopram",
+          "brand": "Celexa",
+          "class": "SSRI Antidepressant",
+          "gene": "CYP2C19",
+          "classification": "standard"
+        },
+        {
+          "drug": "Escitalopram",
+          "brand": "Lexapro",
+          "class": "SSRI Antidepressant",
+          "gene": "CYP2C19",
+          "classification": "standard"
+        },
+        {
+          "drug": "Sertraline",
+          "brand": "Zoloft",
+          "class": "SSRI Antidepressant",
+          "gene": "CYP2C19",
+          "classification": "standard"
+        },
+        {
+          "drug": "Voriconazole",
+          "brand": "Vfend",
+          "class": "Antifungal",
+          "gene": "CYP2C19",
+          "classification": "standard"
+        },
         {
           "drug": "Codeine",
           "brand": "Tylenol w/ Codeine",
@@ -1627,6 +1720,13 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
       ],
       "caution": [
         {
+          "drug": "Clopidogrel",
+          "brand": "Plavix",
+          "class": "Antiplatelet Agent",
+          "gene": "CYP2C19",
+          "classification": "caution"
+        },
+        {
           "drug": "Phenytoin",
           "brand": "Dilantin",
           "class": "Antiepileptic",
@@ -1707,76 +1807,6 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
         }
       ],
       "indeterminate": [
-        {
-          "drug": "Clopidogrel",
-          "brand": "Plavix",
-          "class": "Antiplatelet Agent",
-          "gene": "CYP2C19",
-          "classification": "indeterminate"
-        },
-        {
-          "drug": "Omeprazole",
-          "brand": "Prilosec",
-          "class": "Proton Pump Inhibitor",
-          "gene": "CYP2C19",
-          "classification": "indeterminate"
-        },
-        {
-          "drug": "Pantoprazole",
-          "brand": "Protonix",
-          "class": "Proton Pump Inhibitor",
-          "gene": "CYP2C19",
-          "classification": "indeterminate"
-        },
-        {
-          "drug": "Lansoprazole",
-          "brand": "Prevacid",
-          "class": "Proton Pump Inhibitor",
-          "gene": "CYP2C19",
-          "classification": "indeterminate"
-        },
-        {
-          "drug": "Esomeprazole",
-          "brand": "Nexium",
-          "class": "Proton Pump Inhibitor",
-          "gene": "CYP2C19",
-          "classification": "indeterminate"
-        },
-        {
-          "drug": "Dexlansoprazole",
-          "brand": "Dexilant",
-          "class": "Proton Pump Inhibitor",
-          "gene": "CYP2C19",
-          "classification": "indeterminate"
-        },
-        {
-          "drug": "Citalopram",
-          "brand": "Celexa",
-          "class": "SSRI Antidepressant",
-          "gene": "CYP2C19",
-          "classification": "indeterminate"
-        },
-        {
-          "drug": "Escitalopram",
-          "brand": "Lexapro",
-          "class": "SSRI Antidepressant",
-          "gene": "CYP2C19",
-          "classification": "indeterminate"
-        },
-        {
-          "drug": "Sertraline",
-          "brand": "Zoloft",
-          "class": "SSRI Antidepressant",
-          "gene": "CYP2C19",
-          "classification": "indeterminate"
-        },
-        {
-          "drug": "Voriconazole",
-          "brand": "Vfend",
-          "class": "Antifungal",
-          "gene": "CYP2C19",
-          "classification": "indeterminate"
-        },
         {
           "drug": "Fluorouracil",
           "brand": "5-FU",
