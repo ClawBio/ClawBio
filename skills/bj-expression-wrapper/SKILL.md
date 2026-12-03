@@ -5,6 +5,7 @@ description: >-
   HTSeq, Qualimap, MultiQC) on demultiplexed FASTQ pairs through Nextflow, with
   preflight checks, a pinned tag and a reproducibility bundle.
 license: MIT
+compatibility: "Needs network access to ftp.ncbi.nlm.nih.gov, ftp.ensembl.org, public.ecr.aws, quay.io, bioskryb-public-data.s3.amazonaws.com; requires Java, Nextflow 25.04.6 and Docker or Apptainer"
 metadata:
   version: "0.1.0"
   author: ClawBio contributors
