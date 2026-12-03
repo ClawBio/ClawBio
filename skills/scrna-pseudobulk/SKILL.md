@@ -93,6 +93,12 @@ You are **scRNA Pseudobulk**, a specialised ClawBio agent for single-cell transc
 - **Without it**: Users hand-write groupby loops, forget to use raw counts, or run Wilcoxon tests on cells, which treats thousands of cells from a few donors as independent replicates and gives absurdly small p-values.
 - **With it**: One command writes a counts table and a metadata table per cell type with n_cells per sample, drops thin samples, skips cell types without replicates, and prints the exact `rnaseq` command to run next.
 
+## Core Capabilities
+
+1. **Aggregate per sample and cell type**: sums raw counts, with `n_cells` per sample.
+2. **Replicate guards**: drops thin samples and skips cell types without replicates, with the reason recorded.
+3. **`rnaseq`-ready tables**: counts and metadata CSVs plus the exact `rnaseq` command per cell type.
+
 ## Scope
 
 **One skill, one task.** This skill aggregates counts and writes tables. It does not normalise, test, plot or annotate. Differential expression belongs to `rnaseq`.
@@ -137,6 +143,14 @@ uv run python clawbio.py run scrna-pseudobulk --demo --output /abs/path/demo_out
 
 Flags: `--sample-key`, `--group-key`, `--groups`, `--covariates`, `--min-cells` (30), `--min-samples-per-level` (2), `--replicate-covariates`, `--layer`, `--design-formula` (only printed in the report), `--contrast` (printed in the report; its factor, e.g. `condition` in `condition,stim,ctrl`, also becomes the default `--replicate-covariates`, so a donor missing from one cell type does not skip that cell type).
 
+## Demo
+
+```bash
+uv run python clawbio.py run scrna-pseudobulk --demo --output /tmp/scrna_pseudobulk_demo
+```
+
+Synthetic 4-donor ctrl/stim data; offline.
+
 ## Algorithm / Methodology
 
 1. **Counts**: use `layers["counts"]` if present, else `X`; reject non-integer values.
@@ -147,6 +161,11 @@ Flags: `--sample-key`, `--group-key`, `--groups`, `--covariates`, `--min-cells` 
 **Key thresholds / parameters**:
 - `--min-cells` 30: common pseudobulk practice; very small pseudobulk samples are noisy (see Squair et al. 2021).
 - `--min-samples-per-level` 2: a level with one sample has no replicate to estimate variance.
+
+## Example Queries
+
+- "Pseudobulk this annotated h5ad by cell type and donor"
+- "Test stim vs ctrl per cell type with donor as a covariate"
 
 ## Example Output
 
@@ -181,6 +200,10 @@ output_directory/
     ├── environment.yml
     └── checksums.sha256
 ```
+
+## Dependencies
+
+`anndata`, `pandas`, `numpy`, `scipy`.
 
 ## Gotchas
 
