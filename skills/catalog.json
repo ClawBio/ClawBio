@@ -314,7 +314,7 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run bam-to-fastq --demo",
       "dependencies": [
-        "python>=3.11"
+        "python>=3.12"
       ],
       "tags": [
         "bam",
