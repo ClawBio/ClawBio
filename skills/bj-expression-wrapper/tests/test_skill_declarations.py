@@ -50,3 +50,9 @@ def test_data_handling_row_names_every_declared_host_and_no_github_step():
         assert host in row, f"docs/data-handling.md row does not name {host}"
     assert "github.com" not in row and "git clone" not in row, "the pipeline arrives as a zip"
     assert "no network call itself" in row and "email" in row
+
+
+def test_declared_python_is_the_projects_minimum():
+    """CONTRIBUTING: Python 3.12+. The frontmatter must not promise an older interpreter."""
+    deps = read_skill_manifest(SKILL_DIR).dependencies
+    assert deps["python"] == ">=3.12"

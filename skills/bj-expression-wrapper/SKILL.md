@@ -40,7 +40,7 @@ metadata:
         - json
       description: Machine-readable results, output paths and warnings
   dependencies:
-    python: ">=3.11"
+    python: ">=3.12"
   demo_data:
     - path: examples/demo_samplesheet.csv
       description: Two synthetic samples (20 reads each); the demo plans a run but runs nothing
