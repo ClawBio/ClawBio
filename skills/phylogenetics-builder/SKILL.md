@@ -3,6 +3,11 @@ name: phylogenetics-builder
 description: End-to-end ML phylogenetic tree inference — MSA, trimming, ModelFinder, IQ-TREE2/RAxML-NG.
 license: MIT
 metadata:
+  runtime:
+    alias: phylo
+    demo_args:
+    - --demo
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:
@@ -39,6 +44,11 @@ metadata:
     - molecular phylogeny
   author: ClawBio
   version: 0.3.0
+  tags:
+  - phylogenetics
+  - bioinformatics
+  - genomics
+  - workflows
   demo_data:
   - path: demo_alignment.fasta
     description: "Synthetic 12-taxon primate alignment (500 bp, pre-aligned)"

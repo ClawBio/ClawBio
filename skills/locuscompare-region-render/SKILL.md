@@ -272,7 +272,7 @@ render_block:
   fetched_at: '2026-05-09T11:42:06Z'
 ```
 
-`<output_dir>/figure.png`: four panels stacked - outcome Manhattan (cholesterol-VLDL), exposure Manhattan (SORT1 eQTL), GENCODE gene track (CELSR2, PSRC1, SORT1, SARS1, SYPL2, ATXN7L2, ...), cross-trait `-log10p` scatter (tight diagonal at the top-right where the lead lives), effect-size scatter (negative slope). A representative rendering is bundled at `examples/02_eqtl_catalogue_x_gwas_catalog/expected_render.png`.
+`<output_dir>/figure.png`: four panels stacked - outcome Manhattan (cholesterol-VLDL), exposure Manhattan (SORT1 eQTL), GENCODE gene track (CELSR2, PSRC1, SORT1, SARS1, SYPL2, ATXN7L2, ...), cross-trait `-log10p` scatter (tight diagonal at the top-right where the lead lives), effect-size scatter (negative slope).
 
 Output directory layout:
 

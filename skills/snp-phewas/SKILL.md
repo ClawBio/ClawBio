@@ -51,7 +51,7 @@ metadata:
         - tsv
       description: One row per catalog outcome per dataset with status and plain-language label
   dependencies:
-    python: ">=3.11"
+    python: ">=3.12"
     packages:
       - requests>=2.28
       - matplotlib>=3.7
@@ -263,145 +263,28 @@ acknowledgments in `demo/README.md`).
 
 ## Algorithm / Methodology
 
-**Datasets** (`datasets.yaml`, `--list-datasets`):
+In brief (detail in `references/`):
 
-| dataset_id | outcomes | build | access |
-|---|---|---|---|
-| `pan_ukbb_eur` (default) | 7,160 | GRCh37 | per-outcome tabix files on AWS Open Data |
-| `pan_ukbb_afr` / `_amr` / `_csa` / `_eas` / `_mid` | 2,445 / 982 / 2,739 / 1,533 / 1,248 | GRCh37 | same files |
-| `finngen_r12` (default) | 2,469 | GRCh38 | PheWeb variant API + per-endpoint tabix files |
-| `mvp_eur` (default) | 2,070 (1,221 readable) | GRCh38, autosomes | the GWAS Catalog's harmonized per-study tabix files |
-| `mvp_afr` / `_amr` / `_eas` / `_meta` | 1,757 / 1,479 / 500 / 1,731 | same | same |
+- **Datasets**: `pan_ukbb_eur`, `finngen_r12` and `mvp_eur` by default; the other Pan-UK
+  Biobank and MVP groups and the MVP meta-analysis on request (`--list-datasets`).
+- **Status**: every catalog outcome is exactly one row; `ok` and `low_confidence` carry
+  values, and every other status says why there is none.
+- **Effect allele**: allele order decides orientation; a swapped record has its beta negated
+  and EAF flipped, and a swapped strand-ambiguous record keeps its p and SE with its
+  direction withheld.
+- **Replication**: a pair replicates when both p < 0.05 / (outcomes the pair shares) with
+  the same sign; two datasets that share participants are never compared. An MVP group and
+  the MVP meta-analysis that both replicate against a third biobank are one piece of
+  evidence, not two (the group's participants are in both).
+- **Exit status**: when no source answered for any outcome, the run is still written,
+  `result.json` has status `error`, and the script exits 3. A null FinnGen API answer or a
+  variant absent from a dataset is an answer and exits 0.
 
-Pan-UK Biobank counts are the 2024-06-26 manifest, FinnGen's the R12 manifest (md5 pinned).
-**Million Veteran Program** (Verma A et al. Science 2024;385:eadj1182) is served by the GWAS
-Catalog as one study per (trait, population): 7,537 studies on the 2026-10-19 snapshot. The
-catalog (`snp_phewas_mvp_catalog.py`, `catalogs/mvp_outcomes.tsv.gz`) is built offline from
-three md5-pinned snapshots in `catalogs/mvp_source/` and lists EVERY study with its access
-status: 4,442 harmonized (sorted, indexed, readable), 1,580 held only as an unsorted file
-the Catalog has not harmonized, 1,515 deposited without summary statistics. A study with no
-readable file is a row with status `source_file_not_readable`, never read and never a null.
-BioBank Japan is listed as not included, with the reason.
-
-**Status** (every catalog outcome is exactly one row): `ok`, `low_confidence` (tested;
-flagged by Pan-UK Biobank for too few carriers), `not_tested_in_outcome`,
-`absent_in_dataset`, `allele_mismatch`, `build_unmappable` (permanent for this variant);
-`dataset_unreachable` (an outage, never an absence), `source_file_missing`,
-`record_unparsable`, `above_api_reporting_threshold` (FinnGen API: tested, p >= 0.05),
-`not_queried` (outside this lookup), `source_file_not_readable` (an MVP study the GWAS
-Catalog holds with no position-indexed file; outside every significance denominator) (not
-yet: a re-run or a later release can change them); and `outcome_not_in_catalog`, kept apart
-(the FinnGen API returns one endpoint its R12 manifest lacks, `K11_GINGIVITIS_PERIODONTAL`).
-
-**Effect allele**: all sources report reference / alternative alleles on the forward strand
-of their build, so allele ORDER decides orientation. Same order: kept. Swapped: beta
-negated, EAF 1 - EAF, `allele_flip_applied`. Swapped and strand-ambiguous: direction
-withheld (`direction_withheld_reason`), p and SE kept. Other alleles: `allele_mismatch`.
-EAF is `af_<ancestry>` (Pan-UK Biobank continuous), the controls' `af_controls_<ancestry>`
-(Pan-UK Biobank case/control), `af_alt` (FinnGen) or `effect_allele_frequency` (MVP).
-
-**Reading the GWAS Catalog harmonized files** (MVP): lines end in CRLF (stripped from the
-header and each record). The file is reference-anchored with ref = `other_allele`, alt =
-`effect_allele`. Case/control files carry an odds ratio with `standard_error = NA`: beta =
-ln OR, and SE is the one that reproduces the file's own p, because the odds ratio and its
-interval are rounded to about three significant digits (on the bundled ischemic heart
-disease slice, an interval-width SE missed the file's p on 85 of 150 records by more than
-1e-3 in p or 0.05 in log10 p); the interval is used only where p cannot give an SE (p = 0 or
-1, a null effect). `p_value` underflows to 0 at strong hits: -log10 p is then derived from
-beta / SE in log space (within 2e-11 of scipy over |z| 0.1 to 300) and `status_detail`
-says so. A record the Catalog's harmonizer could not orient (`hm_code` 9 or 14-18) keeps
-its p and SE; beta and EAF are withheld (`source_not_orientated`). In the two MVP files the
-demo slices come from (GCST90475416 and GCST90475929, both harmonized with palindromic mode
-`forward`), every record carries code 5, 6 or 10 to 13 (all 19,681,119 and 19,669,670
-records read, 2026-10-24); the 38,609 and 38,598 sites their own logs, bundled beside the
-demo slices, count as failed (codes 15 and 16) are not in the files. The withhold rule
-covers the codes these files do not exercise, such as 9 (palindromic mode `drop`); a code
-outside the Catalog's code table
-(https://www.ebi.ac.uk/gwas/docs/methods/summary-statistics), or a harmonized file with no
-`hm_code` column, is a `record_unparsable` row.
-
-**Harmonization** (`catalogs/biobank_outcome_crosswalk.tsv.gz`, one row per outcome of each
-biobank, mapped or not; 2,469 + 7,223 + 7,537 rows): join key `ICD10:<block>` for a Pan-UK
-Biobank ICD-10 outcome, `PHECODE:<code>` for a Pan-UK Biobank both-sexes phecode outcome and
-the MVP studies on the same code, `PANUKBB:<outcome_id>` for another Pan-UK Biobank outcome
-FinnGen or an MVP measurement matched; a FinnGen endpoint takes its match's key. Bases:
-`finngen_published_match` (FinnGen's R12 mapping files), `icd10_exact` (an ICD-10-only
-definition naming one block whole), `icd10_code`, `phecode_code`, `phecode_same_code`,
-`curated_name_match` (the reviewed MVP measurement table,
-`catalogs/mvp_measurement_matches.tsv`), `summary_statistic_variant` (an MVP maximum /
-minimum: keeps the id, never compared), `icd10_broad_only` (only a broader or narrower
-counterpart: NOT compared), `measurement_near_equivalent`, `sex_stratum_only`, `unmapped`.
-When several outcomes of one dataset share a key (25 of the 589 Pan-UK Biobank x FinnGen
-keys), one representative is compared (one the source tested first, then strongest basis,
-then most cases); the others keep their rows.
-
-**Replication**: per pair, `n_shared` = harmonized outcomes BOTH catalogs carry with a
-readable file, whatever the lookup could read (an outage cannot loosen the threshold; an
-unreadable MVP study is known from the catalog before any read). Default three biobanks:
-Pan-UK Biobank x FinnGen 589, Pan-UK Biobank x MVP 724, FinnGen x MVP 157. Replicates = both
-p < 0.05 / n_shared, same sign. Other verdicts: same direction significant in one only;
-opposite directions significant in both; significant in one only, direction not shared;
-significant in both with a direction withheld; tested in both, significant in neither; and
-three no-comparison verdicts (not tested in one, not read in one, low confidence in one). An
-outcome one dataset of a pair does not carry is `no_counterpart` for that pair: drawn blank,
-not counted. With three datasets, outcomes all three carry (157 by default) get a
-`three_way` class at 0.05 / n_shared_3: replicates in all three, in two (the pair named),
-discordant, a direction unavailable, significant in one only, null in all three, or the
-worst missing cell's no-comparison class. Fewer outcomes are shared by all three than by a
-pair, so that line is looser than the pairs'; the figure says so. 5e-8 is drawn on the
-figures for reference and decides nothing.
-
-**Sample overlap**: each dataset in `datasets.yaml` declares the participant groups it is
-computed from (`samples:`; `mvp_meta` lists the four MVP groups). Two datasets whose groups
-intersect share participants, and agreement between them is not independent replication
-(the bias participant overlap causes is documented for two-sample Mendelian randomization:
-Burgess S, Davies NM, Thompson SG. Genet Epidemiol. 2016;40(7):597-608.
-doi:10.1002/gepi.21998. PMID 27625185). Such a pair is
-never compared: it has no `n_shared`, threshold, verdicts, counts, strip or panel; it is
-listed in `result.json` under `replication.excluded_pairs` with the reason `not_independent`,
-and the report names it and the shared participants; the matrix title names it. With three
-datasets, any such pair withholds the three-way class. No dataset's rows are dropped.
-When an MVP group and the MVP meta-analysis are both read with a third biobank, each can
-replicate against it; those two verdicts are not independent of each other (the group's
-participants are in both), so they are one piece of evidence, not two.
-Overlap is declared rather than derived from ancestry labels so that a meta-analysis pooling
-two biobanks (FinnGen publishes FinnGen + UK Biobank meta-analyses) is caught against either.
-That UK Biobank, FinnGen and MVP share no participants rests on study design, not
-measurement; `datasets.yaml` marks it `assumed_by_design (unverified)`. A pair from one
-biobank and two ancestry groups (separate participants, shared outcome definitions) is
-compared and headed "same biobank, different ancestry group".
-
-**Cross-ancestry pairs**: a compared pair of different ancestry groups (FinnGen's Finnish
-participants count as European), or one with a multi-population meta-analysis, carries
-"Effect sizes are not compared across ancestry groups (allele frequency and linkage with the
-causal variant differ); the verdict uses sign and significance only." The verdicts are
-unchanged; that pair's paired-effects panel gives no correlation.
-
-**Exit status**: when no source answered for any outcome (every read failed), the run is
-still written, `result.json` has status `error`, and the script exits 3. A null FinnGen API
-answer or a variant absent from a dataset is an answer and exits 0.
-
-**Two views**: by default every biobank is read over its outcomes with a READABLE
-counterpart in another biobank of the same lookup, the ones the replication view compares,
-one rule for all three (never more of one because its data is quicker to get: FinnGen's
-one API request returns every endpoint, and the ones outside the set are not kept). With
-the default three that is 1,156 Pan-UK Biobank, 622 FinnGen and 727 MVP outcomes; with
-Pan-UK Biobank and FinnGen alone, 589 and 622. The others are `not_queried` rows, and the
-report states this first, per biobank, counted from the rows. `--all-outcomes` reads every
-outcome in every biobank. A lookup of one biobank alone reads its whole catalog.
-
-**Ancestry**: `--ancestry AFR` reads Pan-UK Biobank AFR and MVP AFR and says that FinnGen
-(one population) has no such group; `--ancestry META` reads MVP's multi-population
-meta-analysis beside the other biobanks' default groups and says so. A default lookup ends
-its report with the other groups and an example command.
-
-**Cost and cache**: each outcome file needs its tabix index, downloaded once into
-`--index-cache` (default `~/.clawbio/snp_phewas/index`, or `SNP_PHEWAS_INDEX_CACHE`), keyed
-by release. Index sizes, summed from the sources' Content-Length (2026-10-18 for Pan-UK
-Biobank and FinnGen in full, 2026-10-19 for the rest): 4.53 GB for the default matched
-files (2.15 GB Pan-UK Biobank, 1.10 GB FinnGen, 1.27 GB MVP), 20.0 GB for `--all-outcomes`
-(13.54 + 4.37 + 2.12 GB). The CLI says what it will read and download on stderr before it
-starts. The `--all-outcomes` wall time is not measured.
+Read `references/methodology.md` before explaining a dataset, a status, an effect allele,
+an MVP value (odds-ratio SE, an underflowed p, `hm_code`), the outcome crosswalk, the
+default scope, an ancestry group or the index cache. Read `references/replication.md`
+before explaining a replication verdict, the three-way class, an excluded pair or a
+cross-ancestry pair.
 
 ## Example Queries
 
@@ -496,7 +379,8 @@ writes neither.
   of the 2,070 European-ancestry studies have no readable file on the 2026-10-19 snapshot;
   they are rows with their reason and sit outside every significance denominator.
 - **You will want to read an MVP odds ratio's SE from its interval. Do not.** The interval
-  is rounded; the SE that reproduces the file's own p is used (see Methodology).
+  is rounded; the SE that reproduces the file's own p is used (see
+  `references/methodology.md`).
 - **You will want to say "no association" for an outcome outside the default scope. Do
   not.** Without `--all-outcomes`, 6,004 Pan-UK Biobank, 1,847 FinnGen and 494 readable MVP
   outcomes are not read; say so and offer the full run.
@@ -555,56 +439,16 @@ default matched scope as the whole of a biobank.
 - `ld-1000g-region-compute`: check whether two associations share a signal before reading
   them as pleiotropy.
 
-## Scaling up
-
-Each lookup reads every outcome file live, so cost grows with outcomes x variants. For many
-variants, the same rows can be precomputed: stream each outcome file once and keep the
-records at a fixed variant list (for example the lead variants of Open Targets GWAS credible
-sets), storing values as float64 so they equal the live read exactly. That is a cluster job
-in the files' cloud region, not a laptop one: Pan-UK Biobank European-ancestry files total
-about 7.4 TB, and a laptop read the bucket at 7.3 MB/s (measured 2026-10-17), about 12 days
-per full pass (an estimate from those two numbers). A reader that returns the same records
-from such a table plugs into `lookup_variant(readers=...)`, and every downstream step
-(orientation, status accounting, harmonization, replication, figures) is unchanged.
-
 ## Maintenance
 
-- **Review cadence**: on each Pan-UK Biobank, FinnGen or GWAS Catalog MVP release.
-- **Staleness signals**: FinnGen R13 (released June 2, 2026; this skill reads R12); a changed
-  manifest md5 (the catalog rebuild script `snp_phewas_build_catalogs.py` fails loudly on a
-  mismatch); the GWAS Catalog harmonizing more MVP studies (refresh the snapshots with
-  `snp_phewas_mvp_catalog.refresh_snapshot`, re-pin, rebuild with
-  `snp_phewas_build_catalogs.py --families mvp`); the FinnGen API changing its reporting
-  threshold; Open Targets changing its variant id format.
-- **On a release bump**: rebuild the outcome catalogs, the crosswalk, the demo slices and
-  the golden test values together; the index cache is keyed by release, so old indexes are
-  never reused.
-- **Deprecation**: if every biobank ships a full-null PheWAS API, replace the file reads.
+Review on each Pan-UK Biobank, FinnGen or GWAS Catalog MVP release. FinnGen R13 is out
+(June 2, 2026) and this skill reads R12. Read `references/maintenance.md` before changing a
+release or running many variants: it has the other staleness signals, what to rebuild, the
+deprecation criterion and how to precompute rows.
 
 ## Citations
 
-- Karczewski KJ, Gupta R, Kanai M, Lu W, Tsuo K, Wang Y, et al. Pan-UK Biobank genome-wide
-  association analyses enhance discovery and resolution of ancestry-enriched effects. Nat
-  Genet. 2025;57(10):2408-2417. doi:10.1038/s41588-025-02335-7. PMID: 40968291. This research
-  has been conducted using the UK Biobank Resource.
-- Kurki MI, Karjalainen J, Palta P, Sipilä TP, Kristiansson K, Donner KM, et al. FinnGen
-  provides genetic insights from a well-phenotyped isolated population. Nature.
-  2023;613(7944):508-518. doi:10.1038/s41586-022-05473-8. PMID: 36653562. We want to
-  acknowledge the participants and investigators of the FinnGen study.
-- Verma A, Huffman JE, Rodriguez A, Conery M, Liu M, Ho YL, et al. Diversity and scale:
-  genetic architecture of 2068 traits in the VA Million Veteran Program. Science.
-  2024;385(6706):eadj1182. doi:10.1126/science.adj1182. PMID: 39024449. Summary statistics
-  via the NHGRI-EBI GWAS Catalog.
-- Bastarache L. Using Phecodes for Research with the Electronic Health Record: From PheWAS
-  to PheRS. Annu Rev Biomed Data Sci. 2021;4:1-19.
-  doi:10.1146/annurev-biodatasci-122320-112352. PMID: 34465180. (The phecode join key)
-- Buniello A, Suveges D, Cruz-Castillo C, Llinares MB, Cornu H, Lopez I, et al. Open Targets
-  Platform: facilitating therapeutic hypotheses building in drug discovery. Nucleic Acids
-  Res. 2025;53(D1):D1467-D1475. doi:10.1093/nar/gkae1128. PMID: 39657122. (rsID resolution
-  and allele weights)
-- Dyer SC, Austine-Orimoloye O, Azov AG, Barba M, Barnes I, Barrera-Enriquez VP, et al.
-  Ensembl 2025. Nucleic Acids Res. 2025;53(D1):D948-D957. doi:10.1093/nar/gkae1071.
-  PMID: 39656687. (GRCh38 to GRCh37 assembly mapping)
-- Li H. Tabix: fast retrieval of sequence features from generic TAB-delimited files.
-  Bioinformatics. 2011;27(5):718-719. doi:10.1093/bioinformatics/btq671. PMID: 21208982.
-  (The index format the reader walks)
+Pan-UK Biobank (Karczewski et al., Nat Genet 2025), FinnGen (Kurki et al., Nature 2023)
+and the Million Veteran Program (Verma et al., Science 2024). Full entries with DOI and
+PMID, the acknowledgments the data terms ask for, and the phecode, Open Targets, Ensembl
+and tabix references are in `references/citations.md`; read it when citing a result.

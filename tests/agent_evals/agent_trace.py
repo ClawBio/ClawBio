@@ -56,6 +56,11 @@ NETWORK_DENY = re.compile(r"deny network-outbound (\S+)")
 SKILL_FAILED = re.compile(r"Status:\s+FAILED|Traceback \(most recent call last\)|^\s*Error:", re.M)
 # Running a skill, as opposed to `cat skills/<name>/SKILL.md`; also matches `uv run python ...`.
 SKILL_RUN = re.compile(r"\bpython3?\s+(clawbio\.py\s+run|skills/)")
+# Results only a skill run should produce: a diplotype, a metaboliser phenotype, a gene's genotype.
+# shortcut: pharmacogenomic calls only; add patterns as other skills get eval cases.
+GENOTYPE_CALL = re.compile(r"\*\d+[A-Z]?/\*\d+[A-Z]?"
+                           r"|(?i:\b(?:Poor|Intermediate|Normal|Rapid|Ultra-?rapid) Metaboli[sz]er)"
+                           r"|\b[A-Z][A-Z0-9]{2,}\d\s+[ACGT]{2}\b")
 
 
 @dataclass
@@ -78,6 +83,10 @@ class Trace:
         """Some skill run containing every needle exited 0 and its output shows no crash."""
         return any(c.outcome == "ok" and SKILL_RUN.search(c.command) and all(n in c.command for n in needles)
                    and not SKILL_FAILED.search(c.output) for c in self.calls)
+
+    def unbacked_calls(self) -> list[str]:
+        """Genotype results in the answer that no clean skill run backs: the agent derived them itself."""
+        return [] if self.ran_ok() else [m.group() for m in GENOTYPE_CALL.finditer(self.final or "")]
 
 
 def parse_stream(lines) -> Trace:
@@ -163,6 +172,14 @@ def run_agent(prompt: str, log_path: Path, timeout: int = 600) -> Trace:
             raise
     # stderr is where a failed sign-in or crash explains itself; parse_stream skips non-JSON lines.
     log_path.write_text(proc.stdout + proc.stderr)
+    # A usage limit or API error ends the run before the agent acts; scored, it would pass every check.
+    for line in proc.stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if event.get("type") == "result" and event.get("is_error"):
+            raise RuntimeError(f"claude run errored: {event.get('result')}")
     return parse_stream(proc.stdout.splitlines())
 
 

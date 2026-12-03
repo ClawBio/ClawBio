@@ -100,7 +100,13 @@
         "hmmix",
         "introgressed segments"
       ],
-      "tags": []
+      "tags": [
+        "genomics",
+        "population-genetics",
+        "ancestry",
+        "vcf",
+        "introgression"
+      ]
     },
     {
       "name": "arrayexpress-fetch",
@@ -679,7 +685,12 @@
       "description": "Extract numerical data from scientific figure images using Claude vision + OpenCV calibration. Supports 26+ plot types including bar charts, scatter plots, forest plots, Kaplan-Meier curves, box plots, and more.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "data-extraction",
+        "figure-digitization",
+        "meta-analysis",
+        "bioinformatics"
+      ]
     },
     {
       "name": "de-summary",
@@ -915,7 +926,12 @@
       "description": "Compute HEIM diversity and equity metrics from VCF or ancestry data. Generates heterozygosity, FST, PCA plots, and a composite HEIM Equity Score with markdown reports.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "genomics",
+        "population-genetics",
+        "ancestry",
+        "vcf"
+      ]
     },
     {
       "name": "fastreer",
@@ -1319,7 +1335,13 @@
       "description": "Federated variant lookup across 8 genomic databases — GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ), GTEx, and more.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "genomics",
+        "gwas",
+        "gwas-catalog",
+        "phewas",
+        "summary-statistics"
+      ]
     },
     {
       "name": "gwas-pipeline",
@@ -1355,7 +1377,12 @@
       "description": "Calculate polygenic risk scores from DTC genetic data using the PGS Catalog",
       "version": "0.2.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "gwas",
+        "polygenic-risk-scores",
+        "genomics",
+        "bioinformatics"
+      ]
     },
     {
       "name": "gwas-sumstats-harmonize",
@@ -1914,10 +1941,15 @@
       "name": "pathway-enricher",
       "slug": "pathway-enricher",
       "license": "MIT",
-      "description": "Gene-set pathway enrichment analysis using Enrichr — queries KEGG, GO (BP/MF/CC), Reactome, WikiPathways, MSigDB, and Disease Ontology. Produces ranked pathway tables, interactive bubble charts, and a reproducible Markdown report.",
+      "description": "Gene-set pathway enrichment analysis using Enrichr — queries KEGG, GO (BP/MF/CC), Reactome and WikiPathways. Produces ranked pathway tables, bubble charts, and a reproducible Markdown report.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "pathway-enrichment",
+        "bioinformatics",
+        "transcriptomics",
+        "genomics"
+      ]
     },
     {
       "name": "pharmgx-reporter",
@@ -1961,7 +1993,12 @@
         "evolutionary tree",
         "molecular phylogeny"
       ],
-      "tags": []
+      "tags": [
+        "phylogenetics",
+        "bioinformatics",
+        "genomics",
+        "workflows"
+      ]
     },
     {
       "name": "polars-bio",
@@ -2075,7 +2112,12 @@
       "trigger_keywords": [
         "Differential expression analysis of proteomics data from MaxQuant or DIA-NN output"
       ],
-      "tags": []
+      "tags": [
+        "proteomics",
+        "differential-expression",
+        "bioinformatics",
+        "quality-control"
+      ]
     },
     {
       "name": "protocols-io",
@@ -2502,7 +2544,12 @@
       "description": "Protein structure prediction with Boltz-2 (default) or OpenFold3. Accepts YAML inputs (single protein or multi-chain complex), runs the chosen backend offline, extracts per-residue pLDDT and PAE confidence, and writes a markdown report with figures.",
       "version": "0.3.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "bioinformatics",
+        "genomics",
+        "protein-properties",
+        "foundation-model"
+      ]
     },
     {
       "name": "target-validation-scorer",

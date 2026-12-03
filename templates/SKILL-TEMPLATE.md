@@ -4,6 +4,8 @@ description: >-
   One-line description of what this skill does. Be specific; this is how users
   and AI agents discover your skill.
 license: MIT
+# Only if the skill goes online; delete the line otherwise. List every host its code fetches from.
+compatibility: "Needs network access to api.example.org, *.example.net"
 metadata:
   version: "0.1.0"
   author: Your Name
