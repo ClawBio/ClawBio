@@ -92,14 +92,6 @@ You are **scRNA Pseudobulk**, a specialised ClawBio agent for single-cell transc
 
 - **Without it**: Users hand-write groupby loops, forget to use raw counts, or run Wilcoxon tests on cells, which treats thousands of cells from a few donors as independent replicates and gives absurdly small p-values.
 - **With it**: One command writes a counts table and a metadata table per cell type with n_cells per sample, drops thin samples, skips cell types without replicates, and prints the exact `rnaseq` command to run next.
-- **Why ClawBio**: The aggregation is deterministic integer summation with explicit filters, and the output matches the `rnaseq` input contract.
-
-## Core Capabilities
-
-1. **Aggregation**: Sum raw counts per sample within each cell type.
-2. **Covariate carry-through**: Copy sample-level covariates (donor, condition) into the metadata and refuse columns that vary within a sample.
-3. **Replicate guards**: Drop sample x cell type combinations below `--min-cells`; skip cell types where a covariate level has too few samples.
-4. **Hand-off**: Report the `clawbio.py run rnaseq` command for each cell type.
 
 ## Scope
 
@@ -110,7 +102,6 @@ You are **scRNA Pseudobulk**, a specialised ClawBio agent for single-cell transc
 | Format | Extension | Required Fields | Example |
 |--------|-----------|-----------------|---------|
 | AnnData | `.h5ad` | raw integer counts in `layers["counts"]` or `X`; `obs` columns for sample, group (cell type) and covariates | `annotated.h5ad` |
-| Demo mode | n/a | none | `--demo` |
 
 ## Workflow
 
@@ -139,19 +130,12 @@ uv run python clawbio.py run scrna-pseudobulk \
 uv run python clawbio.py run scrna-pseudobulk --input annotated.h5ad --output out \
   --groups "CD14+ Monocytes,CD4 T" --min-cells 50
 
-# Demo mode
+# Demo: two cell types written (Monocytes, T cells; 8 samples each); the synthetic Rare DC
+# type is skipped because every sample has 8 cells, below --min-cells 30
 uv run python clawbio.py run scrna-pseudobulk --demo --output /abs/path/demo_out
 ```
 
 Flags: `--sample-key`, `--group-key`, `--groups`, `--covariates`, `--min-cells` (30), `--min-samples-per-level` (2), `--replicate-covariates`, `--layer`, `--design-formula` (only printed in the report), `--contrast` (printed in the report; its factor, e.g. `condition` in `condition,stim,ctrl`, also becomes the default `--replicate-covariates`, so a donor missing from one cell type does not skip that cell type).
-
-## Demo
-
-```bash
-uv run python clawbio.py run scrna-pseudobulk --demo --output /abs/path/demo_out
-```
-
-Expected output: two cell types written (synthetic Monocytes and T cells, 8 samples each) and the synthetic Rare DC type skipped because every sample has 8 cells, below `--min-cells 30`.
 
 ## Algorithm / Methodology
 
@@ -163,12 +147,6 @@ Expected output: two cell types written (synthetic Monocytes and T cells, 8 samp
 **Key thresholds / parameters**:
 - `--min-cells` 30: common pseudobulk practice; very small pseudobulk samples are noisy (see Squair et al. 2021).
 - `--min-samples-per-level` 2: a level with one sample has no replicate to estimate variance.
-
-## Example Queries
-
-- "Pseudobulk my annotated PBMC dataset by donor and condition"
-- "Make DESeq2-ready matrices per cell type from annotated.h5ad"
-- "Run donor-level differential expression for each cell type, stim vs control"
 
 ## Example Output
 
@@ -204,19 +182,12 @@ output_directory/
     └── checksums.sha256
 ```
 
-## Dependencies
-
-**Required**:
-- `anndata` >= 0.10; read `.h5ad`
-- `pandas`, `numpy`, `scipy`; aggregation and CSV output
-
 ## Gotchas
 
 - **Normalised data**: You will want to aggregate `X` because it is the default matrix. Do not. After `normalize_total` and `log1p`, `X` holds non-integers and the skill rejects it. Keep raw counts in `layers["counts"]` before preprocessing.
 - **Cells as replicates**: You will want to test cells directly because there are thousands of them. Do not. Replicates are donors or samples, so always carry a donor column and use a design such as `~ donor + condition`.
 - **Pooled versus per-sample covariates**: A covariate that varies inside one sample (for example `cluster`) cannot be a covariate. The skill errors; aggregate by sample x cluster by changing `--group-key` instead.
 - **Rare cell types disappear**: Cell types with few cells per sample are dropped or skipped by design and listed in the report. Do not lower `--min-cells` to rescue them without telling the user the DE will be noisy.
-- **Low-confidence labels**: Pseudobulk inherits the cell type labels. Wrong labels (for example from CellTypist) give mislabelled DE, so check annotations first.
 - **Paths in the printed command**: The commands use `$OUT` and `$DE_OUT` placeholders. `clawbio.py run` executes skills from another working directory, so pass absolute paths.
 
 ## Safety
@@ -232,8 +203,7 @@ The agent (LLM) dispatches and explains. The skill (Python) executes. The agent 
 
 ## Integration with Bio Orchestrator
 
-**Trigger conditions**: the orchestrator routes here when:
-- an annotated `.h5ad` is given together with "pseudobulk" or "per cell type DE" wording
+Routed here for an annotated `.h5ad` plus "pseudobulk" or "per cell type DE" wording.
 
 **Chaining partners**:
 - `scrna`, `scrna-embedding`, `scrna-annotate`: produce the annotated `.h5ad` that feeds this skill.
@@ -242,8 +212,7 @@ The agent (LLM) dispatches and explains. The skill (Python) executes. The agent 
 
 ## Maintenance
 
-- **Review cadence**: Re-evaluate when the `rnaseq` input contract or AnnData format changes.
-- **Staleness signals**: new AnnData layer conventions, changes to the `rnaseq` CLI.
+- **Review cadence**: Re-evaluate when the `rnaseq` input contract, the `rnaseq` CLI or AnnData layer conventions change.
 - **Deprecation**: Archive to `skills/_deprecated/` if `rnaseq` gains native pseudobulk support.
 
 ## Citations

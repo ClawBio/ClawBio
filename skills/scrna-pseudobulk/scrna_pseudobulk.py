@@ -74,18 +74,9 @@ def _counts_matrix(adata, layer: str | None):
     return sp.csr_matrix(mat) if sp.issparse(mat) else np.asarray(mat)
 
 
-def aggregate_pseudobulk(
-    adata,
-    *,
-    sample_key: str,
-    group_key: str,
-    covariates: list[str],
-    min_cells: int = 30,
-    min_samples_per_level: int = 2,
-    groups: list[str] | None = None,
-    replicate_covariates: list[str] | None = None,
-    layer: str | None = None,
-) -> dict[str, Any]:
+def aggregate_pseudobulk(adata, *, sample_key: str, group_key: str, covariates: list[str], min_cells: int = 30,
+                         min_samples_per_level: int = 2, groups: list[str] | None = None,
+                         replicate_covariates: list[str] | None = None, layer: str | None = None) -> dict[str, Any]:
     """Sum counts per sample within each group; returns frames plus drop/skip records."""
     for col in [sample_key, group_key, *covariates]:
         if col not in adata.obs.columns:
@@ -139,17 +130,9 @@ def aggregate_pseudobulk(
             skipped.append({"group": grp, "reason": f"no sample reached --min-cells {min_cells}"})
             continue
         meta = pd.DataFrame(meta_rows)
-        reason = None
-        for col in replicate_covariates:
-            present = meta[col].value_counts()
-            for level in sorted(sample_meta[col].unique()):
-                n = int(present.get(level, 0))
-                if n < min_samples_per_level:
-                    reason = (f"{col}={level} has {n} sample(s), fewer than "
-                              f"--min-samples-per-level {min_samples_per_level}")
-                    break
-            if reason:
-                break
+        reason = next((f"{col}={level} has {n} sample(s), fewer than --min-samples-per-level {min_samples_per_level}"
+                       for col in replicate_covariates for level in sorted(sample_meta[col].unique())
+                       if (n := int((meta[col] == level).sum())) < min_samples_per_level), None)
         if reason:
             skipped.append({"group": grp, "reason": reason})
             continue
@@ -175,19 +158,9 @@ def _rnaseq_command(safe: str, formula: str | None, contrast: str | None) -> str
     )
 
 
-def write_outputs(
-    output_dir: Path,
-    result: dict[str, Any],
-    *,
-    input_name: str,
-    input_path: Path | None,
-    is_demo: bool,
-    args: argparse.Namespace,
-    covariates: list[str],
-    n_cells_total: int,
-) -> None:
-    pb_dir = output_dir / "pseudobulk"
-    tables_dir = output_dir / "tables"
+def write_outputs(output_dir: Path, result: dict[str, Any], *, input_name: str, input_path: Path | None,
+                  is_demo: bool, args: argparse.Namespace, covariates: list[str], n_cells_total: int) -> None:
+    pb_dir, tables_dir = output_dir / "pseudobulk", output_dir / "tables"
     pb_dir.mkdir(parents=True, exist_ok=True)
     tables_dir.mkdir(parents=True, exist_ok=True)
 
@@ -202,10 +175,7 @@ def write_outputs(
         meta.to_csv(mpath, index=False)
         written += [cpath, mpath]
         summary_rows.append({
-            "cell_type": grp,
-            "safe_name": safe,
-            "n_samples": counts.shape[1],
-            "n_genes": counts.shape[0],
+            "cell_type": grp, "safe_name": safe, "n_samples": counts.shape[1], "n_genes": counts.shape[0],
             "total_cells": int(meta["n_cells"].sum()),
             "n_cells_per_sample": ";".join(f"{s}={n}" for s, n in zip(meta["sample_id"], meta["n_cells"])),
         })
@@ -248,34 +218,20 @@ def write_outputs(
     lines += list(commands.values()) or ["# no cell type passed the filters"]
     lines += ["```", ""]
 
-    header = generate_report_header(
-        "scRNA Pseudobulk Report", SKILL_NAME, version,
-        input_files=[input_path] if input_path is not None else None,
-        extra_metadata={"Mode": "demo" if is_demo else "input", "Input": input_name},
-    )
+    header = generate_report_header("scRNA Pseudobulk Report", SKILL_NAME, version, input_files=[input_path],
+                                    extra_metadata={"Mode": "demo" if is_demo else "input", "Input": input_name})
     (output_dir / "report.md").write_text(header + "\n".join(lines) + generate_report_footer(), encoding="utf-8")
 
     write_result_json(
         output_dir, SKILL_NAME, version,
-        summary={
-            "n_cell_types_written": len(result["groups"]),
-            "n_cell_types_skipped": len(result["skipped_groups"]),
-            "n_dropped_samples": len(result["dropped_samples"]),
-        },
-        data={
-            "input": input_name,
-            "sample_key": args.sample_key,
-            "group_key": args.group_key,
-            "covariates": covariates,
-            "min_cells": args.min_cells,
-            "min_samples_per_level": args.min_samples_per_level,
-            "cell_types": summary_rows,
-            "skipped_groups": result["skipped_groups"],
-            "dropped_samples": result["dropped_samples"],
-            "rnaseq_commands": commands,
-            "disclaimer": DISCLAIMER,
-        },
-        input_checksum=sha256_file(input_path) if input_path is not None else "",
+        summary={"n_cell_types_written": len(result["groups"]), "n_cell_types_skipped": len(result["skipped_groups"]),
+                 "n_dropped_samples": len(result["dropped_samples"])},
+        data={"input": input_name, "sample_key": args.sample_key, "group_key": args.group_key,
+              "covariates": covariates, "min_cells": args.min_cells,
+              "min_samples_per_level": args.min_samples_per_level, "cell_types": summary_rows,
+              "skipped_groups": result["skipped_groups"], "dropped_samples": result["dropped_samples"],
+              "rnaseq_commands": commands, "disclaimer": DISCLAIMER},
+        input_checksum=sha256_file(input_path),
     )
 
     repro_args: list = ["--demo"] if is_demo else ["--input", ReproPath(input_path, anchor="auto")]
@@ -296,18 +252,9 @@ def write_outputs(
         if val != default:
             repro_args += [flag, str(val)]
     write_portable_commands_sh(
-        output_dir,
-        ReproCommand(
-            script_path=Path("skills/scrna-pseudobulk/scrna_pseudobulk.py"),
-            args=repro_args,
-            comment="Replay this ClawBio scrna-pseudobulk run",
-        ),
-        repo_root=_PROJECT_ROOT,
-    )
-    write_environment_yml(
-        output_dir, "clawbio-scrna-pseudobulk",
-        pip_deps=["anndata", "numpy", "pandas", "scipy"],
-    )
+        output_dir, ReproCommand(script_path=Path("skills/scrna-pseudobulk/scrna_pseudobulk.py"), args=repro_args,
+                                 comment="Replay this ClawBio scrna-pseudobulk run"), repo_root=_PROJECT_ROOT)
+    write_environment_yml(output_dir, "clawbio-scrna-pseudobulk", pip_deps=["anndata", "numpy", "pandas", "scipy"])
     write_checksums(written, output_dir, anchor=output_dir)
 
 
@@ -346,10 +293,8 @@ def run(args: argparse.Namespace) -> None:
         input_path = DEMO_PATH
         args.sample_key, args.group_key = "sample", "cell_type"
         covariates = ["donor", "condition"]
-        if args.design_formula is None:
-            args.design_formula = "~ donor + condition"
-        if args.contrast is None:
-            args.contrast = "condition,stim,ctrl"
+        args.design_formula = args.design_formula or "~ donor + condition"
+        args.contrast = args.contrast or "condition,stim,ctrl"
     else:
         input_path = Path(args.input).resolve()
         covariates = _split(args.covariates) or []
@@ -364,23 +309,13 @@ def run(args: argparse.Namespace) -> None:
 
     adata = anndata.read_h5ad(input_path)
     result = aggregate_pseudobulk(
-        adata,
-        sample_key=args.sample_key,
-        group_key=args.group_key,
-        covariates=covariates,
-        min_cells=args.min_cells,
-        min_samples_per_level=args.min_samples_per_level,
-        groups=_split(args.groups),
-        replicate_covariates=replicate_covariates,
-        layer=args.layer,
-    )
+        adata, sample_key=args.sample_key, group_key=args.group_key, covariates=covariates,
+        min_cells=args.min_cells, min_samples_per_level=args.min_samples_per_level, groups=_split(args.groups),
+        replicate_covariates=replicate_covariates, layer=args.layer)
     output_dir = Path(args.output)
     ensure_output_dir(output_dir)
-    write_outputs(
-        output_dir, result,
-        input_name=input_path.name, input_path=input_path, is_demo=args.demo,
-        args=args, covariates=covariates, n_cells_total=int(adata.n_obs),
-    )
+    write_outputs(output_dir, result, input_name=input_path.name, input_path=input_path, is_demo=args.demo,
+                  args=args, covariates=covariates, n_cells_total=int(adata.n_obs))
     print(f"scRNA Pseudobulk complete\n  Report: {output_dir / 'report.md'}\n"
           f"  Cell types written: {len(result['groups'])}, skipped: {len(result['skipped_groups'])}")
 
