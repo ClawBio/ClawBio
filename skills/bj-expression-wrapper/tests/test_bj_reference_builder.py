@@ -213,7 +213,8 @@ def test_output_is_independent_of_input_order(tmp_path):
 
 def write_fa(path: Path, records: dict[str, str], gz=False):
     text = "".join(f">{h}\nACGT\n" for h in records.values()) if records else ""
-    (gzip.open(path, "wt") if gz else open(path, "w")).write(text)
+    with (gzip.open(path, "wt") if gz else open(path, "w")) as fh:
+        fh.write(text)
 
 
 def test_fasta_ids_take_the_first_token(tmp_path):
@@ -450,7 +451,6 @@ def test_housekeeping_command_before_prepare_is_a_clear_error(tmp_path, capsys):
 # A human STAR index can exceed this container's RAM; an OOM kill restarts the
 # container and loses background work, so we refuse to start without headroom.
 
-import os as _os
 import stat as _stat
 
 FAKE_APPTAINER_IDX = f"""#!{sys.executable}

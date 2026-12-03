@@ -727,11 +727,11 @@ def write_report(out_dir: Path, result: dict) -> Path:
     lines.append("")
 
     if status == "demo_plan_only":
-        lines += ["> **Plan only.** This demo validated a synthetic sample sheet and "
-                  "wrote the plan. Nothing was run: no pipeline, Nextflow or "
+        lines += ["> **Plan only.** This demo validated a synthetic sample sheet and " +
+                  "wrote the plan. Nothing was run: no pipeline, Nextflow or " +
                   "container was used.", ""]
     elif status == "check_passed":
-        lines += ["> **Check only.** The inputs, pipeline checkout and tools passed; "
+        lines += ["> **Check only.** The inputs, pipeline checkout and tools passed; " +
                   "the pipeline was not run.", ""]
 
     outs = result.get("outputs") or {}
@@ -748,13 +748,13 @@ def write_report(out_dir: Path, result: dict) -> Path:
     if sub:
         lines += ["## Subsampling", ""]
         if sub["mode"] == "all":
-            lines += ["**All reads used** (no subsampling). The SEQTK step is skipped, so the reads are "
+            lines += ["**All reads used** (no subsampling). The SEQTK step is skipped, so the reads are " +
                       "**not trimmed** to `read_length` either.", ""]
         else:
             trim = sub["trim_to_bp"] or "read_length"
-            lines += [f"**{sub['reads_per_file']:,} reads from each file.** The pipeline's `n_reads` was set "
-                      f"to {sub['pipeline_n_reads']:,} because it counts R1 and R2 together. It samples by "
-                      f"fraction with seed {sub['seed']}, so the numbers are approximate. Reads are trimmed to "
+            lines += [f"**{sub['reads_per_file']:,} reads from each file.** The pipeline's `n_reads` was set " +
+                      f"to {sub['pipeline_n_reads']:,} because it counts R1 and R2 together. It samples by " +
+                      f"fraction with seed {sub['seed']}, so the numbers are approximate. Reads are trimmed to " +
                       f"{trim} bp only where sampling happens.", ""]
         lines += ["| Sample | Reads per file available | Sampled? | Expected per file |", "|---|--:|---|--:|"]
         for name, c in sub["samples"].items():
@@ -768,21 +768,21 @@ def write_report(out_dir: Path, result: dict) -> Path:
     ed = result.get("exon_duplicate")
     if ed:
         lines += ["## Counts used for MultiQC and cell typing", "",
-                  "The main results use **intron-inclusive** counts (HTSeq `-t gene`) for MultiQC "
-                  "and cell typing. Duplicates built from **exon** counts (HTSeq `-t exon`) are in "
+                  "The main results use **intron-inclusive** counts (HTSeq `-t gene`) for MultiQC " +
+                  "and cell typing. Duplicates built from **exon** counts (HTSeq `-t exon`) are in " +
                   f"`{Path(ed['results_dir']).name}/`: their own MultiQC report and cell-typing tables.", ""]
         if ed["missing_outputs"]:
             lines += ["> **Warning:** missing from the exon duplicate: "
                       + ", ".join(f"`{m}`" for m in ed["missing_outputs"]), ""]
     if result.get("work_removed"):
-        lines += ["> **The work directory was removed** after every published result was verified "
-                  "as a real file. `--resume` is not possible for this run; it is not needed for a "
+        lines += ["> **The work directory was removed** after every published result was verified " +
+                  "as a real file. `--resume` is not possible for this run; it is not needed for a " +
                   "successful run.", ""]
     mat = result.get("results_materialised")
     if mat:
-        lines += [f"**Results are real files:** {mat['files']} files ({mat['bytes'] / 1e6:.1f} MB) "
-                  "were copied out of the work directory into `results_clawbio/`, because Nextflow "
-                  "publishes symlinks. The work directory is no longer needed for the results; it "
+        lines += [f"**Results are real files:** {mat['files']} files ({mat['bytes'] / 1e6:.1f} MB) " +
+                  "were copied out of the work directory into `results_clawbio/`, because Nextflow " +
+                  "publishes symlinks. The work directory is no longer needed for the results; it " +
                   "is still needed for `--resume`.", ""]
         if mat["broken"] or mat["failed"]:
             lines += [f"> **Warning:** {len(mat['broken'])} broken link(s) and {len(mat['failed'])} "
@@ -790,9 +790,9 @@ def write_report(out_dir: Path, result: dict) -> Path:
                       + ", ".join(f"`{x}`" for x in (mat["broken"] + mat["failed"])[:8]), ""]
     dropped = result.get("samples_missing_from_outputs") or []
     if dropped and status in ("success", "incomplete"):
-        lines += [f"> **Warning:** no alignment was published for: {', '.join(dropped)}. "
-                  "BJ-Expression filters out samples with fewer reads than `min_reads` "
-                  "before quantification, so they will be missing from the count "
+        lines += [f"> **Warning:** no alignment was published for: {', '.join(dropped)}. " +
+                  "BJ-Expression filters out samples with fewer reads than `min_reads` " +
+                  "before quantification, so they will be missing from the count " +
                   "tables. Check the pipeline log before assuming a sample was analysed.",
                   ""]
     if status == "failed":
@@ -801,14 +801,14 @@ def write_report(out_dir: Path, result: dict) -> Path:
     ignored_tasks = result.get("ignored_failures")
     if ignored_tasks:
         lines += ["## Tasks that failed and were ignored", "",
-                  "BJ-Expression retries a failed task twice and then ignores it, so the "
+                  "BJ-Expression retries a failed task twice and then ignores it, so the " +
                   "run continues and can exit 0. These tasks did not finish:", ""]
         lines += [f"- `{t}`" for t in ignored_tasks]
-        lines += ["", "Anything downstream of them may be missing or partial. Check "
+        lines += ["", "Anything downstream of them may be missing or partial. Check " +
                   "the trace file named in `result.json` (`trace.path`) and the task work directories.", ""]
     elif ignored_tasks is None and status in ("success", "success_with_ignored_failures",
                                               "incomplete"):
-        lines += ["> **No Nextflow trace was available**, so ignored task failures could "
+        lines += ["> **No Nextflow trace was available**, so ignored task failures could " +
                   "not be checked. Do not read this status as proof every step finished.", ""]
 
     overridden = sorted(set(result["params"]) - {"input_csv", "publish_dir",

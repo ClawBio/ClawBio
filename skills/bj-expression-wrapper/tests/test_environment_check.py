@@ -6,7 +6,6 @@ import json
 import sys
 from pathlib import Path
 
-import pytest
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 MODULE = SKILL_DIR / "environment_check.py"

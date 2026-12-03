@@ -317,7 +317,7 @@ def next_steps(profile: str, out_dir: Path, sif_name: str) -> list[str]:
         return ["Run the wrapper with --profile docker (the default)."]
     if profile == "singularity-sif":
         return ["Run the wrapper with --profile singularity.",
-                "If a run fails with a mount, overlay or FUSE error, rerun this check with "
+                "If a run fails with a mount, overlay or FUSE error, rerun this check with " +
                 "--probe-image <a .sif file> and follow the sandbox steps."]
     if profile == "singularity-sandbox":
         cache = home / "bj-expression-sandboxes"
@@ -326,7 +326,7 @@ def next_steps(profile: str, out_dir: Path, sif_name: str) -> list[str]:
             f"Build the sandboxes once (large download): python apptainer_sandboxes.py "
             f"--cache-dir {cache} --bind {home} --config-out {cfg}",
             f"Run the wrapper with --profile singularity --extra-config {cfg}",
-            "Folders outside your home (FASTQs, references) must be bound too: add --bind <path> to the "
+            "Folders outside your home (FASTQs, references) must be bound too: add --bind <path> to the " +
             "apptainer_sandboxes.py command for each one, then rebuild the config.",
         ]
     return ["Install Docker (or Apptainer), then rerun this check.",

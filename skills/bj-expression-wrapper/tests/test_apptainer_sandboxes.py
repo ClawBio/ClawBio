@@ -9,7 +9,6 @@ No test pulls a real image: they use a fake `apptainer`.
 
 import importlib.util
 import json
-import os
 import re
 import stat
 import sys

@@ -9,7 +9,6 @@ none of which CI has. These tests therefore use a fake `nextflow` (plus fake
 import hashlib
 import importlib.util
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -1048,7 +1047,6 @@ def test_property_after_materialising_the_tree_reads_the_same_with_no_links(
     # keep only paths that do not collide as file-vs-directory
     kept = {}
     for rel in sorted(tree):
-        parts = rel.split("/")
         if any(rel == k or k.startswith(rel + "/") or rel.startswith(k + "/") for k in kept):
             continue
         kept[rel] = tree[rel]
@@ -1150,7 +1148,8 @@ def test_property_read_count_matches_the_records_written(tmp_path_factory, n, gz
     d = tmp_path_factory.mktemp("cnt")
     text = "".join(f"@r{i}\nACGT\n+\nIIII" + ("\n" if (i < n - 1 or final_newline) else "") for i in range(n))
     p = d / ("x.fastq.gz" if gz else "x.fastq")
-    (_gzip.open(p, "wt") if gz else open(p, "w")).write(text)
+    with (_gzip.open(p, "wt") if gz else open(p, "w")) as fh:
+        fh.write(text)
     assert mod.count_fastq_reads(p) == n
 
 
