@@ -1337,7 +1337,7 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:ffe44b340edfbb21",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "total_snps_in_file": 23,
     "pgx_snps_found": 23,
