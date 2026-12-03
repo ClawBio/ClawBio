@@ -92,16 +92,8 @@ You are **scRNA Doublets**, a specialised ClawBio agent for single-cell QC. Your
 
 ## Why This Exists
 
-- **Without it**: `scrna-orchestrator --doublet-method scrublet` scores all cells pooled, so doublet scores from different libraries are compared on one scale and the pooled threshold is wrong for multi-sample data. It also saves no cleaned `.h5ad`.
+- **Without it**: `scrna-orchestrator --doublet-method scrublet` scores all cells pooled, so scores from different libraries share one threshold, and it saves no cleaned `.h5ad`.
 - **With it**: Each sample is scored on its own and a `filtered.h5ad` is written for `scrna-embedding`.
-- **Why ClawBio**: Uses scanpy's Scrublet implementation, reports the per-sample counts, and refuses inputs that cannot be scored reliably.
-
-## Core Capabilities
-
-1. **Per-sample Scrublet**: `scanpy.pp.scrublet(batch_key=<sample column>)`.
-2. **Optional QC pre-filter**: `--min-genes`, `--min-cells` (off by default).
-3. **Cleaned export**: `filtered.h5ad` with raw counts, `doublet_score` and `predicted_doublet` in obs.
-4. **Reporting**: per-sample table, score histograms, reproducibility bundle.
 
 ## Scope
 
@@ -129,37 +121,19 @@ uv run python skills/scrna-doublets/scrna_doublets.py \
   --input <raw_counts.h5ad> --output <report_dir> \
   --batch-key sample --min-genes 200 --min-cells 3
 
-uv run python skills/scrna-doublets/scrna_doublets.py --demo --output /tmp/demo
-
 uv run python clawbio.py run scrna-doublets --input <raw_counts.h5ad> --output <report_dir> --batch-key donor_library
-uv run python clawbio.py run scrna-doublets --demo
+uv run python clawbio.py run scrna-doublets --demo   # synthetic two-sample data
 ```
 
 Flags: `--batch-key`, `--layer`, `--min-genes`, `--min-cells`, `--expected-doublet-rate`, `--random-state`.
 
-## Demo
-
-```bash
-uv run python clawbio.py run scrna-doublets --demo
-```
-
-Expected output: a report for two synthetic samples with a handful of predicted doublets, plus `filtered.h5ad`. The demo data is synthetic (`demo_counts_synthetic.h5ad`).
-
 ## Algorithm / Methodology
 
-1. **Simulate**: Scrublet simulates doublets by summing random cell pairs from the sample.
-2. **Score**: each real cell gets a doublet score from a k-nearest-neighbour classifier against the simulated doublets.
-3. **Threshold**: the score cut-off is chosen per sample from the bimodal score distribution (scanpy uses a scikit-image threshold, hence the `scikit-image` dependency).
+Scrublet simulates doublets by summing random cell pairs, scores each real cell with a k-nearest-neighbour classifier against them, and sets the cut-off per sample from the bimodal score distribution (scanpy uses a scikit-image threshold).
 
 **Key parameters**:
 - Expected doublet rate: scanpy default 0.05 unless `--expected-doublet-rate` is set (source: Wolock et al. 2019).
 - Minimum cells per sample: 50 (needed for Scrublet's PCA and neighbour graph).
-
-## Example Queries
-
-- "Remove doublets from my PBMC h5ad per donor before running scVI"
-- "Run Scrublet on each library separately and tell me the rate per sample"
-- "Why did Scrublet flag almost nothing in this dataset?"
 
 ## Example Output
 
@@ -197,20 +171,12 @@ output_directory/
     └── checksums.sha256    # Output checksums, relative to output_directory
 ```
 
-## Dependencies
-
-**Required**:
-- `scanpy` >= 1.10; Scrublet implementation and AnnData handling
-- `anndata` >= 0.10; h5ad I/O
-- `scikit-image`; Scrublet threshold selection in scanpy
-
 ## Gotchas
 
 - **Do not pool samples**: you will want to run Scrublet on the whole matrix. Do not. Doublet scores are only comparable within one library, and a pooled threshold under- or over-calls in every sample.
 - **Do not read a low rate as a bug**: you will want to retry with a higher `--expected-doublet-rate` when few doublets are found. Do not. Data that were already doublet-filtered (for example demultiplexed Kang 2018) legitimately give about 0.2%.
 - **Use the library column, not the condition**: `--batch-key` must identify the physical library or sample (for example donor x condition), not the biology you will later test.
-- **Do not feed processed matrices**: normalized or log-transformed `X` is rejected; point `--layer` at the raw counts or reload the raw file.
-- **Tiny samples fail**: samples under 50 cells are refused by name; drop or merge them instead of lowering the limit.
+- **Raw counts and 50 cells per sample only**: normalized `X` is rejected (point `--layer` at raw counts), and samples under 50 cells are refused by name; drop or merge them.
 
 ## Safety
 
@@ -225,9 +191,7 @@ The agent (LLM) dispatches and explains. The skill (Python) executes. The agent 
 
 ## Integration with Bio Orchestrator
 
-**Trigger conditions**: the orchestrator routes here when:
-- A raw-count `.h5ad` plus a request to remove doublets per sample or library
-- Doublet removal requested before integration
+Routed here for a raw-count `.h5ad` plus a request to remove doublets per sample or library, especially before integration.
 
 **Chaining partners**:
 - `scrna-embedding`: take `filtered.h5ad` as `--input` with `--batch-key`.

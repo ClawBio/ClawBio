@@ -29,7 +29,6 @@ REPO_ROOT = SKILL_DIR.parent.parent
 
 def _load_module():
     spec = importlib.util.spec_from_file_location("scrna_doublets_module", SCRIPT_PATH)
-    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules["scrna_doublets_module"] = module
     spec.loader.exec_module(module)
@@ -48,7 +47,6 @@ def _run_cli(args: list[str]) -> subprocess.CompletedProcess:
 def _make_counts_adata(
     samples: dict[str, int], n_genes: int = 400, n_doublets_per_sample: int = 12, seed: int = 0
 ) -> ad.AnnData:
-    """Synthetic raw counts: 3 populations per sample plus planted heterotypic doublets."""
     rng = np.random.default_rng(seed)
     profiles = rng.gamma(0.3, 1.0, size=(3, n_genes))
     profiles[0, :40] += 4.0
@@ -78,9 +76,6 @@ def counts_h5ad(tmp_path_factory) -> Path:
     return path
 
 
-# ── Demo and output contract ──────────────────────────────────────────────────
-
-
 def _parse_output_contract(skill_md: Path) -> list[str]:
     text = skill_md.read_text(encoding="utf-8")
     match = re.search(r"## Output Structure\s*```[a-z]*\n(.*?)```", text, re.S)
@@ -101,156 +96,120 @@ def _parse_output_contract(skill_md: Path) -> list[str]:
     return files
 
 
-class TestDemo:
-    @pytest.mark.slow
-    def test_demo_runs_and_writes_outputs(self, tmp_path):
-        r = _run_cli(["--demo", "--output", str(tmp_path)])
-        assert r.returncode == 0, r.stderr
-        for rel in [
-            "report.md",
-            "result.json",
-            "tables/doublets_per_sample.csv",
-            "figures/doublet_score_hist.png",
-            "filtered.h5ad",
-            "reproducibility/commands.sh",
-            "reproducibility/environment.yml",
-            "reproducibility/checksums.sha256",
-        ]:
-            assert (tmp_path / rel).exists(), rel
+@pytest.fixture(scope="module")
+def demo_out(tmp_path_factory) -> Path:
+    out = tmp_path_factory.mktemp("demo")
+    r = _run_cli(["--demo", "--output", str(out)])
+    assert r.returncode == 0, r.stderr
+    return out
 
-    @pytest.mark.slow
-    def test_documented_outputs_are_produced(self, tmp_path):
+
+@pytest.mark.slow
+class TestDemo:
+    def test_documented_outputs_are_produced(self, demo_out):
         promised = _parse_output_contract(SKILL_DIR / "SKILL.md")
         assert promised, "SKILL.md must contain a parseable '## Output Structure' tree"
-        r = _run_cli(["--demo", "--output", str(tmp_path)])
-        assert r.returncode == 0, r.stderr
-        missing = [p for p in promised if not (tmp_path / p).exists()]
-        assert not missing, missing
+        assert not [p for p in promised if not (demo_out / p).exists()]
 
-    @pytest.mark.slow
-    def test_report_has_disclaimer(self, tmp_path):
-        _run_cli(["--demo", "--output", str(tmp_path)])
-        assert "not a medical device" in (tmp_path / "report.md").read_text()
+    def test_report_has_disclaimer(self, demo_out):
+        assert "not a medical device" in (demo_out / "report.md").read_text()
 
-    @pytest.mark.slow
-    def test_checksums_are_relative_and_valid(self, tmp_path):
+    def test_checksums_are_relative_and_valid(self, demo_out):
         import hashlib
 
-        _run_cli(["--demo", "--output", str(tmp_path)])
-        lines = (tmp_path / "reproducibility" / "checksums.sha256").read_text().splitlines()
+        lines = (demo_out / "reproducibility" / "checksums.sha256").read_text().splitlines()
         assert lines
         for line in lines:
             digest, label = line.split("  ", 1)
             assert not Path(label).is_absolute()
-            assert hashlib.sha256((tmp_path / label).read_bytes()).hexdigest() == digest
+            assert hashlib.sha256((demo_out / label).read_bytes()).hexdigest() == digest
 
 
-# ── Behaviour on real-shaped input ────────────────────────────────────────────
+@pytest.fixture(scope="module")
+def filtered_out(counts_h5ad, tmp_path_factory) -> Path:
+    out = tmp_path_factory.mktemp("filtered")
+    r = _run_cli(["--input", str(counts_h5ad), "--output", str(out)])
+    assert r.returncode == 0, r.stderr
+    return out
 
 
+def _summary(out: Path) -> dict:
+    return json.loads((out / "result.json").read_text())["summary"]
+
+
+@pytest.mark.slow
 class TestFiltering:
-    @pytest.mark.slow
-    def test_filtered_h5ad_contract(self, counts_h5ad, tmp_path):
-        r = _run_cli(["--input", str(counts_h5ad), "--output", str(tmp_path)])
-        assert r.returncode == 0, r.stderr
+    def test_filtered_h5ad_contract(self, counts_h5ad, filtered_out):
         before = ad.read_h5ad(counts_h5ad)
-        after = ad.read_h5ad(tmp_path / "filtered.h5ad")
-        res = json.loads((tmp_path / "result.json").read_text())
-        n_dbl = res["summary"]["n_predicted_doublets"]
-        assert after.n_obs == before.n_obs - n_dbl
+        after = ad.read_h5ad(filtered_out / "filtered.h5ad")
+        assert after.n_obs == before.n_obs - _summary(filtered_out)["n_predicted_doublets"]
         assert not after.obs["predicted_doublet"].any()
         assert "doublet_score" in after.obs
-        assert "counts" in after.layers
         x = after.X.data if sp.issparse(after.X) else np.asarray(after.X)
         assert np.allclose(x, np.rint(x))
         diff = after.layers["counts"] - after.X
         assert (diff.nnz if sp.issparse(diff) else np.count_nonzero(diff)) == 0
 
-    @pytest.mark.slow
-    def test_planted_doublets_are_enriched_among_calls(self, counts_h5ad, tmp_path):
+    def test_planted_doublets_are_enriched_among_calls(self, counts_h5ad, filtered_out):
         """First 12 cells of each sample are planted heterotypic doublets (synthetic)."""
-        _run_cli(["--input", str(counts_h5ad), "--output", str(tmp_path)])
-        kept = set(ad.read_h5ad(tmp_path / "filtered.h5ad").obs_names)
-        before = ad.read_h5ad(counts_h5ad)
-        planted = {n for i, n in enumerate(before.obs_names) if (i % 300) < 12}
-        others = [n for n in before.obs_names if n not in planted]
+        kept = set(ad.read_h5ad(filtered_out / "filtered.h5ad").obs_names)
+        names = list(ad.read_h5ad(counts_h5ad).obs_names)
+        planted = {n for i, n in enumerate(names) if (i % 300) < 12}
+        others = [n for n in names if n not in planted]
         planted_rate = sum(n not in kept for n in planted) / len(planted)
-        other_rate = sum(n not in kept for n in others) / len(others)
-        assert planted_rate > other_rate
+        assert planted_rate > sum(n not in kept for n in others) / len(others)
 
-    @pytest.mark.slow
-    def test_per_sample_table_matches_result(self, counts_h5ad, tmp_path):
-        _run_cli(["--input", str(counts_h5ad), "--output", str(tmp_path)])
-        tbl = pd.read_csv(tmp_path / "tables" / "doublets_per_sample.csv")
-        res = json.loads((tmp_path / "result.json").read_text())
+    def test_per_sample_table_matches_result(self, filtered_out):
+        tbl = pd.read_csv(filtered_out / "tables" / "doublets_per_sample.csv")
+        res = _summary(filtered_out)
         assert set(tbl["sample"]) == {"s1", "s2"}
-        assert tbl["n_cells"].sum() == res["summary"]["n_cells_scored"]
-        assert tbl["n_doublets"].sum() == res["summary"]["n_predicted_doublets"]
+        assert tbl["n_cells"].sum() == res["n_cells_scored"]
+        assert tbl["n_doublets"].sum() == res["n_predicted_doublets"]
 
-    @pytest.mark.slow
+    def test_no_absolute_input_path_in_outputs(self, counts_h5ad, filtered_out):
+        for name in ("report.md", "result.json"):
+            assert str(counts_h5ad.parent) not in (filtered_out / name).read_text()
+
     def test_min_genes_prefilter_reduces_cells(self, counts_h5ad, tmp_path):
         r = _run_cli(["--input", str(counts_h5ad), "--output", str(tmp_path), "--min-genes", "160"])
         assert r.returncode == 0, r.stderr
-        res = json.loads((tmp_path / "result.json").read_text())
-        assert res["summary"]["n_cells_scored"] < res["summary"]["n_cells_input"]
+        res = _summary(tmp_path)
+        assert res["n_cells_scored"] < res["n_cells_input"]
 
-    @pytest.mark.slow
-    def test_no_absolute_input_path_in_outputs(self, counts_h5ad, tmp_path):
-        _run_cli(["--input", str(counts_h5ad), "--output", str(tmp_path)])
-        needle = str(counts_h5ad.parent)
-        assert needle not in (tmp_path / "report.md").read_text()
-        assert needle not in (tmp_path / "result.json").read_text()
-
-    @pytest.mark.slow
     def test_writes_only_under_output(self, counts_h5ad, tmp_path):
         before = {p for p in SKILL_DIR.rglob("*") if "__pycache__" not in p.parts}
         _run_cli(["--input", str(counts_h5ad), "--output", str(tmp_path)])
-        after = {p for p in SKILL_DIR.rglob("*") if "__pycache__" not in p.parts}
-        assert after == before
+        assert {p for p in SKILL_DIR.rglob("*") if "__pycache__" not in p.parts} == before
 
 
-# ── Guards and clean errors ───────────────────────────────────────────────────
+def _fails_cleanly(r, needle: str | None = None):
+    assert r.returncode != 0
+    assert "Traceback" not in r.stderr
+    if needle:
+        assert needle in r.stderr.lower()
 
 
+@pytest.mark.slow
 class TestGuards:
-    @pytest.mark.slow
     def test_rejects_processed_input(self, tmp_path):
         import scanpy as sc
 
         adata = _make_counts_adata({"s1": 100})
         sc.pp.normalize_total(adata, target_sum=1e4)
         sc.pp.log1p(adata)
-        path = tmp_path / "processed.h5ad"
-        adata.write_h5ad(path)
-        r = _run_cli(["--input", str(path), "--output", str(tmp_path / "out")])
-        assert r.returncode != 0
-        assert "Traceback" not in r.stderr
-        assert "raw" in r.stderr.lower()
+        adata.write_h5ad(tmp_path / "processed.h5ad")
+        _fails_cleanly(_run_cli(["--input", str(tmp_path / "processed.h5ad"), "--output", str(tmp_path / "out")]), "raw")
 
-    @pytest.mark.slow
     def test_missing_batch_key_is_clean_error(self, counts_h5ad, tmp_path):
         r = _run_cli(["--input", str(counts_h5ad), "--output", str(tmp_path), "--batch-key", "nope"])
-        assert r.returncode != 0
-        assert "Traceback" not in r.stderr
-        assert "nope" in r.stderr
+        _fails_cleanly(r, "nope")
 
-    @pytest.mark.slow
     def test_tiny_sample_is_refused_by_name(self, tmp_path):
-        adata = _make_counts_adata({"big": 200, "tiny": 10})
-        path = tmp_path / "tiny.h5ad"
-        adata.write_h5ad(path)
-        r = _run_cli(["--input", str(path), "--output", str(tmp_path / "out")])
-        assert r.returncode != 0
-        assert "Traceback" not in r.stderr
-        assert "tiny" in r.stderr
+        _make_counts_adata({"big": 200, "tiny": 10}).write_h5ad(tmp_path / "tiny.h5ad")
+        _fails_cleanly(_run_cli(["--input", str(tmp_path / "tiny.h5ad"), "--output", str(tmp_path / "out")]), "tiny")
 
     def test_requires_input_or_demo(self, tmp_path):
-        r = _run_cli(["--output", str(tmp_path)])
-        assert r.returncode != 0
-        assert "Traceback" not in r.stderr
-
-
-# ── Pure helpers and properties ───────────────────────────────────────────────
+        _fails_cleanly(_run_cli(["--output", str(tmp_path)]))
 
 
 class TestSummarise:
@@ -292,9 +251,7 @@ class TestSummarise:
         )
 
 
-# Pins the demo's outputs. If a change moves a number on purpose, run
-# `uv run pytest skills/scrna-doublets/tests --inline-snapshot=fix`; the PR diff then shows what moved.
-
+# Update on purpose with `uv run pytest skills/scrna-doublets/tests --inline-snapshot=fix`.
 @pytest.mark.demo_snapshot
 @pytest.mark.slow
 def test_demo_output_matches_snapshot(tmp_path):
