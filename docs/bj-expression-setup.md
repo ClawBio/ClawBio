@@ -135,7 +135,7 @@ Set up ClawBio in my home folder following its AGENTS.md:
    Run uv sync in each worktree. If a pull request has been merged into main, tell me, and skip its worktree.
    Get the setup skill (bj-expression-setup) in one of two ways, and tell me which one you used:
    - Option A, the pull request on ClawBio:
-     git fetch origin pull/<setup skill PR number>/head:pr-bj-expression-setup
+     git fetch origin pull/1057/head:pr-bj-expression-setup
    - Option B, the feature branch it comes from, which works without waiting for a review:
      git fetch https://github.com/aeneas-vw/ClawBio.git feat/bj-expression-setup:pr-bj-expression-setup
    Then: git worktree add ~/ClawBio-worktrees/bj-expression-setup pr-bj-expression-setup
