@@ -793,7 +793,7 @@ Measured on this machine: `--max-cpus 4 --max-memory 14.GB` (every CPU, and memo
       "level": "info",
       "found": "2.1",
       "needed": "",
-      "fix": "Used to reach the private repositories."
+      "fix": "Optional: the setup needs no GitHub account."
     },
     {
       "id": "tool:aws",

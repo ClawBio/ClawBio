@@ -245,7 +245,7 @@ def evaluate_machine(profile: dict, s3: bool = False, extra_hosts: tuple = ()) -
                     "apptainer": "Installed in the 'install the pipeline tools' step.",
                     "java": "Installed in the 'install the pipeline tools' step.",
                     "nextflow": "Installed in the 'install the pipeline tools' step.",
-                    "gh": "Used to reach the private repositories.", "aws": "Needed only for S3 downloads.",
+                    "gh": "Optional: the setup needs no GitHub account.", "aws": "Needed only for S3 downloads.",
                     "s5cmd": "Optional: fast transfers to your S3 bucket."}.get(name, "")
             out.append(chk(f"tool:{name}", name, "info", "info", version or "not installed", "", note))
         else:
@@ -373,8 +373,8 @@ def evaluate_install(profile: dict) -> list[dict]:
         ok = bool(drv.get("named_driver")) and drv.get("clean") is not False
         out.append(chk("driver", "Batch driver", "pass" if ok else "fail", "required",
                        "installed" if ok else "wrong folder name or has local changes", "folder named `driver`, clean",
-                       "" if ok else "Clone it again into ~/snRNA-Data/driver (the driver writes its folders next to "
-                                     "itself)."))
+                       "" if ok else "Install it again into ~/snRNA-Data/driver (setup guide: install the batch driver); the driver "
+                                     "writes its folders next to itself."))
     pids = inst.get("nextflow_running") or []
     out.append(chk("nextflow_running", "No other Nextflow run is active", "warn" if pids else "pass", "recommended",
                    f"process IDs {', '.join(map(str, pids))}" if pids else "none", "none",

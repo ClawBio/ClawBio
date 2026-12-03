@@ -34,14 +34,14 @@ To get access:
 
 1. Read BioSkryb's terms and obtain BioSkryb's approval for your use.
 2. Download the files listed in the tables below.
-3. Send them your GitHub user name so they can grant you read access to two private repositories.
 
 | Item | What it is | Download |
 |---|---|---|
 | `bj-expression-intronic-2.0.0-sn6.zip` | The pipeline build: a git repository with the tag `2.0.0-sn6` checked out, in a folder named `bj-expression-2.0.0-sn6` | https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-intronic-2.0.0-sn6.zip |
 | `NucleiExpresionSkill.References.tar.gz` | About 41 GB: GRCh38 references with indexes already built, the cell-typing reference and the housekeeping genes. It unpacks to `GenomeReferences/`. | https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/NucleiExpresionSkill.References.tar.gz |
 | `ResolveOME_v2.1-RNA.tar.gz` | The five-sample test data (about 228 MB). The data is also available from BioSkryb's BaseJumper platform (see Phase 5). | https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/ResolveOME_v2.1-RNA.tar.gz |
-| Read access to `aeneas-vw/bj-expression-patches` and `aeneas-vw/bj-expression-driver` | Private repositories: repaired container scripts, and the batch driver | Granted by the Aeneas Bio team |
+| `bj-expression-patches-main.zip` | The repaired container scripts and their installer. It unpacks to `bj-expression-patches-main`, which Prompt 8 renames to `bj-expression-patches`. | https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-patches-main.zip |
+| `bj-expression-driver-main.zip` | The batch driver. It unpacks to `bj-expression-driver-main`, which Prompt 9 renames to `driver`. | https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-driver-main.zip |
 
 Checksums for the downloads (Prompts 6, 7 and 11 check them):
 
@@ -49,6 +49,8 @@ Checksums for the downloads (Prompts 6, 7 and 11 check them):
 |---|---|---|---|
 | `bj-expression-intronic-2.0.0-sn6.zip` | 255,260 | `3007fce7ea794fd731b970b15660e93358f400e0bcb8e10dbee2d0da5e924893` | `3291e4f710893b17c9bc0d94b4f2f888` |
 | `NucleiExpresionSkill.References.tar.gz` | 41,463,756,800 | `26cad654a400811db22c1b7df152d758c180611cd2ef469c84b3f8154ed6bb0e` | `a0e75c235c2117a7f2fe46ba5bb2a63b` |
+| `bj-expression-patches-main.zip` | 19,052 | `2de0deaeea14c45dedc10d444c4d38b3fd1b7fd8ebf55f3daaecb8e37bf025e8` | `71d018cadef097ff473397c2beba4d88` |
+| `bj-expression-driver-main.zip` | 59,284 | `aa89e6ac006fbe72f0c30550423b5da83f2ab2b68ea5c6592e4e6c05e6670c2d` | `7e0eede32dd42bc43529604222d3bbf5` |
 | `ResolveOME_v2.1-RNA.tar.gz` | 227,563,520 | `412e4522f32916599bc28865883f58927bd68c20a73884abca524c880bf48eff` | `6b5e2d6999b0925eb8b39bfda60d554e` |
 
 ### How to use the prompts
@@ -111,23 +113,25 @@ On a Carolina Cloud container Claude Code is already installed. On another machi
 by following Anthropic's instructions (not covered here, unverified). If Claude Code asks you to sign in,
 follow its prompts.
 
-### Prompt 1: sign in to GitHub
+### Prompt 1: check the downloads
 
-Type this yourself and answer the prompts it shows:
-
-```
-! gh auth login
-```
-
-Then paste:
+You need no GitHub account: the pipeline, references, test data, repaired scripts and driver are plain downloads.
+This check only looks at the links. It downloads nothing and changes nothing.
 
 ```
-Run gh auth status. Confirm I can read aeneas-vw/bj-expression-patches with gh repo view, and tell me whether
-I can read aeneas-vw/bj-expression-driver (I only need that one for batch runs). Report yes or no for each.
-Change nothing.
+Check that every download link answers, without downloading anything. For each URL run
+curl -sIL --max-time 30 <URL> and report the HTTP status, Content-Length and whether Accept-Ranges is bytes:
+https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-intronic-2.0.0-sn6.zip
+https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/NucleiExpresionSkill.References.tar.gz
+https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/ResolveOME_v2.1-RNA.tar.gz
+https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-patches-main.zip
+https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-driver-main.zip
+Compare each Content-Length with this list: pipeline zip 255260, references 41463756800, test data 227563520,
+patches zip 19052, driver zip 59284. If a link does not answer 200 or a size differs, stop and tell me which.
 ```
 
-**You should see:** the patches repository readable and PRIVATE.
+**You should see:** five lines with status 200 and `Accept-Ranges: bytes`, and every size matching. If a link
+fails, your IT team may need to allow `aeneas-public.s3.us-east-1.amazonaws.com` (Phase 1).
 
 ### Prompt 2: get ClawBio and its skills
 
@@ -287,11 +291,16 @@ Build the container sandboxes and install the repaired scripts:
 3. Check that every sandbox has an empty folder inside it that matches my home path, for example home/ccloud
    (the bind point; without it a run stops with "destination doesn't exist in container"), and that the STAR
    sandbox reports version 2.7.11b.
-4. Clone https://github.com/aeneas-vw/bj-expression-patches.git into ~/bj-expression-patches (its README
-   explains the steps), run sha256sum -c SHA256SUMS there, then run
-   ~/bj-expression-patches/apply_patches.sh --sandboxes ~/bj-expression-sandboxes. It installs each repair
-   into the image that needs it, keeps the originals, and refuses any file whose checksum it does not
-   recognise. Report its output and exit status.
+4. Install the repaired scripts from the patches zip:
+   a. In ~/downloads, run curl -fL -C - -O "https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-patches-main.zip". Compute sha256sum and md5sum of the file and
+      compare them with 2de0deaeea14c45dedc10d444c4d38b3fd1b7fd8ebf55f3daaecb8e37bf025e8
+      and 71d018cadef097ff473397c2beba4d88. Stop if either differs.
+   b. If ~/bj-expression-patches already exists, stop and tell me. Otherwise unzip the file into my home folder
+      and rename the folder it creates, bj-expression-patches-main, to ~/bj-expression-patches.
+   c. In ~/bj-expression-patches run sha256sum -c SHA256SUMS (every line must say OK). Then run
+      ~/bj-expression-patches/apply_patches.sh --sandboxes ~/bj-expression-sandboxes. It installs each repair
+      into the image that needs it, keeps the originals, and refuses any file whose checksum it does not
+      recognise. Report its output and exit status.
 Never edit a BioSkryb script by hand.
 ```
 
@@ -306,9 +315,12 @@ installed every time it starts.
 
 ```
 Install the batch driver at the exact location its instructions expect, then check it. Do not run any batch.
-1. Clone https://github.com/aeneas-vw/bj-expression-driver.git into ~/snRNA-Data/driver (create ~/snRNA-Data
-   if it is missing). If ~/snRNA-Data/driver already exists, run git pull there instead and report the result.
-2. Verify that git -C ~/snRNA-Data/driver status --porcelain prints nothing, and report the commit.
+1. In ~/downloads, run curl -fL -C - -O "https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-driver-main.zip". Compute sha256sum and md5sum of the file and
+   compare them with aa89e6ac006fbe72f0c30550423b5da83f2ab2b68ea5c6592e4e6c05e6670c2d
+   and 7e0eede32dd42bc43529604222d3bbf5. Stop if either differs.
+2. If ~/snRNA-Data/driver already exists, stop and tell me: it may hold logs and state from earlier runs, and
+   it must never be overwritten. Otherwise create ~/snRNA-Data if it is missing, unzip the file into it, and
+   rename the folder it creates, bj-expression-driver-main, to driver.
 3. Run python3 ~/snRNA-Data/driver/run_all_batches.py --help and confirm that it lists --fastq-dir,
    --max-cpus, --max-memory, --keep-bams, --status and --finalize.
 4. From ~/snRNA-Data/driver run
@@ -318,7 +330,7 @@ Install the batch driver at the exact location its instructions expect, then che
 Report each result.
 ```
 
-**You should see:** no pending changes, a commit hash, the options listed and all tests passing.
+**You should see:** matching checksums, the folder named `driver`, the options listed and all tests passing.
 
 ### Prompt 10: check the whole install
 
@@ -560,12 +572,12 @@ These pins make runs repeatable. Do not substitute newer versions.
 
 ## Appendix B: Repositories, files and folders
 
-| Item | Where | Visibility |
+| Item | Where | How you get it |
 |---|---|---|
-| ClawBio and its skills | https://github.com/ClawBio/ClawBio.git (`main` plus the open pull requests named in Prompt 2) | Public |
-| Repaired container scripts | https://github.com/aeneas-vw/bj-expression-patches.git | Private, access granted to approved users |
-| Batch driver | https://github.com/aeneas-vw/bj-expression-driver.git | Private, access granted to approved users |
-| Pipeline, references, test data | Download links and checksums from the Aeneas Bio team | Approved users only |
+| ClawBio and its skills | https://github.com/ClawBio/ClawBio.git (`main` plus the open pull requests named in Prompt 2) | Public repository, no sign-in |
+| Repaired container scripts | https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-patches-main.zip | Download (Prompt 8) |
+| Batch driver | https://aeneas-public.s3.us-east-1.amazonaws.com/SOW-1201/bj-expression-driver-main.zip | Download (Prompt 9) |
+| Pipeline, references, test data | The download links and checksums in "Before you begin" | Downloads |
 
 | Folder | Contents |
 |---|---|
