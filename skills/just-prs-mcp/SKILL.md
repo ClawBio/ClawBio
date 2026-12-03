@@ -38,7 +38,7 @@ metadata:
         - csv
       description: Per-model scores and interpretation fields
   dependencies:
-    python: ">=3.11"
+    python: ">=3.12"
     packages:
       - fastmcp>=3.4.4,<4
       - typer>=0.27.0,<1
@@ -224,7 +224,9 @@ output_directory/
 │   └── scores.csv
 └── reproducibility/
     ├── commands.sh
-    └── checksums.sha256
+    ├── environment.yml
+    ├── checksums.sha256
+    └── mcp.stderr.log      # live runs only; MCP server stderr, not checksummed
 ```
 
 ## Dependencies

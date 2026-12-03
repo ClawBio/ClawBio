@@ -6,9 +6,15 @@ import os
 import json
 from datetime import datetime, timezone
 import re
+import sys
 from pathlib import Path
 
-from path_safety import safe_open_write, safe_write_text
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from clawbio.common.report import DISCLAIMER  # noqa: E402
+from path_safety import safe_open_write, safe_write_text  # noqa: E402
 
 
 DOMAIN_LABELS = {
@@ -128,8 +134,7 @@ def generate_report(snp_calls, risk_scores, snp_panel, output_dir, figures=True,
         f"**Tool**: ClawBio NutriGx Advisor v0.2.0  ",
         f"**Input**: `{safe_display_filename(input_file)}`  ",
         "",
-        "> **Disclaimer**: This report is for research and educational purposes only. "
-        "It does not constitute medical advice. Consult a registered dietitian or clinical "
+        f"> **Disclaimer**: {DISCLAIMER} Consult a registered dietitian or clinical "
         "geneticist before making significant dietary changes or starting supplements.",
         "",
     ]
@@ -141,6 +146,7 @@ def generate_report(snp_calls, risk_scores, snp_panel, output_dir, figures=True,
     lines += ["## Executive Summary", ""]
     total_tested = sum(v["tested_snps"] for v in risk_scores.values())
     total_panel = len(snp_panel)
+    panel_index = {p["rsid"]: p for p in snp_panel}
     lines.append(f"Analysed **{total_tested}** of **{total_panel}** panel SNPs from your genetic data.")
     lines.append("")
 
@@ -204,7 +210,10 @@ def generate_report(snp_calls, risk_scores, snp_panel, output_dir, figures=True,
                 "|------|------|----------|:------------:|--------|",
             ]
             for s in data["contributing_snps"]:
-                effect = s["effect_direction"].replace("_", " ").title()
+                # dominant_protective SNPs score 0.0 when a protective copy is present; label the call, not the risk allele
+                protective = panel_index[s["rsid"]].get("protective_direction")
+                direction = protective if protective and s["raw_score"] == 0 else s["effect_direction"]
+                effect = direction.replace("_", " ").title()
                 lines.append(
                     f"| {s['gene']} | {s['rsid']} | `{safe_display_genotype(s['genotype'])}` "
                     f"| {s['risk_count']}/2 | {effect} |"

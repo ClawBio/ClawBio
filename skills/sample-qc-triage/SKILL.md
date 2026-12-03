@@ -36,6 +36,11 @@ metadata:
       description: Synthetic five-sample QC metrics table
   endpoints:
     cli: python skills/sample-qc-triage/sample_qc_triage.py --input {input_file} --output {output_dir}
+  runtime:
+    alias: sample-qc
+    demo_args:
+    - --demo
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:
@@ -161,7 +166,7 @@ output_directory/
 
 ## Dependencies
 
-- Python 3.11+ and the standard library only.
+- Python 3.12+ and the standard library only.
 
 ## Gotchas
 

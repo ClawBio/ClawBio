@@ -217,7 +217,6 @@ def analyze_fasta(filepath):
 
     report = {
         "file": path.name,
-        "file_path": str(path.resolve()),
         "analysis_date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "total_sequences": len(records),
         "sequence_type": seq_type,
@@ -753,7 +752,7 @@ def generate_html_report(report, json_str):
     </section>
 
     <footer class="footer">
-        <p>Generado por analyze_fasta.py &middot; Biopython {get_biopython_version()} &middot; Python {sys.version.split()[0]}</p>
+        <p>Generado por analyze_fasta.py</p>
     </footer>
 </div>
 
@@ -862,7 +861,6 @@ def write_clawbio_output(report, output_dir, input_file, demo=False):
         out,
         env_name="clawbio-analyze-fasta",
         pip_deps=["biopython"],
-        python_version="3.11",
     )
     write_portable_commands_sh(out, repro_command(input_file, out, demo), repo_root=_PROJECT_ROOT)
     repro = out / "reproducibility"

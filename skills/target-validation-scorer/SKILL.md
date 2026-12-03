@@ -29,7 +29,7 @@ metadata:
     format: json
     description: Machine-readable scoring output with evidence objects
   dependencies:
-    python: '>=3.11'
+    python: '>=3.12'
     packages:
     - pandas>=2.0
     - matplotlib>=3.7
@@ -89,8 +89,12 @@ before committing computational or experimental resources.
 output_directory/
 ├── report.md                      # Markdown report with scoring and rationale
 ├── validation_report.json         # Machine-readable results with evidence objects
-└── figures/
-    └── scoring_summary.png        # Bar chart of sub-scores with decision
+├── figures/
+│   └── scoring_summary.png        # Bar chart of sub-scores with decision
+└── reproducibility/
+    ├── commands.sh                # Command that reproduces this run
+    ├── environment.yml            # Conda environment
+    └── checksums.sha256           # SHA-256 of the outputs above, relative to output_directory
 ```
 
 ## Workflow

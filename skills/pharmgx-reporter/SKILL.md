@@ -10,6 +10,23 @@ metadata:
   - CPIC
   - DTC-genetics
   - precision-medicine
+  runtime:
+    alias: pharmgx
+    demo_args:
+    - --demo
+    api_module: skills.pharmgx-reporter.api
+    accepts_genotypes: true
+    modes:
+      drugphoto:
+        description: Drug photo analysis (single-drug PGx lookup from photo identification)
+        demo_args:
+        - --input
+        - ../genome-compare/data/manuel_corpas_23andme.txt.gz
+        allowed_extra_flags:
+        - --drug
+        - --dose
+        summary_default: true
+        accepts_genotypes: true
   openclaw:
     requires:
       bins:
@@ -120,9 +137,12 @@ Antiplatelet, opioids, statins, anticoagulants, PPIs, antidepressants (TCAs, SSR
 ```
 output_directory/
 ├── report.md              # Full pharmacogenomic report
+├── report.html            # HTML version of the report
 ├── result.json            # Machine-readable gene profiles + drug recommendations
 └── reproducibility/
-    └── commands.sh        # Exact command to reproduce
+    ├── commands.sh        # Exact command to reproduce this run
+    ├── environment.yml    # Conda environment (standard library only)
+    └── checksums.sha256   # SHA-256 of every output; verify from output_directory
 ```
 
 ## Dependencies

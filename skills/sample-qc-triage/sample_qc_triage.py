@@ -158,7 +158,6 @@ def write_repro_bundle(input_path: Path, output_dir: Path, demo: bool) -> None:
         output_dir,
         env_name="clawbio-sample-qc-triage",
         pip_deps=[],
-        python_version="3.11",
     )
     write_portable_commands_sh(
         output_dir,
@@ -187,7 +186,7 @@ def write_outputs(result: dict, input_path: Path, output_dir: Path, demo: bool) 
     rows = [
         "# Sample QC Triage Report",
         "",
-        f"**Input**: `{input_path}`",
+        f"**Input**: `{input_path.name}`",
         f"**Mode**: {'Synthetic demo data' if demo else 'User-provided local data'}",
         f"**Samples**: {result['summary']['sample_count']}",
         f"**Flagged samples**: {result['summary']['flagged_count']}",

@@ -91,15 +91,19 @@ def parse_olink_npx(
     group_col: str = "Group",
 ) -> ProteomicsData:
     """Parse Olink NPX CSV (long format) into ProteomicsData."""
-    npx_df = pd.read_csv(npx_path)
+    # Olink Explore software exports with ";"; Target 96 and hand-made files use ",".
+    with open(npx_path) as fh:
+        header = fh.readline()
+    npx_df = pd.read_csv(npx_path, sep=";" if header.count(";") > header.count(",") else ",")
 
     required = {"SampleID", "OlinkID", "NPX"}
     missing = required - set(npx_df.columns)
     if missing:
         raise ValueError(f"NPX file missing columns: {missing}")
 
-    qc_warned = npx_df[npx_df.get("QC_Warning", pd.Series(dtype=str)).eq("WARN")]
-    warned_samples = set(qc_warned["SampleID"].unique()) if len(qc_warned) > 0 else set()
+    # Explore HT and 3072 exports name the sample QC column SampleQC (OlinkAnalyze read_NPX accepts both).
+    qc_col = next((c for c in ("QC_Warning", "SampleQC") if c in npx_df.columns), None)
+    warned_samples = set(npx_df.loc[npx_df[qc_col].eq("WARN"), "SampleID"]) if qc_col else set()
 
     clean = npx_df[~npx_df["SampleID"].isin(warned_samples)].copy()
 
@@ -141,6 +145,7 @@ def parse_olink_npx(
         sample_info=sample_info,
         qc_summary={
             "total_samples": len(npx_df["SampleID"].unique()),
+            "sample_qc_column": qc_col,
             "qc_warned_samples": len(warned_samples),
             "samples_after_qc": len(pivot),
             "total_proteins": len(protein_cols),
@@ -566,7 +571,7 @@ def _write_report_md(data, results, contrast, group_col, output_dir, timestamp, 
         "# Affinity Proteomics Report", "",
         f"**Generated**: {timestamp}",
         f"**Platform**: {data.platform.upper()}",
-        f"**Input**: {input_label}",
+        f"**Input**: {Path(input_label).name}",
         f"**Contrast**: {contrast[0]} vs {contrast[1]} (column: {group_col})",
         f"**Mode**: {'Demo' if demo else 'Live'}", "",
         "## QC Summary", "",

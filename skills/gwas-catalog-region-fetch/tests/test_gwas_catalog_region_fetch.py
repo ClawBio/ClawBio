@@ -1,6 +1,7 @@
 """Unit tests for the GWAS Catalog harmonised region fetcher.
 
-Mocks pysam.TabixFile so tests are offline. Live smoke goes in test_live_gwas_catalog_region_fetch.py.
+Mocks HTTP discovery and pysam.TabixFile so tests are offline.
+Live smoke goes in test_live_gwas_catalog_region_fetch.py.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ import importlib.util
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 from gwas_catalog_region_fetch import (
     GWASCatalogClient,
@@ -19,6 +21,24 @@ from gwas_catalog_region_fetch import (
 )
 
 needs_pysam = pytest.mark.skipif(importlib.util.find_spec("pysam") is None, reason="needs pysam (uv sync --extra region-fetch)")
+
+
+@pytest.fixture(autouse=True)
+def forbid_live_http(monkeypatch):
+    """Every unit test must fail immediately if an HTTP call escapes its mocks."""
+    def fail_request(*args, **kwargs):
+        raise AssertionError("unit tests must not make live HTTP requests")
+    monkeypatch.setattr("requests.sessions.Session.request", fail_request)
+
+
+@pytest.fixture(autouse=True)
+def offline_http_session(monkeypatch, forbid_live_http):
+    """Keep real URL discovery while replacing its HTTP boundary per test."""
+    session = MagicMock(spec_set=["head", "get"])
+    session.head.return_value.status_code = 200
+    session.get.side_effect = AssertionError("unexpected HTTP GET in unit test")
+    monkeypatch.setattr("gwas_catalog_region_fetch.requests.Session", lambda: session)
+    return session
 
 
 # ----------------------- URL construction -----------------------
@@ -51,9 +71,38 @@ def test_gcst_url_base_rejects_malformed_accession(bad):
         gcst_url_base(bad)
 
 
-def test_harmonised_file_url_appends_h_tsv_gz():
+def test_harmonised_file_url_appends_h_tsv_gz(offline_http_session):
     url = harmonised_file_url("GCST90475990")
     assert url.endswith("GCST90475990.h.tsv.gz")
+    offline_http_session.head.assert_called_once_with(url, timeout=30.0, allow_redirects=True)
+    offline_http_session.get.assert_not_called()
+
+
+def test_harmonised_file_url_falls_back_to_prefixed_listing(offline_http_session):
+    offline_http_session.head.return_value.status_code = 404
+    offline_http_session.get.side_effect = None
+    filename = "12345678-GCST90475990-EFO_0001.h.tsv.gz"
+    offline_http_session.get.return_value = MagicMock(
+        status_code=200, text=f'<a href="{filename}">harmonised file</a>',
+    )
+    base = gcst_url_base("GCST90475990")
+    assert harmonised_file_url("GCST90475990") == f"{base}/{filename}"
+    offline_http_session.get.assert_called_once_with(f"{base}/", timeout=30.0)
+
+
+def test_harmonised_file_url_reports_missing_file(offline_http_session):
+    offline_http_session.head.return_value.status_code = 404
+    offline_http_session.get.side_effect = None
+    offline_http_session.get.return_value.status_code = 404
+    with pytest.raises(GWASCatalogFetchError, match="no harmonised .h.tsv.gz found"):
+        harmonised_file_url("GCST90475990")
+
+
+def test_harmonised_file_url_reports_directory_connection_error(offline_http_session):
+    offline_http_session.head.side_effect = requests.ConnectionError("HEAD unavailable")
+    offline_http_session.get.side_effect = requests.ConnectionError("listing unavailable")
+    with pytest.raises(GWASCatalogFetchError, match="could not list harmonised dir"):
+        harmonised_file_url("GCST90475990")
 
 
 def test_gcst_url_rejects_non_numeric_accession():
@@ -170,7 +219,7 @@ def test_fetch_region_raises_on_unopenable_index(monkeypatch):
     monkeypatch.setattr("pysam.TabixFile", boom)
 
     client = GWASCatalogClient()
-    with pytest.raises(GWASCatalogFetchError):
+    with pytest.raises(GWASCatalogFetchError, match="could not open tabix index"):
         # Valid GCST format but the tabix open will fail (mocked).
         client.fetch_region("GCST99999999", "2", 1, 1000)
 
@@ -271,3 +320,40 @@ def test_cache_entry_from_before_the_ci_fields_is_not_served(monkeypatch, tmp_pa
     cfg = {"accession": "GCST90475990", "chromosome": "1", "start_bp": 1, "end_bp": 1_000}
     result = _fetch_with_cache(client=GWASCatalogClient(), cfg=cfg, cache_dir=tmp_path)
     assert result.variants[0].ci_lower == pytest.approx(1.5)
+
+
+def test_canonical_tsv_carries_the_odds_ratio_and_ci(tmp_path):
+    """The TSV written for downstream tools keeps OR + CI, so an OR-only study is not
+    reduced to p-values when the file is the next tool's input. The odds ratio is written
+    at full precision (ln(OR) of an OR near 1 would drift under 6 significant digits), and
+    a CI is written only beside an odds ratio."""
+    from gwas_catalog_region_fetch import GWASCatalogRelease, RegionResult, _write_canonical_tsv
+
+    or_row = RegionVariant(
+        variant_id="1_100_C_T", chromosome="1", position=100, ref="C", alt="T",
+        beta=None, se=None, p_value=1e-6, odds_ratio=1.000123456789,
+        effect_allele_frequency=0.3, ci_lower=1.03, ci_upper=1.07,
+    )
+    beta_row = RegionVariant(
+        variant_id="1_200_A_G", chromosome="1", position=200, ref="A", alt="G",
+        beta=0.02, se=0.01, p_value=1e-3, odds_ratio=None, effect_allele_frequency=0.4,
+        ci_lower=0.01, ci_upper=0.03,
+    )
+    result = RegionResult(
+        accession="GCST0001", chromosome="1", region_start_bp=1, region_end_bp=300,
+        n_variants=2, variants=[or_row, beta_row],
+        release=GWASCatalogRelease(
+            accession="GCST0001", harmonised_url="x", fetched_at_utc="2026-01-01T00:00:00Z",
+        ),
+    )
+    out = tmp_path / "slice.tsv"
+    _write_canonical_tsv(result, out)
+
+    rows = [ln.split("\t") for ln in out.read_text().splitlines() if not ln.startswith("#")]
+    header, body = rows[0], {r[0]: dict(zip(rows[0], r)) for r in rows[1:]}
+    assert {"odds_ratio", "ci_lower", "ci_upper"} <= set(header)
+    assert body["1_100_C_T"]["beta"] == ""
+    assert (body["1_100_C_T"]["odds_ratio"], body["1_100_C_T"]["ci_lower"],
+            body["1_100_C_T"]["ci_upper"]) == ("1.000123456789", "1.03", "1.07")
+    assert (body["1_200_A_G"]["odds_ratio"], body["1_200_A_G"]["ci_lower"],
+            body["1_200_A_G"]["ci_upper"]) == ("", "", "")
