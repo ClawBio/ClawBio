@@ -39,7 +39,7 @@ metadata:
         - json
       description: Machine-readable results, counts and checksums
   dependencies:
-    python: ">=3.11"
+    python: ">=3.12"
   demo_data:
     - path: examples/synthetic_demo.bam
       description: Synthetic coordinate-sorted paired-end BAM (40 pairs)
@@ -121,7 +121,7 @@ This skill converts a BAM to FASTQ and nothing else. Trimming, downsampling, QC 
 2. **Count input** (prescriptive): `samtools view -c -F 0x900`. Stop if zero, or odd in paired mode.
 3. **Sort check** (prescriptive, paired only, skipped with `--name-sort`/`--skip-check`): sample `--check-n` reads (default 10000); stop if a read name reappears after other reads.
 4. **Name sort** (optional): `samtools sort -n`; the record count must be unchanged.
-5. **Convert** (prescriptive): paired `bedtools bamtofastq -i <bam> -fq R1 -fq2 R2` (paired with `--tags`: `samtools fastq -F 0x900 -1 R1 -2 R2 -T '*'`); single-end `samtools fastq -F 0x900 -0 <fq>`. `samtools fastq` stdout goes to a scratch file, never a memory buffer. Scratch files go beside the output, never in `/tmp`.
+5. **Convert** (prescriptive): paired `samtools view -b -F 0x900` into a primary-only scratch BAM, then `bedtools bamtofastq -i <primary.bam> -fq R1 -fq2 R2` (paired with `--tags`: `samtools fastq -F 0x900 -1 R1 -2 R2 -T '*'`); single-end `samtools fastq -F 0x900 -0 <fq>`. `samtools fastq` stdout goes to a scratch file, never a memory buffer. Scratch files go beside the output, never in `/tmp`.
 6. **Compress** (prescriptive): gzip with a fixed header, so the same reads give the same bytes.
 7. **Verify** (prescriptive): single-end FASTQ records = BAM records; paired R1 = R2 = BAM records / 2; R1/R2 names match. Delete the FASTQs and fail on any mismatch.
 8. **Report**: write `report.md`, `result.json` and `reproducibility/`.
@@ -222,6 +222,7 @@ output_directory/
 - **Paired BAM run without `--paired`**: `samtools fastq -0` only takes reads with neither READ1 nor READ2 set, so it writes nothing and the count check fails. Add `--paired`.
 - **Aligned from trimmed reads**: if the BAM was made from trimmed FASTQs (check the `@PG` line), the FASTQs are the trimmed reads, not the raw ones. Barcodes and UMIs held in other reads are not restored.
 - **`--tags` and `bedtools bamtofastq -tags`**: the model will want to pass `-tags` to bedtools for paired tags. Do not. That flag builds the second end from the BAM's `R2`/`Q2` tags, so on a BAM without them R2 is not the mate read, and the count and pair-name checks can still PASS. Paired `--tags` goes through `samtools fastq -T '*'`, and the run fails if the BAM carries no tags at all.
+- **Supplementary records and `bedtools bamtofastq`**: bedtools writes the first record of a name as R1 and has no primary-only option, so a supplementary record that sorts before the primary pair replaces the real R1 while the primary-record count still passes. The skill filters to primary records first; do not call bedtools on the original BAM.
 - **Counts are primary records**: secondary and supplementary alignments are excluded on purpose; do not compare against `samtools view -c` without `-F 0x900`.
 
 ## Safety
