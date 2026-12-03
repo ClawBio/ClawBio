@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 112,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -4277,6 +4277,50 @@
         "multiqc-reporter",
         "seq-wrangler"
       ],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
+      "name": "scrna-doublets",
+      "cli_alias": "scrna-doublets",
+      "description": "Per-sample Scrublet doublet detection on raw-count scRNA-seq .h5ad, exporting a doublet-free filtered.h5ad with raw counts for downstream integration.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run scrna-doublets --demo",
+      "dependencies": [
+        "python>=3.12",
+        "scanpy>=1.10",
+        "anndata>=0.10",
+        "scikit-image"
+      ],
+      "tags": [
+        "scrna",
+        "single-cell",
+        "doublets",
+        "scrublet",
+        "qc"
+      ],
+      "trigger_keywords": [
+        "doublet removal",
+        "scrublet",
+        "per-sample doublets",
+        "remove doublets",
+        "doublet detection before integration"
+      ],
+      "chaining_partners": [],
       "license": "MIT",
       "model_license": "",
       "data_license": ""
