@@ -38,9 +38,11 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from clawbio.common.reproducibility import (  # noqa: E402
+    ReproCommand,
+    ReproPath,
     write_checksums,
-    write_commands_sh,
     write_environment_yml,
+    write_portable_commands_sh,
 )
 from clawbio.common.report import skill_version  # noqa: E402
 
@@ -643,9 +645,49 @@ def render_report(result: dict) -> str:
                   f"single runs; the batch driver detects them itself."]
     lines += ["", "## Notes", "",
               "- Only whether an environment variable is set is recorded, never its value.",
-              "- `result.json` holds your user name and home path. Remove them before sharing it.", "",
+              "- Your home folder is shown as `~` and your user name is not recorded, so this report can be shared.", "",
               f"*{DISCLAIMER}*", ""]
     return "\n".join(lines)
+
+
+def redact(obj, homes: list[str]):
+    """Show home folders as `~` so reports do not carry the user's name or folder layout."""
+    homes = sorted({h for h in homes if h and h != "/"}, key=len, reverse=True)
+    if isinstance(obj, str):
+        for h in homes:
+            obj = obj.replace(h, "~")
+        return obj
+    if isinstance(obj, list):
+        return [redact(v, homes) for v in obj]
+    if isinstance(obj, dict):
+        return {k: redact(v, homes) for k, v in obj.items()}
+    return obj
+
+
+def repro_command(args) -> ReproCommand:
+    """The command that repeats this run. It writes to <output>.replay so the original bundle is never touched."""
+    argv: list = []
+    if args.stage != "machine":
+        argv += ["--stage", args.stage]
+    if args.demo:
+        argv += ["--demo"]
+    elif args.input:
+        argv += ["--input", ReproPath(args.input)]
+    else:
+        argv += (["--offline"] if args.offline else []) + (["--s3"] if args.s3 else [])
+        for host in args.host:
+            argv += ["--host", shlex.quote(host)]
+    for flag, value in (("--home", args.home), ("--pipeline-dir", args.pipeline_dir),
+                        ("--sandboxes-dir", args.sandboxes_dir), ("--genomes-base", args.genomes_base),
+                        ("--driver-dir", args.driver_dir), ("--wrapper-dir", args.wrapper_dir),
+                        ("--tool-bin", args.tool_bin)):
+        if value:
+            argv += [flag, ReproPath(value)]
+    if args.strict:
+        argv += ["--strict"]
+    argv += ["--output", '"$OUTPUT_DIR.replay"']
+    return ReproCommand(script_path=Path("skills/bj-expression-setup/bj_expression_setup.py"), args=argv,
+                        comment="Repeats this check into <this folder>.replay; it never overwrites this bundle.")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -694,15 +736,21 @@ def run(args) -> int:
     if args.stage == "install" and "install" not in profile:
         profile["install"] = collect_install(default_paths(args))
     checks = evaluate(profile, args.stage, s3=args.s3, extra_hosts=tuple(args.host))
+    limits = recommend_limits(profile)
+    homes = [str(Path.home()), str((Path(args.home) if args.home else Path.home())),
+             str((profile.get("user") or {}).get("home") or "")]
+    profile = redact(profile, homes)
+    if isinstance(profile.get("user"), dict):
+        profile["user"]["name"] = "(not recorded)"
+    checks = redact(checks, homes)
     result = {"skill": "bj-expression-setup", "version": SKILL_VERSION, "stage": args.stage,
-              "verdict": verdict_of(checks), "checks": checks, "recommended_limits": recommend_limits(profile),
+              "verdict": verdict_of(checks), "checks": checks, "recommended_limits": limits,
               "profile": profile, "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "disclaimer": DISCLAIMER}
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.md").write_text(render_report(result))
     (out / "result.json").write_text(json.dumps(result, indent=2, default=str) + "\n")
-    cmd = ["python", "skills/bj-expression-setup/bj_expression_setup.py"] + [shlex.quote(a) for a in sys.argv[1:]]
-    write_commands_sh(out, " ".join(cmd))
+    write_portable_commands_sh(out, repro_command(args), repo_root=_PROJECT_ROOT)
     write_environment_yml(out, "clawbio-bj-expression-setup", pip_deps=[])
     write_checksums([out / "report.md", out / "result.json"], out, anchor=out)
     print(f"Verdict: {result['verdict']}")

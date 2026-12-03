@@ -249,7 +249,7 @@ Rules for the agent:
 ## Safety
 
 - **Local-first**: the checks read the machine and write only under `--output`. The only network traffic is an HTTP HEAD request to each host the setup needs, which sends nothing of the user's. With `--offline` or `--demo` there is none. If `gh` or `aws` is signed in, the check runs `gh auth status` and `aws sts get-caller-identity` with the user's own credentials and records only whether they are signed in.
-- **No secrets**: environment variables are recorded only as set or not set. `result.json` holds the user name and home path; tell the user to remove them before sharing it.
+- **No secrets**: environment variables are recorded only as set or not set. The home folder is shown as `~` and the user name is not recorded, so the report and `result.json` can be shared. `reproducibility/commands.sh` replays into `<output>.replay` and never overwrites the original bundle.
 - **Disclaimer**: every report carries the ClawBio disclaimer: *"ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."*
 - **Licence**: BioSkryb's terms apply to the user, who is responsible for their own agreement. This skill grants no rights to the pipeline.
 - **No overwrite**: the skill refuses an output folder that already holds results.

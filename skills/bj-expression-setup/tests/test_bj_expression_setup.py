@@ -13,6 +13,9 @@ from pathlib import Path
 
 import pytest
 from hypothesis import given, settings, strategies as st
+from inline_snapshot import snapshot
+
+from clawbio.common import demo_runner
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 SCRIPT = SKILL_DIR / "bj_expression_setup.py"
@@ -495,3 +498,555 @@ def test_the_bundled_examples_evaluate_as_documented():
     short = json.loads((SKILL_DIR / "examples" / "demo_machine_short.json").read_text())
     assert MOD.verdict_of(MOD.evaluate(ready, "machine")) == "GO"
     assert MOD.verdict_of(MOD.evaluate(short, "machine")) == "NO_GO"
+
+
+# ---------- reports carry no user name or home path; the replay script is portable ----------
+
+def test_reports_carry_no_user_name_or_home_path(monkeypatch, tmp_path):
+    monkeypatch.setattr(MOD.getpass, "getuser", lambda: "zzuser9")
+    out = tmp_path / "out"
+    code = MOD.main(["--stage", "install", "--offline", "--output", str(out), "--home", str(tmp_path),
+                     "--pipeline-dir", str(tmp_path / "pipe"), "--sandboxes-dir", str(tmp_path / "sb"),
+                     "--genomes-base", str(tmp_path / "refs"), "--driver-dir", str(tmp_path / "drv"),
+                     "--wrapper-dir", str(tmp_path / "wrap"), "--tool-bin", str(tmp_path / "bin")])
+    assert code == 0
+    for name in ("report.md", "result.json"):
+        text = (out / name).read_text()
+        assert "zzuser9" not in text, name
+        assert str(tmp_path) not in text, name
+    result = json.loads((out / "result.json").read_text())
+    assert result["profile"]["user"]["home"] == "~"
+    assert any("~/pipe" in c["found"] for c in result["checks"] if c["id"] == "pipeline_tag")
+
+
+def test_a_saved_profiles_own_home_and_user_name_are_redacted_too(tmp_path):
+    p = ready_profile()
+    p["user"]["name"] = "someone"
+    profile = tmp_path / "profile.json"
+    profile.write_text(json.dumps(p))
+    out = tmp_path / "out"
+    assert run_cli("--input", str(profile), "--output", str(out)).returncode == 0
+    text = (out / "result.json").read_text()
+    assert "someone" not in text and "/home/tester" not in text
+
+
+def test_the_replay_script_is_portable_and_never_overwrites_the_bundle(tmp_path):
+    profile = tmp_path / "profile.json"
+    profile.write_text(json.dumps(ready_profile()))
+    out = tmp_path / "out"
+    assert run_cli("--input", str(profile), "--output", str(out)).returncode == 0
+    script = (out / "reproducibility" / "commands.sh").read_text()
+    repo_root = str(SKILL_DIR.parents[1])
+    assert "CLAWBIO_ROOT" in script and repo_root not in script
+    assert "--output" in script and '"$OUTPUT_DIR.replay"' in script
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    r = subprocess.run(["bash", str(out / "reproducibility" / "commands.sh")], capture_output=True, text=True,
+                       cwd=elsewhere, env={**__import__("os").environ, "CLAWBIO_ROOT": repo_root})
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert json.loads((tmp_path / "out.replay" / "result.json").read_text())["verdict"] == "GO"
+    assert (out / "result.json").is_file(), "the original bundle is untouched"
+
+
+def test_the_replay_script_repeats_the_flags_that_were_used(tmp_path):
+    out = tmp_path / "out"
+    assert run_cli("--offline", "--s3", "--host", "downloads.example.org", "--stage", "machine",
+                   "--home", str(tmp_path), "--output", str(out)).returncode == 0
+    script = (out / "reproducibility" / "commands.sh").read_text()
+    for needle in ("--offline", "--s3", "--host", "downloads.example.org"):
+        assert needle in script
+
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    assert demo_runner.demo_outputs("bj-expression-setup", tmp_path) == snapshot({'report.md': """\
+# BJ-Expression setup check: machine stage
+
+**Verdict: NO_GO**
+
+Do not continue yet. Fix the FAIL rows (see "What to do next"), then run this check again.
+
+Checked: <TIMESTAMP>
+
+## Checks
+
+| Status | Check | Found | Needed |
+|---|---|---|---|
+| PASS | Operating system | Linux 4.19.0-gvisor | Linux |
+| INFO | Platform | Carolina Cloud style container (gVisor): the tested platform |  |
+| PASS | Home folder is writable | yes | yes |
+| FAIL | Memory | 16.0 GiB | 64 GiB or more |
+| WARN | CPUs | 4 | 8 or more |
+| FAIL | Free disk in your home folder | 120 GB | 400 GB or more (stop below 150 GB) |
+| INFO | Free space on the OS disk | 4 GB |  |
+| PASS | git | 2.47.3 | installed |
+| PASS | curl | 8.0 | installed |
+| PASS | python3 | 3.12.1 | installed |
+| WARN | tmux | not installed | installed |
+| PASS | uv | 0.9 | installed |
+| INFO | docker | not installed |  |
+| INFO | apptainer | not installed |  |
+| INFO | java | not installed |  |
+| INFO | nextflow | not installed |  |
+| INFO | micromamba | not installed |  |
+| INFO | gh | 2.1 |  |
+| INFO | aws | not installed |  |
+| INFO | s5cmd | not installed |  |
+| INFO | S3 bucket mount (~/ccloud-s3) | mounted |  |
+| INFO | Open files and processes | 1024 files, 4096 processes |  |
+| INFO | Environment flags set | ANTHROPIC_API_KEY=yes, CCLOUD_API_KEY=no, NXF_VER=no |  |
+| INFO | Proxy configured | no |  |
+| PASS | github.com | HTTP 200 | reachable over HTTPS |
+| PASS | api.github.com | HTTP 200 | reachable over HTTPS |
+| FAIL | quay.io | no answer (timed out) | reachable over HTTPS |
+| PASS | public.ecr.aws | HTTP 200 | reachable over HTTPS |
+| PASS | conda.anaconda.org | HTTP 200 | reachable over HTTPS |
+| PASS | pypi.org | HTTP 200 | reachable over HTTPS |
+| PASS | files.pythonhosted.org | HTTP 200 | reachable over HTTPS |
+| PASS | www.bioskryb.com | HTTP 200 | reachable over HTTPS |
+| INFO | gh sign-in | not signed in |  |
+| INFO | aws sign-in | not signed in |  |
+
+## What to do next
+
+- **Memory** (FAIL): Resize the machine to at least 64 GiB of memory in the Carolina Cloud dashboard (or choose a larger machine), then run this check again. STAR needs it to run more than one sample at the same time.
+- **CPUs** (WARN): Fewer CPUs run fewer samples at once and take longer. Add CPUs in the Carolina Cloud dashboard if you can.
+- **Free disk in your home folder** (FAIL): Too little space. Increase the disk allocation (`ccloud update <name> --disk N` or the dashboard), then run this check again.
+- **tmux** (WARN): Install tmux. Ask your IT team or see the setup guide.
+- **quay.io** (FAIL): Ask your IT team to allow outbound HTTPS (port 443) to quay.io, then run this check again.
+
+## Limits to give the pipeline
+
+Measured on this machine: `--max-cpus 4 --max-memory 14.GB` (every CPU, and memory minus 10 percent headroom). Use these in single runs; the batch driver detects them itself.
+
+## Notes
+
+- Only whether an environment variable is set is recorded, never its value.
+- Your home folder is shown as `~` and your user name is not recorded, so this report can be shared.
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
+""", 'result.json': """\
+{
+  "skill": "bj-expression-setup",
+  "version": "0.1.0",
+  "stage": "machine",
+  "verdict": "NO_GO",
+  "checks": [
+    {
+      "id": "os",
+      "label": "Operating system",
+      "status": "pass",
+      "level": "required",
+      "found": "Linux 4.19.0-gvisor",
+      "needed": "Linux",
+      "fix": "The setup runs on Linux. Use a Linux machine, such as a Carolina Cloud container."
+    },
+    {
+      "id": "platform",
+      "label": "Platform",
+      "status": "info",
+      "level": "info",
+      "found": "Carolina Cloud style container (gVisor): the tested platform",
+      "needed": "",
+      "fix": ""
+    },
+    {
+      "id": "home_writable",
+      "label": "Home folder is writable",
+      "status": "pass",
+      "level": "required",
+      "found": "yes",
+      "needed": "yes",
+      "fix": "Everything is installed under your home folder, so it must be writable."
+    },
+    {
+      "id": "memory",
+      "label": "Memory",
+      "status": "fail",
+      "level": "required",
+      "found": "16.0 GiB",
+      "needed": "64 GiB or more",
+      "fix": "Resize the machine to at least 64 GiB of memory in the Carolina Cloud dashboard (or choose a larger machine), then run this check again. STAR needs it to run more than one sample at the same time."
+    },
+    {
+      "id": "cpus",
+      "label": "CPUs",
+      "status": "warn",
+      "level": "recommended",
+      "found": "4",
+      "needed": "8 or more",
+      "fix": "Fewer CPUs run fewer samples at once and take longer. Add CPUs in the Carolina Cloud dashboard if you can."
+    },
+    {
+      "id": "disk_home",
+      "label": "Free disk in your home folder",
+      "status": "fail",
+      "level": "required",
+      "found": "120 GB",
+      "needed": "400 GB or more (stop below 150 GB)",
+      "fix": "Too little space. Increase the disk allocation (`ccloud update <name> --disk N` or the dashboard), then run this check again."
+    },
+    {
+      "id": "disk_root",
+      "label": "Free space on the OS disk",
+      "status": "info",
+      "level": "info",
+      "found": "4 GB",
+      "needed": "",
+      "fix": "The OS disk is small. Keep all data under your home folder."
+    },
+    {
+      "id": "tool:git",
+      "label": "git",
+      "status": "pass",
+      "level": "required",
+      "found": "2.47.3",
+      "needed": "installed",
+      "fix": ""
+    },
+    {
+      "id": "tool:curl",
+      "label": "curl",
+      "status": "pass",
+      "level": "required",
+      "found": "8.0",
+      "needed": "installed",
+      "fix": ""
+    },
+    {
+      "id": "tool:python3",
+      "label": "python3",
+      "status": "pass",
+      "level": "required",
+      "found": "3.12.1",
+      "needed": "installed",
+      "fix": ""
+    },
+    {
+      "id": "tool:tmux",
+      "label": "tmux",
+      "status": "warn",
+      "level": "recommended",
+      "found": "not installed",
+      "needed": "installed",
+      "fix": "Install tmux. Ask your IT team or see the setup guide."
+    },
+    {
+      "id": "tool:uv",
+      "label": "uv",
+      "status": "pass",
+      "level": "recommended",
+      "found": "0.9",
+      "needed": "installed",
+      "fix": ""
+    },
+    {
+      "id": "tool:docker",
+      "label": "docker",
+      "status": "info",
+      "level": "info",
+      "found": "not installed",
+      "needed": "",
+      "fix": "Not needed: the pipeline runs through Apptainer sandboxes."
+    },
+    {
+      "id": "tool:apptainer",
+      "label": "apptainer",
+      "status": "info",
+      "level": "info",
+      "found": "not installed",
+      "needed": "",
+      "fix": "Installed in the 'install the pipeline tools' step."
+    },
+    {
+      "id": "tool:java",
+      "label": "java",
+      "status": "info",
+      "level": "info",
+      "found": "not installed",
+      "needed": "",
+      "fix": "Installed in the 'install the pipeline tools' step."
+    },
+    {
+      "id": "tool:nextflow",
+      "label": "nextflow",
+      "status": "info",
+      "level": "info",
+      "found": "not installed",
+      "needed": "",
+      "fix": "Installed in the 'install the pipeline tools' step."
+    },
+    {
+      "id": "tool:micromamba",
+      "label": "micromamba",
+      "status": "info",
+      "level": "info",
+      "found": "not installed",
+      "needed": "",
+      "fix": ""
+    },
+    {
+      "id": "tool:gh",
+      "label": "gh",
+      "status": "info",
+      "level": "info",
+      "found": "2.1",
+      "needed": "",
+      "fix": "Used to reach the private repositories."
+    },
+    {
+      "id": "tool:aws",
+      "label": "aws",
+      "status": "info",
+      "level": "info",
+      "found": "not installed",
+      "needed": "",
+      "fix": "Needed only for S3 downloads."
+    },
+    {
+      "id": "tool:s5cmd",
+      "label": "s5cmd",
+      "status": "info",
+      "level": "info",
+      "found": "not installed",
+      "needed": "",
+      "fix": "Optional: fast transfers to your S3 bucket."
+    },
+    {
+      "id": "mount:s3",
+      "label": "S3 bucket mount (~/ccloud-s3)",
+      "status": "info",
+      "level": "info",
+      "found": "mounted",
+      "needed": "",
+      "fix": "Used to archive results; large transfers should use s5cmd or the AWS CLI."
+    },
+    {
+      "id": "limits",
+      "label": "Open files and processes",
+      "status": "info",
+      "level": "info",
+      "found": "1024 files, 4096 processes",
+      "needed": "",
+      "fix": ""
+    },
+    {
+      "id": "env",
+      "label": "Environment flags set",
+      "status": "info",
+      "level": "info",
+      "found": "ANTHROPIC_API_KEY=yes, CCLOUD_API_KEY=no, NXF_VER=no",
+      "needed": "",
+      "fix": "Only whether each is set; values are never read."
+    },
+    {
+      "id": "proxy",
+      "label": "Proxy configured",
+      "status": "info",
+      "level": "info",
+      "found": "no",
+      "needed": "",
+      "fix": ""
+    },
+    {
+      "id": "host:github.com",
+      "label": "github.com",
+      "status": "pass",
+      "level": "required",
+      "found": "HTTP 200",
+      "needed": "reachable over HTTPS",
+      "fix": ""
+    },
+    {
+      "id": "host:api.github.com",
+      "label": "api.github.com",
+      "status": "pass",
+      "level": "required",
+      "found": "HTTP 200",
+      "needed": "reachable over HTTPS",
+      "fix": ""
+    },
+    {
+      "id": "host:quay.io",
+      "label": "quay.io",
+      "status": "fail",
+      "level": "required",
+      "found": "no answer (timed out)",
+      "needed": "reachable over HTTPS",
+      "fix": "Ask your IT team to allow outbound HTTPS (port 443) to quay.io, then run this check again."
+    },
+    {
+      "id": "host:public.ecr.aws",
+      "label": "public.ecr.aws",
+      "status": "pass",
+      "level": "required",
+      "found": "HTTP 200",
+      "needed": "reachable over HTTPS",
+      "fix": ""
+    },
+    {
+      "id": "host:conda.anaconda.org",
+      "label": "conda.anaconda.org",
+      "status": "pass",
+      "level": "required",
+      "found": "HTTP 200",
+      "needed": "reachable over HTTPS",
+      "fix": ""
+    },
+    {
+      "id": "host:pypi.org",
+      "label": "pypi.org",
+      "status": "pass",
+      "level": "required",
+      "found": "HTTP 200",
+      "needed": "reachable over HTTPS",
+      "fix": ""
+    },
+    {
+      "id": "host:files.pythonhosted.org",
+      "label": "files.pythonhosted.org",
+      "status": "pass",
+      "level": "required",
+      "found": "HTTP 200",
+      "needed": "reachable over HTTPS",
+      "fix": ""
+    },
+    {
+      "id": "host:www.bioskryb.com",
+      "label": "www.bioskryb.com",
+      "status": "pass",
+      "level": "recommended",
+      "found": "HTTP 200",
+      "needed": "reachable over HTTPS",
+      "fix": ""
+    },
+    {
+      "id": "signin:gh",
+      "label": "gh sign-in",
+      "status": "info",
+      "level": "info",
+      "found": "not signed in",
+      "needed": "",
+      "fix": "Sign in during setup: `! gh auth login`."
+    },
+    {
+      "id": "signin:aws",
+      "label": "aws sign-in",
+      "status": "info",
+      "level": "info",
+      "found": "not signed in",
+      "needed": "",
+      "fix": "Needed only for S3 downloads: `! aws login`."
+    }
+  ],
+  "recommended_limits": {
+    "max_cpus": 4,
+    "max_memory": "14.GB"
+  },
+  "profile": {
+    "os": {
+      "system": "Linux",
+      "kernel": "4.19.0-gvisor",
+      "container": true,
+      "gvisor": true
+    },
+    "user": {
+      "name": "(not recorded)",
+      "home": "~",
+      "home_writable": true,
+      "sudo": true
+    },
+    "cpu": {
+      "count": 4
+    },
+    "memory": {
+      "total_gib": 16.0,
+      "available_gib": 10.0,
+      "limit_gib": null
+    },
+    "disk": {
+      "home_free_gb": 120.0,
+      "root_free_gb": 4.0
+    },
+    "limits": {
+      "open_files": 1024,
+      "processes": 4096
+    },
+    "tools": {
+      "git": "2.47.3",
+      "curl": "8.0",
+      "python3": "3.12.1",
+      "tmux": null,
+      "uv": "0.9",
+      "docker": null,
+      "apptainer": null,
+      "java": null,
+      "nextflow": null,
+      "micromamba": null,
+      "gh": "2.1",
+      "aws": null,
+      "s5cmd": null
+    },
+    "mounts": {
+      "ccloud_s3": true
+    },
+    "env": {
+      "ANTHROPIC_API_KEY": true,
+      "CCLOUD_API_KEY": false,
+      "NXF_VER": false
+    },
+    "network": {
+      "checked": true,
+      "proxy": false,
+      "hosts": {
+        "github.com": {
+          "dns": true,
+          "status": 200,
+          "error": null
+        },
+        "api.github.com": {
+          "dns": true,
+          "status": 200,
+          "error": null
+        },
+        "quay.io": {
+          "dns": true,
+          "status": null,
+          "error": "timed out"
+        },
+        "public.ecr.aws": {
+          "dns": true,
+          "status": 200,
+          "error": null
+        },
+        "conda.anaconda.org": {
+          "dns": true,
+          "status": 200,
+          "error": null
+        },
+        "pypi.org": {
+          "dns": true,
+          "status": 200,
+          "error": null
+        },
+        "files.pythonhosted.org": {
+          "dns": true,
+          "status": 200,
+          "error": null
+        },
+        "www.bioskryb.com": {
+          "dns": true,
+          "status": 200,
+          "error": null
+        }
+      }
+    },
+    "signins": {
+      "gh": false,
+      "aws": false
+    }
+  },
+  "generated_at": "<TIMESTAMP>",
+  "disclaimer": "ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."
+}
+"""})
