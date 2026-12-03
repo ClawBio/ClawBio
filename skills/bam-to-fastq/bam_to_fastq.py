@@ -36,6 +36,12 @@ from clawbio.common.reproducibility import (
 
 SKILL_DIR = Path(__file__).resolve().parent
 DEMO_BAM = SKILL_DIR / "examples" / "synthetic_demo.bam"
+
+
+def display_path(path: Path) -> str:
+    """The bundled demo BAM is shown relative to the repo, so the demo reads the same on every machine."""
+    path = Path(path)
+    return str(path.relative_to(SKILL_DIR.parents[1])) if path == DEMO_BAM else str(path)
 DEFAULT_CHECK_N = 10000
 
 DISCLAIMER = (
@@ -260,6 +266,7 @@ def convert(
         # scratch next to the output (never /tmp: the OS overlay is small)
         with tempfile.TemporaryDirectory(dir=output_dir, prefix=".tmp-") as tmp:
             tmp = Path(tmp)
+            scratch = str(tmp)
             src = bam
             if name_sort:
                 src = tmp / "namesorted.bam"
@@ -334,14 +341,16 @@ def convert(
     return {
         "skill": "bam-to-fastq",
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "input": str(bam),
+        "input": display_path(bam),
         "paired": paired,
         "tool": "bedtools bamtofastq" if use_bedtools else "samtools fastq",
         "tool_versions": versions,
         "name_sorted_first": name_sort,
         "sort_check": sort_check,
         "counts": counts,
-        "commands": [shlex.join(c) for c in commands],
+        # the scratch directory is random and deleted; show it as <scratch>
+        "commands": [shlex.join(c).replace(scratch, "<scratch>").replace(str(DEMO_BAM), display_path(DEMO_BAM))
+                     for c in commands],
         "files": [
             {"output": t.relative_to(output_dir).as_posix(),
              "reads": c, "sha256": sha256_file(t)}
@@ -408,7 +417,7 @@ def write_bundle(output_dir: Path, result: dict, argv_flags: str) -> None:
         "# ClawBio",
         f"python skills/bam-to-fastq/bam_to_fastq.py --input {shlex.quote(result['input'])} "
         f"--output <new_output_dir>{argv_flags}",
-        "# Equivalent raw commands (temp paths shown as run):",
+        "# Equivalent raw commands (<scratch> is a temporary directory next to the output):",
         *[f"# {c}" for c in result["commands"]],
     ]
     write_commands_sh(output_dir, "\n".join(lines))

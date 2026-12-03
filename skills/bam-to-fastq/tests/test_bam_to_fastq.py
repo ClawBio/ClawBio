@@ -16,7 +16,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from clawbio.common import demo_runner
 from hypothesis import given
+from inline_snapshot import snapshot
 from hypothesis import strategies as st
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
@@ -434,3 +436,95 @@ class TestDemoContract:
         result = json.loads((out / "result.json").read_text())
         assert result["counts"]["fastq"] == [40, 40]
         assert "not a medical device" in (out / "report.md").read_text()
+
+
+@needs_tools
+def test_demo_outputs_do_not_depend_on_the_checkout_path_or_scratch_name(tmp_path):
+    first = demo_runner.demo_outputs("bam-to-fastq", tmp_path / "a")
+    second = demo_runner.demo_outputs("bam-to-fastq", tmp_path / "b")
+    assert first == second
+    assert ".tmp-" not in first["result.json"]
+    assert str(SKILL_DIR) not in first["result.json"]
+
+
+def normalise_versions(outputs: dict[str, str]) -> dict[str, str]:
+    """Tool versions differ between machines; the snapshot pins everything else."""
+    return {k: re.sub(r"(samtools|bedtools)( v?|\": \")\d+(\.\d+)+", r"\1\2<VERSION>", v)
+            for k, v in outputs.items()}
+
+
+# Pins the demo's outputs (AGENTS.md "Demo snapshot tests"). A change that moves a demo value
+# fails here; refresh with `pytest skills/bam-to-fastq/tests -m demo_snapshot --inline-snapshot=fix`.
+@needs_tools
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    outputs = normalise_versions(demo_runner.demo_outputs("bam-to-fastq", tmp_path))
+    assert outputs == snapshot({"report.md": """\
+# bam-to-fastq Report
+
+**Date**: <TIMESTAMP>
+**Input**: `skills/bam-to-fastq/examples/synthetic_demo.bam`
+**Tool**: bedtools bamtofastq (samtools <VERSION>, bedtools <VERSION>)
+**Layout**: paired-end
+
+## Read-count checks
+
+| Step | Count |
+|------|------:|
+| Input BAM (primary records) | 80 |
+| After name sort | 80 |
+| FASTQ records written | 40 + 40 |
+
+Result: **PASS** (the counts above agree).
+
+- Sort check: name-sorted first with `samtools sort -n`
+- Pair-name check: R1/R2 read names match for every record
+
+## Output
+
+| File | Reads |
+|------|------:|
+| `fastq/synthetic_demo_R1.fastq.gz` | 40 |
+| `fastq/synthetic_demo_R2.fastq.gz` | 40 |
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
+""", "result.json": """\
+{
+  "skill": "bam-to-fastq",
+  "generated_at": "<TIMESTAMP>",
+  "input": "skills/bam-to-fastq/examples/synthetic_demo.bam",
+  "paired": true,
+  "tool": "bedtools bamtofastq",
+  "tool_versions": {
+    "samtools": "<VERSION>",
+    "bedtools": "<VERSION>"
+  },
+  "name_sorted_first": true,
+  "sort_check": null,
+  "counts": {
+    "input_bam": 80,
+    "name_sorted_bam": 80,
+    "fastq": [
+      40,
+      40
+    ]
+  },
+  "commands": [
+    "samtools sort -n -o <scratch>/namesorted.bam skills/bam-to-fastq/examples/synthetic_demo.bam",
+    "bedtools bamtofastq -i <scratch>/primary.bam -fq <scratch>/R1.fastq -fq2 <scratch>/R2.fastq"
+  ],
+  "files": [
+    {
+      "output": "fastq/synthetic_demo_R1.fastq.gz",
+      "reads": 40,
+      "sha256": "bd09fea1bedbb92d6f77584524803e83b048708c78e5409a4398d77a3ee62573"
+    },
+    {
+      "output": "fastq/synthetic_demo_R2.fastq.gz",
+      "reads": 40,
+      "sha256": "fa588a3948e3793a7e750eaa931caa58b647f1a2fb5b115b4763ccd1595c1df1"
+    }
+  ],
+  "disclaimer": "ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."
+}
+"""})
