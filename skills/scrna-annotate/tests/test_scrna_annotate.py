@@ -220,6 +220,30 @@ def test_missing_celltypist_model_fails_without_downloading(integrated, tmp_path
 
 
 @pytest.mark.slow
+@pytest.mark.slow
+def test_low_support_clusters_are_flagged_in_report_notes(mod, integrated, tmp_path, monkeypatch):
+    def split_labels(adata_norm, model_name):
+        frame, meta = _stub_predict(adata_norm, model_name)
+        is_t = (adata_norm.obs["author_label"] == "author_0").to_numpy()
+        frame.loc[is_t & (np.arange(len(frame)) % 2 == 0), "label"] = "NK cells"  # 50% support
+        return frame, meta
+
+    monkeypatch.setattr(mod, "_predict_celltypist", split_labels)
+    out = tmp_path / "out"
+    mod.run_pipeline(_args(mod, integrated, out, annotation_model="Immune_All_Low"))
+    notes = (out / "report.md").read_text().split("## Notes")[1]
+    assert "low support" in notes.lower()
+
+
+@pytest.mark.slow
+def test_backend_none_leaves_mean_confidence_blank(mod, integrated, tmp_path):
+    out = tmp_path / "out"
+    mod.run_pipeline(_args(mod, integrated, out, backend="none"))
+    assert "nan" not in (out / "report.md").read_text().lower().split("## cluster annotations")[1].split("label map")[0]
+    assert pd.read_csv(out / "tables" / "cluster_annotations.csv")["mean_confidence"].isna().all()
+    assert json.loads((out / "result.json").read_text())["data"]["clusters"][0]["mean_confidence"] is None
+
+
 def test_cluster_sizes_match_scrna_orchestrator(integrated, tmp_path):
     """Same graph settings as `scrna --use-rep X_scvi` must give identical clusters."""
     ours, theirs = tmp_path / "ours", tmp_path / "theirs"

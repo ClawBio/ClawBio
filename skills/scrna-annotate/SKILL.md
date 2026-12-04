@@ -6,7 +6,7 @@ description: >-
 license: MIT
 metadata:
   version: "0.1.0"
-  author: raghvendra5688
+  author: Raghvendra Mall
   domain: single-cell
   tags:
     - scrna

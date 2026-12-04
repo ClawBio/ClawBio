@@ -39,6 +39,7 @@ SKILL_DIR = Path(__file__).resolve().parent
 SKILL_NAME = "scrna-annotate"
 DEMO_LABEL_MAP = SKILL_DIR / "demo_label_map.csv"
 DEFAULT_MODEL = "Immune_All_Low"
+LOW_SUPPORT = 0.6  # cluster-majority support below this is flagged in the report notes
 
 _ORCH_MODULE = None
 
@@ -183,7 +184,7 @@ def _render_report(*, header: str, summary: dict[str, Any], annotations: pd.Data
               "|---|---|---|---|---|---|"]
     for row in annotations.itertuples(index=False):
         lines.append(f"| {row.cluster} | {row.n_cells} | {row.predicted_cell_type} | "
-                     f"{row.support_fraction} | {row.mean_confidence} | {row.cell_type} |")
+                     f"{row.support_fraction} | {'' if pd.isna(row.mean_confidence) else row.mean_confidence} | {row.cell_type} |")
     lines += ["", f"Label map: {label_map_note}", ""]
     if purity is not None:
         lines += ["## Agreement with author labels", "",
@@ -250,6 +251,8 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         notes.append("Backend 'none': no cell-type model was run; labels are Leiden cluster ids.")
 
     annotations = summarise_clusters(clusters, cells["label"], cells["confidence"], str(meta["model"]))
+    if backend == "none":
+        annotations["mean_confidence"] = pd.Series([None] * len(annotations), dtype=object)  # no model, no confidence
     majority = dict(zip(annotations["cluster"].astype(str), annotations["predicted_cell_type"]))
     cluster_majority = clusters.map(majority)
     if label_map is not None:
@@ -260,6 +263,10 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         cell_type = cluster_majority
         final = majority
         label_map_note = "none supplied; `obs['cell_type']` is the cluster-majority label."
+        weak = annotations.loc[annotations["support_fraction"] < LOW_SUPPORT, "cluster"].astype(str).tolist()
+        if weak and backend != "none":
+            notes.append(f"Low support (< {LOW_SUPPORT:.0%} of cells agree with the cluster majority) for cluster(s) "
+                         f"{', '.join(weak)}; their cells all inherit the majority label. Check them or curate with `--label-map`.")
     annotations["cell_type"] = annotations["cluster"].astype(str).map(final)
 
     purity = crosstab = None
