@@ -86,6 +86,10 @@ def aggregate_pseudobulk(adata, *, sample_key: str, group_key: str, covariates: 
         if col not in covariates:
             raise ValueError(f"--replicate-covariates column '{col}' must also be in --covariates.")
 
+    if not adata.var_names.is_unique:
+        dup = sorted(adata.var_names[adata.var_names.duplicated()].unique())[:5]
+        raise ValueError(f"var_names must be unique (rnaseq needs one row per gene); duplicated: {dup}. "
+                         "Run `adata.var_names_make_unique()` or select one row per gene first.")
     mat = _counts_matrix(adata, layer)
     obs = adata.obs
     sample = obs[sample_key].astype(str)
@@ -208,6 +212,8 @@ def write_outputs(output_dir: Path, result: dict[str, Any], *, input_name: str, 
                      f"`pseudobulk/{row['safe_name']}_counts.csv`, `pseudobulk/{row['safe_name']}_metadata.csv` |")
     lines += ["", "## Skipped cell types", ""]
     lines += [f"- **{s['group']}**: {s['reason']}" for s in result["skipped_groups"]] or ["- None"]
+    if result.get("replicate_warning"):
+        lines += ["", f"Note: {result['replicate_warning']}"]
     lines += ["", "## Dropped sample x cell type combinations (below --min-cells)", ""]
     lines += [f"- {d['group']} / {d['sample']}: {d['n_cells']} cells" for d in result["dropped_samples"]] or ["- None"]
     lines += [
@@ -312,6 +318,11 @@ def run(args: argparse.Namespace) -> None:
         adata, sample_key=args.sample_key, group_key=args.group_key, covariates=covariates,
         min_cells=args.min_cells, min_samples_per_level=args.min_samples_per_level, groups=_split(args.groups),
         replicate_covariates=replicate_covariates, layer=args.layer)
+    if replicate_covariates is None and len(covariates) > 1 and any("fewer than" in s["reason"] for s in result["skipped_groups"]):
+        result["replicate_warning"] = (
+            f"every covariate ({', '.join(covariates)}) needed replicates, which skipped cell types above. If only the tested "
+            "factor needs them, pass `--contrast` (for example `condition,stim,ctrl`) or `--replicate-covariates`.")
+        print(f"WARNING: {result['replicate_warning']}", file=sys.stderr)
     output_dir = Path(args.output)
     ensure_output_dir(output_dir)
     write_outputs(output_dir, result, input_name=input_path.name, input_path=input_path, is_demo=args.demo,

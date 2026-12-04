@@ -107,6 +107,12 @@ class TestAggregate:
         assert "d1_ctrl" not in result["groups"]["CD4 T"][0].columns
         assert {"group": "CD4 T", "sample": "d1_ctrl", "n_cells": 5} in result["dropped_samples"]
 
+    def test_duplicate_gene_names_are_rejected(self):
+        adata = _make_adata()
+        adata.var_names = ["G0", "G0"] + list(adata.var_names[2:])
+        with pytest.raises(ValueError, match="unique.*G0"):
+            _agg(adata)
+
     def test_group_skipped_when_level_lacks_replicates(self):
         result = _agg(_make_adata(donors=("d1",)), covariates=["condition"], min_samples_per_level=2)
         assert result["groups"] == {}
@@ -271,6 +277,14 @@ class TestCli:
         with_contrast = tmp_path / "with_contrast"
         assert _run(base + ["--output", str(with_contrast), "--contrast", "condition,stim,ctrl"]).returncode == 0
         assert (with_contrast / "pseudobulk" / "CD4_T_counts.csv").exists()
+
+    def test_default_check_that_skips_cell_types_warns_and_names_contrast(self, tmp_path):
+        adata = _make_adata()
+        path = _write(_without(adata, (adata.obs["sample"] == "d3_ctrl") & (adata.obs["cell_type"] == "CD4 T")), tmp_path)
+        out = tmp_path / "out"
+        proc = _run(["--input", str(path), "--output", str(out)] + BASE_ARGS + ["--min-cells", "10"])
+        assert proc.returncode == 0 and "--contrast" in proc.stderr
+        assert "--contrast" in (out / "report.md").read_text(encoding="utf-8").split("## Skipped cell types")[1].split("## Dropped")[0]
 
     def test_non_constant_covariate_exits_nonzero(self, tmp_path):
         adata = _make_adata()
