@@ -1093,6 +1093,23 @@ def test_clawbio_run_demo_skips_clinpgx(tmp_path, monkeypatch):
     assert "Querying ClinPGx" not in result["stdout"]
 
 
+def test_enriched_run_records_clinpgx_dataset(tmp_path, monkeypatch):
+    """A run that enriches from ClinPGx lists it in result.json beside the CPIC tables, dated today."""
+    from datetime import datetime, timezone
+
+    import pharmgx_reporter
+
+    monkeypatch.setattr(pharmgx_reporter, "enrich_with_clinpgx", lambda drug_results: {"warfarin": {}})
+    monkeypatch.setattr(pharmgx_reporter, "extract_phenotype_recs", lambda *a, **k: None)
+    demo = Path(pharmgx_reporter.__file__).parent / "demo_patient.txt"
+    monkeypatch.setattr(sys, "argv", ["pharmgx_reporter.py", "--input", str(demo), "--output", str(tmp_path / "out")])
+    pharmgx_reporter.main()
+    datasets = json.loads((tmp_path / "out" / "result.json").read_text())["datasets"]
+    today = datetime.now(timezone.utc).date().isoformat()
+    assert {"namespace": "https://api.clinpgx.org", "name": "clinpgx", "version": today} in datasets
+    assert len(datasets) == len(pharmgx_reporter.CPIC_DATASETS) + 1
+
+
 # ── Demo output snapshot ──────────────────────────────────────────────────────
 # Fails when a code change alters any demo number. If the change is intended,
 # run `pytest skills/pharmgx-reporter/tests --inline-snapshot=fix`; it rewrites the
