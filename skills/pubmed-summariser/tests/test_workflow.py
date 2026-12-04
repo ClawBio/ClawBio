@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -282,3 +283,13 @@ def test_unicode_papers_survive_legacy_windows_stdout(services, tmp_path, monkey
         assert "α" in result["data"]["papers"][0]["title"]
     finally:
         output.close()
+
+
+def test_records_pubmed_queried_on_the_run_date(services, tmp_path):
+    """PubMed has no release number, so the dataset version is the UTC date it was queried."""
+    result = run(tmp_path)
+    assert result["datasets"] == [{
+        "namespace": "https://eutils.ncbi.nlm.nih.gov", "name": "pubmed",
+        "version": result["data"]["retrieved_at"][:10],
+    }]
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", result["datasets"][0]["version"])
