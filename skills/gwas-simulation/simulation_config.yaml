@@ -1,0 +1,45 @@
+seed: 41723
+qc:
+  min_maf: 0.05
+  max_variant_missing: 0.02
+  max_sample_missing: 0.05
+  kinship_cutoff: 0.0884
+  pca_candidates: 30000
+  ld_window_bp: 1000000
+  ld_r2: 0.2
+  causal_ld_r2: 0.3
+covariates:
+  age_mean: 46
+  age_sd: 14
+  sex_probability_male: 0.49
+  bmi_median: 25
+  bmi_log_sd: 0.18
+  bmi_age_slope: 0.002
+  bmi_male_shift: 0.04
+  centre_probabilities: [0.40, 0.35, 0.25]
+  batch_probabilities: [0.25, 0.25, 0.25, 0.25]
+  cohort_overrides: {A: {age_mean: 44}, B: {age_mean: 48}}
+model:
+  intercept: 100
+  residual_variance: 25
+  effect_distribution: normal
+  heterogeneity_sd: 0
+  missing_fraction: 0
+  covariate_effects: {age: 0.12, bmi: 0.22, male: 0.8, centre_2: 0.6, batch_2: 0.5}
+  pc_effects: {}
+quantitative:
+  "null": {causal_count: 0, h2: 0}
+  oligogenic: {causal_count: 8, h2: 0.4}
+  polygenic: {causal_count: 200, h2: 0.4}
+binary:
+  prevalence: 0.2
+  causal_count: 8
+  h2: 0.4
+  covariate_scale: 0.15
+  imbalance_case_fraction: 0.25
+benchmark:
+  repetitions: 20
+  panel_background: 4000
+  proxy_r2: 0.6
+  alpha: 0.05
+  genomewide_alpha: 5.0e-8

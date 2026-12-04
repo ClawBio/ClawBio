@@ -332,6 +332,7 @@ CHAINING: dict[str, list[str]] = {
     "analyze-fasta": ["struct-predictor", "variant-annotation", "pubmed-summariser"],
     "phylogenetics-builder": ["profile-report"],
     "deepspot-m": ["marker-dominance-mapper", "diff-visualizer"],
+    "gwas-simulation": ["gwas-pipeline", "gwas-sumstats-harmonize", "fine-mapping"],
 }
 
 

@@ -1363,6 +1363,33 @@
       ]
     },
     {
+      "name": "gwas-simulation",
+      "slug": "gwas-simulation",
+      "license": "MIT",
+      "description": "Simulate synthetic quantitative and binary phenotypes and covariates from real PLINK BED genotypes, split them into two non-overlapping cohorts, run a truth-blind per-cohort GWAS, and audit it against the known causal variants. Use for GWAS benchmarks, power and calibration checks, and QC fixtures when real phenotypes are unavailable.",
+      "version": "0.2.0",
+      "trigger_keywords": [
+        "simulate phenotypes",
+        "phenotype simulation",
+        "simulate GWAS",
+        "GWAS simulation",
+        "GWAS benchmark",
+        "known causal variants",
+        "simulated cohorts",
+        "GWAS power simulation",
+        "type I error calibration",
+        "synthetic phenotypes from genotypes"
+      ],
+      "tags": [
+        "gwas",
+        "simulation",
+        "benchmarking",
+        "phenotype-simulation",
+        "calibration",
+        "plink"
+      ]
+    },
+    {
       "name": "gwas-sumstats-harmonize",
       "slug": "gwas-sumstats-harmonize",
       "license": "MIT",

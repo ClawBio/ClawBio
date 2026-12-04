@@ -1,0 +1,5 @@
+numpy>=1.26
+scipy>=1.13
+pandas>=2.1
+PyYAML>=6
+matplotlib>=3.8

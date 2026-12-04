@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 112,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -2512,6 +2512,62 @@
         "profile-report",
         "gwas-lookup",
         "prs-abstain"
+      ],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
+      "name": "gwas-simulation",
+      "cli_alias": "gwas-sim",
+      "description": "Simulate synthetic quantitative and binary phenotypes and covariates from real PLINK BED genotypes, split them into two non-overlapping cohorts, run a truth-blind per-cohort GWAS, and audit it against the known causal variants. Use for GWAS benchmarks, power and calibration checks, and QC fixtures when real phenotypes are unavailable.",
+      "version": "0.2.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run gwas-sim --demo",
+      "dependencies": [
+        "python>=3.11",
+        "numpy>=1.26",
+        "scipy>=1.13",
+        "pandas>=2.1",
+        "PyYAML>=6",
+        "matplotlib>=3.8"
+      ],
+      "tags": [
+        "gwas",
+        "simulation",
+        "benchmarking",
+        "phenotype-simulation",
+        "calibration",
+        "plink"
+      ],
+      "trigger_keywords": [
+        "simulate phenotypes",
+        "phenotype simulation",
+        "simulate GWAS",
+        "GWAS simulation",
+        "GWAS benchmark",
+        "known causal variants",
+        "simulated cohorts",
+        "GWAS power simulation",
+        "type I error calibration",
+        "synthetic phenotypes from genotypes"
+      ],
+      "chaining_partners": [
+        "gwas-pipeline",
+        "gwas-sumstats-harmonize",
+        "fine-mapping"
       ],
       "license": "MIT",
       "model_license": "",
