@@ -91,9 +91,18 @@ class TestOlinkParser:
         pd.DataFrame(rows).to_csv(path, index=False)
         return path
 
-    @pytest.mark.parametrize("flag", ["WARN", "Warning", "WARNING", "warning", " warn "])
+    @pytest.mark.parametrize(
+        "flag",
+        [
+            "WARN",      # example_data/olink_demo_npx.csv
+            "Warning",   # OlinkAnalyze test-olink_outlier_detection_utils.R#L6
+            "WARNING",   # 4C cohort Olink export (Zenodo doi:10.5281/zenodo.20622389, #1046)
+            "warning",   # synthetic case-folding coverage for OlinkAnalyze::olink_summarize_qc_warning
+            " warn ",    # synthetic whitespace-trimming coverage for OlinkAnalyze::olink_summarize_qc_warning
+        ],
+    )
     def test_qc_warning_spelling_variants_are_honoured(self, tmp_path, flag):
-        """Olink writes the sample QC flag as WARN, Warning or WARNING (#1046)."""
+        """Honour documented Olink QC warning spellings plus strip/case edge cases (#1046)."""
         npx = self._npx_with_flags(tmp_path / "npx.csv", {"S_warned": flag, "S_passed": "PASS"})
 
         data = parse_olink_npx(npx)

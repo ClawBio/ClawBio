@@ -97,9 +97,6 @@ def _olink_qc_warning_mask(flags: pd.Series) -> pd.Series:
     return normalised.str.contains("WARN", regex=False, na=False)
 
 
-# ---------------------------------------------------------------------------
-# Olink NPX parser
-# ---------------------------------------------------------------------------
 def parse_olink_npx(
     npx_path: Path,
     meta_path: Path | None = None,
