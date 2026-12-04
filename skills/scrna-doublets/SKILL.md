@@ -82,7 +82,6 @@ You are **scRNA Doublets**, a specialised ClawBio agent for single-cell QC. Your
 - "remove doublets", "doublet removal", "doublet detection"
 - "run Scrublet per sample"
 - "clean my h5ad of doublets before scVI / integration"
-- "how many doublets are in each donor / library"
 
 **Do NOT fire when:**
 - The user wants QC, clustering and markers in one pass with optional pooled Scrublet: use `scrna-orchestrator --doublet-method scrublet`.
@@ -127,7 +126,6 @@ uv run python skills/scrna-doublets/scrna_doublets.py \
   --input <raw_counts.h5ad> --output <report_dir> \
   --batch-key sample --min-genes 200 --min-cells 3
 
-uv run python clawbio.py run scrna-doublets --input <raw_counts.h5ad> --output <report_dir> --batch-key donor_library
 uv run python clawbio.py run scrna-doublets --demo   # synthetic two-sample data
 ```
 
@@ -138,8 +136,6 @@ Flags: `--batch-key`, `--layer`, `--min-genes`, `--min-cells`, `--expected-doubl
 ```bash
 uv run python clawbio.py run scrna-doublets --demo --output /tmp/scrna_doublets_demo
 ```
-
-Synthetic counts with planted doublets; offline.
 
 ## Algorithm / Methodology
 
@@ -152,26 +148,20 @@ Scrublet simulates doublets by summing random cell pairs, scores each real cell 
 ## Example Queries
 
 - "Remove doublets from each donor before integration"
-- "Run Scrublet per sample on this h5ad"
 
 ## Example Output
 
 ```markdown
 # scRNA Doublets Report
 
-**Skill**: scrna-doublets
-
 ## Summary
 - Cells scored: 500
 - Predicted doublets: 25 (5.00%)
 
-| sample | n_cells | n_doublets | doublet_rate |
-|---|---|---|---|
 | synthetic_sample_1 | 250 | 13 | 0.052 |
-| synthetic_sample_2 | 250 | 12 | 0.048 |
 ```
 
-Sanity example, not a test: on Kang 2018 PBMC (8 donors x control/IFN-b, 16 samples, 24,513 of 24,673 cells kept after `--min-genes 200 --min-cells 3`), per-sample Scrublet flagged 49 cells (about 0.2%). That is expected because the authors had already removed doublets by genotype demultiplexing. Pooled Scrublet flagged 1 cell.
+Sanity example, not a test: on Kang 2018 PBMC (16 samples, already demultiplexed) per-sample Scrublet flagged 49 of 24,673 cells (about 0.2%), as expected.
 
 ## Output Structure
 
@@ -197,8 +187,9 @@ output_directory/
 ## Gotchas
 
 - **Do not pool samples**: you will want to run Scrublet on the whole matrix. Do not. Doublet scores are only comparable within one library, and a pooled threshold under- or over-calls in every sample.
-- **Do not read a low rate as a bug**: you will want to retry with a higher `--expected-doublet-rate` when few doublets are found. Do not. Data that were already doublet-filtered (for example demultiplexed Kang 2018) legitimately give about 0.2%.
-- **Use the library column, not the condition**: `--batch-key` must identify the physical library or sample (for example donor x condition), not the biology you will later test.
+- **Do not read a low rate as a bug**: you will want a higher `--expected-doublet-rate` when few doublets are found. Do not; already-filtered data (for example Kang 2018) legitimately give about 0.2%.
+- **Use the library column, not the condition**: `--batch-key` must identify the physical library or sample.
+- **Unscored samples**: if Scrublet finds no threshold for a sample, its cells are kept unscored and listed under "Unscored samples" in the report and `result.json`; do not report that sample as doublet-free.
 - **Raw counts and 50 cells per sample only**: normalized `X` is rejected (point `--layer` at raw counts), and samples under 50 cells are refused by name; drop or merge them.
 
 ## Safety
@@ -216,14 +207,11 @@ The agent (LLM) dispatches and explains. The skill (Python) executes. The agent 
 
 Routed here for a raw-count `.h5ad` plus a request to remove doublets per sample or library, especially before integration.
 
-**Chaining partners**:
-- `scrna-embedding`: take `filtered.h5ad` as `--input` with `--batch-key`.
-- `scrna-orchestrator`: take `filtered.h5ad` for QC, clustering and annotation (leave `--doublet-method none`).
+**Chaining partners**: `scrna-embedding` (`filtered.h5ad` as `--input`) and `scrna-orchestrator` (leave `--doublet-method none`).
 
 ## Maintenance
 
 - **Review cadence**: re-check when scanpy changes `pp.scrublet` behaviour or defaults.
-- **Staleness signals**: scanpy API changes to `batch_key` handling; new doublet methods (for example scDblFinder) becoming the community default.
 - **Deprecation**: archive to `skills/_deprecated/` if `scrna-orchestrator` gains per-sample scoring and a cleaned h5ad export.
 
 ## Citations

@@ -137,7 +137,11 @@ def detect_doublets(adata, batch_key: str, expected_doublet_rate: float | None, 
         kwargs["expected_doublet_rate"] = expected_doublet_rate
     sc.pp.scrublet(adata, **kwargs)
     adata.X = adata.layers["counts"].copy()
-    adata.obs["predicted_doublet"] = adata.obs["predicted_doublet"].astype(bool)
+    # Scanpy leaves predictions unset (NaN) for a sample whose threshold could not be found.
+    # Record those samples as unscored instead of casting the NaN to a definite call.
+    unset = adata.obs["predicted_doublet"].isna().to_numpy()
+    unscored = sorted(adata.obs[batch_key].astype(str)[unset].unique())
+    adata.obs["predicted_doublet"] = adata.obs["predicted_doublet"].fillna(False).astype(bool)
     thresholds: dict[str, float] = {}
     for name, info in adata.uns.get("scrublet", {}).get("batches", {}).items():
         thr = info.get("threshold") if isinstance(info, dict) else None
@@ -146,7 +150,7 @@ def detect_doublets(adata, batch_key: str, expected_doublet_rate: float | None, 
     adata.uns.pop("scrublet", None)
     if not sp.issparse(adata.X):
         adata.X = sp.csr_matrix(adata.X)
-    return adata, thresholds
+    return adata, thresholds, unscored
 
 
 def plot_score_hist(adata, batch_key: str, thresholds: dict[str, float], out_path: Path) -> None:
@@ -195,6 +199,10 @@ def render_report(header: str, summary: dict[str, Any], table: pd.DataFrame, par
     ]
     for row in table.itertuples(index=False):
         lines.append(f"| {row.sample} | {row.n_cells} | {row.n_doublets} | {row.doublet_rate:.3f} |")
+    if summary["unscored_samples"]:
+        lines += ["", "## Unscored samples", "",
+                  "No Scrublet threshold for: " + ", ".join(summary["unscored_samples"])
+                  + ". Their cells were not scored and all stay in `filtered.h5ad`; doublets may remain."]
     lines += [
         "",
         "![Doublet score histograms](figures/doublet_score_hist.png)",
@@ -264,9 +272,12 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     n_input = adata.n_obs
     adata, _ = prefilter(adata, args.min_genes, args.min_cells)
     check_samples(adata, batch_key)
-    adata, thresholds = detect_doublets(adata, batch_key, args.expected_doublet_rate, args.random_state)
+    adata, thresholds, unscored = detect_doublets(adata, batch_key, args.expected_doublet_rate, args.random_state)
 
     table = summarise_per_sample(adata.obs, batch_key)
+    table["scored"] = ~table["sample"].isin(unscored)
+    if unscored:
+        print(f"WARNING: unscored samples (no Scrublet threshold): {', '.join(unscored)}", file=sys.stderr)
     n_doublets = int(adata.obs["predicted_doublet"].sum())
     kept = adata[~adata.obs["predicted_doublet"].to_numpy()].copy()
     summary = {
@@ -276,6 +287,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         "doublet_rate": float(n_doublets / adata.n_obs) if adata.n_obs else 0.0,
         "n_cells_retained": int(kept.n_obs),
         "n_samples": int(len(table)),
+        "unscored_samples": unscored,
     }
     params = {
         "batch_key": batch_key,

@@ -223,19 +223,8 @@ class TestSummarise:
         assert tbl.loc["a", "doublet_rate"] == pytest.approx(1 / 3)
         assert tbl.loc["b", "n_doublets"] == 0 and tbl.loc["b", "doublet_rate"] == 0.0
 
-    def test_empty_input_gives_empty_table(self):
-        mod = _load_module()
-        obs = pd.DataFrame({"sample": [], "predicted_doublet": []})
-        assert len(mod.summarise_per_sample(obs, "sample")) == 0
-
     @settings(deadline=None, max_examples=60)
-    @given(
-        st.lists(
-            st.tuples(st.sampled_from(["s1", "s2", "s3", "s4"]), st.booleans()),
-            min_size=0,
-            max_size=200,
-        )
-    )
+    @given(st.lists(st.tuples(st.sampled_from(["s1", "s2", "s3", "s4"]), st.booleans()), max_size=200))
     def test_property_counts_conserved_and_order_independent(self, rows):
         mod = _load_module()
         obs = pd.DataFrame(rows, columns=["sample", "predicted_doublet"])
@@ -317,7 +306,8 @@ Scrublet scores are statistical predictions, not ground truth. Low rates on data
     "n_predicted_doublets": 25,
     "doublet_rate": 0.05,
     "n_cells_retained": 475,
-    "n_samples": 2
+    "n_samples": 2,
+    "unscored_samples": []
   },
   "data": {
     "parameters": {
@@ -332,13 +322,15 @@ Scrublet scores are statistical predictions, not ground truth. Low rates on data
         "sample": "synthetic_sample_1",
         "n_cells": 250,
         "n_doublets": 13,
-        "doublet_rate": 0.052
+        "doublet_rate": 0.052,
+        "scored": true
       },
       {
         "sample": "synthetic_sample_2",
         "n_cells": 250,
         "n_doublets": 12,
-        "doublet_rate": 0.048
+        "doublet_rate": 0.048,
+        "scored": true
       }
     ],
     "input_name": "demo",
@@ -350,7 +342,36 @@ Scrublet scores are statistical predictions, not ground truth. Low rates on data
   }
 }\
 """, 'tables/doublets_per_sample.csv': """\
-sample,n_cells,n_doublets,doublet_rate
-synthetic_sample_1,250,13,0.052
-synthetic_sample_2,250,12,0.048
+sample,n_cells,n_doublets,doublet_rate,scored
+synthetic_sample_1,250,13,0.052,True
+synthetic_sample_2,250,12,0.048,True
 """})
+
+
+def test_sample_without_scrublet_threshold_is_reported_unscored(tmp_path, monkeypatch):
+    """Scanpy leaves predictions unset when a sample's threshold is not found; never present that as scored."""
+    import scanpy as sc
+
+    real = sc.pp.scrublet
+
+    def stub(adata, **kwargs):
+        real(adata, **kwargs)
+        mask = (adata.obs[kwargs["batch_key"]].astype(str) == "s2").to_numpy()
+        flags = adata.obs["predicted_doublet"].astype(object)
+        flags[mask] = np.nan
+        adata.obs["predicted_doublet"] = flags
+
+    monkeypatch.setattr(sc.pp, "scrublet", stub)
+    src = tmp_path / "in.h5ad"
+    _make_counts_adata({"s1": 300, "s2": 300}).write_h5ad(src)
+    module = _load_module()
+    args = module.parse_args(["--input", str(src), "--output", str(tmp_path / "out")])
+    summary = module.run_pipeline(args)
+
+    assert summary["unscored_samples"] == ["s2"]
+    out = tmp_path / "out"
+    result = json.loads((out / "result.json").read_text())
+    assert result["summary"]["unscored_samples"] == ["s2"]
+    assert [r["scored"] for r in result["data"]["per_sample"]] == [True, False]
+    assert "s2" in (out / "report.md").read_text().split("Unscored samples")[1]
+    assert (ad.read_h5ad(out / "filtered.h5ad").obs["sample"].astype(str) == "s2").sum() == 300  # kept, not guessed
