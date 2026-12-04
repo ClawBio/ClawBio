@@ -288,7 +288,7 @@ Per-gene robust outlier scoring on log2(CPM+1). For each gene, modified z-score 
   "version": "0.1.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:1f779df56c7bf38a7f5660b9f4543b29fb4fb84bf662980f5831420ed243791c",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "cases": 2,
     "controls": 100,

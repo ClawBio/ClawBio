@@ -862,10 +862,7 @@ Upstream engine: `just-prs-mcp==0.3.1` via local stdio.
   "version": "0.1.1",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:56eba18a865171bf2b87e6ff5f5735616bb40b036990ae9714a1ecdddc3a3835",
-  "datasets": {
-    "just-prs-mcp": "0.3.1",
-    "PGS Catalog": "cached synthetic fixture"
-  },
+  "datasets": [],
   "summary": {
     "trait": "type 2 diabetes mellitus",
     "trait_id": "EFO_0001360",
@@ -875,7 +872,8 @@ Upstream engine: `just-prs-mcp==0.3.1` via local stdio.
     "requested_superpopulation": "EUR",
     "superpopulation_defaulted": false,
     "reference_panel_ancestry": "EUR",
-    "demo": true
+    "demo": true,
+    "just_prs_mcp_version": "0.3.1"
   },
   "data": {
     "trait_id": "EFO_0001360",

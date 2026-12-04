@@ -725,7 +725,7 @@ E-GEOD-68376     Interleukin-1 signaling is involved in local self-renewal and m
   "version": "0.1.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "accession": "E-MTAB-10030",
     "commands": [
