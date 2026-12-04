@@ -1721,6 +1721,7 @@ def run_skill(
         input_file=input_path or "",
         output_dir=output_dir or "",
         sandbox=sandbox,
+        args=extra_args or (),
     ):
         result = _run_skill(
             skill_name, input_path, output_dir, demo, extra_args, timeout, profile_path, sandbox
