@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from hypothesis import example, given, settings
+from hypothesis import strategies as st
 from inline_snapshot import snapshot
 
 from clawbio.common import demo_runner
@@ -292,6 +294,61 @@ def test_demo_ancestry_matches_ground_truth(demo_patient):
     result = estimate_ancestry(geno, markers, pops)
     assert result["converged"] is True
     assert result["continental"]["EUR"] == pytest.approx(expected, abs=0.10)
+
+
+# ------------------------------------------------------------------ #
+# Property tests
+# ------------------------------------------------------------------ #
+
+_COMPLEMENT = str.maketrans("ACGT", "TGCA")
+# Every ref/alt pair whose strand can be resolved (A/T and C/G cannot).
+_PAIRS = st.sampled_from(["AC", "AG", "CA", "CT", "GA", "GT", "TC", "TG"])
+
+
+@given(pair=_PAIRS, n_alt=st.integers(0, 2), flip=st.booleans(), swap=st.booleans())
+def test_alt_count_ignores_strand_and_allele_order(pair, n_alt, flip, swap):
+    ref, alt = pair
+    geno = ref * (2 - n_alt) + alt * n_alt
+    if flip:
+        geno = geno.translate(_COMPLEMENT)
+    if swap:
+        geno = geno[::-1]
+    assert _count_alt_alleles(geno, ref, alt) == n_alt
+
+
+@given(pair=_PAIRS, geno=st.text(alphabet="ACGT", min_size=2, max_size=2))
+@example(pair="AC", geno="AG")  # one allele from each strand
+def test_alt_count_needs_both_alleles_from_one_strand(pair, geno):
+    ref, alt = pair
+    plus = set(pair)
+    minus = set(pair.translate(_COMPLEMENT))
+    resolvable = set(geno) <= plus or set(geno) <= minus
+    assert (_count_alt_alleles(geno, ref, alt) is not None) == resolvable
+
+
+_FREQ = st.floats(0, 1) | st.just(float("nan"))
+_MARKER = st.tuples(st.sampled_from(["AA", "AG", "GG"]), st.lists(_FREQ, min_size=5, max_size=5))
+
+
+@settings(deadline=None, max_examples=50)
+@given(rows=st.lists(_MARKER, min_size=1, max_size=12))
+@example(rows=[("GG", [float("nan")] * 5)])
+def test_ancestry_is_either_valid_proportions_or_not_reported(rows):
+    markers = [
+        {"rsid": f"rs{i}", "ref": "A", "alt": "G",
+         **dict(zip(["afr", "eur", "eas", "sas", "amr"], freqs))}
+        for i, (_, freqs) in enumerate(rows)
+    ]
+    geno = {f"rs{i}": g for i, (g, _) in enumerate(rows)}
+    result = estimate_ancestry(geno, markers, ["AFR", "EUR", "EAS", "SAS", "AMR"])
+    values = list(result["continental"].values())
+    if not result["converged"]:
+        assert values == []
+    else:
+        assert all(0.0 <= v <= 1.0 for v in values)
+        assert sum(values) == pytest.approx(1.0, abs=0.001)
+    if any(np.isnan(f) for _, freqs in rows for f in freqs):
+        assert result["converged"] is False
 
 
 # ------------------------------------------------------------------ #
