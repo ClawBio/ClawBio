@@ -175,3 +175,23 @@ def test_hostile_cohort_note_replays_without_running_anything(cli, tmp_path):
     for d in (work, out, REPO_ROOT):
         assert not list(d.glob("PWNED*")), d
     assert __import__("json").loads((out / "result.json").read_text())["data"]["cohort_note"] == note
+
+
+# --------------------------------------------------------------------------- plain report prose (5 Dec 2026)
+
+NO_AI = "No AI model is used at run time"
+
+
+@pytest.mark.parametrize("which", ["demo_out", "spread_out"])
+def test_each_limitation_is_short_and_the_no_ai_line_is_in_both_reports(which, request):
+    """Team feedback 5 Dec 2026: one caveat per bullet, short enough to read (<= 40 words each)."""
+    out = request.getfixturevalue(which)()
+    text = md(out)
+    lim = text.split("\n## Limitations\n", 1)[1].split("\n## ", 1)[0]
+    bullets = [ln[2:] for ln in lim.splitlines() if ln.startswith("- ")]
+    assert len(bullets) >= 10
+    for b in bullets:
+        assert len(b.split()) <= 40, b
+    methods = text.split("\n## Methods and settings\n", 1)[1].split("\n## ", 1)[0]
+    assert NO_AI in methods
+    assert NO_AI in (out / "report.html").read_text()

@@ -450,9 +450,9 @@ def test_limitations_always_state_classified_reads_only_and_unrarefied_da(demo_o
 def test_pairing_warning_says_p_values_are_probably_too_small(analyse):
     rc, out = analyse(PAIRED / "bracken", PAIRED / "sample_sheet.csv")
     text = report(out)
-    want = "pairing ignored; samples within a pair are not independent; unpaired p-values are approximate and probably too small"
-    assert want in text.split("## ", 1)[0]
-    assert want in section(text, "Limitations")
+    want = "Samples within a pair are not independent, so unpaired p-values are approximate and probably too small"
+    for part in (text.split("## ", 1)[0], section(text, "Limitations")):
+        assert "Pairing ignored" in part and want in part
 
 
 def test_cohort_note_is_printed_verbatim_and_recorded(analyse, demo_copy):

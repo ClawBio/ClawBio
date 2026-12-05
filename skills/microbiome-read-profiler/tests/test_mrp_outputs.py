@@ -620,3 +620,31 @@ def test_skill_md_and_code_keep_todo_markers():
     assert "TODO(science-lead)" in (SKILL_DIR / "microbiome_read_profiler_fastp.py").read_text()
     assert "# TODO(science-lead): at most 4 distinct quality characters" in \
         (SKILL_DIR / "microbiome_read_profiler_report.py").read_text()
+
+
+# ----------------------------------------------------------------- plain report prose (5 Dec 2026)
+
+NO_AI = "No AI model is used at run time"
+
+
+def test_demo_limitations_are_short_and_the_no_ai_line_is_in_both_reports(mrp, tmp_path, monkeypatch):
+    """Team feedback 5 Dec 2026: one caveat per bullet, short enough to read (<= 40 words each)."""
+    monkeypatch.delenv("KRAKEN2_DB", raising=False)
+    out = tmp_path / "demo"
+    assert _run(mrp, "--demo", "--output", out) == 0
+    md = (out / "report.md").read_text()
+    bullets = [ln[2:] for ln in _md_section(md, "Limitations").splitlines() if ln.startswith("- ")]
+    assert len(bullets) >= 10
+    for b in bullets:
+        assert len(b.split()) <= 40, b
+    assert NO_AI in _md_section(md, "Methods")
+    assert NO_AI in (out / "report.html").read_text()
+
+
+def test_profiled_run_limitations_are_short(mrp, fake_tools_fastp, fake_db, paired_dir, tmp_path):
+    out = tmp_path / "o"
+    assert _run(mrp, "--input", paired_dir, "--kraken2-db", fake_db, "--output", out) == 0
+    md = (out / "report.md").read_text()
+    assert "fastp ran with its own defaults" in md  # the fastp branch of the Limitations
+    for b in [ln[2:] for ln in _md_section(md, "Limitations").splitlines() if ln.startswith("- ")]:
+        assert len(b.split()) <= 40, b

@@ -248,7 +248,7 @@ def test_demo_output_matches_snapshot(tmp_path):
 
 > **DATA QUALITY WARNING**
 > - 1 sample(s) excluded: A07: reads < 50,000 (summed new_est_reads = 30,000)
-> - Negative control NC1 flagged (4,000 classified reads vs median passing-sample depth 122,959 (3.3%); failure limit not yet set; placeholder rule (proposed default): any classified reads in the control; the placeholder rule will flag almost every real control, because some classified reads in a negative control are normal; the flag is a prompt to look, not a pass/fail judgement); top species: Cutibacterium acnes (69.3%); Enterobacter cloacae (1.6%); Streptococcus salivarius (1.5%). Batch-level warning: no samples were excluded because of it
+> - Negative control NC1 flagged by the placeholder rule (proposed default), no failure limit set yet. It has 4,000 classified reads vs median passing-sample depth 122,959 (3.3%). Top species: Cutibacterium acnes (69.3%); Enterobacter cloacae (1.6%); Streptococcus salivarius (1.5%). Batch-level warning only. No samples were excluded because of it
 > - Group "C" has 2 passing samples (< 5): insufficient evidence, left out of all tests
 
 ## Sample QC
@@ -277,7 +277,7 @@ def test_demo_output_matches_snapshot(tmp_path):
 
 ## Negative controls
 
-Failure limit: not yet set. Placeholder rule (proposed default) used until it is set: a negative control with any classified reads is flagged; the placeholder rule will flag almost every real control, because some classified reads in a negative control are normal; the flag is a prompt to look, not a pass/fail judgement. A flagged negative control gives a batch-level warning only; it never excludes biological samples. Controls are kept out of all statistics.
+Failure limit not yet set. Until it is, a placeholder rule (proposed default) flags any negative control with classified reads. Some classified reads in a negative control are normal, so the placeholder rule will flag almost every real control. A flag is a prompt to look, not a pass/fail judgement. A flag gives a batch-level warning only and never excludes biological samples. Controls are kept out of all statistics.
 
 | Control | Flagged | Reads | Top species |
 |---|---|---|---|
@@ -303,11 +303,11 @@ Observed species: the median of A, B equals the 24 species in the table (richnes
 |---|---|---|---|---|---|---|---|
 | Global | A, B | 7.720 | 0.002 | - | 0.373 | 0.681 | evidence that group centroids differ (Bray-Curtis); associational |
 
-PERMDISP: distance to the spatial median, negative-eigenvalue axes subtracted, no sqrt or additive constant, no small-sample bias adjustment (vegan betadisper defaults; bias adjustment off: proposed default); 0 distance(s) set to 0 (negative radicand). 999 permutations each, seed 42.
+PERMDISP: distance to the spatial median, vegan betadisper defaults. Negative-eigenvalue axes subtracted, no sqrt or additive constant. Small-sample bias adjustment off (proposed default). 0 distance(s) set to 0 (negative radicand). 999 permutations each, seed 42.
 
 ## Differential abundance (A vs B; simplified CLR + Wilcoxon + BH, q < 0.05)
 
-24 species tested (prevalence > 10% of the 15 compared samples; CLR over the 24 species seen in them, pseudocount 0.5, unrarefied counts). 3 with q < 0.05 (BH over all tested species): 3 called (3 observed in both groups, 0 presence/absence), 0 insufficient evidence (difference rests on zeros). Zero guard: called only if observed (count > 0) in at least k = max(minimum group size 5, half the group called higher, rounded up) samples of the group called higher: k = 5 for A, k = 5 for B; proposed default. Share of zero cells in the CLR input (before the pseudocount): A 0.0%, B 0.5% (tables/clr_zero_share.csv).
+24 species tested, with prevalence > 10% of the 15 compared samples. CLR over the 24 species seen in them, pseudocount 0.5, unrarefied counts. 3 with q < 0.05 (BH over all tested species). 3 called: 3 observed in both groups, 0 presence/absence. 0 insufficient evidence (difference rests on zeros). Zero guard: k = 5 for A, k = 5 for B; proposed default (rule in Defaults awaiting sign-off). Share of zero cells in the CLR input (before the pseudocount): A 0.0%, B 0.5% (tables/clr_zero_share.csv).
 
 | Species | Prevalence | Observed A | Observed B | Median CLR A | Median CLR B | Test | p | q | Result |
 |---|---|---|---|---|---|---|---|---|---|
@@ -319,14 +319,18 @@ All tested species with observed counts, p, q and status: tables/differential_ab
 
 ## Methods and settings
 
-- Read-depth gate: 50,000 (adapted from Ferretti et al. 2018); minimum group size 5: proposed default
+- No AI model is used at run time. Every sentence in this report is fixed text in the skill's code; every number is computed from the input files.
+- Read-depth gate 50,000 reads (adapted from Ferretti et al. 2018), minimum group size 5 (proposed default)
 - Rarefaction: one draw without replacement, seed 42 (Weiss et al. 2017), to the smallest depth over all passing samples
-- Beta diversity: Bray-Curtis; PCoA by eigendecomposition of the Gower-centred matrix, negative eigenvalues reported, no Lingoes/Cailliez correction
-- PERMANOVA (Anderson 2001) and PERMDISP (Anderson 2006; vegan betadisper defaults, spatial median): 999 permutations each, seed 42; PERMDISP p < 0.05 gives "insufficient evidence" (conservative team rule, basis Anderson & Walsh 2013)
-- Differential abundance: simplified CLR over the species seen in at least one compared sample (Gloor et al. 2017 rationale; related to ALDEx2, Fernandes et al. 2014, but not ALDEx2), Wilcoxon rank-sum via scipy mannwhitneyu (method recorded per test), Benjamini & Hochberg 1995; prevalence filter > 10% (MaAsLin2 default, strict >)
-- Differential abundance zero guard (team rule from the first real run, 5 Dec 2026): called only if observed (count > 0) in at least k = max(minimum group size 5, half the group called higher, rounded up) samples of the group called higher: k = 5 for A, k = 5 for B; proposed default; a called species with no observation in the other group is labelled presence/absence
-- Classified-share coverage warning: median classified share differs by >= 10 percentage points between compared groups (proposed default); needs --profiler-record
-- Negative-control failure limit: not yet set; placeholder rule (proposed default): any classified reads (a prompt to look, not a pass/fail judgement)
+- Beta diversity: Bray-Curtis. PCoA by eigendecomposition of the Gower-centred matrix, negative eigenvalues reported, no Lingoes/Cailliez correction
+- PERMANOVA (Anderson 2001) and PERMDISP (Anderson 2006), vegan betadisper defaults, spatial median, 999 permutations each, seed 42
+- PERMDISP p < 0.05 gives "insufficient evidence". Conservative team rule (basis: Anderson & Walsh 2013)
+- Differential abundance: simplified CLR over the species seen in at least one compared sample, then Wilcoxon rank-sum (scipy mannwhitneyu, method recorded per test) and Benjamini & Hochberg 1995
+- CLR rationale: Gloor et al. 2017. Related to ALDEx2 (Fernandes et al. 2014), not ALDEx2
+- Prevalence filter: > 10% of compared samples, strict (MaAsLin2 default)
+- Differential abundance zero guard: team rule from the first real run, 5 Dec 2026 (proposed default). Rule and this run's k in Defaults awaiting sign-off. A called species never observed in the other group is labelled presence/absence
+- Classified-share coverage warning: group medians 10 or more percentage points apart (proposed default). Needs --profiler-record
+- Negative-control failure limit: not yet set. Placeholder rule (proposed default): any classified reads, a prompt to look
 
 ## Defaults awaiting sign-off
 
@@ -347,24 +351,29 @@ These are working defaults chosen by the team, not published thresholds, pending
 
 ## Limitations
 
-- Database coverage: profiles are only as complete as the reference database. Kraken2 indexes capped in size (e.g. the Standard-8 build) trade some sensitivity and accuracy for size; taxa absent from the reference are invisible; reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle Eastern) microbiomes.
-- Independence was checked only through subject_id; samples with distinct subject_ids are assumed independent.
-- No covariate or batch adjustment; associations only.
-- Alpha diversity uses a single rarefaction draw (seed 42), which adds sampling noise (rarefying: Weiss et al. 2017; caveats: McMurdie & Holmes 2014).
-- The 50,000 gate is adapted from Ferretti et al. 2018 (post-QC reads) and applied here to summed Bracken new_est_reads, a different quantity.
-- PERMDISP abstention (p < 0.05) is a conservative team rule (basis: Anderson & Walsh 2013), not a published rule; a non-significant PERMDISP does not show equal spread when groups are small. It blocks only the PERMANOVA verdict: alpha-diversity and CLR results can still differ because of a spread difference alone.
-- Differential abundance is a simplified CLR test (one CLR, pseudocount 0.5; not ALDEx2); CLR values are relative to each sample's geometric mean, not absolute abundances.
-- All results describe classified reads only: reads the reference database could not classify are in no profile, so a group with a lower classified share has less complete profiles.
-- Differential abundance uses unrarefied counts, so deeper samples detect more low-count species; low-count calls in the group with deeper samples or a higher classified share are the most exposed.
-- A sparse table puts the absent group at a zero-floor CLR value whose rank depends on that group's other zeros, so the zero guard abstains on species observed in few samples, and a presence/absence call reports detection, not a size of difference. Zero guard: called only if observed (count > 0) in at least k = max(minimum group size 5, half the group called higher, rounded up) samples of the group called higher: k = 5 for A, k = 5 for B; proposed default.
-- Minimum group size 5: proposed default. Negative-control failure limit: not yet set; a placeholder rule (proposed default) flags any control with classified reads (the placeholder rule will flag almost every real control, because some classified reads in a negative control are normal; the flag is a prompt to look, not a pass/fail judgement).
-- Sample sheet label: SYNTHETIC test data, not from any person. Communities are illustrative; no finding applies to real people.
+- Some classified reads in a negative control are normal, so the placeholder rule will flag almost every real control. A flag is a prompt to look, not a pass/fail judgement.
+- Results describe classified reads only. A group with a lower classified share has less complete profiles.
+- Differential abundance uses unrarefied counts, so deeper samples detect more low-count species. Low-count calls in the deeper or better-classified group are the most exposed.
+- Sparse table. An absent group gets a zero-floor CLR value ranked by its other zeros, so the zero guard abstains on species seen in few samples. See Defaults awaiting sign-off.
+- Presence/absence calls report detection only. The gap between CLR medians is not an effect size.
+- Independence was checked only through subject_id. Samples with different subject_ids are assumed independent.
+- No covariate or batch adjustment. Results are associations only.
+- Database coverage. Taxa absent from the reference are invisible, and capped Kraken2 indexes such as Standard-8 trade some sensitivity and accuracy for size.
+- Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle Eastern) microbiomes. This is a team statement, no source yet.
+- Alpha diversity uses a single rarefaction draw, which adds sampling noise (rarefying: Weiss et al. 2017; caveats: McMurdie & Holmes 2014).
+- The 50,000 gate is adapted from Ferretti et al. 2018, who gated post-QC reads. Here it counts summed Bracken new_est_reads, a different quantity.
+- PERMDISP abstention (p < 0.05) is a conservative team rule, not a published one (basis: Anderson & Walsh 2013). With small groups, a non-significant PERMDISP does not show equal spread.
+- PERMDISP blocks only the PERMANOVA verdict. Alpha-diversity and CLR results can still differ because of a spread difference alone.
+- Differential abundance uses one simplified CLR (pseudocount 0.5), not ALDEx2. CLR values are relative to each sample's geometric mean, not absolute abundances.
+- The minimum group size and the negative-control placeholder rule are proposed defaults. No negative-control failure limit is set yet. See Defaults awaiting sign-off.
+- Sample sheet label: SYNTHETIC test data, not from any person. Communities are illustrative, and no finding applies to real people.
 - No health claim follows from any species or diversity difference.
 
 ## Not assessed
 
-- Contaminants (decontam out of scope); negative controls only flag the batch
-- Paired/repeated designs: a repeated subject_id abstains; paired tests not offered in v0.1 (related people linked by pair_id, e.g. mother-infant, are tested unpaired with a warning); covariates and batch effects not modelled
+- Contaminant removal (decontam is out of scope). Negative controls only flag the batch
+- Paired tests not offered in v0.1. A repeated subject_id abstains, and pair_id pairs such as mother-infant are tested unpaired with a warning
+- Covariates and batch effects: not modelled
 - Functional profiles, strains, AMR genes
 - Classified share: classified share not provided; unequal database coverage not assessed (give --profiler-record)
 - Transmission and strain sharing between related people (species-level profiles cannot show them)

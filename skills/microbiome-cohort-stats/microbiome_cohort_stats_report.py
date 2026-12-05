@@ -56,8 +56,18 @@ def _pct(x: float) -> str:
     return f"{x * 100:g}%"
 
 
-NC_PLACEHOLDER_NOTE = ("the placeholder rule will flag almost every real control, because some classified reads in "
-                       "a negative control are normal; the flag is a prompt to look, not a pass/fail judgement")
+NC_PLACEHOLDER_NOTE = ("Some classified reads in a negative control are normal, so the placeholder rule will flag "
+                       "almost every real control. A flag is a prompt to look, not a pass/fail judgement.")
+# Stated once in Methods (report.md and report.html) and in SKILL.md.
+NO_AI_LINE = ("No AI model is used at run time. Every sentence in this report is fixed text in the skill's code; "
+              "every number is computed from the input files.")
+
+
+def nc_section_text() -> str:
+    """The paragraph above the negative-control table (report.md and report.html)."""
+    return (f"Failure limit not yet set. Until it is, a placeholder rule ({PROPOSED}) flags any negative control "
+            f"with classified reads. {NC_PLACEHOLDER_NOTE} A flag gives a batch-level warning only and never "
+            "excludes biological samples. Controls are kept out of all statistics.")
 
 
 def median_sample_depth(res: dict) -> int | None:
@@ -76,9 +86,9 @@ def nc_reads_text(res: dict, nc: dict) -> str:
 def spread_caveat(flag: dict) -> str:
     """Caveat for alpha / DA when PERMDISP fired for the compared groups (science review r1)."""
     return (f"Groups differ in spread (PERMDISP p = {_p(flag['permdisp_p'])}). Alpha-diversity and CLR differences "
-            "can arise from a difference in spread alone (more dominance and more zeros in one group). They do not "
-            "show that the typical species proportions differ. The Wilcoxon rank-sum test compares whole "
-            "distributions, not medians, when the shapes differ.")
+            "can arise from a difference in spread alone, such as more dominance and more zeros in one group. They "
+            "do not show that the typical species proportions differ. When the shapes differ, the Wilcoxon rank-sum "
+            "test compares whole distributions, not medians.")
 
 
 def same_direction_note(res: dict) -> str:
@@ -120,10 +130,9 @@ def warnings_list(res: dict, summary: dict) -> list[str]:
                  "; ".join(f"{r['sample_id']}: {r['reason']}" for r in excluded))
     for nc in res["controls"]:
         if not nc["passed"]:
-            w.append(f"Negative control {nc['sample_id']} flagged ({nc_reads_text(res, nc)}; failure limit not "
-                     f"yet set; placeholder rule ({PROPOSED}): {nc['rule'].split(' (')[0]}; "
-                     f"{NC_PLACEHOLDER_NOTE}); top species: {nc['top_species']}. "
-                     "Batch-level warning: no samples were excluded because of it")
+            w.append(f"Negative control {nc['sample_id']} flagged by the placeholder rule ({PROPOSED}), no failure "
+                     f"limit set yet. It has {nc_reads_text(res, nc)}. Top species: {nc['top_species']}. "
+                     "Batch-level warning only. No samples were excluded because of it")
     if not summary["negative_controls_provided"]:
         w.append("Negative controls not provided; contamination not assessed")
     if res["gated"]["sheet_only"]:
@@ -139,13 +148,13 @@ def warnings_list(res: dict, summary: dict) -> list[str]:
             w.append(f'Group "{g}" has {v["n_passing"]} passing samples (< {res["min_group_size"]}): '
                      "insufficient evidence, left out of all tests")
     if res["design_abstain"]:
-        w.append("insufficient evidence: paired/repeated design not supported in v0.1. subject_id repeated "
-                 f"among compared samples: {', '.join(res['repeats'])}. No comparison was tested and no "
-                 "sample was dropped to keep one per subject")
+        w.append("insufficient evidence: paired/repeated design not supported in v0.1. subject_id repeats among "
+                 f"the compared samples: {', '.join(res['repeats'])}. No comparison was tested, and no sample was "
+                 "dropped to keep one per subject")
     if res["pairing"]:
         all_pairs = sorted({p for v in res["pairing"].values() for p in v})
-        w.append(f"{len(all_pairs)} pair_id pair(s) link samples across compared groups: {PAIRING_TEXT} "
-                 f"({summary['comparisons_with_ignored_pairing']} comparison(s) run unpaired)")
+        w.append(f"Pairing ignored in {summary['comparisons_with_ignored_pairing']} comparison(s). "
+                 f"{len(all_pairs)} pair_id pair(s) link samples across compared groups. {PAIRING_TEXT}")
     for t in [res["beta"].get("global", {}), *res["beta"].get("pairwise", [])]:
         grp = " vs ".join(t.get("groups", []))
         if t.get("abstain_reason") == "dispersion":
@@ -157,10 +166,10 @@ def warnings_list(res: dict, summary: dict) -> list[str]:
         w.append(f"PERMDISP: {summary['permdisp_negative_radicand']} distance(s) to the spatial median had a "
                  "negative radicand and were set to 0 (vegan betadisper behaviour)")
     if summary.get("species_insufficient_evidence_zero_guard"):
-        w.append(f"Differential abundance: {summary['species_insufficient_evidence_zero_guard']} of "
-                 f"{summary['species_q_below_threshold']} species with q < {res['params']['q_threshold']:g} "
-                 f"abstained (insufficient evidence: difference rests on zeros; zero guard {zero_guard_k_text(res)}, "
-                 f"{PROPOSED})")
+        w.append(f"Differential abundance abstained on {summary['species_insufficient_evidence_zero_guard']} of "
+                 f"{summary['species_q_below_threshold']} species with q < {res['params']['q_threshold']:g}. "
+                 f"Insufficient evidence, because the difference rests on zeros. Zero guard {zero_guard_k_text(res)} "
+                 f"({PROPOSED})")
     w += coverage_warnings(res)
     pos = [r["sample_id"] for r in res["records"] if r["sample_type"] == "positive_control"]
     if pos:
@@ -168,21 +177,16 @@ def warnings_list(res: dict, summary: dict) -> list[str]:
     return w
 
 
-PAIRING_TEXT = ("pairing ignored; samples within a pair are not independent; unpaired p-values are approximate "
-                "and probably too small")
-COVERAGE_TEXT = "database coverage differs between groups: differences in size are biased; directions only"
+PAIRING_TEXT = ("Samples within a pair are not independent, so unpaired p-values are approximate and probably too "
+                "small.")
+COVERAGE_TEXT = "database coverage differs between groups"
 NO_RECORD_TEXT = "classified share not provided; unequal database coverage not assessed"
+CLASSIFIED_ONLY_TEXT = ("Results describe classified reads only. A group with a lower classified share has less "
+                        "complete profiles.")
 
 
 def zero_guard_k_text(res: dict) -> str:
     return ", ".join(f"k = {v} for {g}" for g, v in res["da"].get("zero_guard_k", {}).items())
-
-
-def zero_guard_text(res: dict) -> str:
-    k = zero_guard_k_text(res)
-    return (f"called only if observed (count > 0) in at least k = max(minimum group size "
-            f"{res['params']['min_group_size']}, half the group called higher, rounded up) samples of the group "
-            f"called higher{': ' + k if k else ''}; {PROPOSED}")
 
 
 def share_range_text(res: dict) -> str:
@@ -197,11 +201,12 @@ def coverage_warnings(res: dict) -> list[str]:
         return []
     w = []
     if rec.get("foreign"):
-        w.append(f"Profiling record {rec['file']} was written by {rec['skill']}, not microbiome-read-profiler: "
-                 "its datasets were not used as the profiler database; check that the right result.json was given")
+        w.append(f"Profiling record {rec['file']} was written by {rec['skill']}, not microbiome-read-profiler. "
+                 "Its datasets were not used as the profiler database. Check that the right result.json was given")
     if res.get("coverage_differs"):
-        w.append(f"Classified share by group: {share_range_text(res)}. Median gap >= "
-                 f"{res['params']['coverage_gap_pp']:g} percentage points ({PROPOSED}): {COVERAGE_TEXT}")
+        w.append(f"Median classified shares are {res['params']['coverage_gap_pp']:g} or more percentage points "
+                 f"apart ({PROPOSED}), so {COVERAGE_TEXT}. See Classified share in the header. Sizes of differences "
+                 "are biased, so read directions only")
     if rec["missing"]:
         w.append(f"Profiling record {rec['file']}: missing " + "; ".join(rec["missing"]))
     if res.get("record_samples_missing"):
@@ -215,74 +220,85 @@ def scope_lines(res: dict, is_demo: bool) -> list[str]:
     if is_demo or res.get("sheet_label"):
         return []
     return ["Results apply to this cohort only and do not transfer to other populations.",
-            "Species-level profiles cannot show transmission or strain sharing between related people; a species "
+            "Species-level profiles cannot show transmission or strain sharing between related people. A species "
             "shared within a family is not evidence of transmission.",
             "No health claim about any participant follows from any species or diversity difference."]
 
 
+def _zero_guard_applies(res: dict) -> bool:
+    da = res["da"]
+    return bool(da.get("abstained_zero_guard") or da.get("n_called_presence_absence"))
+
+
 def limitations(res: dict, is_demo: bool, db_name: str | None = None) -> list[str]:
+    """One caveat per bullet. Caveats driven by this run's data come first, then the standing ones."""
     prm = res["params"]
-    used = f" Database recorded for this run: {db_name}." if db_name else ""
-    lim = [
-        "Database coverage: profiles are only as complete as the reference database. Kraken2 indexes capped in "
-        "size (e.g. the Standard-8 build) trade some sensitivity and accuracy for size; taxa absent from the "
-        "reference are invisible; reference genomes under-represent infant, maternal/vaginal and non-Western "
-        "(including Middle Eastern) microbiomes." + used,
-    ]
-    if not res["has_subject"]:
-        lim.append("Samples assumed independent (no subject_id column, so repeated samples of one person "
-                   "could not be checked).")
-    else:
-        lim.append("Independence was checked only through subject_id; samples with distinct subject_ids are "
-                   "assumed independent.")
-    lim.append("No covariate or batch adjustment; associations only.")
+    first: list[str] = []
+    rest: list[str] = []
     if res["pairing"]:
-        lim.append(f"Samples linked by a pair_id (e.g. one family): {PAIRING_TEXT}.")
+        first.append(f"Pairing ignored. {PAIRING_TEXT}")
+    if res.get("classified_share_ranges"):
+        first.append(f"{CLASSIFIED_ONLY_TEXT} See Classified share in the header.")
+    else:
+        rest.append(CLASSIFIED_ONLY_TEXT)
     if res["kind"] == "bracken":
-        lim.append(f"Alpha diversity uses a single rarefaction draw (seed {prm['seed']}), which adds sampling noise "
-                   "(rarefying: Weiss et al. 2017; caveats: McMurdie & Holmes 2014).")
-        lim.append(f"The {prm['min_reads']:,} gate is adapted from Ferretti et al. 2018 (post-QC reads) and applied "
-                   "here to summed Bracken new_est_reads, a different quantity.")
+        (first if res.get("coverage_differs") else rest).append(
+            "Differential abundance uses unrarefied counts, so deeper samples detect more low-count species. "
+            "Low-count calls in the deeper or better-classified group are the most exposed.")
+        zero = [("Sparse table. An absent group gets a zero-floor CLR value ranked by its other zeros, so the zero "
+                 f"guard abstains on species seen in few samples. See {DEFAULTS_TITLE}."),
+                "Presence/absence calls report detection only. The gap between CLR medians is not an effect size."]
+        (first if _zero_guard_applies(res) else rest).extend(zero)
     if len(res["tested"]) > 2:
-        lim.append("Kruskal-Wallis p-values use scipy's chi-square approximation, rough at about 5 per group.")
-    lim.append(f"PERMDISP abstention (p < {prm['permdisp_abstain_p']:g}) is a conservative team rule (basis: "
-               "Anderson & Walsh 2013), not a published rule; a non-significant PERMDISP does not show equal spread "
-               "when groups are small. It blocks only the PERMANOVA verdict: alpha-diversity and CLR results can "
-               "still differ because of a spread difference alone.")
-    lim.append(f"Differential abundance is a simplified CLR test (one CLR, pseudocount {prm['clr_pseudocount']:g}; "
-               "not ALDEx2); CLR values are relative to each sample's geometric mean, not absolute abundances.")
-    lim.append("All results describe classified reads only: reads the reference database could not classify are "
-               "in no profile, so a group with a lower classified share has less complete profiles"
-               + (f" (classified share by group: {share_range_text(res)})." if res.get("classified_share_ranges")
-                  else "."))
+        first.append("Kruskal-Wallis p-values use scipy's chi-square approximation, which is rough at about 5 "
+                     "per group.")
+    if res["has_subject"]:
+        rest.append("Independence was checked only through subject_id. Samples with different subject_ids are "
+                    "assumed independent.")
+    else:
+        first.append("Samples assumed independent. There is no subject_id column, so repeated samples of one "
+                     "person could not be checked.")
+    rest.append("No covariate or batch adjustment. Results are associations only.")
+    rest.append("Database coverage. Taxa absent from the reference are invisible, and capped Kraken2 indexes such "
+                "as Standard-8 trade some sensitivity and accuracy for size."
+                + (f" Database recorded for this run: {db_name}." if db_name else ""))
+    rest.append("Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle "
+                "Eastern) microbiomes. This is a team statement, no source yet.")
     if res["kind"] == "bracken":
-        lim.append("Differential abundance uses unrarefied counts, so deeper samples detect more low-count species; "
-                   "low-count calls in the group with deeper samples or a higher classified share are the most "
-                   "exposed.")
-        lim.append("A sparse table puts the absent group at a zero-floor CLR value whose rank depends on that "
-                   "group's other zeros, so the zero guard abstains on species observed in few samples, and a "
-                   "presence/absence call reports detection, not a size of difference. Zero guard: "
-                   + zero_guard_text(res) + ".")
-    lim.append(f"Minimum group size {prm['min_group_size']}: {PROPOSED}. Negative-control failure limit: not yet "
-               f"set; a placeholder rule ({PROPOSED}) flags any control with classified reads "
-               f"({NC_PLACEHOLDER_NOTE}).")
+        rest.append("Alpha diversity uses a single rarefaction draw, which adds sampling noise (rarefying: Weiss "
+                    "et al. 2017; caveats: McMurdie & Holmes 2014).")
+        rest.append(f"The {prm['min_reads']:,} gate is adapted from Ferretti et al. 2018, who gated post-QC reads. "
+                    "Here it counts summed Bracken new_est_reads, a different quantity.")
+    permdisp = [f"PERMDISP abstention (p < {prm['permdisp_abstain_p']:g}) is a conservative team rule, not a "
+                "published one (basis: Anderson & Walsh 2013). With small groups, a non-significant PERMDISP does "
+                "not show equal spread.",
+                "PERMDISP blocks only the PERMANOVA verdict. Alpha-diversity and CLR results can still differ "
+                "because of a spread difference alone."]
+    spread_fired = res["alpha"].get("dispersion_differs") or res["da"].get("dispersion_differs")
+    (first if spread_fired else rest).extend(permdisp)
+    rest.append(f"Differential abundance uses one simplified CLR (pseudocount {prm['clr_pseudocount']:g}), not "
+                "ALDEx2. CLR values are relative to each sample's geometric mean, not absolute abundances.")
+    rest.append(f"The minimum group size and the negative-control placeholder rule are {PROPOSED}s. No "
+                f"negative-control failure limit is set yet. See {DEFAULTS_TITLE}.")
+    (first if res["controls"] else rest).append(NC_PLACEHOLDER_NOTE)
+    lim = first + rest
     if res.get("sheet_label"):
-        lim.append(f"Sample sheet label: {res['sheet_label']}. Communities are illustrative; no finding applies "
-                   "to real people.")
+        lim.append(f"Sample sheet label: {res['sheet_label']}. Communities are illustrative, and no finding "
+                   "applies to real people.")
     elif is_demo:
-        lim.append("Demo communities are SYNTHETIC and illustrative; no finding applies to real people.")
+        lim.append("Demo communities are SYNTHETIC and illustrative. No finding applies to real people.")
     scope = scope_lines(res, is_demo)
     lim += scope or ["No health claim follows from any species or diversity difference."]
     return lim
 
 
 def not_assessed(res: dict, summary: dict) -> list[str]:
-    na = ["Contaminants (decontam out of scope); negative controls only flag the batch"
+    na = ["Contaminant removal (decontam is out of scope). Negative controls only flag the batch"
           if summary["negative_controls_provided"] else
-          "Contamination: negative controls not provided; contamination not assessed",
-          "Paired/repeated designs: a repeated subject_id abstains; paired tests not offered in v0.1 (related "
-          "people linked by pair_id, e.g. mother-infant, are tested unpaired with a warning); covariates and "
-          "batch effects not modelled",
+          "Contamination: negative controls not provided",
+          "Paired tests not offered in v0.1. A repeated subject_id abstains, and pair_id pairs such as "
+          "mother-infant are tested unpaired with a warning",
+          "Covariates and batch effects: not modelled",
           "Functional profiles, strains, AMR genes"]
     if res["kind"] == "metaphlan":
         na.append("Alpha diversity: not assessed for MetaPhlAn input (percentages are not read counts)")
@@ -593,9 +609,9 @@ def beta_rows(res: dict) -> list[list[str]]:
 
 
 ZERO_FLOOR_MARK = "†"
-ZERO_FLOOR_NOTE = (f"{ZERO_FLOOR_MARK} Zero-floor value: the species was observed in at most half the samples of "
-                   "that group, so its median CLR is (or is pulled towards) the pseudocount over the sample's "
-                   "geometric mean, not an abundance. For a presence/absence call the gap between the two medians "
+ZERO_FLOOR_NOTE = (f"{ZERO_FLOOR_MARK} Zero-floor value. The species was observed in at most half the samples of "
+                   "that group, so its median CLR is the pseudocount over the sample's geometric mean, or is pulled "
+                   "towards it. It is not an abundance. For a presence/absence call, the gap between the two medians "
                    "is not an effect size.")
 
 
@@ -639,46 +655,51 @@ def beta_notes(res: dict, summary: dict) -> list[str]:
     if len(res["tested"]) > 2:
         notes.append("Each pairwise test runs its own PERMANOVA and PERMDISP and abstains on its own when its "
                      f"PERMDISP p < {prm['permdisp_abstain_p']:g}; BH across pairs.")
-    notes.append("PERMDISP: distance to the spatial median, negative-eigenvalue axes subtracted, no sqrt or additive "
-                 f"constant, no small-sample bias adjustment (vegan betadisper defaults; bias adjustment off: "
-                 f"{PROPOSED}); {summary['permdisp_negative_radicand']} distance(s) set to 0 (negative "
-                 f"radicand). {prm['permutations']} permutations each, seed {prm['seed']}.")
+    notes.append("PERMDISP: distance to the spatial median, vegan betadisper defaults. Negative-eigenvalue axes "
+                 f"subtracted, no sqrt or additive constant. Small-sample bias adjustment off ({PROPOSED}). "
+                 f"{summary['permdisp_negative_radicand']} distance(s) set to 0 (negative radicand). "
+                 f"{prm['permutations']} permutations each, seed {prm['seed']}.")
     return notes
 
 
 def da_intro_text(res: dict) -> str:
     da, prm = res["da"], res["params"]
-    return (f"{da['species_tested']} species tested (prevalence > {_pct(prm['min_prevalence_strict'])} of the "
-            f"{sum(da['n_samples'].values())} compared samples; CLR over the {da['species_in_compared_samples']} "
-            f"species seen in them, pseudocount {prm['clr_pseudocount']:g}, unrarefied counts). "
-            f"{da['species_q_below_threshold']} with q < {prm['q_threshold']:g} (BH over all tested species): "
-            f"{len(da['significant'])} called ({da['n_called_clr_shift']} observed in both groups, "
-            f"{da['n_called_presence_absence']} presence/absence), {len(da['abstained_zero_guard'])} insufficient "
-            f"evidence (difference rests on zeros). Zero guard: {zero_guard_text(res)}. {zero_share_text(da)}")
+    k = zero_guard_k_text(res)
+    return (f"{da['species_tested']} species tested, with prevalence > {_pct(prm['min_prevalence_strict'])} of the "
+            f"{sum(da['n_samples'].values())} compared samples. CLR over the {da['species_in_compared_samples']} "
+            f"species seen in them, pseudocount {prm['clr_pseudocount']:g}, unrarefied counts. "
+            f"{da['species_q_below_threshold']} with q < {prm['q_threshold']:g} (BH over all tested species). "
+            f"{len(da['significant'])} called: {da['n_called_clr_shift']} observed in both groups, "
+            f"{da['n_called_presence_absence']} presence/absence. {len(da['abstained_zero_guard'])} insufficient "
+            f"evidence (difference rests on zeros). Zero guard{': ' + k if k else ''}; {PROPOSED} (rule in "
+            f"{DEFAULTS_TITLE}). {zero_share_text(da)}")
 
 
 def methods_items(res: dict) -> list[str]:
     prm = res["params"]
-    return [f"Read-depth gate: {prm['min_reads']:,} (adapted from Ferretti et al. 2018); minimum group size "
-            f"{prm['min_group_size']}: {PROPOSED}",
+    return [NO_AI_LINE,
+            f"Read-depth gate {prm['min_reads']:,} reads (adapted from Ferretti et al. 2018), minimum group size "
+            f"{prm['min_group_size']} ({PROPOSED})",
             f"Rarefaction: one draw without replacement, seed {prm['seed']} (Weiss et al. 2017), to the smallest "
             "depth over all passing samples",
-            "Beta diversity: Bray-Curtis; PCoA by eigendecomposition of the Gower-centred matrix, negative "
+            "Beta diversity: Bray-Curtis. PCoA by eigendecomposition of the Gower-centred matrix, negative "
             "eigenvalues reported, no Lingoes/Cailliez correction",
-            "PERMANOVA (Anderson 2001) and PERMDISP (Anderson 2006; vegan betadisper defaults, spatial median): "
-            f"{prm['permutations']} permutations each, seed {prm['seed']}; PERMDISP p < "
-            f"{prm['permdisp_abstain_p']:g} gives \"insufficient evidence\" (conservative team rule, basis Anderson "
-            "& Walsh 2013)",
-            "Differential abundance: simplified CLR over the species seen in at least one compared sample (Gloor "
-            "et al. 2017 rationale; related to ALDEx2, Fernandes et al. 2014, but not ALDEx2), Wilcoxon rank-sum via "
-            "scipy mannwhitneyu (method recorded per test), Benjamini & Hochberg 1995; prevalence filter > "
-            f"{_pct(prm['min_prevalence_strict'])} (MaAsLin2 default, strict >)",
-            f"Differential abundance zero guard (team rule from the first real run, 5 Dec 2026): {zero_guard_text(res)}; "
-            "a called species with no observation in the other group is labelled presence/absence",
-            f"Classified-share coverage warning: median classified share differs by >= {prm['coverage_gap_pp']:g} "
-            f"percentage points between compared groups ({PROPOSED}); needs --profiler-record",
-            f"Negative-control failure limit: not yet set; placeholder rule ({PROPOSED}): any classified reads (a "
-            "prompt to look, not a pass/fail judgement)"]
+            "PERMANOVA (Anderson 2001) and PERMDISP (Anderson 2006), vegan betadisper defaults, spatial median, "
+            f"{prm['permutations']} permutations each, seed {prm['seed']}",
+            f"PERMDISP p < {prm['permdisp_abstain_p']:g} gives \"insufficient evidence\". Conservative team rule "
+            "(basis: Anderson & Walsh 2013)",
+            "Differential abundance: simplified CLR over the species seen in at least one compared sample, then "
+            "Wilcoxon rank-sum (scipy mannwhitneyu, method recorded per test) and Benjamini & Hochberg 1995",
+            "CLR rationale: Gloor et al. 2017. Related to ALDEx2 (Fernandes et al. 2014), not ALDEx2",
+            f"Prevalence filter: > {_pct(prm['min_prevalence_strict'])} of compared samples, strict (MaAsLin2 "
+            "default)",
+            f"Differential abundance zero guard: team rule from the first real run, 5 Dec 2026 ({PROPOSED}). Rule "
+            f"and this run's k in {DEFAULTS_TITLE}. A called species never observed in the other group is labelled "
+            "presence/absence",
+            f"Classified-share coverage warning: group medians {prm['coverage_gap_pp']:g} or more percentage points "
+            f"apart ({PROPOSED}). Needs --profiler-record",
+            f"Negative-control failure limit: not yet set. Placeholder rule ({PROPOSED}): any classified reads, a "
+            "prompt to look"]
 
 
 def defaults_groups(res: dict) -> tuple[list[dict], list[dict]]:
@@ -725,10 +746,7 @@ def render_markdown(res: dict, summary: dict, items: dict, warns: list[str], is_
     if not summary["negative_controls_provided"]:
         L.append("Negative controls not provided; contamination not assessed.")
     else:
-        L.append(f"Failure limit: not yet set. Placeholder rule ({PROPOSED}) used until it is set: a negative "
-                 f"control with any classified reads is flagged; {NC_PLACEHOLDER_NOTE}. A flagged negative control gives a "
-                 "batch-level warning only; it never excludes biological samples. Controls are kept out of all "
-                 "statistics.")
+        L.append(nc_section_text())
         L.append("")
         L += _md_table(["Control", "Flagged", "Reads", "Top species"],
                        [[nc["sample_id"], "yes" if not nc["passed"] else "no", nc_reads_text(res, nc),
@@ -1282,10 +1300,7 @@ def _html_sample_qc(res: dict, summary: dict) -> str:
     if not summary["negative_controls_provided"]:
         parts.append(f"<p>{_badge('not assessed')} Negative controls not provided; contamination not assessed.</p>")
     else:
-        parts.append(_p_html(
-            f"Failure limit: not yet set. Placeholder rule ({PROPOSED}) used until it is set: a negative control "
-            f"with any classified reads is flagged; {NC_PLACEHOLDER_NOTE}. A flagged negative control gives a batch-level "
-            "warning only; it never excludes biological samples. Controls are kept out of all statistics."))
+        parts.append(_p_html(nc_section_text()))
         parts.append(_table("t-nc", ["Control", "Flagged", "Reads", "Top species"],
                             [[nc["sample_id"], _Raw(_badge("flagged") if not nc["passed"] else _badge("not flagged")),
                               nc_reads_text(res, nc), nc["top_species"]] for nc in res["controls"]]))

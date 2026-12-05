@@ -272,15 +272,18 @@ Real run, 5 Dec 2026 (public SRA run SRR38402476, Standard-8, confidence 0, fast
 |---|---|---|---|---|---|---|---|
 | SRR38402476 | 1,238,395 | 90.57 | 79,244 | 6.40 | 647 / 113 | 1,041,028 | profiled |
 
-- Kraken2 was run at confidence 0 (Kraken2's default; proposed default, not yet signed off). ... the classified
-  share is an upper bound that includes misassigned reads ...; Bracken -t 10 removed 534 of 647 species-level taxa ...
+## Limitations (excerpt)
+
+- Kraken2 confidence 0 (Kraken2's default; proposed default). No minimum share of a read's k-mers has to support the assigned taxon.
+- The classified share is an upper bound that includes misassigned reads, and species with few reads are the most likely false positives.
+- Bracken -t 10 removed 534 of 647 species-level taxa in SRR38402476.
 ```
 
 ## Output Structure
 
 ```
 output_directory/
-├── report.md                  # Header, DATA QUALITY WARNING, read QC, classification, gates, Limitations, Not assessed, disclaimer
+├── report.md                  # Header, DATA QUALITY WARNING, read QC, classification, gates, Methods, Limitations, Not assessed, disclaimer
 ├── report.html                # HtmlReportBuilder: cards, alert box, tables, disclaimer
 ├── result.json                # write_result_json: summary counts, per-sample record, datasets
 ├── tables/
@@ -323,6 +326,7 @@ output_directory/
 ## Safety
 
 - **Local-first**: reads never leave the machine; the database is local; no network calls
+- **No AI at run time**: No AI model is used at run time. Every sentence in this report is fixed text in the skill's code; every number is computed from the input files. The report's Methods section says so
 - **Disclaimer**: every report includes the ClawBio medical disclaimer: *"ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."*
 - **Audit trail**: tool versions, every fastp setting labelled, database name/date/`inspect.txt` hash, parameters, checksums of every output
 - **No absolute paths** in `report.md`, `result.json`, `tables/` or `fastp/` (file names only); `reproducibility/commands.sh` is the exception

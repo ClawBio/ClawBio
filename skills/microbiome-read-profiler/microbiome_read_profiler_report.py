@@ -167,9 +167,9 @@ def warnings_list(res: dict, summary: dict) -> list[str]:
             w.append(f"{sid}: mostly human: {HS_KRAKEN} {r['host_pct']:.2f}% > {p['host_warn_pct']:g}% "
                      f"(warn-only read QC gate, {PROPOSED})")
         if r["low_reads_warning"]:
-            w.append(f"{sid}: too few reads: Bracken reads after host removal {r['bracken_reads_after_host_removal']:,} "
-                     f"< {p['min_bracken_reads_warn']:,} (warn-only read QC gate, {PROPOSED}; microbiome-cohort-stats "
-                     "excludes such a sample)")
+            w.append(f"{sid}: too few reads. Bracken reads after host removal {r['bracken_reads_after_host_removal']:,} "
+                     f"< {p['min_bracken_reads_warn']:,} (warn-only read QC gate, {PROPOSED}). microbiome-cohort-stats "
+                     "excludes such a sample")
     sheet = res["sample_sheet"]
     if sheet:
         if sheet["not_in_sheet"]:
@@ -182,11 +182,11 @@ def warnings_list(res: dict, summary: dict) -> list[str]:
         w.append(f"Kraken2 confidence {p['confidence']} differs from Kraken2's default 0; on a capped "
                  "database this can discard most reads. Check the classified share column.")
     if res.get("leftover_temp_folders"):
-        w.append("Leftover temporary folder(s) from an earlier interrupted run, left in place (they may hold "
-                 "uncompressed trimmed reads; delete them by hand): " + ", ".join(res["leftover_temp_folders"]))
+        w.append("Leftover temporary folder(s) from an earlier interrupted run were left in place. They may hold "
+                 "uncompressed trimmed reads, so delete them by hand: " + ", ".join(res["leftover_temp_folders"]))
     if res.get("removed_previous"):
-        w.append(f"{len(res['removed_previous'])} file(s) recorded by an earlier run of this skill in the same output "
-                 "folder were removed so no stale table reaches the next skill.")
+        w.append(f"{len(res['removed_previous'])} file(s) from an earlier run of this skill in this output folder "
+                 "were removed, so no stale table reaches the next skill.")
     return w
 
 
@@ -237,7 +237,10 @@ def class_notes(res: dict) -> list[str]:
 
 
 GROUP_NOTE = ("Unequal database coverage between groups can create or hide differences in diversity and "
-              "composition: compare groups with this in mind.")
+              "composition. Compare groups with this in mind.")
+# Stated once in Methods (report.md and report.html) and in SKILL.md.
+NO_AI_LINE = ("No AI model is used at run time. Every sentence in this report is fixed text in the skill's code; "
+              "every number is computed from the input files.")
 
 
 def group_rows(res: dict) -> list[list[str]]:
@@ -262,69 +265,97 @@ def next_step(res: dict, summary: dict, out_label: str) -> str | None:
             f"--profiler-record {out_label}/result.json --output out/microbiome-cohort-stats")
 
 
-def confidence_caveat(res: dict) -> str:
+def confidence_caveats(res: dict) -> list[str]:
+    """Kraken2 confidence and Bracken threshold caveats, one point per bullet."""
     p = res["params"]
     t = p["bracken_threshold"]
-    removed = [f"Bracken -t {t} removed {r['species_taxa_kraken2'] - r['species_taxa_bracken']} of "
-               f"{r['species_taxa_kraken2']} species-level taxa in {r['sample_id']}"
-               for r in res["records"] if r["species_taxa_kraken2"] is not None and r["species_taxa_bracken"] is not None]
-    removed_txt = "; ".join(removed) if removed else f"Bracken -t {t} ran on no sample, so its effect is not measured here"
     if p["confidence"] == 0:
-        start = (f"Kraken2 was run at confidence 0 (Kraken2's default; {PROPOSED}). At this setting no minimum share "
-                 "of a read's k-mers has to support the assigned taxon, so the classified share is an upper bound "
-                 "that includes misassigned reads")
+        conf = [f"Kraken2 confidence 0 (Kraken2's default; {PROPOSED}). No minimum share of a read's k-mers has to "
+                "support the assigned taxon.",
+                "The classified share is an upper bound that includes misassigned reads, and species with few "
+                "reads are the most likely false positives."]
     else:
-        start = (f"Kraken2 was run at confidence {p['confidence']} (set by the user; the {PROPOSED} is 0). The "
-                 "classified share still includes misassigned reads")
-    return (f"{start}, and species with few reads are the most likely false positives; {removed_txt}. Higher "
-            "thresholds raise precision but sharply lower the classified share on capped databases (Wright et al. "
-            "2023). No published threshold exists for this database.")
+        conf = [f"Kraken2 confidence {p['confidence']}, set by the user (the {PROPOSED} is 0).",
+                "The classified share still includes misassigned reads, and species with few reads are the most "
+                "likely false positives."]
+    ran = [r for r in res["records"] if r["species_taxa_kraken2"] is not None and r["species_taxa_bracken"] is not None]
+    if len(ran) == 1:
+        r = ran[0]
+        effect = (f"Bracken -t {t} removed {r['species_taxa_kraken2'] - r['species_taxa_bracken']} of "
+                  f"{r['species_taxa_kraken2']} species-level taxa in {r['sample_id']}.")
+    elif ran:
+        effect = (f"Bracken -t {t} removed species-level taxa in every sample. The Classification table shows the "
+                  "counts before and after.")
+    else:
+        effect = f"Bracken -t {t} ran on no sample, so its effect is not measured here."
+    return conf + ["A high classified share does not mean the reads were classified correctly.", effect,
+                   "Higher thresholds raise precision but sharply lower the classified share on capped databases "
+                   "(Wright et al. 2023). No published threshold exists for this database."]
+
+
+def _polyg_counts(res: dict) -> str:
+    """The per-run polyG outcome without the rule, which the Read QC settings table already gives."""
+    text = res["polyg_summary"]
+    _, sep, tail = text.partition(": enabled in ")
+    return f"enabled in {tail}" if sep else text
 
 
 def limitations(res: dict) -> list[str]:
+    """One caveat per bullet. Caveats driven by this run's data come first, then the standing ones."""
     p = res["params"]
-    lim = [confidence_caveat(res),
-           "A high classified share does not mean the reads were classified correctly.",
-           f"{HS_KRAKEN} is an estimate with three limits: (a) a capped database keeps only a subset of human "
-           "minimizers, so some human reads stay unclassified; (b) human reads can be assigned to microbial taxa whose "
-           "reference genomes contain human contamination (Gihawi et al. 2023); (c) it is not an alignment-based host "
-           "measure. Hostile host-read removal not run: the reads stay in the FASTQ, only the Homo sapiens row is "
-           "dropped from bracken/.",
-           "The Homo sapiens share is estimated from this run's reads, not taken from run metadata.",
-           "Database coverage: a capped Kraken2 database (e.g. Standard-8) loses sensitivity; taxa absent from the "
-           "reference are invisible. Reference genomes under-represent infant, maternal/vaginal and non-Western "
-           "(including Middle Eastern) microbiomes: team statement, no source yet."]
+    first: list[str] = []
+    rest: list[str] = []
+    if res["read_qc_status"] != "run":
+        text = read_qc_text(res["read_qc_status"])
+        first.append(f"{text[0].upper()}{text[1:]}. Adapters and low-quality bases were not trimmed before "
+                     "classification.")
+    first += confidence_caveats(res)
     if res["classified_pct_by_group"]:
-        lim.append(GROUP_NOTE)
+        first.append("Unequal database coverage between groups can create or hide differences. See Classified "
+                     "share by group.")
+    first.append("Database coverage. A capped Kraken2 database such as Standard-8 loses sensitivity, and taxa "
+                 "absent from the reference are invisible.")
+    first.append("Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle "
+                 "Eastern) microbiomes. This is a team statement, no source yet.")
     if res["read_qc_status"] == "run":
-        lim += [f"fastp ran with its own defaults; the minimum read length (fastp default 15, {PROPOSED}) is "
-                "below the k-mer length of standard Kraken2 builds.",
-                "Not deduplicated: duplicate reads in a metagenome can be real abundance.",
-                f"polyG trimming: {res['polyg_summary']}.",
-                "The Homo sapiens estimate is computed after fastp and depends on read QC.",
-                "Where quality scores are placeholders, fastp's quality filter is not meaningful."]
         n_binned = sum(str(r.get("quality_scores") or "").startswith("binned") for r in res["records"])
         if n_binned:
-            lim.append(f"Quality scores are binned (a few distinct values) in {n_binned} sample(s): fastp's quality "
-                       f"filter (-q 15, -u 40) is coarse on binned scores; the bin-to-Q mapping is unverified and the "
-                       f"binned cut-off is a {PROPOSED}.")
-    else:
-        lim.append(read_qc_text(res["read_qc_status"]) + ": adapters and low-quality bases were not trimmed before "
-                   "classification.")
-    lim += [f"Kraken2 confidence, Bracken threshold, read-length rule and both read QC gates (warn-only) are "
-            f"{PROPOSED}s, listed with their values in {DEFAULTS_TITLE}. No unclassified-share limit is set: no "
-            "sample is excluded for a low classified share.",
-            f"Subsampling: {p['subsampling']}.",
-            "Paired counts are fragments (read pairs); single-end counts are reads."]
-    return lim
+            first.append(f"Quality scores are binned in {n_binned} sample(s). fastp's quality filter (-q 15, -u 40) "
+                         "is coarse on binned scores.")
+            first.append(f"The bin-to-Q mapping is unverified, and the binned cut-off is a {PROPOSED}.")
+        placeholder = any(r.get("quality_placeholder") for r in res["records"])
+        (first if placeholder else rest).append(
+            "Where quality scores are placeholders, fastp's quality filter is not meaningful.")
+        rest += [f"fastp ran with its own defaults. Its minimum read length of 15 (fastp default, {PROPOSED}) is "
+                 "below the k-mer length of standard Kraken2 builds.",
+                 "Not deduplicated. Duplicate reads in a metagenome can be real abundance.",
+                 f"polyG trimming {_polyg_counts(res)}. fastp's rule is in Read QC settings."]
+    rest += ["Some human reads stay unclassified. A capped database keeps only a subset of human minimizers.",
+             "Human reads can be assigned to microbial taxa whose reference genomes contain human contamination "
+             "(Gihawi et al. 2023).",
+             f"{HS_KRAKEN} is not an alignment-based host measure. It is estimated from this run's reads, not taken "
+             "from run metadata."]
+    if res["read_qc_status"] == "run":
+        rest.append("The Homo sapiens estimate is computed after fastp and depends on read QC.")
+    rest += ["Hostile host-read removal not run. Host reads stay in the FASTQ, and only the Homo sapiens row is "
+             "dropped from bracken/.",
+             f"Kraken2 confidence, Bracken threshold, read-length rule and both warn-only read QC gates are "
+             f"{PROPOSED}s. See {DEFAULTS_TITLE}.",
+             "No unclassified-share limit is set. No sample is excluded for a low classified share.",
+             f"Subsampling: {p['subsampling']}.",
+             "Paired counts are fragments (read pairs). Single-end counts are reads."]
+    return first + rest
 
 
 NOT_ASSESSED = [
-    "Host-read removal (Hostile not run); phiX not assessed",
+    "Host-read removal (Hostile not run)",
+    "phiX",
     "Duplication (reads not deduplicated)",
-    "Contamination (no negative-control analysis in this skill; see microbiome-cohort-stats)",
+    "Contamination. This skill has no negative-control analysis, see microbiome-cohort-stats",
     "Group statistics, diversity, differential abundance (microbiome-cohort-stats)",
-    "Strains, functions, AMR genes; vaginal community state types; any clinical meaning",
+    "Strains, functions and AMR genes",
+    "Vaginal community state types",
+    "Any clinical meaning",
 ]
 
 
@@ -379,6 +410,7 @@ def render_markdown(res: dict, summary: dict, data: dict, items: dict, warns: li
     L += ["## Next step", ""]
     nxt = next_step(res, summary, out_label)
     L += [f"```bash\n{nxt}\n```" if nxt else "Not available: no Bracken table was written.", ""]
+    L += ["## Methods", "", f"- {NO_AI_LINE}", ""]
     L += defaults_markdown(data) + [""]
     L += ["## Limitations", ""] + [f"- {x}" for x in limitations(res)] + [""]
     L += ["## Not assessed", ""] + [f"- {x}" for x in NOT_ASSESSED] + [""]
@@ -430,6 +462,8 @@ def render_html(res: dict, summary: dict, data: dict, items: dict, warns: list[s
                 cmds or [["-", "no sample passed the input checks"]])
     b.add_section("Next step")
     b.add_paragraph(next_step(res, summary, out_label) or "Not available: no Bracken table was written.")
+    b.add_section("Methods")
+    b.add_paragraph(NO_AI_LINE)
     b.add_section(DEFAULTS_TITLE)
     b.add_paragraph(DEFAULTS_INTRO)
     b.add_table(DEFAULTS_HEADERS, defaults_rows(data))
