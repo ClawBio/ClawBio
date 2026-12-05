@@ -57,6 +57,18 @@ def test_drugphoto_mode_matches_the_dict_entry_it_replaced():
     }
 
 
+def test_analyze_fasta_entry_matches_the_dict_entry_it_replaced():
+    """Description aside: it now comes from the SKILL.md by design."""
+    entry = dict(cli.SKILLS["analyze-fasta"])
+    entry.pop("description")
+    assert entry == {
+        "script": REPO / "skills" / "analyze-fasta" / "analyze_fasta.py",
+        "demo_args": ["--demo"],
+        "allowed_extra_flags": set(),
+        "accepts_genotypes": False,
+    }
+
+
 def test_the_folder_name_still_resolves_to_the_main_alias():
     assert cli.resolve_skill_name("pharmgx-reporter") == "pharmgx"
 
