@@ -48,8 +48,8 @@ metadata:
     python: ">=3.10"
     packages:
   demo_data:
-    - path: example_data/trio.ped
-      description: Demo PED file for synthetic trio
+    - path: test_data/scenarios_real/real_trio_GIH/trio.ped
+      description: Real 1000 Genomes GIH trio PED file
   endpoints:
     cli: python skills/trio-qc/trio_qc.py --input {input} --ped {ped} --output {output_dir}
   runtime:
@@ -135,7 +135,7 @@ One skill, one task. This skill validates trio samples for relatedness and ident
 | Check | Threshold | Source |
 |-------|-----------|--------|
 | Parent-child relatedness | 0.40 - 0.60 | Somalier documentation |
-| Parent-child IBS0 | = 0 | Expected for first-degree |
+| Parent-child IBS0 | <= 5 | Near-zero for first-degree (allows sequencing errors) |
 | Parents unrelated | relatedness < 0.05 | Below first-cousin threshold |
 | Duplicate detection | relatedness >= 0.80 | Sample swap indicator |
 | Minimum genotype calls | >= 5000 | Quality/contamination indicator |
@@ -219,8 +219,8 @@ Example `report.md` excerpt:
 |-------|--------|---------|
 | Proband-Mother relatedness | PASS | 0.498 (expected: 0.40-0.60) |
 | Proband-Father relatedness | PASS | 0.502 (expected: 0.40-0.60) |
-| Proband-Mother IBS0 | PASS | 0 (expected: 0) |
-| Proband-Father IBS0 | PASS | 0 (expected: 0) |
+| Proband-Mother IBS0 | PASS | 0 (expected: <=5) |
+| Proband-Father IBS0 | PASS | 3 (expected: <=5) |
 | Parents unrelated | PASS | 0.001 (expected: <0.05) |
 | Proband sex concordance | PASS | Expected: F, Inferred: F |
 | Mother sex concordance | PASS | Expected: F, Inferred: F |
