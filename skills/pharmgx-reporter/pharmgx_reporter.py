@@ -26,7 +26,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from clawbio.common.parsers import parse_genetic_file, genotypes_to_simple, genotypes_to_positions
 from clawbio.common.checksums import sha256_hex, sha256_file
-from clawbio.common.report import write_result_json, DISCLAIMER
+from clawbio.common.report import Dataset, write_result_json, DISCLAIMER
 from clawbio.common.html_report import HtmlReportBuilder, write_html_report
 from clawbio.common.reproducibility import (
     ReproCommand, ReproPath, write_checksums, write_environment_yml, write_portable_commands_sh,
@@ -108,6 +108,11 @@ PGX_SNPS = {
 # is dated. Not covered: CYP1A2 and MTHFR (no CPIC guideline).
 CPIC_TABLES_CHECKED = (
     "api.cpicpgx.org, 2026-10-05; DPYD against CPIC DPYD_Diplotype_Phenotype_Table.xlsx generated 2026-08-07"
+)
+# The same two checks as lineage entries for result.json; keep both in step.
+CPIC_DATASETS = (
+    Dataset("https://api.cpicpgx.org", "diplotype_phenotype", "2026-10-05"),
+    Dataset("https://files.cpicpgx.org", "DPYD_Diplotype_Phenotype_Table.xlsx", "2026-08-07"),
 )
 
 GENE_DEFS = {
@@ -2345,8 +2350,12 @@ def main():
     }
     if clinpgx_enrichment:
         result_data["clinpgx_enrichment"] = clinpgx_enrichment
+    datasets = list(CPIC_DATASETS)
+    if clinpgx_enrichment:
+        datasets.append(Dataset("https://api.clinpgx.org", "clinpgx", datetime.now(timezone.utc).date().isoformat()))
     result_json_path = write_result_json(
         output_dir=outdir,
+        datasets=datasets,
         skill="pharmgx",
         version="0.2.0",
         summary={
