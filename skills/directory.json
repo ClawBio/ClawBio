@@ -505,31 +505,6 @@
       ]
     },
     {
-      "name": "clawpathy-autoresearch",
-      "slug": "clawpathy-autoresearch",
-      "license": "MIT",
-      "description": "Eval-driven skill tuning. Given a task and an LLM-judge rubric, iteratively rewrites a SKILL.md until a downstream executor agent performs well against the judge. Low-code: all evaluation is LLM-as-judge, not deterministic Python.",
-      "version": "1.0.0",
-      "trigger_keywords": [
-        "auto research",
-        "autoresearch",
-        "tune a skill",
-        "skill tuning",
-        "improve a skill",
-        "eval-driven",
-        "clawpathy",
-        "replicate paper",
-        "reproduce paper"
-      ],
-      "tags": [
-        "meta",
-        "autoresearch",
-        "skill-tuning",
-        "llm-judge",
-        "eval-driven"
-      ]
-    },
-    {
       "name": "clinical-trial-finder",
       "slug": "clinical-trial-finder",
       "license": "MIT",
