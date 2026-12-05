@@ -45,6 +45,50 @@ except ImportError:
     HAS_SOMADATA = False
 
 
+UNIPROT_PRIMARY_GENE = {
+    "P00738": "HP",
+    "P01023": "A2M",
+    "P01024": "C3",
+    "P01137": "TGFB1",
+    "P01189": "POMC",
+    "P01258": "CALCA",
+    "P01308": "INS",
+    "P01374": "LTA",
+    "P01375": "TNF",
+    "P01579": "IFNG",
+    "P01583": "IL1A",
+    "P01584": "IL1B",
+    "P02647": "APOA1",
+    "P02649": "APOE",
+    "P02741": "CRP",
+    "P02768": "ALB",
+    "P02778": "CXCL10",
+    "P02787": "TF",
+    "P04114": "APOB",
+    "P04217": "A1BG",
+    "P05112": "IL4",
+    "P05155": "SERPING1",
+    "P05231": "IL6",
+    "P06858": "LPL",
+    "P09038": "FGF2",
+    "P09341": "CXCL1",
+    "P10145": "CXCL8",
+    "P10147": "CCL3",
+    "P10909": "CLU",
+    "P13236": "CCL4",
+    "P13501": "CCL5",
+    "P15692": "VEGFA",
+    "P18510": "IL1RN",
+    "P22301": "IL10",
+    "P29459": "IL12A",
+    "P60568": "IL2",
+    "P78556": "CCL20",
+    "Q01638": "IL1RL1",
+    "Q07325": "CXCL9",
+    "Q16552": "IL17A",
+}
+
+
 # ---------------------------------------------------------------------------
 # Unit tests — Olink parser
 # ---------------------------------------------------------------------------
@@ -106,6 +150,17 @@ class TestOlinkParser:
         assert data.expression.shape[0] == 80
         assert data.qc_summary["qc_warned_samples"] == 0
         assert data.qc_summary["sample_qc_column"] is None
+
+    def test_demo_uniprot_accessions_match_their_genes(self, demo_npx):
+        """Each demo assay's UniProt accession is the human reviewed entry for its gene,
+        and no two assays share one (#1067). Gene names are UniProt's primary names from
+        https://rest.uniprot.org/uniprotkb/accessions?accessions=<these 40>&fields=accession,gene_primary
+        (queried 2026-12-05; all 40 reviewed, Homo sapiens)."""
+        assays = pd.read_csv(demo_npx)[["OlinkID", "UniProt", "Assay"]].drop_duplicates()
+
+        assert assays["OlinkID"].is_unique
+        assert assays["UniProt"].is_unique
+        assert dict(zip(assays["UniProt"], assays["Assay"])) == UNIPROT_PRIMARY_GENE
 
 
 @settings(deadline=None)
@@ -784,7 +839,7 @@ def test_demo_output_matches_snapshot(tmp_path):
 }\
 """, 'tables/diff_abundance.tsv': """\
 protein_id	gene_symbol	uniprot	mean_group1	mean_group2	log2FC	pvalue	padj	significant
-OID00013	IL1B	P01583	7.0827	4.4751	2.6077	5.75e-12	2.30e-10	True
+OID00013	IL1B	P01584	7.0827	4.4751	2.6077	5.75e-12	2.30e-10	True
 OID00019	CXCL10	P02778	6.9785	4.7618	2.2167	1.83e-10	3.67e-09	True
 OID00033	CRP	P02741	6.5614	4.9228	1.6386	6.28e-07	7.72e-06	True
 OID00001	IL6	P05231	6.5153	4.6822	1.8331	7.72e-07	7.72e-06	True
@@ -805,19 +860,19 @@ OID00010	IL12A	P29459	4.9743	4.7163	0.2580	3.84e-01	8.53e-01	False
 OID00023	FGF2	P09038	5.4141	5.1547	0.2594	4.83e-01	9.30e-01	False
 OID00028	LPL	P06858	5.2523	5.0332	0.2191	5.00e-01	9.30e-01	False
 OID00040	C3	P01024	4.9403	5.1090	-0.1687	5.79e-01	9.30e-01	False
-OID00004	IL10	P13232	5.1469	4.9806	0.1663	6.12e-01	9.30e-01	False
+OID00004	IL10	P22301	5.1469	4.9806	0.1663	6.12e-01	9.30e-01	False
 OID00036	ALB	P02768	4.6043	4.7522	-0.1479	6.25e-01	9.30e-01	False
 OID00024	VEGFA	P15692	4.9851	5.1290	-0.1439	6.57e-01	9.30e-01	False
 OID00037	A1BG	P04217	4.7807	4.9475	-0.1668	6.60e-01	9.30e-01	False
 OID00017	CCL5	P13501	4.9676	5.1137	-0.1461	6.87e-01	9.30e-01	False
 OID00039	CLU	P10909	5.2244	5.3681	-0.1436	6.88e-01	9.30e-01	False
-OID00012	IL1A	Q9NPH3	4.9154	5.0351	-0.1196	7.00e-01	9.30e-01	False
-OID00021	GRO1	P09341	5.0188	4.8934	0.1254	7.20e-01	9.30e-01	False
+OID00012	IL1A	P01583	4.9154	5.0351	-0.1196	7.00e-01	9.30e-01	False
+OID00021	CXCL1	P09341	5.0188	4.8934	0.1254	7.20e-01	9.30e-01	False
 OID00035	HP	P00738	4.9058	4.8039	0.1019	7.31e-01	9.30e-01	False
 OID00018	CCL20	P78556	4.8874	4.7785	0.1089	7.39e-01	9.30e-01	False
 OID00030	APOA1	P02647	4.9393	4.8320	0.1073	7.65e-01	9.30e-01	False
 OID00026	INS	P01308	4.8283	4.9363	-0.1080	7.68e-01	9.30e-01	False
-OID00006	IL1RL1	P22301	4.8586	4.7790	0.0796	7.99e-01	9.34e-01	False
+OID00006	IL1RL1	Q01638	4.8586	4.7790	0.0796	7.99e-01	9.34e-01	False
 OID00022	TGFB1	P01137	4.7828	4.8614	-0.0787	8.43e-01	9.34e-01	False
 OID00002	TNF	P01375	5.0204	5.0781	-0.0577	8.67e-01	9.34e-01	False
 OID00031	APOE	P02649	5.0178	4.9683	0.0495	8.82e-01	9.34e-01	False
