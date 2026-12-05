@@ -96,6 +96,9 @@ def aggregate_pseudobulk(adata, *, sample_key: str, group_key: str, covariates: 
 
     sample_meta = {}
     for col in covariates:
+        if obs[col].isna().any():
+            first = sample[obs[col].isna().to_numpy()].iloc[0]
+            raise ValueError(f"Covariate '{col}' is missing for cells in sample '{first}'; fill or remove them first.")
         nun = obs[col].astype(str).groupby(sample.values).nunique()
         bad = nun[nun > 1]
         if len(bad):

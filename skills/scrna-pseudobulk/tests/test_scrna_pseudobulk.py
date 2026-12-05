@@ -99,6 +99,13 @@ class TestAggregate:
         with pytest.raises(ValueError, match="not constant within sample"):
             _agg(adata)
 
+    def test_missing_covariate_value_errors_naming_sample(self):
+        adata = _make_adata()
+        adata.obs["condition"] = adata.obs["condition"].astype(object)
+        adata.obs.loc[adata.obs["sample"] == "d2_stim", "condition"] = np.nan
+        with pytest.raises(ValueError, match="condition.*missing.*d2_stim"):
+            _agg(adata)
+
     def test_min_cells_drops_and_reports(self):
         adata = _make_adata()
         few = ((adata.obs["sample"] == "d1_ctrl") & (adata.obs["cell_type"] == "CD4 T")

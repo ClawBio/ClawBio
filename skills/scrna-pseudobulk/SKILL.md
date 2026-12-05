@@ -210,7 +210,7 @@ output_directory/
 - **Normalised data**: You will want to aggregate `X` because it is the default matrix. Do not. After `normalize_total` and `log1p`, `X` holds non-integers and the skill rejects it. Keep raw counts in `layers["counts"]` before preprocessing.
 - **Cells as replicates**: You will want to test cells directly because there are thousands of them. Do not. Replicates are donors or samples, so always carry a donor column and use a design such as `~ donor + condition`.
 - **Pooled versus per-sample covariates**: A covariate that varies inside one sample (for example `cluster`) cannot be a covariate. The skill errors; aggregate by sample x cluster by changing `--group-key` instead.
-- **Unique gene names**: duplicated `var_names` are rejected (`rnaseq` needs one row per gene); make them unique first. When the default all-covariate replicate check skips cell types, the report and stderr suggest `--contrast`.
+- **Unique gene names, complete covariates**: a covariate with missing values is rejected naming the sample; duplicated `var_names` are rejected (`rnaseq` needs one row per gene); make them unique first. When the default all-covariate replicate check skips cell types, the report and stderr suggest `--contrast`.
 - **Rare cell types disappear**: Cell types with few cells per sample are dropped or skipped by design and listed in the report. Do not lower `--min-cells` to rescue them without telling the user the DE will be noisy.
 - **Paths in the printed command**: The commands use `$OUT` and `$DE_OUT` placeholders. `clawbio.py run` executes skills from another working directory, so pass absolute paths.
 
