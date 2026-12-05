@@ -2,6 +2,37 @@
 
 Validate rare disease trio samples (proband + mother + father) using [Somalier](https://github.com/brentp/somalier) for relatedness, sex inference, and sample identity verification.
 
+## Quick Start
+
+```bash
+# 1. Install somalier
+brew install somalier                # macOS
+# or: conda install -c bioconda somalier  # Linux/macOS
+
+# 2. Download sites file (one-time, ~2MB)
+wget https://github.com/brentp/somalier/releases/download/v0.2.19/sites.hg38.vcf.gz
+
+# 3. Run on your trio
+python skills/trio-qc/trio_qc.py \
+  --input proband.bam mother.bam father.bam \
+  --ped family.ped \
+  --reference hg38.fa \
+  --sites sites.hg38.vcf.gz \
+  --output ./trio_qc_results
+
+# Or test without any data (demo mode)
+python skills/trio-qc/trio_qc.py --demo
+```
+
+**You provide:**
+- 3 BAM/CRAM files (proband, mother, father)
+- 1 PED file defining the trio relationships
+- Reference genome (hg38.fa) and sites VCF
+
+**You get:**
+- Pass/fail report for 12 validation checks
+- Relatedness verification, sex concordance, sample integrity
+
 ## Installation
 
 ### 1. Install Somalier
