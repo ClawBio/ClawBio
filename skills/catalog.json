@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 112,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -3964,6 +3964,47 @@
       "license": "MIT",
       "model_license": "",
       "data_license": "CC0-1.0"
+    },
+    {
+      "name": "prs-adapt",
+      "cli_alias": "prs-adapt",
+      "description": "Assess PRS transferability, estimate target allele-frequency score shifts and evaluate local outcome calibration on a holdout.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run prs-adapt --demo",
+      "dependencies": [
+        "python>=3.12",
+        "requests",
+        "pyyaml"
+      ],
+      "tags": [
+        "polygenic-risk-score",
+        "transferability",
+        "calibration",
+        "population-genetics"
+      ],
+      "trigger_keywords": [
+        "PRS adaptation",
+        "PRS recalibration",
+        "Qatar diabetes",
+        "polygenic score transferability"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "CC-BY-NC-ND-4.0",
+      "data_license": ""
     },
     {
       "name": "prs-applicability-gate",
