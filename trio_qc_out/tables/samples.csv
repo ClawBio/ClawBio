@@ -1,0 +1,4 @@
+sample_id,family_id,n_hom_ref,n_het,n_hom_alt,n_unknown,inferred_sex,total_genotype_calls,gt_depth_mean
+PROBAND_01,FAM001,8500,6200,2100,200,female,16800,35.2
+MOTHER_01,FAM001,8600,6100,2050,250,female,16750,32.8
+FATHER_01,FAM001,8550,6150,2080,220,male,16780,34.1
