@@ -1900,3 +1900,11 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
   }
 }\
 """})
+
+
+def test_every_variant_alt_is_a_single_base():
+    """call_diplotype counts the alt base in a two-letter genotype, so an alt such as
+    'DEL' or 'TA7' would never be counted and the allele would silently go uncalled."""
+    bad = [(gene, rsid, v["alt"]) for gene, gdef in GENE_DEFS.items()
+           for rsid, v in gdef.get("variants", {}).items() if v["alt"] not in ("A", "C", "G", "T")]
+    assert not bad
