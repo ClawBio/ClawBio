@@ -32,7 +32,7 @@ DISCLAIMER = (
 THRESHOLDS = {
     "parent_child_relatedness_min": 0.40,
     "parent_child_relatedness_max": 0.60,
-    "parent_child_ibs0_max": 0,
+    "parent_child_ibs0_max": 5,  # Allow small sequencing errors
     "unrelated_relatedness_max": 0.05,
     "duplicate_relatedness_min": 0.80,
     "min_genotype_calls": 5000,
@@ -186,6 +186,22 @@ def find_trio_in_ped(samples: list[PedSample]) -> tuple[PedSample, PedSample, Pe
     return proband, sample_map[proband.mother_id], sample_map[proband.father_id]
 
 
+def _infer_sex_from_xy(row: dict) -> str:
+    """Infer sex from X/Y chromosome data."""
+    # Check explicit sex column first
+    sex = row.get("sex", "")
+    if sex in ("male", "female"):
+        return sex
+    # Infer from X heterozygosity and Y chromosome data
+    x_het = float(row.get("X_het", 0) or 0)
+    y_n = float(row.get("Y_n", 0) or 0)
+    if y_n > 5:
+        return "male"
+    elif x_het > 50:
+        return "female"
+    return "unknown"
+
+
 def parse_samples_tsv(tsv_path: Path) -> list[SomalierSample]:
     """Parse somalier samples.tsv output."""
     samples = []
@@ -201,7 +217,7 @@ def parse_samples_tsv(tsv_path: Path) -> list[SomalierSample]:
                 x_het=float(row.get("X_het", 0)),
                 x_hom_ref=float(row.get("X_hom_ref", 0)),
                 y_hom_ref=float(row.get("Y_hom_ref", 0) or 0),
-                inferred_sex=row.get("sex", "unknown"),
+                inferred_sex=_infer_sex_from_xy(row),
                 gt_depth_mean=float(row.get("gt_depth_mean", 0)),
             ))
     return samples
@@ -252,13 +268,14 @@ def check_parent_child_relatedness(proband_id: str, parent_id: str, parent_role:
 
 def check_parent_child_ibs0(proband_id: str, parent_id: str, parent_role: str,
                             pairs: list[SomalierPair]) -> QCCheck:
-    """Check parent-child IBS0 is 0 (no Mendelian errors)."""
+    """Check parent-child IBS0 is near 0 (no Mendelian errors)."""
     pair = _find_pair(pairs, proband_id, parent_id)
     if not pair:
         return QCCheck(f"Proband-{parent_role} IBS0", "FAIL", "pair found", "pair not found")
-    if pair.ibs0 == THRESHOLDS["parent_child_ibs0_max"]:
-        return QCCheck(f"Proband-{parent_role} IBS0", "PASS", "0", str(pair.ibs0))
-    return QCCheck(f"Proband-{parent_role} IBS0", "FAIL", "0", str(pair.ibs0),
+    threshold = THRESHOLDS["parent_child_ibs0_max"]
+    if pair.ibs0 <= threshold:
+        return QCCheck(f"Proband-{parent_role} IBS0", "PASS", f"<={threshold}", str(pair.ibs0))
+    return QCCheck(f"Proband-{parent_role} IBS0", "FAIL", f"<={threshold}", str(pair.ibs0),
                    f"IBS0={pair.ibs0} indicates potential sample swap or non-parent")
 
 
@@ -454,7 +471,7 @@ def write_report(result: TrioQCResult, output_dir: Path) -> str:
         "| Parameter | Value | Source |",
         "|-----------|-------|--------|",
         f"| Parent-child relatedness | {THRESHOLDS['parent_child_relatedness_min']}-{THRESHOLDS['parent_child_relatedness_max']} | Somalier docs |",
-        f"| Parent-child IBS0 | {THRESHOLDS['parent_child_ibs0_max']} | Expected for first-degree |",
+        f"| Parent-child IBS0 | <={THRESHOLDS['parent_child_ibs0_max']} | Near-zero for first-degree |",
         f"| Unrelated threshold | <{THRESHOLDS['unrelated_relatedness_max']} | Below first-cousin |",
         f"| Duplicate threshold | >={THRESHOLDS['duplicate_relatedness_min']} | Sample swap indicator |",
         f"| Min genotype calls | {THRESHOLDS['min_genotype_calls']} | Quality indicator |", "",

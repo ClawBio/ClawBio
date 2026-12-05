@@ -520,7 +520,173 @@ class TestThresholds:
         """Test that threshold values are reasonable."""
         assert 0 < THRESHOLDS["parent_child_relatedness_min"] < 0.5
         assert 0.5 < THRESHOLDS["parent_child_relatedness_max"] < 1.0
-        assert THRESHOLDS["parent_child_ibs0_max"] == 0
+        assert THRESHOLDS["parent_child_ibs0_max"] <= 10  # Allow small seq errors
         assert 0 < THRESHOLDS["unrelated_relatedness_max"] < 0.1
         assert THRESHOLDS["duplicate_relatedness_min"] > 0.7
         assert THRESHOLDS["min_genotype_calls"] > 0
+
+
+# --------------------------------------------------------------------------- #
+# Scenario-Based Integration Tests (using realistic 1KG-based data)
+# --------------------------------------------------------------------------- #
+
+class TestScenarios:
+    """Integration tests using realistic scenario data based on 1000 Genomes."""
+
+    @pytest.fixture
+    def scenarios_dir(self) -> Path:
+        """Path to test scenarios directory."""
+        return _PROJECT_ROOT / "skills" / "trio-qc" / "test_data" / "scenarios"
+
+    def _load_scenario(self, scenarios_dir: Path, name: str):
+        """Load a test scenario's data files."""
+        scenario_path = scenarios_dir / name
+        if not scenario_path.exists():
+            pytest.skip(f"Scenario {name} not found - run generate_scenarios.py")
+
+        ped_samples = parse_ped_file(scenario_path / "trio.ped")
+        somalier_samples = parse_samples_tsv(scenario_path / "samples.tsv")
+        somalier_pairs = parse_pairs_tsv(scenario_path / "pairs.tsv")
+        proband, mother, father = find_trio_in_ped(ped_samples)
+
+        return proband, mother, father, somalier_samples, somalier_pairs
+
+    def test_scenario_pass_valid_trio(self, scenarios_dir: Path):
+        """Test that a valid YRI trio passes all checks."""
+        proband, mother, father, samples, pairs = self._load_scenario(
+            scenarios_dir, "pass_valid_trio"
+        )
+
+        checks = validate_trio(proband, mother, father, samples, pairs)
+
+        assert all(c.passed for c in checks), f"Failed checks: {[c.name for c in checks if not c.passed]}"
+        assert len(checks) == 12
+
+    def test_scenario_fail_sample_swap(self, scenarios_dir: Path):
+        """Test that duplicate samples are detected."""
+        proband, mother, father, samples, pairs = self._load_scenario(
+            scenarios_dir, "fail_sample_swap"
+        )
+
+        checks = validate_trio(proband, mother, father, samples, pairs)
+
+        # Should fail duplicate detection
+        duplicate_check = next((c for c in checks if "duplicate" in c.name.lower()), None)
+        assert duplicate_check is not None
+        assert not duplicate_check.passed, "Duplicate detection should fail"
+
+    def test_scenario_fail_wrong_parent(self, scenarios_dir: Path):
+        """Test that unrelated 'parent' fails relatedness checks."""
+        proband, mother, father, samples, pairs = self._load_scenario(
+            scenarios_dir, "fail_wrong_parent"
+        )
+
+        checks = validate_trio(proband, mother, father, samples, pairs)
+
+        # Should fail mother relatedness and IBS0 checks
+        failed_checks = [c for c in checks if not c.passed]
+        assert len(failed_checks) >= 2, "Should have multiple failures for wrong parent"
+
+        # Specifically check mother-related failures
+        mother_failures = [c for c in failed_checks if "Mother" in c.name]
+        assert len(mother_failures) >= 1, "Should fail mother-related checks"
+
+    def test_scenario_fail_sex_mismatch(self, scenarios_dir: Path):
+        """Test that sex mismatch is detected."""
+        proband, mother, father, samples, pairs = self._load_scenario(
+            scenarios_dir, "fail_sex_mismatch"
+        )
+
+        checks = validate_trio(proband, mother, father, samples, pairs)
+
+        # Should fail father's sex concordance
+        sex_checks = [c for c in checks if "sex" in c.name.lower()]
+        father_sex_check = next((c for c in sex_checks if father.sample_id in c.name), None)
+        assert father_sex_check is not None
+        assert not father_sex_check.passed, "Father sex concordance should fail"
+
+    def test_scenario_fail_low_quality(self, scenarios_dir: Path):
+        """Test that low genotype call count fails integrity check."""
+        proband, mother, father, samples, pairs = self._load_scenario(
+            scenarios_dir, "fail_low_quality"
+        )
+
+        checks = validate_trio(proband, mother, father, samples, pairs)
+
+        # Should fail proband's integrity check
+        integrity_checks = [c for c in checks if "integrity" in c.name.lower()]
+        proband_integrity = next((c for c in integrity_checks if proband.sample_id in c.name), None)
+        assert proband_integrity is not None
+        assert not proband_integrity.passed, "Proband integrity should fail (low quality)"
+
+    def test_scenario_warn_consanguinity(self, scenarios_dir: Path):
+        """Test that consanguineous parents trigger a warning."""
+        proband, mother, father, samples, pairs = self._load_scenario(
+            scenarios_dir, "warn_consanguinity"
+        )
+
+        checks = validate_trio(proband, mother, father, samples, pairs)
+
+        # Should warn on parents unrelated check
+        parents_check = next((c for c in checks if "unrelated" in c.name.lower()), None)
+        assert parents_check is not None
+        assert parents_check.status == "WARN", "Should warn about related parents"
+
+
+# --------------------------------------------------------------------------- #
+# Real Data Tests (using actual 1000 Genomes somalier output)
+# --------------------------------------------------------------------------- #
+
+class TestRealData:
+    """Integration tests using real 1000 Genomes data extracted via somalier."""
+
+    @pytest.fixture
+    def real_scenarios_dir(self) -> Path:
+        """Path to real test scenarios directory."""
+        return _PROJECT_ROOT / "skills" / "trio-qc" / "test_data" / "scenarios_real"
+
+    def _load_real_scenario(self, real_scenarios_dir: Path, name: str):
+        """Load a real test scenario's data files."""
+        scenario_path = real_scenarios_dir / name
+        if not scenario_path.exists():
+            pytest.skip(f"Real scenario {name} not found")
+
+        ped_samples = parse_ped_file(scenario_path / "trio.ped")
+        somalier_samples = parse_samples_tsv(scenario_path / "samples.tsv")
+        somalier_pairs = parse_pairs_tsv(scenario_path / "pairs.tsv")
+        proband, mother, father = find_trio_in_ped(ped_samples)
+
+        return proband, mother, father, somalier_samples, somalier_pairs
+
+    def test_real_gih_trio_passes(self, real_scenarios_dir: Path):
+        """Test real Gujarati Indian trio from 1000 Genomes passes all checks."""
+        proband, mother, father, samples, pairs = self._load_real_scenario(
+            real_scenarios_dir, "real_trio_GIH"
+        )
+
+        checks = validate_trio(proband, mother, father, samples, pairs)
+
+        # Real trio should pass all checks
+        failed = [c for c in checks if not c.passed]
+        assert len(failed) == 0, f"Real trio failed checks: {[c.name for c in failed]}"
+
+        # Verify we got all 12 checks
+        assert len(checks) == 12
+
+    def test_real_unrelated_fails_relatedness(self, real_scenarios_dir: Path):
+        """Test that unrelated samples fail relatedness checks."""
+        proband, mother, father, samples, pairs = self._load_real_scenario(
+            real_scenarios_dir, "real_unrelated_as_trio"
+        )
+
+        checks = validate_trio(proband, mother, father, samples, pairs)
+
+        # Should fail relatedness checks for both "parents"
+        relatedness_checks = [c for c in checks if "relatedness" in c.name.lower()]
+        failed_relatedness = [c for c in relatedness_checks if not c.passed]
+        assert len(failed_relatedness) >= 2, "Both parent relatedness checks should fail"
+
+        # Should also fail IBS0 checks
+        ibs0_checks = [c for c in checks if "IBS0" in c.name]
+        failed_ibs0 = [c for c in ibs0_checks if not c.passed]
+        assert len(failed_ibs0) >= 2, "Both parent IBS0 checks should fail"

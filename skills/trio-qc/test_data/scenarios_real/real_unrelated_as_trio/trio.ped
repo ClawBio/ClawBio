@@ -1,0 +1,4 @@
+# FAKE Trio - unrelated samples mislabeled as trio
+FAKE001	HG00096	NA20503	NA19238	1	2
+FAKE001	NA19238	0	0	2	1
+FAKE001	NA20503	0	0	1	1
