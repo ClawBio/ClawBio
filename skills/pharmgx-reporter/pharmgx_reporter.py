@@ -1171,42 +1171,20 @@ def call_diplotype(gene, pgx_snps):
             return pgx_snps[rsid]["genotype"]
         return "NOT_TESTED"
 
-    # Exclude structural variant SNPs (DEL, INS, TA7) from both the total
-    # panel count and tested count: they are inherently untestable from DTC data.
-    sv_rsids = {r for r, v in gdef["variants"].items() if v["alt"].upper() in ("DEL", "INS", "TA7")}
-    gene_rsids = [r for r in gdef["variants"].keys() if r not in sv_rsids]
+    # Structural variants (UGT1A1*28, CYP2D6*6) are called from single-base proxy SNPs.
+    gene_rsids = list(gdef["variants"])
     tested = [r for r in gene_rsids if r in pgx_snps]
 
     if not tested:
-        # Check if the only SNPs present are SV SNPs
-        sv_in_data = [r for r in sv_rsids if r in pgx_snps]
-        if sv_in_data:
-            # Gene has data but only at untestable SV positions
-            return "NOT_TESTED"
         return "NOT_TESTED"
 
     detected = []
-    sv_untestable = []  # SV SNPs where patient carries a het call
     for rsid, vdef in gdef["variants"].items():
         if rsid in pgx_snps:
-            gt = pgx_snps[rsid]["genotype"]
-            alt = vdef["alt"].upper()
-            if alt in ("DEL", "INS", "TA7"):
-                # Only flag if patient has a heterozygous call (possible carrier)
-                is_het = len(set(gt)) > 1
-                if is_het:
-                    sv_untestable.append({"rsid": rsid, "allele": vdef["allele"], "alt": alt})
-                continue
-            alt_count = gt.count(alt)
+            alt_count = pgx_snps[rsid]["genotype"].count(vdef["alt"].upper())
             if alt_count > 0:
                 detected.append({"rsid": rsid, "allele": vdef["allele"],
                                  "copies": alt_count, "effect": vdef["effect"]})
-
-    # If patient carries a het call at an SV SNP, the gene result is unreliable.
-    # Report as Indeterminate rather than falsely claiming Normal.
-    if sv_untestable:
-        sv_desc = ", ".join(f"{s['allele']}({s['rsid']})" for s in sv_untestable)
-        return f"Indeterminate (structural variant not assessed: {sv_desc})"
 
     if gdef.get("type") == "dpyd":
         if not detected:
