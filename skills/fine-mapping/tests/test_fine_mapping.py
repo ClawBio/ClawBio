@@ -1514,7 +1514,7 @@ Fine-mapping was performed using the **SuSiE** (Sum of Single Effects) algorithm
   "version": "0.1.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "method": "SuSiE",
     "n_variants": 200,

@@ -498,7 +498,7 @@ Your IBS score (0.7418) falls between **unrelated, same population** (0.735) and
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:4dca2c9863d9b9cb",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "ibs_score": 0.7418060108536955,
     "n_overlap": 544515,

@@ -737,7 +737,7 @@ Pellet ≥500× library-representation cells. Freeze at −80°C for gDNA extrac
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "label": "demo",
     "output": "<OUTPUT_DIR>/report.md"

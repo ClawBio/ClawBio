@@ -3,6 +3,11 @@ name: phylogenetics-builder
 description: End-to-end ML phylogenetic tree inference — MSA, trimming, ModelFinder, IQ-TREE2/RAxML-NG.
 license: MIT
 metadata:
+  runtime:
+    alias: phylo
+    demo_args:
+    - --demo
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

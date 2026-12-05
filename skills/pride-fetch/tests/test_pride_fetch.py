@@ -598,7 +598,7 @@ Submit with: sbatch <output>/download_pride.sh   (or run directly: ./<output>/do
   "version": "0.1.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "accession": "PXD084218",
     "commands": [

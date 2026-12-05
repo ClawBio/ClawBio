@@ -47,7 +47,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | G6PD | Rasburicase, chloroquine contraindication | CPIC G6PD (2014) |
 | MT-RNR1 | Aminoglycoside ototoxicity | FDA label |
 | HLA-A\*31:01 | Carbamazepine hypersensitivity | CPIC Carbamazepine (2017) |
-| CYP2B6 | Efavirenz metabolism | CPIC Efavirenz (2019) |
 
 ---
 

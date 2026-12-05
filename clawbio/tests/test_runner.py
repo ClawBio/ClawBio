@@ -98,6 +98,11 @@ def test_run_skill_writes_an_audit_record(monkeypatch, tmp_path):
     assert record["output.value"] == str(tmp_path / "out")
 
 
+def test_run_skill_records_the_flags_it_forwarded(monkeypatch, tmp_path):
+    (record,) = _run_gwas(monkeypatch, tmp_path, 0)
+    assert record["clawbio.parameter.rsid"] == "rs861539"
+
+
 def test_run_skill_audit_record_marks_a_failed_run(monkeypatch, tmp_path):
     (record,) = _run_gwas(monkeypatch, tmp_path, 2)
     assert record["status"] == "ERROR"
