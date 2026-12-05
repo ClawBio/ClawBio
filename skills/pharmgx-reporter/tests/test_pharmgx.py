@@ -382,6 +382,23 @@ def test_report_contains_disclaimer():
     assert DISCLAIMER in report
 
 
+def test_genes_not_assessed_table_excludes_panel_genes():
+    """A gene the SNP panel genotypes must not also be listed as not assessed.
+
+    Regression: the table listed CYP2B6 while the same report called it *1/*9
+    from rs3745274 and flagged efavirenz and methadone on it.
+    """
+    _, _, pgx, _ = parse_file(str(DEMO))
+    p = _profiles()
+    report = generate_report(str(DEMO), "23andme", 31, pgx, p, lookup_drugs(p))
+    section = report.split("## Genes Not Assessed by This Panel", 1)[1].split("\n---\n", 1)[0]
+    listed = {row.split("|")[1].strip().split("\\*")[0] for row in section.splitlines()
+              if row.startswith("| ") and not row.startswith("| Gene ")}
+    panel_genes = {snp["gene"] for snp in PGX_SNPS.values()}
+    assert listed, "table should still list the genes the panel cannot assess"
+    assert not listed & panel_genes
+
+
 def test_report_renders_standard_classification_token():
     """Standard-classified drugs must render the literal STANDARD token, not 'OK'.
 
@@ -1218,7 +1235,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | G6PD | Rasburicase, chloroquine contraindication | CPIC G6PD (2014) |
 | MT-RNR1 | Aminoglycoside ototoxicity | FDA label |
 | HLA-A\\*31:01 | Carbamazepine hypersensitivity | CPIC Carbamazepine (2017) |
-| CYP2B6 | Efavirenz metabolism | CPIC Efavirenz (2019) |
 
 ---
 

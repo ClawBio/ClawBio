@@ -1778,7 +1778,6 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
     lines.append("| G6PD | Rasburicase, chloroquine contraindication | CPIC G6PD (2014) |")
     lines.append("| MT-RNR1 | Aminoglycoside ototoxicity | FDA label |")
     lines.append("| HLA-A\\*31:01 | Carbamazepine hypersensitivity | CPIC Carbamazepine (2017) |")
-    lines.append("| CYP2B6 | Efavirenz metabolism | CPIC Efavirenz (2019) |")
     lines.append("")
     lines.append("---")
     lines.append("")
