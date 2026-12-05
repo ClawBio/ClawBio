@@ -1,0 +1,14 @@
+# SYNTHETIC test data, not from any person
+sample_id,group,sample_type,subject_id
+A01,A,sample,P_A01
+A02,A,sample,P_A02
+A03,A,sample,P_A03
+A04,A,sample,P_A04
+A05,A,sample,P_A05
+A06,A,sample,P_A06
+B01,B,sample,P_B01
+B02,B,sample,P_B02
+B03,B,sample,P_B03
+B04,B,sample,P_B04
+B05,B,sample,P_B05
+B06,B,sample,P_B06

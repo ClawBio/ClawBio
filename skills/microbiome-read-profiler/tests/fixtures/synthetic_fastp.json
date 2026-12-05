@@ -1,0 +1,14 @@
+{
+ "_comment": "SYNTHETIC hand-written fastp JSON for tests (not from a real run). Key layout copied from fastp_1.4.0_demoA_real.json.",
+ "summary": {
+  "fastp_version": "1.4.0",
+  "sequencing": "paired end (150 cycles + 150 cycles)",
+  "before_filtering": {"total_reads": 2000, "total_bases": 298000, "read1_mean_length": 150, "read2_mean_length": 148},
+  "after_filtering": {"total_reads": 1800, "total_bases": 250200, "read1_mean_length": 140, "read2_mean_length": 138}
+ },
+ "filtering_result": {"passed_filter_reads": 1800, "low_quality_reads": 150, "too_many_N_reads": 10,
+                      "adapter_dimer_reads": 0, "too_short_reads": 40, "too_long_reads": 0},
+ "duplication": {"rate": 0.01},
+ "adapter_cutting": {"adapter_trimmed_reads": 120, "adapter_trimmed_bases": 3000},
+ "command": "fastp -i /home/someone/reads/S1_R1.fastq.gz -I /home/someone/reads/S1_R2.fastq.gz -o /tmp/x/S1_1.fastq -O /tmp/x/S1_2.fastq -j /tmp/x/S1.json -h /tmp/x/S1.html -w 2"
+}

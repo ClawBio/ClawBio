@@ -1,0 +1,12 @@
+name	taxonomy_id	taxonomy_lvl	kraken_assigned_reads	added_reads	new_est_reads	fraction_total_reads
+Enterococcus faecalis	900006	S	9857	1095	10952	0.12196
+Klebsiella pneumoniae	900005	S	9524	1058	10582	0.11784
+Bifidobacterium breve	900002	S	9370	1041	10411	0.11593
+Veillonella parvula	900011	S	8402	933	9335	0.10395
+Bifidobacterium bifidum	900003	S	8132	904	9036	0.10062
+Escherichia coli	900004	S	7841	871	8712	0.09701
+Phocaeicola vulgatus	900009	S	7260	807	8067	0.08983
+Clostridium perfringens	900010	S	6903	767	7670	0.08541
+Bifidobacterium longum	900001	S	6430	714	7144	0.07955
+Bacteroides thetaiotaomicron	900008	S	5535	615	6150	0.06848
+Bacteroides fragilis	900007	S	1570	174	1744	0.01942

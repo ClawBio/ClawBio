@@ -1,0 +1,1564 @@
+"""Output writers for microbiome-cohort-stats: tables, figures, result.json, report.md,
+report.html and the reproducibility bundle (written last, checksums over every output).
+
+Nothing here computes a statistic: every number comes from the `res` dict built by
+microbiome_cohort_stats.analyse(). Paths in report.md / report.html / result.json are file
+names only (never an absolute input path); reproducibility/commands.sh is the exception.
+"""
+from __future__ import annotations
+
+import base64
+import html
+import importlib.metadata
+import shlex
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from clawbio.common.html_report import HtmlReportBuilder, write_html_report
+from clawbio.common.report import DISCLAIMER, generate_report_footer, write_result_json
+from clawbio.common.reproducibility import (
+    ReproCommand,
+    ReproPath,
+    write_checksums,
+    write_environment_yml,
+    write_portable_commands_sh,
+)
+
+SKILL_NAME = "microbiome-cohort-stats"
+TITLE = "Microbiome Cohort Stats Report"
+# Inline label for a working default that is not yet signed off. Each such item is listed once, with its
+# value, in "Defaults awaiting sign-off" (the developer marker TODO(science-lead) stays in code and SKILL.md).
+PROPOSED = "proposed default"
+DEFAULTS_TITLE = "Defaults awaiting sign-off"
+DEFAULTS_BASIS_TITLE = "Defaults with a stated basis"
+DEFAULTS_INTRO = ("These are working defaults chosen by the team, not published thresholds, pending review by a "
+                  "domain expert.")
+
+
+def _fmt(x, nd: int = 3) -> str:
+    if x is None:
+        return "-"
+    if isinstance(x, (int, np.integer)):
+        return f"{int(x)}"
+    if x != x:  # NaN
+        return "NaN"
+    return f"{x:.{nd}f}" if abs(x) >= 10 ** (-nd) or x == 0 else f"{x:.2e}"
+
+
+def _p(x) -> str:
+    return "-" if x is None else f"{x:.3f}" if x >= 0.001 else f"{x:.1e}"
+
+
+def _pct(x: float) -> str:
+    """A fraction as a percentage without trailing zeros (0.1 -> '10%')."""
+    return f"{x * 100:g}%"
+
+
+NC_PLACEHOLDER_NOTE = ("the placeholder rule will flag almost every real control, because some classified reads in "
+                       "a negative control are normal; the flag is a prompt to look, not a pass/fail judgement")
+
+
+def median_sample_depth(res: dict) -> int | None:
+    d = [r["depth"] for r in res["records"] if r["status"] == "passed" and r["depth"] is not None]
+    return int(np.median(d)) if d else None
+
+
+def nc_reads_text(res: dict, nc: dict) -> str:
+    med = median_sample_depth(res)
+    base = f"{int(nc['total']):,} classified reads"
+    if med:
+        return f"{base} vs median passing-sample depth {med:,} ({nc['total'] / med:.1%})"
+    return base
+
+
+def spread_caveat(flag: dict) -> str:
+    """Caveat for alpha / DA when PERMDISP fired for the compared groups (science review r1)."""
+    return (f"Groups differ in spread (PERMDISP p = {_p(flag['permdisp_p'])}). Alpha-diversity and CLR differences "
+            "can arise from a difference in spread alone (more dominance and more zeros in one group). They do not "
+            "show that the typical species proportions differ. The Wilcoxon rank-sum test compares whole "
+            "distributions, not medians, when the shapes differ.")
+
+
+def same_direction_note(res: dict) -> str:
+    pc = res["params"]["clr_pseudocount"]
+    return ("All significant species shift in the same direction. In CLR space this often reflects a change in the "
+            f"geometric-mean reference (zeros + pseudocount {pc:g}), not a change in these species.")
+
+
+def zero_share_text(da: dict) -> str:
+    return "Share of zero cells in the CLR input (before the pseudocount): " + ", ".join(
+        f"{g} {v:.1%}" for g, v in da["zero_share_by_group"].items()) + " (tables/clr_zero_share.csv)."
+
+
+def observed_ceiling_note(res: dict) -> str | None:
+    """When a tested group's median observed richness equals the number of species in the table."""
+    a, t = res["alpha"], res["alpha_table"]
+    if t is None or "group_medians" not in a:
+        return None
+    n_species = int(res["profiles"].shape[1])
+    at = [g for g, m in a["group_medians"].items()
+          if res["groups"].get(g, {}).get("status") == "tested" and m["observed_species"] >= n_species]
+    if not at:
+        return None
+    note = (f"Observed species: the median of {', '.join(at)} equals the {n_species} species in the table "
+            "(richness at the table's ceiling), so this metric is uninformative here")
+    obs = next((x for x in a.get("tests", []) if x["metric"] == "observed_species"), None)
+    if obs and obs["test"].startswith("Wilcoxon") and obs["method"] != "exact":
+        note += "; ties forced the normal approximation"
+    return note + "."
+
+
+# --------------------------------------------------------------------------- warnings and lists
+
+def warnings_list(res: dict, summary: dict) -> list[str]:
+    w: list[str] = []
+    excluded = [r for r in res["records"] if r["status"] == "excluded"]
+    if excluded:
+        w.append(f"{len(excluded)} sample(s) excluded: " +
+                 "; ".join(f"{r['sample_id']}: {r['reason']}" for r in excluded))
+    for nc in res["controls"]:
+        if not nc["passed"]:
+            w.append(f"Negative control {nc['sample_id']} flagged ({nc_reads_text(res, nc)}; failure limit not "
+                     f"yet set; placeholder rule ({PROPOSED}): {nc['rule'].split(' (')[0]}; "
+                     f"{NC_PLACEHOLDER_NOTE}); top species: {nc['top_species']}. "
+                     "Batch-level warning: no samples were excluded because of it")
+    if not summary["negative_controls_provided"]:
+        w.append("Negative controls not provided; contamination not assessed")
+    if res["gated"]["sheet_only"]:
+        w.append(f"{len(res['gated']['sheet_only'])} sample(s) in the sample sheet have no profile: "
+                 + ", ".join(res["gated"]["sheet_only"]))
+    if res["gated"]["profile_only"]:
+        w.append(f"{len(res['gated']['profile_only'])} profile(s) have no row in the sample sheet "
+                 "(not analysed): " + ", ".join(res["gated"]["profile_only"]))
+    if res["gated"]["gate_not_applied"]:
+        w.append("Read-depth gate not applied (no read_count) for: " + ", ".join(res["gated"]["gate_not_applied"]))
+    for g, v in res["groups"].items():
+        if v["status"] != "tested":
+            w.append(f'Group "{g}" has {v["n_passing"]} passing samples (< {res["min_group_size"]}): '
+                     "insufficient evidence, left out of all tests")
+    if res["design_abstain"]:
+        w.append("insufficient evidence: paired/repeated design not supported in v0.1. subject_id repeated "
+                 f"among compared samples: {', '.join(res['repeats'])}. No comparison was tested and no "
+                 "sample was dropped to keep one per subject")
+    if res["pairing"]:
+        all_pairs = sorted({p for v in res["pairing"].values() for p in v})
+        w.append(f"{len(all_pairs)} pair_id pair(s) link samples across compared groups: {PAIRING_TEXT} "
+                 f"({summary['comparisons_with_ignored_pairing']} comparison(s) run unpaired)")
+    for t in [res["beta"].get("global", {}), *res["beta"].get("pairwise", [])]:
+        grp = " vs ".join(t.get("groups", []))
+        if t.get("abstain_reason") == "dispersion":
+            w.append(f"Beta diversity ({grp}): {t['verdict']} (PERMDISP p = {_p(t['permdisp_p'])}). Alpha diversity "
+                     "and differential abundance are still reported, with a spread caveat")
+        elif t.get("abstain_reason") == "no_within_group_variation":
+            w.append(f"Beta diversity ({grp}): {t['verdict']}")
+    if summary["permdisp_negative_radicand"]:
+        w.append(f"PERMDISP: {summary['permdisp_negative_radicand']} distance(s) to the spatial median had a "
+                 "negative radicand and were set to 0 (vegan betadisper behaviour)")
+    if summary.get("species_insufficient_evidence_zero_guard"):
+        w.append(f"Differential abundance: {summary['species_insufficient_evidence_zero_guard']} of "
+                 f"{summary['species_q_below_threshold']} species with q < {res['params']['q_threshold']:g} "
+                 f"abstained (insufficient evidence: difference rests on zeros; zero guard {zero_guard_k_text(res)}, "
+                 f"{PROPOSED})")
+    w += coverage_warnings(res)
+    pos = [r["sample_id"] for r in res["records"] if r["sample_type"] == "positive_control"]
+    if pos:
+        w.append(f"Positive control(s) listed, not evaluated ({PROPOSED}): " + ", ".join(pos))
+    return w
+
+
+PAIRING_TEXT = ("pairing ignored; samples within a pair are not independent; unpaired p-values are approximate "
+                "and probably too small")
+COVERAGE_TEXT = "database coverage differs between groups: differences in size are biased; directions only"
+NO_RECORD_TEXT = "classified share not provided; unequal database coverage not assessed"
+
+
+def zero_guard_k_text(res: dict) -> str:
+    return ", ".join(f"k = {v} for {g}" for g, v in res["da"].get("zero_guard_k", {}).items())
+
+
+def zero_guard_text(res: dict) -> str:
+    k = zero_guard_k_text(res)
+    return (f"called only if observed (count > 0) in at least k = max(minimum group size "
+            f"{res['params']['min_group_size']}, half the group called higher, rounded up) samples of the group "
+            f"called higher{': ' + k if k else ''}; {PROPOSED}")
+
+
+def share_range_text(res: dict) -> str:
+    return "; ".join(f"{g} {v['min']:.1%}–{v['max']:.1%} (median {v['median']:.1%}, "
+                     f"{v['n']}/{v.get('n_passing', v['n'])} passing samples in the record)"
+                     for g, v in res.get("classified_share_ranges", {}).items())
+
+
+def coverage_warnings(res: dict) -> list[str]:
+    rec = res.get("profiler_record")
+    if not rec:
+        return []
+    w = []
+    if rec.get("foreign"):
+        w.append(f"Profiling record {rec['file']} was written by {rec['skill']}, not microbiome-read-profiler: "
+                 "its datasets were not used as the profiler database; check that the right result.json was given")
+    if res.get("coverage_differs"):
+        w.append(f"Classified share by group: {share_range_text(res)}. Median gap >= "
+                 f"{res['params']['coverage_gap_pp']:g} percentage points ({PROPOSED}): {COVERAGE_TEXT}")
+    if rec["missing"]:
+        w.append(f"Profiling record {rec['file']}: missing " + "; ".join(rec["missing"]))
+    if res.get("record_samples_missing"):
+        w.append(f"{len(res['record_samples_missing'])} passing sample(s) have no classified share in "
+                 f"{rec['file']}: " + ", ".join(res["record_samples_missing"]))
+    return w
+
+
+def scope_lines(res: dict, is_demo: bool) -> list[str]:
+    """Scope lines for real (unlabelled, non-demo) input."""
+    if is_demo or res.get("sheet_label"):
+        return []
+    return ["Results apply to this cohort only and do not transfer to other populations.",
+            "Species-level profiles cannot show transmission or strain sharing between related people; a species "
+            "shared within a family is not evidence of transmission.",
+            "No health claim about any participant follows from any species or diversity difference."]
+
+
+def limitations(res: dict, is_demo: bool, db_name: str | None = None) -> list[str]:
+    prm = res["params"]
+    used = f" Database recorded for this run: {db_name}." if db_name else ""
+    lim = [
+        "Database coverage: profiles are only as complete as the reference database. Kraken2 indexes capped in "
+        "size (e.g. the Standard-8 build) trade some sensitivity and accuracy for size; taxa absent from the "
+        "reference are invisible; reference genomes under-represent infant, maternal/vaginal and non-Western "
+        "(including Middle Eastern) microbiomes." + used,
+    ]
+    if not res["has_subject"]:
+        lim.append("Samples assumed independent (no subject_id column, so repeated samples of one person "
+                   "could not be checked).")
+    else:
+        lim.append("Independence was checked only through subject_id; samples with distinct subject_ids are "
+                   "assumed independent.")
+    lim.append("No covariate or batch adjustment; associations only.")
+    if res["pairing"]:
+        lim.append(f"Samples linked by a pair_id (e.g. one family): {PAIRING_TEXT}.")
+    if res["kind"] == "bracken":
+        lim.append(f"Alpha diversity uses a single rarefaction draw (seed {prm['seed']}), which adds sampling noise "
+                   "(rarefying: Weiss et al. 2017; caveats: McMurdie & Holmes 2014).")
+        lim.append(f"The {prm['min_reads']:,} gate is adapted from Ferretti et al. 2018 (post-QC reads) and applied "
+                   "here to summed Bracken new_est_reads, a different quantity.")
+    if len(res["tested"]) > 2:
+        lim.append("Kruskal-Wallis p-values use scipy's chi-square approximation, rough at about 5 per group.")
+    lim.append(f"PERMDISP abstention (p < {prm['permdisp_abstain_p']:g}) is a conservative team rule (basis: "
+               "Anderson & Walsh 2013), not a published rule; a non-significant PERMDISP does not show equal spread "
+               "when groups are small. It blocks only the PERMANOVA verdict: alpha-diversity and CLR results can "
+               "still differ because of a spread difference alone.")
+    lim.append(f"Differential abundance is a simplified CLR test (one CLR, pseudocount {prm['clr_pseudocount']:g}; "
+               "not ALDEx2); CLR values are relative to each sample's geometric mean, not absolute abundances.")
+    lim.append("All results describe classified reads only: reads the reference database could not classify are "
+               "in no profile, so a group with a lower classified share has less complete profiles"
+               + (f" (classified share by group: {share_range_text(res)})." if res.get("classified_share_ranges")
+                  else "."))
+    if res["kind"] == "bracken":
+        lim.append("Differential abundance uses unrarefied counts, so deeper samples detect more low-count species; "
+                   "low-count calls in the group with deeper samples or a higher classified share are the most "
+                   "exposed.")
+        lim.append("A sparse table puts the absent group at a zero-floor CLR value whose rank depends on that "
+                   "group's other zeros, so the zero guard abstains on species observed in few samples, and a "
+                   "presence/absence call reports detection, not a size of difference. Zero guard: "
+                   + zero_guard_text(res) + ".")
+    lim.append(f"Minimum group size {prm['min_group_size']}: {PROPOSED}. Negative-control failure limit: not yet "
+               f"set; a placeholder rule ({PROPOSED}) flags any control with classified reads "
+               f"({NC_PLACEHOLDER_NOTE}).")
+    if res.get("sheet_label"):
+        lim.append(f"Sample sheet label: {res['sheet_label']}. Communities are illustrative; no finding applies "
+                   "to real people.")
+    elif is_demo:
+        lim.append("Demo communities are SYNTHETIC and illustrative; no finding applies to real people.")
+    scope = scope_lines(res, is_demo)
+    lim += scope or ["No health claim follows from any species or diversity difference."]
+    return lim
+
+
+def not_assessed(res: dict, summary: dict) -> list[str]:
+    na = ["Contaminants (decontam out of scope); negative controls only flag the batch"
+          if summary["negative_controls_provided"] else
+          "Contamination: negative controls not provided; contamination not assessed",
+          "Paired/repeated designs: a repeated subject_id abstains; paired tests not offered in v0.1 (related "
+          "people linked by pair_id, e.g. mother-infant, are tested unpaired with a warning); covariates and "
+          "batch effects not modelled",
+          "Functional profiles, strains, AMR genes"]
+    if res["kind"] == "metaphlan":
+        na.append("Alpha diversity: not assessed for MetaPhlAn input (percentages are not read counts)")
+        na.append("Differential abundance: not assessed for MetaPhlAn input (Bracken counts only in v0.1)")
+    if not res.get("profiler_record"):
+        na.append(f"Classified share: {NO_RECORD_TEXT} (give --profiler-record)")
+    na.append("Transmission and strain sharing between related people (species-level profiles cannot show them)")
+    na.append(f"Positive controls: listed, not evaluated ({PROPOSED})")
+    return na
+
+
+# --------------------------------------------------------------------------- tables
+
+def write_tables(out: Path, res: dict, data: dict) -> list[Path]:
+    tdir = out / "tables"
+    tdir.mkdir(parents=True, exist_ok=True)
+    written = []
+    qc = pd.DataFrame([{k: r.get(k) for k in ("sample_id", "group", "sample_type", "status", "reason", "depth",
+                                              "read_count", "classified_share")} for r in res["records"]])
+    qc = qc.rename(columns={"depth": "gated_depth"})
+    qc.to_csv(tdir / "sample_qc.csv", index=False)
+    written.append(tdir / "sample_qc.csv")
+    if res["alpha_table"] is not None:
+        res["alpha_table"][["sample_id", "group", "shannon", "gini_simpson", "observed_species"]].to_csv(
+            tdir / "alpha_diversity.csv", index=False, float_format="%.10g")
+        written.append(tdir / "alpha_diversity.csv")
+    beta = res["beta"]
+    if beta.get("status") == "tested":
+        rows = [{"test": "global", "groups": ";".join(beta["global"]["groups"]), "permanova_q": None,
+                 **{k: beta["global"][k] for k in ("permanova_f", "permanova_p", "permdisp_f", "permdisp_p",
+                                                    "permdisp_negative_radicand", "verdict")}}]
+        for p in beta["pairwise"]:
+            rows.append({"test": "pairwise", "groups": ";".join(p["groups"]), "permanova_q": p.get("permanova_q"),
+                         **{k: p[k] for k in ("permanova_f", "permanova_p", "permdisp_f", "permdisp_p",
+                                              "permdisp_negative_radicand", "verdict")}})
+        pd.DataFrame(rows).to_csv(tdir / "beta_tests.csv", index=False, float_format="%.10g")
+        written.append(tdir / "beta_tests.csv")
+        coords = res["coords"]
+        pc = pd.DataFrame(coords[:, :2] if coords.shape[1] >= 2 else coords,
+                          index=res["beta_ids"]).rename(columns=lambda i: f"PCo{i + 1}")
+        pc.insert(0, "group", [next(r["group"] for r in res["records"] if r["sample_id"] == s) for s in pc.index])
+        pc.index.name = "sample_id"
+        pc.to_csv(tdir / "pcoa_coordinates.csv", float_format="%.10g")
+        written.append(tdir / "pcoa_coordinates.csv")
+    da = res["da"]
+    if da.get("status") == "tested":
+        pd.DataFrame(da["results"]).drop(columns=["higher_in"], errors="ignore").to_csv(
+            tdir / "differential_abundance.csv", index=False, float_format="%.10g")
+        written.append(tdir / "differential_abundance.csv")
+        pd.DataFrame([{"group": g, "n_samples": da["n_samples"][g], "n_species": da["species_in_compared_samples"],
+                       "zero_cells": da["zero_cells_by_group"][g], "zero_share": da["zero_share_by_group"][g]}
+                      for g in da["groups"]]).to_csv(tdir / "clr_zero_share.csv", index=False, float_format="%.10g")
+        written.append(tdir / "clr_zero_share.csv")
+    return written
+
+
+# --------------------------------------------------------------------------- figures
+
+DA_FIGURE_MAX = 40  # called species drawn in figures/differential_abundance.png (smallest q first)
+PCOA_NOT_DRAWN = ("PCoA not drawn: all distances are 0 (every compared sample has the same composition), so "
+                  "there is no axis to plot.")
+
+
+def pcoa_not_drawn(res: dict) -> bool:
+    return res["coords"] is not None and res["coords"].shape[1] == 0
+
+
+def da_figure_rows(res: dict) -> tuple[list[dict], int]:
+    """Called species drawn in the DA figure (smallest q first, at most DA_FIGURE_MAX) and how many
+    more called species are left out."""
+    called = [r for r in res["da"].get("results", []) if r.get("significant")]  # results are in (q, species) order
+    return called[:DA_FIGURE_MAX], max(0, len(called) - DA_FIGURE_MAX)
+
+
+def da_figure_note(res: dict) -> str | None:
+    if res["da"].get("status") != "tested":
+        return None
+    drawn, rest = da_figure_rows(res)
+    if not drawn:
+        return (f"Differential-abundance figure not drawn: no species called at q < "
+                f"{res['params']['q_threshold']:g}.")
+    if rest:
+        return (f"figures/differential_abundance.png shows the {len(drawn)} called species with the smallest q; "
+                f"{rest} more called species are not drawn (every tested species is in "
+                "tables/differential_abundance.csv).")
+    return None
+
+
+def write_figures(out: Path, res: dict) -> list[Path]:
+    import matplotlib
+    matplotlib.use("Agg")
+
+    # names are data, never mathtext: a '$' in a group, sample or species name must not be parsed
+    with matplotlib.rc_context({"text.parse_math": False}):
+        return _draw_figures(out, res)
+
+
+def _draw_figures(out: Path, res: dict) -> list[Path]:
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+
+    fdir = out / "figures"
+    fdir.mkdir(parents=True, exist_ok=True)
+    written = []
+    meta = {"Software": None}
+    groups = sorted(res["groups"])
+    colours = {g: plt.cm.tab10(i % 10) for i, g in enumerate(groups)}
+
+    t = res["alpha_table"]
+    if t is not None and len(t):
+        fig, axes = plt.subplots(1, 3, figsize=(11, 3.8))
+        present = [g for g in groups if (t["group"] == g).any()]
+        for ax, (m, label) in zip(axes, [("shannon", "Shannon (ln)"), ("gini_simpson", "Gini-Simpson"),
+                                         ("observed_species", "Observed species")]):
+            vals = [t.loc[t["group"] == g, m].to_numpy(dtype=float) for g in present]
+            ax.boxplot(vals, showfliers=False)
+            for i, v in enumerate(vals, start=1):
+                ax.scatter(np.full(len(v), i), v, s=12, color=colours[present[i - 1]], zorder=3)
+            ax.set_xticks(range(1, len(present) + 1))
+            ax.set_xticklabels([g if res["groups"][g]["status"] == "tested" else f"{g}\n(not tested)"
+                                for g in present])
+            ax.set_title(label, fontsize=10)
+        fig.suptitle(f"Alpha diversity, rarefied to {res['alpha']['rarefaction_depth']:,} reads "
+                     f"(seed {res['params']['seed']})",
+                     fontsize=10)
+        fig.tight_layout()
+        fig.savefig(fdir / "alpha_by_group.png", dpi=120, metadata=meta)
+        plt.close(fig)
+        written.append(fdir / "alpha_by_group.png")
+
+    if res["coords"] is not None and not pcoa_not_drawn(res):
+        coords = res["coords"]
+        pc = res["beta"]["pcoa"]["percent_explained_axes_1_2"]
+        x = coords[:, 0]
+        y = coords[:, 1] if coords.shape[1] > 1 else np.zeros(len(x))
+        labels = [next(r["group"] for r in res["records"] if r["sample_id"] == s) for s in res["beta_ids"]]
+        fig, ax = plt.subplots(figsize=(5.5, 4.5))
+        for g in sorted(set(labels)):
+            idx = [i for i, lab in enumerate(labels) if lab == g]
+            ax.scatter(x[idx], y[idx], label=g, color=colours[g], s=30)
+        ax.set_xlabel(f"PCo1 ({pc[0]:.1f}% of positive eigenvalues)" if pc else "PCo1")
+        ax.set_ylabel(f"PCo2 ({pc[1]:.1f}% of positive eigenvalues)" if len(pc) > 1 else "PCo2")
+        ax.set_title("PCoA of Bray-Curtis distances", fontsize=10)
+        ax.legend(title="group", fontsize=8)
+        fig.tight_layout()
+        fig.savefig(fdir / "pcoa.png", dpi=120, metadata=meta)
+        plt.close(fig)
+        written.append(fdir / "pcoa.png")
+
+    da = res["da"]
+    drawn, rest = da_figure_rows(res) if da.get("status") == "tested" else ([], 0)
+    if drawn:
+        a, b = da["groups"]
+        rows = sorted(drawn, key=lambda r: (r[f"median_clr_{b}"] - r[f"median_clr_{a}"], r["species"]))
+        diff = [r[f"median_clr_{b}"] - r[f"median_clr_{a}"] for r in rows]
+        height = max(3.0, 0.24 * len(rows) + 2.3)
+        fig, ax = plt.subplots(figsize=(7, height))
+        red = "#c0392b"
+        for status, style in (("called_clr_shift", {"color": red}),
+                              ("called_presence_absence", {"color": "#ffffff", "edgecolor": red, "hatch": "///"})):
+            idx = [i for i, r in enumerate(rows) if r["status"] == status]
+            if idx:
+                ax.barh(idx, [diff[i] for i in idx], height=0.7, linewidth=0.8, **style)
+        ax.set_yticks(range(len(rows)))
+        ax.set_yticklabels([r["species"] for r in rows], fontsize=7)
+        ax.set_ylim(-0.6, len(rows) - 0.4)
+        ax.axvline(0, color="black", linewidth=0.8)
+        ax.set_xlabel(f"median CLR {b} minus median CLR {a}", fontsize=8)
+        fig.legend(handles=[Patch(color=red, label="called: CLR shift (observed in both groups)"),
+                            Patch(facecolor="#ffffff", edgecolor=red, hatch="///",
+                                  label="called: presence/absence (bar is a zero-floor value, not an effect size)")],
+                   fontsize=7, loc="lower center", bbox_to_anchor=(0.5, 0.005), frameon=False)
+        title = f"Called species (q < {res['params']['q_threshold']:g}), {a} vs {b}"
+        if rest:
+            title += f"\n{len(drawn)} with the smallest q drawn; {rest} more called species not drawn"
+        ax.set_title(title, fontsize=9)
+        fig.tight_layout(rect=(0, 0.5 / height, 1, 1))  # room for the legend under the x axis
+        fig.savefig(fdir / "differential_abundance.png", dpi=120, metadata=meta)
+        plt.close(fig)
+        written.append(fdir / "differential_abundance.png")
+    return written
+
+
+# --------------------------------------------------------------------------- report.md
+
+def header_items(res: dict, summary: dict, input_path: Path, sheet_path: Path, checksum: str,
+                 datasets, is_demo: bool) -> dict[str, str]:
+    if res["kind"] == "bracken":
+        n_files = len(res["profiles"])
+        inp = f"{input_path.name}/ (Bracken, {n_files} files) + {sheet_path.name}"
+    else:
+        inp = f"{input_path.name} (merged MetaPhlAn) + {sheet_path.name}"
+    ds = datasets[0]
+    prm = res["params"]
+    if (is_demo or res.get("sheet_label")) and ds.version == "database not stated":
+        db = "not applicable (synthetic counts; database not stated)"
+    elif ds.version == "database not stated":
+        db = "database not stated"
+    elif res["kind"] == "metaphlan":
+        db = f"{ds.version} (from the #mpa_v header line)"
+    elif res.get("db_source") == "record":
+        db = f"{ds.name}, version {ds.version} (from the profiling record)"
+    else:
+        db = f"{ds.name}, version {ds.version} (as stated by the user)"
+    if res["kind"] == "bracken":
+        gate = f"summed new_est_reads >= {prm['min_reads']:,} (adapted from Ferretti 2018, post-QC reads)"
+    elif res["gated"]["gate_not_applied"]:
+        gate = "read-depth gate not applied (no read_count in the sample sheet)"
+    else:
+        gate = f"read_count >= {prm['min_reads']:,} (adapted from Ferretti 2018, post-QC reads)"
+    groups = ", ".join(f"{g} (n={v['n_passing']})" for g, v in res["groups"].items() if v["status"] == "tested")
+    small = ", ".join(f"{g} (n={v['n_passing']})" for g, v in res["groups"].items() if v["status"] != "tested")
+    items = {
+        "Input": inp,
+        "Input SHA-256": checksum,
+        "Profiler database": db,
+        "Samples": (f"{summary['samples_in_sheet']} in sheet · {summary['samples_passed']} passed · "
+                    f"{summary['samples_excluded']} excluded · {summary['controls_total']} controls"),
+        "Read-depth gate": gate,
+        "Groups tested": (groups or "none") + (f"; insufficient evidence: {small}" if small else ""),
+    }
+    rec = res.get("profiler_record")
+    if rec:
+        tools = ", ".join(f"{k} {_stated(v)}" for k, v in sorted(rec["tools"].items())) or "tool versions not stated"
+        params = ", ".join(f"{k} {_stated(v)}" for k, v in rec["parameters"].items()
+                           if k in ("confidence", "bracken_threshold", "bracken_level", "read_length", "subsampling")) \
+            or "settings not stated"
+        dsets = ", ".join(f"{d['name']} ({d.get('version') or 'version not stated'})" for d in rec["datasets"]) \
+            or "datasets not stated"
+        if rec.get("foreign"):
+            dsets += " (not used: record written by another skill)"
+        ver = f"v{rec['version']}" if rec.get("version") not in (None, "") else "version not stated"
+        items["Profiling record"] = (f"{rec['file']} ({rec.get('skill') or 'skill not stated'} "
+                                     f"{ver}): {tools}; {params}; datasets: {dsets}")
+        items["Classified share"] = share_range_text(res) or "not available for the passing samples"
+    else:
+        items["Classified share"] = NO_RECORD_TEXT
+    if res.get("cohort_note"):
+        items["Cohort note (stated by the user)"] = res["cohort_note"]
+    if res.get("sheet_label"):
+        items["Data label"] = f"{res['sheet_label']} (first line of {sheet_path.name})"
+    if is_demo:
+        items["Demo cohort"] = (
+            "SYNTHETIC, illustrative communities, not from any person. Planted here: 3 differing species, "
+            "centroid shift with equal spread, 1 low-depth sample (A07, 30,000 reads), 1 dirty negative control, "
+            "1 group of 2. Unequal spread (PERMDISP abstention): see examples/unequal_spread/")
+    return items
+
+
+def _stated(v) -> str:
+    return "not stated" if v is None or v == "" else str(v)
+
+
+def _md_note(text: str) -> str:
+    """Free text for one markdown line: newlines collapsed, raw HTML neutralised."""
+    return " ".join(str(text).split()).replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _md_cell(c) -> str:
+    """A markdown table cell: '|' escaped, newlines collapsed."""
+    return " ".join(str(c).split()).replace("|", "\\|")
+
+
+def sample_qc_table(res: dict) -> tuple[list[str], list[list[str]]]:
+    """Sample QC headers and rows; a Classified share column when a profiling record was given."""
+    with_share = bool(res.get("profiler_record"))
+    headers = ["Sample", "Group", "Type", "Status", "Gated depth"] + (["Classified share"] if with_share else []) \
+        + ["Reason"]
+    rows = []
+    for r in res["records"]:
+        row = [r["sample_id"], r["group"], r["sample_type"], r["status"],
+               f"{r['depth']:,}" if r["depth"] is not None else "-"]
+        if with_share:
+            row.append(f"{r['classified_share']:.1%}" if r.get("classified_share") is not None else "not in record")
+        rows.append(row + [r["reason"] or "-"])
+    return headers, rows
+
+
+def _md_table(headers: list[str], rows: list[list[str]]) -> list[str]:
+    out = ["| " + " | ".join(headers) + " |", "|" + "|".join("---" for _ in headers) + "|"]
+    out += ["| " + " | ".join(_md_cell(c) for c in r) + " |" for r in rows]
+    return out
+
+
+def alpha_rows(res: dict) -> list[list[str]]:
+    rows = []
+    med = res["alpha"].get("group_medians", {})
+    for g, v in res["groups"].items():
+        if v["status"] != "tested":
+            rows.append([g, v["n_passing"], "insufficient evidence", "insufficient evidence", "insufficient evidence"])
+        elif g in med:
+            m = med[g]
+            rows.append([g, m["n"], _fmt(m["shannon"]), _fmt(m["gini_simpson"]), _fmt(m["observed_species"], 1)])
+    return rows
+
+
+def beta_rows(res: dict) -> list[list[str]]:
+    b = res["beta"]
+    if b.get("status") != "tested":
+        return []
+    g = b["global"]
+    rows = [["Global", ", ".join(g["groups"]), _fmt(g["permanova_f"]), _p(g["permanova_p"]), "-",
+             _fmt(g["permdisp_f"]), _p(g["permdisp_p"]), g["verdict"]]]
+    for p in b["pairwise"]:
+        rows.append(["Pairwise", " vs ".join(p["groups"]), _fmt(p["permanova_f"]), _p(p["permanova_p"]),
+                     _p(p.get("permanova_q")), _fmt(p["permdisp_f"]), _p(p["permdisp_p"]), p["verdict"]])
+    return rows
+
+
+ZERO_FLOOR_MARK = "†"
+ZERO_FLOOR_NOTE = (f"{ZERO_FLOOR_MARK} Zero-floor value: the species was observed in at most half the samples of "
+                   "that group, so its median CLR is (or is pulled towards) the pseudocount over the sample's "
+                   "geometric mean, not an abundance. For a presence/absence call the gap between the two medians "
+                   "is not an effect size.")
+
+
+def at_zero_floor(r: dict, g: str, n: int) -> bool:
+    """The group's median CLR is a zero-floor value: observed in at most half its samples."""
+    return r[f"n_observed_{g}"] <= n / 2
+
+
+def da_rows(res: dict, only_significant: bool = True) -> tuple[list[str], list[list[str]]]:
+    """DA table rows. only_significant: species with q below the threshold (called AND zero-guard
+    abstentions), in q order; otherwise every tested species."""
+    da = res["da"]
+    a, b = da["groups"]
+    headers = ["Species", "Prevalence", f"Observed {a}", f"Observed {b}", f"Median CLR {a}", f"Median CLR {b}",
+               "Test", "p", "q", "Result"]
+    rows = []
+    for r in da["results"]:
+        if only_significant and not r["q_value"] < res["params"]["q_threshold"]:
+            continue
+        method = "exact" if r["method"] == "exact" else "normal approx., continuity-corrected"
+        mark = {g: f" {ZERO_FLOOR_MARK}" if at_zero_floor(r, g, da["n_samples"][g]) else "" for g in (a, b)}
+        rows.append([r["species"], f"{r['prevalence']:.0%}", f"{r[f'n_observed_{a}']}/{da['n_samples'][a]}",
+                     f"{r[f'n_observed_{b}']}/{da['n_samples'][b]}", _fmt(r[f"median_clr_{a}"]) + mark[a],
+                     _fmt(r[f"median_clr_{b}"]) + mark[b], f"Wilcoxon ({method})", _p(r["p_value"]),
+                     _p(r["q_value"]), r["result"]])
+    return headers, rows
+
+
+def rarefaction_depth_text(res: dict) -> str:
+    return (f"Rarefaction depth = the smallest depth over all {len(res['alpha_table'])} passing samples"
+            + (", including groups left out of the tests." if any(
+                v["status"] != "tested" and v["n_passing"] for v in res["groups"].values()) else "."))
+
+
+def beta_notes(res: dict, summary: dict) -> list[str]:
+    """Notes under the beta table (pairwise note, per-pair abstention, PERMDISP settings)."""
+    b, prm = res["beta"], res["params"]
+    notes = []
+    if b.get("pairwise_note"):
+        notes.append(b["pairwise_note"].capitalize() + ".")
+    if len(res["tested"]) > 2:
+        notes.append("Each pairwise test runs its own PERMANOVA and PERMDISP and abstains on its own when its "
+                     f"PERMDISP p < {prm['permdisp_abstain_p']:g}; BH across pairs.")
+    notes.append("PERMDISP: distance to the spatial median, negative-eigenvalue axes subtracted, no sqrt or additive "
+                 f"constant, no small-sample bias adjustment (vegan betadisper defaults; bias adjustment off: "
+                 f"{PROPOSED}); {summary['permdisp_negative_radicand']} distance(s) set to 0 (negative "
+                 f"radicand). {prm['permutations']} permutations each, seed {prm['seed']}.")
+    return notes
+
+
+def da_intro_text(res: dict) -> str:
+    da, prm = res["da"], res["params"]
+    return (f"{da['species_tested']} species tested (prevalence > {_pct(prm['min_prevalence_strict'])} of the "
+            f"{sum(da['n_samples'].values())} compared samples; CLR over the {da['species_in_compared_samples']} "
+            f"species seen in them, pseudocount {prm['clr_pseudocount']:g}, unrarefied counts). "
+            f"{da['species_q_below_threshold']} with q < {prm['q_threshold']:g} (BH over all tested species): "
+            f"{len(da['significant'])} called ({da['n_called_clr_shift']} observed in both groups, "
+            f"{da['n_called_presence_absence']} presence/absence), {len(da['abstained_zero_guard'])} insufficient "
+            f"evidence (difference rests on zeros). Zero guard: {zero_guard_text(res)}. {zero_share_text(da)}")
+
+
+def methods_items(res: dict) -> list[str]:
+    prm = res["params"]
+    return [f"Read-depth gate: {prm['min_reads']:,} (adapted from Ferretti et al. 2018); minimum group size "
+            f"{prm['min_group_size']}: {PROPOSED}",
+            f"Rarefaction: one draw without replacement, seed {prm['seed']} (Weiss et al. 2017), to the smallest "
+            "depth over all passing samples",
+            "Beta diversity: Bray-Curtis; PCoA by eigendecomposition of the Gower-centred matrix, negative "
+            "eigenvalues reported, no Lingoes/Cailliez correction",
+            "PERMANOVA (Anderson 2001) and PERMDISP (Anderson 2006; vegan betadisper defaults, spatial median): "
+            f"{prm['permutations']} permutations each, seed {prm['seed']}; PERMDISP p < "
+            f"{prm['permdisp_abstain_p']:g} gives \"insufficient evidence\" (conservative team rule, basis Anderson "
+            "& Walsh 2013)",
+            "Differential abundance: simplified CLR over the species seen in at least one compared sample (Gloor "
+            "et al. 2017 rationale; related to ALDEx2, Fernandes et al. 2014, but not ALDEx2), Wilcoxon rank-sum via "
+            "scipy mannwhitneyu (method recorded per test), Benjamini & Hochberg 1995; prevalence filter > "
+            f"{_pct(prm['min_prevalence_strict'])} (MaAsLin2 default, strict >)",
+            f"Differential abundance zero guard (team rule from the first real run, 5 Dec 2026): {zero_guard_text(res)}; "
+            "a called species with no observation in the other group is labelled presence/absence",
+            f"Classified-share coverage warning: median classified share differs by >= {prm['coverage_gap_pp']:g} "
+            f"percentage points between compared groups ({PROPOSED}); needs --profiler-record",
+            f"Negative-control failure limit: not yet set; placeholder rule ({PROPOSED}): any classified reads (a "
+            "prompt to look, not a pass/fail judgement)"]
+
+
+def defaults_groups(res: dict) -> tuple[list[dict], list[dict]]:
+    """(open items, items with a stated basis) from res["defaults_awaiting_signoff"]."""
+    items = res.get("defaults_awaiting_signoff", [])
+    return [d for d in items if not d["basis"]], [d for d in items if d["basis"]]
+
+
+def defaults_item_text(d: dict) -> tuple[str, str]:
+    """(name, rest) for one sign-off item; rest = value, plus the basis when there is one."""
+    return d["name"], d["value"] + (f"; basis: {d['basis']}" if d["basis"] else "")
+
+
+def defaults_markdown(res: dict) -> list[str]:
+    open_items, with_basis = defaults_groups(res)
+    L = [f"## {DEFAULTS_TITLE}", "", DEFAULTS_INTRO, ""]
+    L += [f"- **{n}**: {v}" for n, v in map(defaults_item_text, open_items)]
+    if with_basis:
+        L += ["", f"### {DEFAULTS_BASIS_TITLE}", ""]
+        L += [f"- **{n}**: {v}" for n, v in map(defaults_item_text, with_basis)]
+    return L
+
+
+def render_markdown(res: dict, summary: dict, items: dict, warns: list[str], is_demo: bool,
+                    version: str, db_name: str | None = None) -> str:
+    from datetime import datetime, timezone
+
+    prm = res["params"]
+    L = [f"# {TITLE}", "", f"**Date**: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
+         f"**Skill**: {SKILL_NAME} v{version}"]
+    L += [f"**{k}**: {_md_note(v) if k.startswith('Cohort note') else v}" for k, v in items.items()]
+    L.append("")
+    if warns:
+        L.append("> **DATA QUALITY WARNING**")
+        L += [f"> - {w}" for w in warns]
+    else:
+        L.append("> No data quality warnings: no sample excluded, no control flagged, no abstention.")
+    L += ["", "## Sample QC", ""]
+    L += _md_table(*sample_qc_table(res))
+    if res["gated"]["profile_only"]:
+        L += ["", "Profiles with no sample-sheet row (not analysed): " + ", ".join(res["gated"]["profile_only"])]
+
+    L += ["", "## Negative controls", ""]
+    if not summary["negative_controls_provided"]:
+        L.append("Negative controls not provided; contamination not assessed.")
+    else:
+        L.append(f"Failure limit: not yet set. Placeholder rule ({PROPOSED}) used until it is set: a negative "
+                 f"control with any classified reads is flagged; {NC_PLACEHOLDER_NOTE}. A flagged negative control gives a "
+                 "batch-level warning only; it never excludes biological samples. Controls are kept out of all "
+                 "statistics.")
+        L.append("")
+        L += _md_table(["Control", "Flagged", "Reads", "Top species"],
+                       [[nc["sample_id"], "yes" if not nc["passed"] else "no", nc_reads_text(res, nc),
+                         nc["top_species"]] for nc in res["controls"]])
+
+    # alpha
+    a = res["alpha"]
+    if res["kind"] == "metaphlan":
+        L += ["", "## Alpha diversity", "", "Alpha diversity: not assessed (MetaPhlAn percentages are not read "
+              "counts and cannot be rarefied; v0.1)."]
+    elif "rarefaction_depth" in a:
+        L += ["", f"## Alpha diversity (rarefied to {a['rarefaction_depth']:,} reads, one draw, seed {prm['seed']}; "
+              "Gini-Simpson = 1 − Σp²)", "", rarefaction_depth_text(res), ""]
+        L += _md_table(["Group", "n", "Shannon (median)", "Gini-Simpson (median)", "Observed (median)"], alpha_rows(res))
+        L.append("")
+        if a.get("status") == "tested":
+            t0 = a["tests"][0]
+            how = ("Wilcoxon rank-sum" if t0["test"].startswith("Wilcoxon") else
+                   "Kruskal-Wallis (scipy chi-square approximation, rough at about 5 per group)")
+
+            def _m(t):
+                if not t["test"].startswith("Wilcoxon"):
+                    return ""
+                return " (exact)" if t["method"] == "exact" else " (normal approx., continuity-corrected)"
+
+            L.append(f"{how}, groups {', '.join(a['groups_tested'])}, BH over 3 metrics: " + " · ".join(
+                f"{t['metric'].replace('_', '-')} p {_p(t['p_value'])}{_m(t)}, q {_p(t['q_value'])}"
+                for t in a["tests"]))
+            ceiling = observed_ceiling_note(res)
+            if ceiling:
+                L += ["", ceiling]
+            if a.get("dispersion_differs"):
+                L += ["", f"> **Spread caveat**: {spread_caveat(a)}"]
+        else:
+            L.append(f"Alpha diversity group test: {a['status']}.")
+    else:
+        L += ["", "## Alpha diversity", "", f"Alpha diversity: {a['status']}."]
+
+    # beta
+    b = res["beta"]
+    L += [""]
+    if b.get("status") == "tested":
+        pc = b["pcoa"]
+        axes = " / ".join(f"{v:.1f}%" for v in pc["percent_explained_axes_1_2"]) or "none (all distances 0)"
+        L += [f"## Beta diversity (Bray-Curtis; PCoA axes 1-2: {axes} of positive eigenvalues; "
+              f"{pc['n_negative_eigenvalues']} negative eigenvalues)", ""]
+        L += _md_table(["Test", "Groups", "PERMANOVA pseudo-F", f"p ({prm['permutations']} perm.)", "BH q",
+                        "PERMDISP F", "PERMDISP p (spatial median)", "Verdict"], beta_rows(res))
+        L.append("")
+        L += beta_notes(res, summary)
+        if pcoa_not_drawn(res):
+            L += ["", PCOA_NOT_DRAWN]
+    else:
+        L += ["## Beta diversity", "", f"Beta diversity (PERMANOVA, PERMDISP; {prm['permutations']} permutations, "
+              f"seed {prm['seed']}, spatial median): {b['status']}."]
+
+    # differential abundance
+    da = res["da"]
+    L += [""]
+    if da.get("status") == "tested":
+        ga, gb = da["groups"]
+        L += [f"## Differential abundance ({ga} vs {gb}; simplified CLR + Wilcoxon + BH, q < {prm['q_threshold']:g})",
+              "", da_intro_text(res), ""]
+        if da.get("dispersion_differs"):
+            L += [f"> **Spread caveat**: {spread_caveat(da)}", ""]
+        if da.get("all_significant_same_direction"):
+            L += [same_direction_note(res), ""]
+        headers, rows = da_rows(res)
+        if rows:
+            L += _md_table(headers, rows)
+            if any(ZERO_FLOOR_MARK in c for r in rows for c in r[4:6]):
+                L += ["", ZERO_FLOOR_NOTE]
+        else:
+            L.append(f"No species reached q < {prm['q_threshold']:g}.")
+        L += ["", "All tested species with observed counts, p, q and status: tables/differential_abundance.csv."]
+        if da_figure_note(res):
+            L += ["", da_figure_note(res)]
+    else:
+        L += ["## Differential abundance", "", f"Differential abundance: {da['status']}."]
+
+    L += ["", "## Methods and settings", ""] + [f"- {x}" for x in methods_items(res)]
+    L += [""] + defaults_markdown(res)
+    L += ["", "## Limitations", ""] + [f"- {x}" for x in limitations(res, is_demo, db_name)]
+    L += ["", "## Not assessed", ""] + [f"- {x}" for x in not_assessed(res, summary)]
+    return "\n".join(L) + "\n" + generate_report_footer()
+
+
+# --------------------------------------------------------------------------- report.html
+#
+# Built on HtmlReportBuilder (shell, base CSS, disclaimer top and bottom, footer) with this skill's own
+# CSS (extra_css) and markup/JS (add_raw_html). Self-contained: no external request, figures embedded as
+# data URIs, inline vanilla JS for sorting / filtering / pagination. Without JS, and when printing, every
+# table row is visible. Every number and status shown is taken from the same `res` / `summary` values
+# that feed report.md and result.json.
+
+PAGE_MIN_ROWS = 10  # tables with more rows than this are paginated client-side
+HTML_SECTIONS = [("overview", "Overview"), ("sample-qc", "Sample QC"), ("alpha", "Alpha"), ("beta", "Beta"),
+                 ("differential-abundance", "Differential abundance"), ("methods", "Methods"),
+                 ("defaults", "Sign-off"), ("limitations", "Limitations"), ("not-assessed", "Not assessed"),
+                 ("reproducibility", "Reproducibility")]
+PD_TITLE = "working default chosen by the team, not a published threshold; listed in Defaults awaiting sign-off"
+
+# badge tone per status word: ok = passed, bad = excluded, warn = flagged / warning,
+# na = insufficient evidence / not assessed / neutral, sig = significant (accent)
+_TONE = {"passed": "ok", "excluded": "bad", "flagged": "warn", "warning": "warn", "caveat": "warn",
+         "control": "na", "not flagged": "na", "insufficient evidence": "na", "not assessed": "na",
+         "not evaluated": "na", "significant": "sig"}
+
+_HTML_CSS = r"""
+:root {
+  --m-bg:#f3f6fb; --m-surface:#ffffff; --m-text:#0f172a; --m-muted:#475569; --m-border:#d6deea;
+  --m-band:#0b3d4a; --m-band-2:#24135f; --m-band-k:#a5f3fc;
+  --m-nav:rgba(255,255,255,.94); --m-link:#0f5f73; --m-active-bg:#0b3d4a; --m-active:#ffffff;
+  --m-th:#e6edf7; --m-th-text:#1e293b; --m-hover:#eef4ff;
+  --m-ok-bg:#dcfce7; --m-ok:#166534; --m-ok-strong:#15803d;
+  --m-bad-bg:#fee2e2; --m-bad:#991b1b; --m-bad-strong:#b91c1c;
+  --m-warn-bg:#fef3c7; --m-warn:#92400e; --m-warn-strong:#b45309; --m-warn-panel:#fffbeb; --m-warn-edge:#d97706;
+  --m-na-bg:#e2e8f0; --m-na:#334155; --m-na-strong:#475569;
+  --m-sig-bg:#ede9fe; --m-sig:#5b21b6; --m-sig-strong:#6d28d9;
+  --m-teal:#0f766e; --m-sky:#0369a1; --m-pink:#be185d;
+  --m-pd:#9a3412; --m-pd-bg:#fff7ed;
+  --m-disc-bg:#fff7ed; --m-disc:#7c2d12; --m-disc-border:#fdba74;
+  --cb-bg:var(--m-bg); --cb-surface:var(--m-surface); --cb-text:var(--m-text);
+  --cb-text-secondary:var(--m-muted); --cb-border:var(--m-border);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --m-bg:#0b1120; --m-surface:#111a2e; --m-text:#e5e9f0; --m-muted:#a9b4c6; --m-border:#2a3652;
+    --m-nav:rgba(17,26,46,.94); --m-link:#7dd3fc; --m-active-bg:#5eead4; --m-active:#0b1120;
+    --m-th:#1a2540; --m-th-text:#e5e9f0; --m-hover:#18233b;
+    --m-ok-bg:#14532d; --m-ok:#dcfce7; --m-ok-strong:#4ade80;
+    --m-bad-bg:#7f1d1d; --m-bad:#fee2e2; --m-bad-strong:#f87171;
+    --m-warn-bg:#78350f; --m-warn:#fef3c7; --m-warn-strong:#fbbf24; --m-warn-panel:#271c08; --m-warn-edge:#f59e0b;
+    --m-na-bg:#334155; --m-na:#e2e8f0; --m-na-strong:#a5b4c8;
+    --m-sig-bg:#4c1d95; --m-sig:#ede9fe; --m-sig-strong:#c4b5fd;
+    --m-teal:#5eead4; --m-sky:#7dd3fc; --m-pink:#f9a8d4;
+    --m-pd:#fdba74; --m-pd-bg:#2b1a0d;
+    --m-disc-bg:#2b1a0d; --m-disc:#fed7aa; --m-disc-border:#9a3412;
+  }
+}
+body { max-width:1200px; padding:20px 24px 48px; background:var(--m-bg); color:var(--m-text); }
+h2 { color:var(--m-text); } h3 { color:var(--m-text); font-size:1.05em; }
+a { color:var(--m-link); }
+.report-header { background:var(--m-band); border-radius:16px 16px 0 0; margin:0; padding:26px 32px 14px; }
+.report-header .header-logo { opacity:.10; }
+.report-header .subtitle { opacity:1; color:var(--m-band-k); font-weight:600; letter-spacing:.02em; }
+.mcs-band { position:relative; overflow:hidden; background:var(--m-band); color:#ffffff;
+  border-radius:0 0 16px 16px; padding:6px 32px 26px; margin:0 0 14px;
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px 28px; }
+.mcs-band::after { content:""; position:absolute; left:0; right:0; bottom:0; height:6px;
+  background:linear-gradient(90deg,#14b8a6,#6d28d9 50%,#f59e0b); }
+.mcs-band .k { display:block; font-size:.72em; font-weight:700; text-transform:uppercase; letter-spacing:.09em;
+  color:var(--m-band-k); }
+.mcs-band .v { display:block; font-weight:600; overflow-wrap:anywhere; }
+.mcs-nav { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; gap:4px; padding:7px;
+  margin:0 0 14px; background:var(--m-nav); border:1px solid var(--m-border); border-radius:12px;
+  box-shadow:0 4px 14px rgba(15,23,42,.08); }
+.mcs-nav a { color:var(--m-link); text-decoration:none; font-weight:650; font-size:.86em; padding:6px 12px;
+  border-radius:999px; transition:background .15s, color .15s; }
+.mcs-nav a:hover, .mcs-nav a:focus-visible { background:var(--m-th); }
+.mcs-nav a.active { background:var(--m-active-bg); color:var(--m-active); }
+.disclaimer { background:var(--m-disc-bg); color:var(--m-disc); border:1px solid var(--m-disc-border);
+  border-radius:10px; padding:8px 14px; font-size:.85em; }
+.mcs-sec { background:var(--m-surface); border:1px solid var(--m-border); border-radius:14px;
+  padding:4px 24px 20px; margin:0 0 18px; scroll-margin-top:72px; --bar:var(--m-teal); }
+.mcs-sec > h2 { display:flex; align-items:center; gap:10px; font-size:1.35em; margin:18px 0 10px; }
+.mcs-sec > h2::before { content:""; flex:none; width:7px; height:1.15em; border-radius:4px; background:var(--bar); }
+#alpha { --bar:var(--m-sky); } #beta { --bar:var(--m-sig-strong); } #differential-abundance { --bar:var(--m-pink); }
+#limitations { --bar:var(--m-warn-edge); } #not-assessed, #methods { --bar:var(--m-na-strong); }
+#defaults { --bar:var(--m-pd); }
+.mcs-warn { background:var(--m-warn-panel); border:1px solid var(--m-warn-edge); border-left:8px solid var(--m-warn-edge);
+  border-radius:12px; padding:12px 20px 10px; margin:16px 0; }
+.mcs-warn h3 { margin:0 0 6px; color:var(--m-warn-strong); font-size:1.08em; letter-spacing:.06em; }
+.mcs-ok-note { border-left:8px solid var(--m-ok-strong); background:var(--m-hover); border-radius:12px; padding:12px 18px; }
+ul.mcs-list { list-style:none; padding:0; margin:0; }
+ul.mcs-list li { display:flex; gap:12px; align-items:baseline; padding:7px 0; border-top:1px dashed var(--m-border); }
+ul.mcs-list li:first-child { border-top:none; }
+ul.mcs-list li > .mb { flex:none; min-width:7.5em; text-align:center; }
+.mb { display:inline-block; padding:1px 10px; border-radius:999px; font-size:.72em; font-weight:750; line-height:1.7;
+  letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; vertical-align:baseline; }
+.mb-ok { background:var(--m-ok-bg); color:var(--m-ok); } .mb-bad { background:var(--m-bad-bg); color:var(--m-bad); }
+.mb-warn { background:var(--m-warn-bg); color:var(--m-warn); } .mb-na { background:var(--m-na-bg); color:var(--m-na); }
+.mb-sig { background:var(--m-sig-bg); color:var(--m-sig); }
+.mb-pd { background:var(--m-pd-bg); color:var(--m-pd); border:1px solid currentColor; text-transform:none;
+  letter-spacing:.01em; }
+.mcs-legend { font-size:.85em; color:var(--m-muted); margin:6px 0 14px; }
+.mcs-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:8px 0 18px; }
+.mcs-card { background:var(--m-surface); border:1px solid var(--m-border); border-top:6px solid var(--tone);
+  border-radius:12px; padding:14px 16px 12px; transition:transform .15s, box-shadow .15s; }
+.mcs-card:hover { transform:translateY(-2px); box-shadow:0 8px 18px rgba(15,23,42,.10); }
+.mcs-card .count { display:block; font-size:2.3em; font-weight:800; line-height:1.1; color:var(--tone);
+  font-variant-numeric:tabular-nums; }
+.mcs-card .count.text { font-size:1.15em; line-height:1.3; padding:6px 0 4px; }
+.mcs-card .label { display:block; margin-top:4px; font-size:.76em; font-weight:750; text-transform:uppercase;
+  letter-spacing:.07em; color:var(--m-muted); }
+.mcs-card .sub { list-style:none; margin:8px 0 0; padding:8px 0 0; border-top:1px solid var(--m-border);
+  font-size:.82em; color:var(--m-muted); }
+.mcs-card .sub b { color:var(--m-text); font-variant-numeric:tabular-nums; }
+.tone-ok { --tone:var(--m-ok-strong); } .tone-bad { --tone:var(--m-bad-strong); } .tone-warn { --tone:var(--m-warn-strong); }
+.tone-na { --tone:var(--m-na-strong); } .tone-sig { --tone:var(--m-sig-strong); } .tone-teal { --tone:var(--m-teal); }
+dl.mcs-meta { display:grid; grid-template-columns:max-content 1fr; gap:6px 18px; margin:10px 0; font-size:.92em; }
+dl.mcs-meta dt { font-weight:700; color:var(--m-muted); } dl.mcs-meta dd { margin:0; overflow-wrap:anywhere; }
+.mcs-tablebox { margin:14px 0; }
+.table-wrap { border:1px solid var(--m-border); border-radius:10px; overflow-x:auto; margin:0; }
+.mcs-tablebox table { margin:0; font-size:.86em; }
+.mcs-tablebox th, .mcs-tablebox td { padding:7px 9px; }
+th { background:var(--m-th); color:var(--m-th-text); border-bottom:2px solid var(--m-border); padding:9px 12px;
+  vertical-align:bottom; }
+td { padding:7px 12px; border-bottom:1px solid var(--m-border); vertical-align:top; }
+tr:nth-child(even) { background:transparent; } tbody tr:hover { background:var(--m-hover); }
+td.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+td.sp { font-style:italic; min-width:10em; }
+td.nw { white-space:nowrap; } td.w10 { min-width:6.5em; } td.res { min-width:260px; }
+tr.is-sig td:first-child { box-shadow:inset 5px 0 0 var(--m-sig-strong); }
+tr.is-ie td:first-child { box-shadow:inset 5px 0 0 var(--m-na-strong); }
+td .quiet { color:var(--m-muted); }
+th.sortable { cursor:pointer; user-select:none; }
+th.sortable::after { content:"\2195"; margin-left:6px; opacity:.45; font-size:.85em; }
+th[aria-sort="ascending"]::after { content:"\2191"; opacity:1; } th[aria-sort="descending"]::after { content:"\2193"; opacity:1; }
+.mcs-tools, .mcs-pager { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin:10px 0; font-size:.88em; }
+.mcs-tools[hidden], .mcs-pager[hidden] { display:none; }
+.mcs-tools input[type="search"], .mcs-tools select { font:inherit; padding:6px 10px; border:1px solid var(--m-border);
+  border-radius:8px; background:var(--m-surface); color:var(--m-text); }
+.mcs-tools input[type="search"] { min-width:260px; }
+.mcs-btn { font:inherit; font-weight:650; padding:6px 14px; border-radius:8px; border:1px solid var(--m-teal);
+  background:var(--m-surface); color:var(--m-link); cursor:pointer; transition:background .15s; }
+.mcs-btn:hover:not(:disabled) { background:var(--m-th); } .mcs-btn:disabled { opacity:.45; cursor:default; }
+.mcs-range { color:var(--m-muted); font-variant-numeric:tabular-nums; }
+.mcs-callout { background:var(--m-warn-panel); border-left:6px solid var(--m-warn-edge); border-radius:10px;
+  padding:10px 16px; margin:12px 0; }
+figure.mcs-fig { margin:18px 0; background:#ffffff; border:1px solid var(--m-border); border-radius:12px; padding:14px; }
+figure.mcs-fig img { display:block; max-width:100%; height:auto; margin:0 auto; }
+figure.mcs-fig figcaption { color:#334155; font-size:.86em; margin-top:10px; text-align:center; }
+.mcs-figscroll { max-height:780px; overflow:auto; }
+.mcs-na { display:grid; gap:0; background:var(--m-hover); border:1px solid var(--m-border); border-radius:12px; padding:6px 16px; }
+code { background:var(--m-th); border-radius:5px; padding:1px 5px; font-size:.9em; }
+.report-footer .footer-brand { color:var(--m-teal); }
+@media (max-width: 900px) { .mcs-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width: 640px) {
+  body { padding:10px; } dl.mcs-meta { grid-template-columns:1fr; }
+  .mcs-tools input[type="search"] { min-width:0; width:100%; } .mcs-sec { padding:4px 14px 14px; }
+}
+@media print {
+  body { background:#ffffff; color:#000000; max-width:none; padding:0; }
+  .mcs-nav, .mcs-tools, .mcs-pager { display:none !important; }
+  tbody tr[hidden] { display: table-row !important; }
+  .mcs-figscroll { max-height:none; overflow:visible; }
+  .mcs-sec { border:none; padding:0; }
+  .report-header, .mcs-band, .mb, .mcs-warn, .mcs-card {
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+}
+"""
+
+_HTML_JS = r"""<script>
+(function () {
+  "use strict";
+  function num(s) {
+    var t = s.replace(/,/g, "").replace(/%$/, "");
+    return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t) ? parseFloat(t) : null;
+  }
+  function missing(s) { return s === "" || s === "-"; }
+  function setup(box) {
+    var table = box.querySelector("table"), tbody = table.tBodies[0];
+    var rows = Array.prototype.slice.call(tbody.rows);
+    rows.forEach(function (r, i) { r.setAttribute("data-i", i); });
+    var paged = box.getAttribute("data-paged") === "1";
+    var st = { page: 0, size: 10, q: "", sig: false, col: -1, dir: 1 };
+    var tools = box.querySelector(".mcs-tools"), pager = box.querySelector(".mcs-pager");
+    var prev = box.querySelector(".mcs-prev"), next = box.querySelector(".mcs-next");
+    var range = box.querySelector(".mcs-range"), filter = box.querySelector(".mcs-filter");
+    var size = box.querySelector(".mcs-size"), sig = box.querySelector(".mcs-sig");
+    var ths = table.tHead.rows[0].cells;
+    function text(r, i) { return r.cells[i] ? r.cells[i].textContent.trim() : ""; }
+    function render() {
+      if (!paged) return;
+      var vis = rows.filter(function (r) {
+        return (!st.sig || r.classList.contains("is-sig")) &&
+               (!st.q || r.textContent.toLowerCase().indexOf(st.q) !== -1);
+      });
+      var n = vis.length, per = st.size > 0 ? st.size : Math.max(n, 1);
+      var pages = Math.max(1, Math.ceil(n / per));
+      if (st.page > pages - 1) st.page = pages - 1;
+      var start = st.page * per, end = Math.min(start + per, n);
+      rows.forEach(function (r) { r.hidden = true; });
+      for (var k = start; k < end; k++) vis[k].hidden = false;
+      range.textContent = n ? "rows " + (start + 1) + "–" + end + " of " + n +
+        (n < rows.length ? " (filtered from " + rows.length + ")" : "") : "no rows match (of " + rows.length + ")";
+      prev.disabled = st.page === 0;
+      next.disabled = st.page >= pages - 1;
+    }
+    function sortBy(i) {
+      st.dir = st.col === i ? -st.dir : 1;
+      st.col = i;
+      rows.sort(function (a, b) {
+        var x = text(a, i), y = text(b, i), c;
+        if (missing(x) !== missing(y)) return missing(x) ? 1 : -1;
+        var nx = num(x), ny = num(y);
+        if (nx !== null && ny !== null) c = (nx - ny) * st.dir;
+        else if (nx !== null || ny !== null) c = nx !== null ? -1 : 1;
+        else c = x.localeCompare(y) * st.dir;
+        return c || (a.getAttribute("data-i") - b.getAttribute("data-i"));
+      });
+      rows.forEach(function (r) { tbody.appendChild(r); });
+      Array.prototype.forEach.call(ths, function (th, j) {
+        th.setAttribute("aria-sort", j === i ? (st.dir > 0 ? "ascending" : "descending") : "none");
+      });
+      st.page = 0;
+      render();
+    }
+    Array.prototype.forEach.call(ths, function (th, i) {
+      th.classList.add("sortable");
+      th.tabIndex = 0;
+      th.title = "Sort by this column";
+      th.setAttribute("aria-sort", "none");
+      th.addEventListener("click", function () { sortBy(i); });
+      th.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sortBy(i); }
+      });
+    });
+    if (!paged) return;
+    tools.hidden = false;
+    pager.hidden = false;
+    filter.addEventListener("input", function () { st.q = filter.value.trim().toLowerCase(); st.page = 0; render(); });
+    size.addEventListener("change", function () { st.size = parseInt(size.value, 10); st.page = 0; render(); });
+    if (sig) sig.addEventListener("change", function () { st.sig = sig.checked; st.page = 0; render(); });
+    prev.addEventListener("click", function () { st.page -= 1; render(); });
+    next.addEventListener("click", function () { st.page += 1; render(); });
+    render();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".mcs-tablebox"), setup);
+  var links = document.querySelectorAll(".mcs-nav a"), byId = {};
+  Array.prototype.forEach.call(links, function (a) { byId[a.getAttribute("href").slice(1)] = a; });
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting || !byId[e.target.id]) return;
+        Array.prototype.forEach.call(links, function (l) { l.classList.remove("active"); });
+        byId[e.target.id].classList.add("active");
+      });
+    }, { rootMargin: "-15% 0px -75% 0px" });
+    Array.prototype.forEach.call(document.querySelectorAll("section.mcs-sec"), function (s) { io.observe(s); });
+  }
+})();
+</script>"""
+
+
+class _Raw(str):
+    """A table cell that is already HTML (escaped by the caller)."""
+
+
+def _e(x) -> str:
+    return html.escape(str(x))
+
+
+def _pd_badge() -> str:
+    return f'<span class="mb mb-pd" title="{_e(PD_TITLE)}">{PROPOSED}</span>'
+
+
+def _rich(text) -> str:
+    """Escaped text with every "proposed default" shown as a badge (the words stay verbatim)."""
+    return _e(text).replace(PROPOSED, _pd_badge())
+
+
+def _badge(word: str, tone: str | None = None) -> str:
+    return f'<span class="mb mb-{tone or _TONE.get(word.lower(), "na")}">{_e(word)}</span>'
+
+
+def _status_html(text: str) -> str:
+    """A status string with its leading status word as a badge; the rest of the text is kept verbatim."""
+    low = text.lower()
+    for key in ("insufficient evidence", "not assessed", "excluded", "passed", "control"):
+        if low.startswith(key):
+            rest = text[len(key):]
+            return _badge(text[:len(key)], _TONE[key]) + (_rich(rest) if rest else "")
+    return _rich(text)
+
+
+def _warning_word(w: str) -> str:
+    low = w.lower()
+    if "sample(s) excluded" in low:
+        return "excluded"
+    if low.startswith("negative control ") and " flagged " in low:
+        return "flagged"
+    if "insufficient evidence" in low:
+        return "insufficient evidence"
+    if "not assessed" in low:
+        return "not assessed"
+    if "not evaluated" in low:
+        return "not evaluated"
+    return "warning"
+
+
+def _badged_list(items: list[str], word_for) -> str:
+    return '<ul class="mcs-list">' + "".join(
+        f"<li>{_badge(word_for(x))}<span>{_rich(x)}</span></li>" for x in items) + "</ul>"
+
+
+def _p_html(text: str) -> str:
+    return f"<p>{_rich(text)}</p>"
+
+
+def _table(tid: str, headers: list[str], rows: list[list], *, num_cols: tuple[int, ...] = (),
+           cell_class: dict[int, str] | None = None, row_classes: list[str] | None = None,
+           extra_tools: str = "") -> str:
+    """A sortable table; with more than PAGE_MIN_ROWS rows also filter, page size and previous / next controls.
+    Controls are `hidden` until the inline JS runs, and no row is ever hidden in the markup."""
+    classes = {i: "num" for i in num_cols} | (cell_class or {})
+    head = "".join(f'<th scope="col">{_e(h)}</th>' for h in headers)
+    body = []
+    for i, row in enumerate(rows):
+        rc = f' class="{row_classes[i]}"' if row_classes and row_classes[i] else ""
+        cells = "".join((f'<td class="{classes[j]}">' if j in classes else "<td>")
+                        + (c if isinstance(c, _Raw) else _rich(c)) + "</td>" for j, c in enumerate(row))
+        body.append(f"<tr{rc}>{cells}</tr>")
+    paged = len(rows) > PAGE_MIN_ROWS
+    tools = pager = ""
+    if paged:
+        opts = "".join(f'<option value="{v}"{" selected" if v == "10" else ""}>{lab}</option>'
+                       for v, lab in (("10", "10"), ("25", "25"), ("50", "50"), ("0", "all")))
+        tools = (f'<div class="mcs-tools" hidden><label>Filter <input type="search" class="mcs-filter" '
+                 f'placeholder="type to filter rows" aria-controls="{tid}"></label>{extra_tools}'
+                 f'<label>Rows per page <select class="mcs-size" aria-controls="{tid}">{opts}</select></label></div>')
+        pager = (f'<div class="mcs-pager" hidden><button type="button" class="mcs-btn mcs-prev" '
+                 f'aria-controls="{tid}">Previous</button><span class="mcs-range" aria-live="polite"></span>'
+                 f'<button type="button" class="mcs-btn mcs-next" aria-controls="{tid}">Next</button></div>')
+    return (f'<div class="mcs-tablebox" data-paged="{1 if paged else 0}">{tools}<div class="table-wrap">'
+            f'<table id="{tid}"><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
+            f"{pager}</div>")
+
+
+_DA_NUMERIC = ("Prevalence", "Observed ", "Median CLR ", "p", "q")
+
+
+def _cols(headers: list[str], names: tuple[str, ...]) -> tuple[int, ...]:
+    """Indices of the columns whose header equals a name, or starts with one ending in a space."""
+    return tuple(i for i, h in enumerate(headers)
+                 if any(h == n or (n.endswith(" ") and h.startswith(n)) for n in names))
+
+
+def _col_classes(headers: list[str], by_name: dict[str, str]) -> dict[int, str]:
+    return {i: by_name[h] for i, h in enumerate(headers) if h in by_name}
+
+
+def _figure(path: Path, caption: str, tall: bool = False) -> str:
+    data = base64.b64encode(path.read_bytes()).decode()
+    img = f'<img alt="{_e(caption)}" src="data:image/png;base64,{data}">'
+    if tall:
+        img = f'<div class="mcs-figscroll">{img}</div>'
+    return (f'<figure class="mcs-fig">{img}<figcaption>{_rich(caption)} '
+            f"<code>figures/{_e(path.name)}</code></figcaption></figure>")
+
+
+def _section(sid: str, title: str, body: str) -> str:
+    return f'<section class="mcs-sec" id="{sid}"><h2>{_e(title)}</h2>{body}</section>'
+
+
+def html_nav() -> str:
+    return ('<nav class="mcs-nav" aria-label="Report sections">'
+            + "".join(f'<a href="#{sid}">{_e(lab)}</a>' for sid, lab in HTML_SECTIONS) + "</nav>")
+
+
+def html_band(items: dict) -> str:
+    """The second half of the header band: input and database (title, skill and date are in report-header)."""
+    keep = [("Input", items.get("Input")), ("Profiler database", items.get("Profiler database"))]
+    return '<div class="mcs-band">' + "".join(
+        f'<div><span class="k">{_e(k)}</span><span class="v">{_e(v)}</span></div>' for k, v in keep if v) + "</div>"
+
+
+def summary_cards_html(summary: dict, q_threshold: float) -> str:
+    """Cards whose numbers are the result.json `summary` values (data-key names the key); no derived totals."""
+    def n(key: str) -> str:
+        return f'<span class="count" data-key="{key}">{int(summary[key])}</span>'
+
+    def sub(pairs: list[tuple[str, str]]) -> str:
+        return '<ul class="sub">' + "".join(
+            f'<li><b data-key="{k}">{int(summary[k])}</b> {_e(lab)}</li>' for k, lab in pairs if k in summary) + "</ul>"
+
+    def card(tone: str, count: str, label: str, extra: str = "") -> str:
+        return f'<div class="mcs-card tone-{tone}">{count}<span class="label">{_e(label)}</span>{extra}</div>'
+
+    cards = [card("ok", n("samples_passed"), "Samples passed", sub([("samples_in_sheet", "in the sample sheet")])),
+             card("bad", n("samples_excluded"), "Samples excluded",
+                  sub([("excluded_reads_below_gate", "below the read-depth gate")]))]
+    if summary.get("negative_controls_provided"):
+        cards.append(card("warn", n("negative_controls_flagged"), "Negative controls flagged",
+                          sub([("controls_total", "controls in the sheet")])))
+    else:
+        cards.append(card("na", '<span class="count text">not provided</span>', "Negative controls",
+                          '<ul class="sub"><li>contamination not assessed</li></ul>'
+                          + sub([("controls_total", "controls in the sheet")])))
+    if "groups_tested" in summary:
+        cards.append(card("teal", n("groups_tested"), "Groups tested"))
+    cards.append(card("teal", n("comparisons_tested"), "Comparisons tested",
+                      sub([("comparisons_with_ignored_pairing", "run unpaired (pairing ignored)")])))
+    cards.append(card("teal", n("species_tested"), "Species tested"))
+    cards.append(card("sig", n("species_significant"), "Species significant",
+                      f'<ul class="sub"><li>at q &lt; {q_threshold:g}</li></ul>' + sub([
+                          ("species_called_clr_shift", "CLR shift"),
+                          ("species_called_presence_absence", "presence / absence")])))
+    cards.append(card("na", '<span class="count text">insufficient evidence</span>', "Abstentions, by reason", sub([
+        ("insufficient_evidence_group_size", "group size"),
+        ("insufficient_evidence_dispersion", "unequal spread (PERMDISP)"),
+        ("insufficient_evidence_paired_design", "paired / repeated design"),
+        ("insufficient_evidence_no_within_group_variation", "no within-group variation"),
+        ("analyses_not_assessed", "analyses not assessed"),
+        ("species_insufficient_evidence_zero_guard", "species: difference rests on zeros")])))
+    return '<div class="mcs-cards">' + "".join(cards) + "</div>"
+
+
+def _html_overview(res: dict, summary: dict, items: dict, warns: list[str]) -> str:
+    if warns:
+        warn = ('<div class="mcs-warn" role="alert"><h3>DATA QUALITY WARNING</h3>'
+                + _badged_list(warns, _warning_word) + "</div>")
+    else:
+        warn = ('<p class="mcs-ok-note">No data quality warnings: no sample excluded, no control flagged, '
+                "no abstention.</p>")
+    legend = (f'<p class="mcs-legend">{_pd_badge()} marks a working default or placeholder rule, not yet signed '
+              f'off (listed in <a href="#defaults">{DEFAULTS_TITLE}</a>). Status badges: '
+              + " ".join(_badge(w) for w in ("passed", "excluded", "flagged", "insufficient evidence",
+                                              "not assessed", "significant")) + "</p>")
+    meta = '<dl class="mcs-meta">' + "".join(f"<dt>{_e(k)}</dt><dd>{_rich(v)}</dd>" for k, v in items.items()) + "</dl>"
+    return _section("overview", "Overview",
+                    warn + summary_cards_html(summary, res["params"]["q_threshold"]) + legend + meta)
+
+
+def _html_defaults(res: dict) -> str:
+    """The sign-off panel: same items and words as report.md "Defaults awaiting sign-off"."""
+    open_items, with_basis = defaults_groups(res)
+
+    def lst(items: list[dict], badge: str) -> str:
+        return '<ul class="mcs-list">' + "".join(
+            f"<li>{badge}<span><strong>{_e(n)}</strong>: {_e(v)}</span></li>"
+            for n, v in map(defaults_item_text, items)) + "</ul>"
+
+    body = f"<p>{_e(DEFAULTS_INTRO)}</p>" + '<div class="mcs-na">' + lst(open_items, _pd_badge()) + "</div>"
+    if with_basis:
+        body += (f"<h3>{_e(DEFAULTS_BASIS_TITLE)}</h3>" + '<div class="mcs-na">'
+                 + lst(with_basis, _badge("stated basis", "na")) + "</div>")
+    return _section("defaults", DEFAULTS_TITLE, body)
+
+
+def _html_sample_qc(res: dict, summary: dict) -> str:
+    headers, rows = sample_qc_table(res)  # same columns as report.md (Classified share with a profiling record)
+    qc = _table("t-qc", headers, [r[:3] + [_Raw(_status_html(r[3]))] + r[4:] for r in rows],
+                num_cols=_cols(headers, ("Gated depth", "Classified share")))
+    parts = [qc]
+    if res["gated"]["profile_only"]:
+        parts.append(_p_html("Profiles with no sample-sheet row (not analysed): "
+                             + ", ".join(res["gated"]["profile_only"])))
+    parts.append("<h3>Negative controls</h3>")
+    if not summary["negative_controls_provided"]:
+        parts.append(f"<p>{_badge('not assessed')} Negative controls not provided; contamination not assessed.</p>")
+    else:
+        parts.append(_p_html(
+            f"Failure limit: not yet set. Placeholder rule ({PROPOSED}) used until it is set: a negative control "
+            f"with any classified reads is flagged; {NC_PLACEHOLDER_NOTE}. A flagged negative control gives a batch-level "
+            "warning only; it never excludes biological samples. Controls are kept out of all statistics."))
+        parts.append(_table("t-nc", ["Control", "Flagged", "Reads", "Top species"],
+                            [[nc["sample_id"], _Raw(_badge("flagged") if not nc["passed"] else _badge("not flagged")),
+                              nc_reads_text(res, nc), nc["top_species"]] for nc in res["controls"]]))
+    return _section("sample-qc", "Sample QC", "".join(parts))
+
+
+def _html_alpha(res: dict, figs: dict[str, Path]) -> str:
+    a, prm = res["alpha"], res["params"]
+    parts = []
+    if "rarefaction_depth" in a:
+        parts.append(_p_html(f"Rarefied to {a['rarefaction_depth']:,} reads, one draw, seed {prm['seed']}; "
+                             f"Gini-Simpson = 1 − Σp². {rarefaction_depth_text(res)}"))
+        rows = [[c if not (isinstance(c, str) and c == "insufficient evidence") else _Raw(_badge(c)) for c in r]
+                for r in alpha_rows(res)]
+        parts.append(_table("t-alpha", ["Group", "n", "Shannon (median)", "Gini-Simpson (median)",
+                                        "Observed (median)"], rows, num_cols=(1, 2, 3, 4)))
+        if a.get("status") == "tested":
+            parts.append(_p_html(f"Group tests, groups {', '.join(a['groups_tested'])}, BH over 3 metrics:"))
+            parts.append(_table("t-alpha-tests", ["Metric", "Test", "Method", "p", "BH q"],
+                                [[t["metric"], t["test"], t["method"], _p(t["p_value"]), _p(t["q_value"])]
+                                 for t in a["tests"]], num_cols=(3, 4)))
+            ceiling = observed_ceiling_note(res)
+            if ceiling:
+                parts.append(_p_html(ceiling))
+            if a.get("dispersion_differs"):
+                parts.append(f'<div class="mcs-callout">{_badge("caveat")} <strong>Spread caveat</strong>: '
+                             f"{_rich(spread_caveat(a))}</div>")
+        else:
+            parts.append(f"<p>Alpha diversity group test: {_status_html(a['status'])}</p>")
+    else:
+        parts.append(f"<p>Alpha diversity: {_status_html(a['status'])}</p>")
+    if "alpha_by_group.png" in figs:
+        parts.append(_figure(figs["alpha_by_group.png"],
+                             f"Alpha diversity by group, rarefied to {a['rarefaction_depth']:,} reads "
+                             f"(seed {prm['seed']})."))
+    return _section("alpha", "Alpha diversity", "".join(parts))
+
+
+def _html_beta(res: dict, summary: dict, figs: dict[str, Path]) -> str:
+    b, prm = res["beta"], res["params"]
+    parts = []
+    if b.get("status") == "tested":
+        pc = b["pcoa"]
+        axes = " / ".join(f"{v:.1f}%" for v in pc["percent_explained_axes_1_2"]) or "none (all distances 0)"
+        parts.append(_p_html(f"Bray-Curtis; PCoA axes 1-2: {axes} of positive eigenvalues; "
+                             f"{pc['n_negative_eigenvalues']} negative eigenvalues."))
+        rows = [r[:-1] + [_Raw(_status_html(r[-1]))] for r in beta_rows(res)]
+        parts.append(_table("t-beta", ["Test", "Groups", "PERMANOVA pseudo-F", f"p ({prm['permutations']} perm.)",
+                                       "BH q", "PERMDISP F", "PERMDISP p (spatial median)", "Verdict"], rows,
+                            num_cols=(2, 3, 4, 5, 6), cell_class={1: "nw", 7: "res"}))
+        parts += [_p_html(x) for x in beta_notes(res, summary)]
+        if pcoa_not_drawn(res):
+            parts.append(_p_html(PCOA_NOT_DRAWN))
+    else:
+        parts.append(f"<p>Beta diversity (PERMANOVA, PERMDISP; {prm['permutations']} permutations, seed "
+                     f"{prm['seed']}, spatial median): {_status_html(b['status'])}</p>")
+    if "pcoa.png" in figs:
+        axes = b.get("pcoa", {}).get("percent_explained_axes_1_2", [])
+        parts.append(_figure(figs["pcoa.png"], "PCoA of Bray-Curtis distances"
+                             + (f"; axes 1-2: {' / '.join(f'{v:.1f}%' for v in axes)} of positive eigenvalues."
+                                if axes else ".")))
+    return _section("beta", "Beta diversity", "".join(parts))
+
+
+def _html_da(res: dict, figs: dict[str, Path]) -> str:
+    da, prm = res["da"], res["params"]
+    parts = []
+    if da.get("status") == "tested":
+        ga, gb = da["groups"]
+        parts.append(_p_html(f"{ga} vs {gb}; simplified CLR + Wilcoxon + BH, q < {prm['q_threshold']:g}. "
+                             + da_intro_text(res)))
+        if da.get("dispersion_differs"):
+            parts.append(f'<div class="mcs-callout">{_badge("caveat")} <strong>Spread caveat</strong>: '
+                         f"{_rich(spread_caveat(da))}</div>")
+        if da.get("all_significant_same_direction"):
+            parts.append(_p_html(same_direction_note(res)))
+        if not da["significant"]:
+            parts.append(_p_html(f"No species reached q < {prm['q_threshold']:g}."))
+        headers, rows = da_rows(res, only_significant=False)
+        # every tested species, significant (called) first; within each block the results order (q, species)
+        res_rows = da["results"]
+        order = sorted(range(len(rows)), key=lambda i: not res_rows[i]["significant"])
+        out_rows, classes = [], []
+        for i in order:
+            row, r = list(rows[i]), res_rows[i]
+            if r["significant"]:
+                pa = _badge("presence/absence", "na") + " " if r.get("status") == "called_presence_absence" else ""
+                row[-1] = _Raw(f"{_badge('significant')} {pa}{_rich(row[-1])}")
+                classes.append("is-sig")
+            elif str(r.get("status", "")).startswith("insufficient_evidence"):
+                row[-1] = _Raw(_status_html(row[-1]))
+                classes.append("is-ie")
+            else:
+                row[-1] = _Raw(f'<span class="quiet">{_rich(row[-1])}</span>')
+                classes.append("")
+            out_rows.append(row)
+        toggle = '<label><input type="checkbox" class="mcs-sig"> significant only</label>'
+        parts.append(f"<h3>All {da['species_tested']} tested species</h3>")
+        parts.append(_table("t-da", headers, out_rows, num_cols=_cols(headers, _DA_NUMERIC),
+                            cell_class=_col_classes(headers, {"Species": "sp", "Test": "w10", "Result": "res"}),
+                            row_classes=classes, extra_tools=toggle))
+        if any(ZERO_FLOOR_MARK in str(c) for r in rows for c in r[4:6]):
+            parts.append(_p_html(ZERO_FLOOR_NOTE))
+        parts.append('<p>All tested species with observed counts, p, q and status: '
+                     '<a href="tables/differential_abundance.csv">tables/differential_abundance.csv</a>.</p>')
+    else:
+        parts.append(f"<p>Differential abundance: {_status_html(da['status'])}</p>")
+    note = da_figure_note(res)
+    if "differential_abundance.png" in figs:
+        a, b = da["groups"]
+        parts.append(_figure(figs["differential_abundance.png"],
+                             f"Called species (simplified CLR), {a} vs {b}: median CLR {b} minus median CLR {a}; "
+                             "solid bars: CLR shift, hatched bars: presence/absence (zero-floor value, not an "
+                             "effect size)." + (f" {note}" if note else "")))
+    elif note:
+        parts.append(_p_html(note))
+    return _section("differential-abundance", "Differential abundance", "".join(parts))
+
+
+def _html_reproducibility(items: dict, version: str, tables: list[Path]) -> str:
+    files = [("reproducibility/commands.sh", "replays this run: bash reproducibility/commands.sh"),
+             ("reproducibility/environment.yml", "Python package versions used"),
+             ("reproducibility/checksums.sha256", "SHA-256 of every output file; verify with "
+              "cd <output folder> && sha256sum -c reproducibility/checksums.sha256")]
+    files += [(f"tables/{p.name}", "table") for p in sorted(tables, key=lambda p: p.name)]
+    rows = "".join(f'<li><a href="{_e(f)}"><code>{_e(f)}</code></a> {_e(d)}</li>' for f, d in files)
+    meta = (f'<dl class="mcs-meta"><dt>Skill</dt><dd>{_e(SKILL_NAME)} v{_e(version)}</dd>'
+            f'<dt>Input SHA-256</dt><dd><code>{_e(items.get("Input SHA-256", "-"))}</code></dd></dl>')
+    return _section("reproducibility", "Reproducibility", meta + f"<ul>{rows}</ul>")
+
+
+def render_html(res: dict, summary: dict, items: dict, warns: list[str], is_demo: bool, version: str,
+                figures: list[Path], db_name: str | None = None, tables: list[Path] | None = None) -> str:
+    from datetime import datetime, timezone
+
+    figs = {p.name: p for p in figures}
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    b = HtmlReportBuilder(TITLE, f"{SKILL_NAME} v{version}", extra_css=_HTML_CSS)
+    b.add_header_block(TITLE, f"{SKILL_NAME} v{version} · {now}")
+    b.add_raw_html(html_band(items))
+    b.add_raw_html(html_nav())
+    b.add_disclaimer()
+    b.add_raw_html(_html_overview(res, summary, items, warns))
+    b.add_raw_html(_html_sample_qc(res, summary))
+    b.add_raw_html(_html_alpha(res, figs))
+    b.add_raw_html(_html_beta(res, summary, figs))
+    b.add_raw_html(_html_da(res, figs))
+    b.add_raw_html(_section("methods", "Methods and settings",
+                            "<ul>" + "".join(f"<li>{_rich(x)}</li>" for x in methods_items(res)) + "</ul>"))
+    b.add_raw_html(_html_defaults(res))
+    b.add_raw_html(_section("limitations", "Limitations",
+                            "<ul>" + "".join(f"<li>{_rich(x)}</li>" for x in limitations(res, is_demo, db_name))
+                            + "</ul>"))
+    b.add_raw_html(_section("not-assessed", "Not assessed",
+                            '<div class="mcs-na">' + _badged_list(
+                                not_assessed(res, summary),
+                                lambda x: "not evaluated" if "not evaluated" in x else "not assessed") + "</div>"))
+    b.add_raw_html(_html_reproducibility(items, version, tables or []))
+    b.add_raw_html(_HTML_JS)
+    b.add_footer_block(SKILL_NAME, version)
+    return b.render()
+
+
+# --------------------------------------------------------------------------- orchestration
+
+def _pkg_version(name: str) -> str:
+    try:
+        return importlib.metadata.version(name)
+    except importlib.metadata.PackageNotFoundError:
+        return "unknown"
+
+
+def write_repro_bundle(out: Path, args, input_path: Path, sheet_path: Path, script_path: Path,
+                       repo_root: Path, checksum: str, outputs: list[Path]) -> list[Path]:
+    """commands.sh + environment.yml, then checksums.sha256 over every output (written last)."""
+    out = out.resolve()
+    if args.demo:
+        cli: list = ["--demo"]
+    else:
+        cli = ["--input", ReproPath(input_path.resolve(), anchor="repo_root"),
+               "--metadata", ReproPath(sheet_path.resolve(), anchor="repo_root")]
+        if args.compare:
+            cli += ["--compare", shlex.quote(args.compare)]
+    # write_portable_commands_sh emits plain-string arguments verbatim: shell-quote free text here
+    if args.database_name:
+        cli += ["--database-name", shlex.quote(args.database_name)]
+    if args.database_version:
+        cli += ["--database-version", shlex.quote(args.database_version)]
+    if getattr(args, "profiler_record", None):
+        cli += ["--profiler-record", ReproPath(Path(args.profiler_record).resolve(), anchor="repo_root")]
+    if getattr(args, "cohort_note", None):
+        cli += ["--cohort-note", shlex.quote(args.cohort_note)]
+    cli += ["--output", ReproPath(out, anchor="output_dir")]
+    commands = write_portable_commands_sh(out, ReproCommand(
+        script_path=script_path.relative_to(repo_root), args=cli,
+        comment=f"Reproduce this ClawBio microbiome-cohort-stats report. Input SHA-256: {checksum}"),
+        repo_root=repo_root)
+    env = write_environment_yml(out, "clawbio-microbiome-cohort-stats", pip_deps=[
+        f"{p}=={_pkg_version(p)}" for p in ("numpy", "scipy", "pandas", "matplotlib")])
+    # resolve every path so labels are relative to the output directory even for a relative --output
+    checks = write_checksums([Path(p).resolve() for p in (*outputs, commands, env)], out, anchor=out)
+    return [commands, env, checks]
+
+
+def write_outputs(*, output_dir: Path, res: dict, summary: dict, data: dict, datasets, input_path: Path,
+                  sheet_path: Path, checksum: str, version: str, args, script_path: Path, repo_root: Path,
+                  is_demo: bool) -> list[Path]:
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    figures = write_figures(out, res)
+    written += figures
+    tables = write_tables(out, res, data)
+    written += tables
+    written.append(write_result_json(out, SKILL_NAME, version, summary, data, input_checksum=checksum,
+                                     datasets=datasets))
+    items = header_items(res, summary, input_path, sheet_path, checksum, datasets, is_demo)
+    warns = warnings_list(res, summary)
+    db_name = getattr(args, "database_name", None)
+    (out / "report.md").write_text(render_markdown(res, summary, items, warns, is_demo, version, db_name))
+    written.append(out / "report.md")
+    written.append(write_html_report(out, "report.html",
+                                     render_html(res, summary, items, warns, is_demo, version, figures, db_name,
+                                                 tables)))
+    written += write_repro_bundle(out, args, input_path, sheet_path, script_path, repo_root, checksum, written)
+    return written
+
+
+def print_summary(res: dict, summary: dict, written: list[Path], out: Path, is_demo: bool = False,
+                  db_name: str | None = None) -> None:
+    print("ClawBio Microbiome Cohort Stats")
+    print("===============================")
+    if is_demo and not db_name:
+        print("Profiler database: not applicable (synthetic counts)")
+    elif res["kind"] == "metaphlan":
+        print(f"Profiler database: {res['db_version']} (from the #mpa_v header line)")
+    else:
+        print(f"Profiler database: {db_name or 'database not stated'}")
+    if res.get("cohort_note"):
+        print(f"Cohort note (stated by the user): {res['cohort_note']}")
+    print("Classified share: " + (share_range_text(res) or "not available") if res.get("profiler_record")
+          else f"Classified share: {NO_RECORD_TEXT}")
+    print(f"Samples: {summary['samples_in_sheet']} in sheet, {summary['samples_passed']} passed, "
+          f"{summary['samples_excluded']} excluded, {summary['controls_total']} controls "
+          f"({summary['negative_controls_flagged']} negative control(s) flagged)")
+    if res.get("sheet_label"):
+        print(f"Data label: {res['sheet_label']}")
+    print("Groups: " + ", ".join(f"{g} n={v['n_passing']} ({'tested' if v['status'] == 'tested' else 'insufficient evidence'})"
+                                 for g, v in res["groups"].items()))
+    g = res["beta"].get("global", {})
+    if g.get("permanova_p") is not None:
+        print(f"Beta (global): PERMANOVA p = {_p(g['permanova_p'])}, PERMDISP p = {_p(g['permdisp_p'])} -> {g['verdict']}")
+    else:
+        print(f"Beta: {res['beta'].get('status')}")
+    a = res["alpha"]
+    if a.get("status") == "tested":
+        print("Alpha: " + "; ".join(f"{t['metric']} p = {_p(t['p_value'])}, q = {_p(t['q_value'])}" for t in a["tests"]))
+    else:
+        print(f"Alpha: {a.get('status')}")
+    da = res["da"]
+    if da.get("status") == "tested":
+        print(f"Differential abundance ({' vs '.join(da['groups'])}): {da['species_tested']} tested, "
+              f"{da['species_q_below_threshold']} with q < {res['params']['q_threshold']:g}: "
+              f"{len(da['significant'])} called ({da['n_called_clr_shift']} observed in both groups, "
+              f"{da['n_called_presence_absence']} presence/absence), {len(da['abstained_zero_guard'])} "
+              "insufficient evidence (rests on zeros)")
+    else:
+        print(f"Differential abundance: {da['status']}")
+    print("\nFiles written:")
+    for p in written:
+        try:
+            print(f"  {p.resolve().relative_to(out.resolve())}")
+        except ValueError:
+            print(f"  {p}")
+    print(f"\nOutput directory: {out}")
+    print(f"\n{DISCLAIMER}")
