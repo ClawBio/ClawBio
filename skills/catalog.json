@@ -1758,23 +1758,23 @@
     },
     {
       "name": "fine-mapping",
-      "cli_alias": null,
+      "cli_alias": "fine-mapping",
       "description": "Statistical fine-mapping of GWAS loci using SuSiE, SuSiE-inf, and Approximate Bayes Factors to identify credible sets and posterior inclusion probabilities (PIPs) for causal variant discovery. SuSiE-inf adds an infinitesimal polygenic component for improved calibration at well-powered loci.",
       "version": "0.3.0",
       "status": "planned",
-      "maturity_tier": "tested",
+      "maturity_tier": "cli-registered",
       "maturity_evidence": {
         "has_skill_md": true,
         "has_script": true,
         "has_tests": true,
         "has_demo": true,
-        "cli_registered": false,
+        "cli_registered": true,
         "benchmark_validated": false
       },
       "has_script": true,
       "has_tests": true,
       "has_demo": true,
-      "demo_command": "python skills/fine-mapping/fine_mapping.py --demo",
+      "demo_command": "python clawbio.py run fine-mapping --demo",
       "dependencies": [],
       "tags": [
         "gwas",

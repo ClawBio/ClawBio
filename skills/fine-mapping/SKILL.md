@@ -15,6 +15,22 @@ metadata:
   - pip
   - causal-variants
   - statistics
+  runtime:
+    alias: fine-mapping
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --sumstats
+    - --ld
+    - --chr
+    - --start
+    - --end
+    - --max-signals
+    - --coverage
+    - --min-purity
+    - --prior-variance
+    - --no-figures
+    - --gene-track
   openclaw:
     requires:
       bins:
