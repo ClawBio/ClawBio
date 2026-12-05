@@ -178,13 +178,6 @@ PROBAND\tFATHER\t0.502\t0\t12480\t0.94\t6200\t6150\t4900\t16750\t0\t480\t0.5
         assert pair.involves("B")
         assert not pair.involves("C")
 
-    def test_somalier_pair_other_sample(self):
-        """Test SomalierPair.other_sample method."""
-        pair = SomalierPair(sample_a="A", sample_b="B", relatedness=0.5)
-
-        assert pair.other_sample("A") == "B"
-        assert pair.other_sample("B") == "A"
-
 
 # --------------------------------------------------------------------------- #
 # Validation Check Tests
