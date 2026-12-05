@@ -1,0 +1,8 @@
+name: clawbio-trio-qc
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - somalier>=0.2.19
+  - pip
