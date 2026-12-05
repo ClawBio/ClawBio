@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from hypothesis import given, settings, strategies as st
 from inline_snapshot import snapshot
 
 from clawbio.common import demo_runner
@@ -381,6 +382,23 @@ def test_report_contains_disclaimer():
     assert DISCLAIMER in report
 
 
+def test_genes_not_assessed_table_excludes_panel_genes():
+    """A gene the SNP panel genotypes must not also be listed as not assessed.
+
+    Regression: the table listed CYP2B6 while the same report called it *1/*9
+    from rs3745274 and flagged efavirenz and methadone on it.
+    """
+    _, _, pgx, _ = parse_file(str(DEMO))
+    p = _profiles()
+    report = generate_report(str(DEMO), "23andme", 31, pgx, p, lookup_drugs(p))
+    section = report.split("## Genes Not Assessed by This Panel", 1)[1].split("\n---\n", 1)[0]
+    listed = {row.split("|")[1].strip().split("\\*")[0] for row in section.splitlines()
+              if row.startswith("| ") and not row.startswith("| Gene ")}
+    panel_genes = {snp["gene"] for snp in PGX_SNPS.values()}
+    assert listed, "table should still list the genes the panel cannot assess"
+    assert not listed & panel_genes
+
+
 def test_report_renders_standard_classification_token():
     """Standard-classified drugs must render the literal STANDARD token, not 'OK'.
 
@@ -394,6 +412,73 @@ def test_report_renders_standard_classification_token():
     assert len(results["standard"]) > 0, "demo patient should have >=1 standard drug"
     report = generate_report(str(DEMO), "23andme", 31, pgx, p, results)
     assert "STANDARD" in report, "report must label standard-dosing drugs as STANDARD"
+
+
+def test_variant_table_marks_uncarried_alleles_not_carried():
+    """Homozygous reference calls must read 'not carried', never a variant effect."""
+    _, _, pgx, _ = parse_file(str(DEMO))
+    p = _profiles()
+    results = lookup_drugs(p)
+    report = generate_report(str(DEMO), "23andme", 31, pgx, p, results)
+    html = generate_html_report(str(DEMO), "23andme", 31, pgx, p, results)
+
+    rows = {}
+    in_table = False
+    for line in report.splitlines():
+        if line.startswith("## Detected Variants"):
+            in_table = True
+        elif in_table and line.startswith("---"):
+            break
+        elif in_table and line.startswith("| rs"):
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            rows[cells[0]] = cells
+
+    assert rows["rs4986893"][4] == "not carried"
+    assert rows["rs1801133"][4] == "not carried"
+    assert rows["rs4244285"][4] == "no_function"
+    assert rows["rs776746"][4] == "no_function"
+    assert rows["rs9923231"][4] == "decreased_expression"
+    assert rows["rs1801131"][4] == "decreased_function"
+
+    assert "<td>rs4986893</td><td>CYP2C19</td><td>*3</td><td>GG</td><td>not carried</td>" in html
+    assert "<td>rs1801133</td><td>MTHFR</td><td>677T</td><td>GG</td><td>not carried</td>" in html
+
+
+@settings(deadline=None)
+@given(
+    rsid=st.sampled_from(sorted(PGX_SNPS)),
+    a1=st.sampled_from("ACGT"),
+    a2=st.sampled_from("ACGT"),
+)
+def test_variant_table_never_pairs_hom_ref_with_variant_effect(rsid, a1, a2):
+    """Any genotype without the panel alt allele must report 'not carried'."""
+    info = PGX_SNPS[rsid]
+    gene = info["gene"]
+    alt = GENE_DEFS[gene]["variants"][rsid]["alt"].upper()
+    gt = a1 + a2
+    pgx = {rsid: {"genotype": gt, **info}}
+
+    profiles = {g: {"diplotype": "NOT_TESTED", "phenotype": "Indeterminate (not genotyped)"} for g in GENE_DEFS}
+    diplotype = call_diplotype(gene, pgx)
+    profiles[gene] = {"diplotype": diplotype, "phenotype": call_phenotype(gene, diplotype)}
+    report = generate_report(str(DEMO), "23andme", 1, pgx, profiles, lookup_drugs(profiles))
+
+    row_line = next(line for line in report.splitlines() if line.startswith(f"| {rsid} |"))
+    effect_cell = [c.strip() for c in row_line.strip("|").split("|")][4]
+
+    comp = {"A": "T", "T": "A", "C": "G", "G": "C"}
+    norm_gt = gt
+    if (
+        (rsid == "rs1801133" and set(gt) <= {"G", "A"})
+        or (rsid == "rs1801131" and set(gt) <= {"T", "G"})
+        or (rsid == "rs9923231" and set(gt) <= {"C", "T"})
+    ):
+        norm_gt = "".join(comp[b] for b in gt)
+
+    if alt in norm_gt:
+        assert effect_cell == info["effect"]
+    else:
+        assert effect_cell == "not carried"
 
 
 # ── Output contract (SKILL.md must match what the skill actually produces) ─────
@@ -1093,6 +1178,23 @@ def test_clawbio_run_demo_skips_clinpgx(tmp_path, monkeypatch):
     assert "Querying ClinPGx" not in result["stdout"]
 
 
+def test_enriched_run_records_clinpgx_dataset(tmp_path, monkeypatch):
+    """A run that enriches from ClinPGx lists it in result.json beside the CPIC tables, dated today."""
+    from datetime import datetime, timezone
+
+    from pharmgx_reporter import CPIC_DATASETS, main
+
+    monkeypatch.setattr("pharmgx_reporter.enrich_with_clinpgx", lambda drug_results: {"warfarin": {}})
+    monkeypatch.setattr("pharmgx_reporter.extract_phenotype_recs", lambda *a, **k: None)
+    demo = Path(__file__).parent.parent / "demo_patient.txt"
+    monkeypatch.setattr(sys, "argv", ["pharmgx_reporter.py", "--input", str(demo), "--output", str(tmp_path / "out")])
+    main()
+    datasets = json.loads((tmp_path / "out" / "result.json").read_text())["datasets"]
+    today = datetime.now(timezone.utc).date().isoformat()
+    assert {"namespace": "https://api.clinpgx.org", "name": "clinpgx", "version": today} in datasets
+    assert len(datasets) == len(CPIC_DATASETS) + 1
+
+
 # ── Demo output snapshot ──────────────────────────────────────────────────────
 # Fails when a code change alters any demo number. If the change is intended,
 # run `pytest skills/pharmgx-reporter/tests --inline-snapshot=fix`; it rewrites the
@@ -1150,7 +1252,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | G6PD | Rasburicase, chloroquine contraindication | CPIC G6PD (2014) |
 | MT-RNR1 | Aminoglycoside ototoxicity | FDA label |
 | HLA-A\\*31:01 | Carbamazepine hypersensitivity | CPIC Carbamazepine (2017) |
-| CYP2B6 | Efavirenz metabolism | CPIC Efavirenz (2019) |
 
 ---
 
@@ -1211,27 +1312,27 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | rsID | Gene | Star Allele | Genotype | Effect |
 |------|------|-------------|----------|--------|
 | rs762551 | CYP1A2 | *1F | AC | increased_function |
-| rs2069514 | CYP1A2 | *1C | GG | decreased_function |
+| rs2069514 | CYP1A2 | *1C | GG | not carried |
 | rs3745274 | CYP2B6 | *9 | GT | decreased_function |
 | rs4244285 | CYP2C19 | *2 | AG | no_function |
-| rs4986893 | CYP2C19 | *3 | GG | no_function |
+| rs4986893 | CYP2C19 | *3 | GG | not carried |
 | rs12248560 | CYP2C19 | *17 | CT | increased_function |
 | rs1799853 | CYP2C9 | *2 | CT | decreased_function |
-| rs1057910 | CYP2C9 | *3 | AA | decreased_function |
-| rs3892097 | CYP2D6 | *4 | CC | no_function |
+| rs1057910 | CYP2C9 | *3 | AA | not carried |
+| rs3892097 | CYP2D6 | *4 | CC | not carried |
 | rs16947 | CYP2D6 | *2 | AG | normal_function |
-| rs1065852 | CYP2D6 | *10 | CC | decreased_function |
+| rs1065852 | CYP2D6 | *10 | CC | not carried |
 | rs28371725 | CYP2D6 | *41 | CT | decreased_function |
 | rs776746 | CYP3A5 | *3 | GG | no_function |
-| rs3918290 | DPYD | *2A | CC | no_function |
-| rs67376798 | DPYD | D949V | TT | decreased_function |
-| rs1801133 | MTHFR | 677T | GG | decreased_function |
+| rs3918290 | DPYD | *2A | CC | not carried |
+| rs67376798 | DPYD | D949V | TT | not carried |
+| rs1801133 | MTHFR | 677T | GG | not carried |
 | rs1801131 | MTHFR | 1298C | GT | decreased_function |
-| rs116855232 | NUDT15 | *3 | CC | no_function |
-| rs4149056 | SLCO1B1 | *5 | TT | decreased_function |
-| rs1800460 | TPMT | *3B | CC | no_function |
-| rs1142345 | TPMT | *3C | AA | no_function |
-| rs4148323 | UGT1A1 | *6 | GG | decreased_function |
+| rs116855232 | NUDT15 | *3 | CC | not carried |
+| rs4149056 | SLCO1B1 | *5 | TT | not carried |
+| rs1800460 | TPMT | *3B | CC | not carried |
+| rs1142345 | TPMT | *3C | AA | not carried |
+| rs4148323 | UGT1A1 | *6 | GG | not carried |
 | rs9923231 | VKORC1 | -1639G>A | TT | decreased_expression |
 
 ---
@@ -1337,7 +1438,18 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:ffe44b340edfbb21",
-  "datasets": [],
+  "datasets": [
+    {
+      "namespace": "https://api.cpicpgx.org",
+      "name": "diplotype_phenotype",
+      "version": "2026-10-05"
+    },
+    {
+      "namespace": "https://files.cpicpgx.org",
+      "name": "DPYD_Diplotype_Phenotype_Table.xlsx",
+      "version": "2026-08-07"
+    }
+  ],
   "summary": {
     "total_snps_in_file": 23,
     "pgx_snps_found": 23,
@@ -1832,3 +1944,11 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
   }
 }\
 """})
+
+
+def test_every_variant_alt_is_a_single_base():
+    """call_diplotype counts the alt base in a two-letter genotype, so an alt such as
+    'DEL' or 'TA7' would never be counted and the allele would silently go uncalled."""
+    bad = [(gene, rsid, v["alt"]) for gene, gdef in GENE_DEFS.items()
+           for rsid, v in gdef.get("variants", {}).items() if v["alt"] not in ("A", "C", "G", "T")]
+    assert not bad
