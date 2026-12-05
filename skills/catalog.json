@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 112,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -4739,6 +4739,54 @@
         "GO NO-GO decision for target"
       ],
       "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
+      "name": "trio-qc",
+      "cli_alias": "trio-qc",
+      "description": "Validate rare disease trio samples (proband + mother + father) using Somalier for relatedness, sex inference, and sample identity verification",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run trio-qc --demo",
+      "dependencies": [
+        "python>=3.10"
+      ],
+      "tags": [
+        "quality-control",
+        "somalier",
+        "relatedness",
+        "trio",
+        "rare-disease"
+      ],
+      "trigger_keywords": [
+        "trio QC",
+        "somalier",
+        "relatedness check",
+        "family validation",
+        "trio verification",
+        "parent-child relatedness",
+        "sample identity",
+        "sex concordance"
+      ],
+      "chaining_partners": [
+        "sample-qc-triage",
+        "bioqc-mcp",
+        "nfcore-sarek-wrapper"
+      ],
       "license": "MIT",
       "model_license": "",
       "data_license": ""
