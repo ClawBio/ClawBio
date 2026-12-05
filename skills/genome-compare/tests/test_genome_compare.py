@@ -242,31 +242,56 @@ def test_load_aims_panel():
         assert "alt" in m
 
 
-def test_ancestry_proportions_sum_to_one(demo_patient):
+def _clear_cut_ancestry():
+    """Synthetic panel where every marker points to EUR, so EM converges."""
+    markers = [
+        {"rsid": f"rs{i}", "ref": "A", "alt": "G",
+         "afr": 0.01, "eur": 0.99, "eas": 0.01, "sas": 0.01, "amr": 0.01}
+        for i in range(10)
+    ]
+    geno = {m["rsid"]: "GG" for m in markers}
+    return estimate_ancestry(geno, markers, ["AFR", "EUR", "EAS", "SAS", "AMR"])
+
+
+def test_ancestry_proportions_sum_to_one():
     """Ancestry proportions sum to approximately 1.0."""
-    geno, _ = demo_patient
-    markers, pops = load_aims_panel(AIMS_PANEL_FILE)
-    result = estimate_ancestry(geno, markers, pops)
-    total = sum(result["continental"].values())
+    total = sum(_clear_cut_ancestry()["continental"].values())
     assert abs(total - 1.0) < 0.01, f"Sum = {total}"
 
 
-def test_ancestry_returns_all_populations(demo_patient):
+def test_ancestry_returns_all_populations():
     """All 5 superpopulations present in output."""
-    geno, _ = demo_patient
-    markers, pops = load_aims_panel(AIMS_PANEL_FILE)
-    result = estimate_ancestry(geno, markers, pops)
-    for pop in ["AFR", "EUR", "EAS", "SAS", "AMR"]:
-        assert pop in result["continental"]
+    result = _clear_cut_ancestry()
+    assert result["converged"] is True
+    assert set(result["continental"]) == {"AFR", "EUR", "EAS", "SAS", "AMR"}
 
 
-def test_demo_patient_eur_is_top(demo_patient):
-    """For Manuel Corpas (European), EUR should be the top ancestry."""
+def test_unconverged_ancestry_is_not_reported(monkeypatch, tmp_path):
+    """If EM never converges, no proportions are presented."""
+    monkeypatch.setattr(np, "allclose", lambda *args, **kwargs: False)
+    result = run_comparison(
+        input_path=DEMO_PATIENT_FILE,
+        output_dir=tmp_path,
+        no_figures=True,
+        is_demo=True,
+    )
+    assert result["ancestry"]["converged"] is False
+    assert result["ancestry"]["continental"] == {}
+    report = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert "**Ancestry not estimated**" in report
+    assert "| **Top Ancestry** | Not estimated |" in report
+    assert "| EUR |" not in report
+
+
+def test_demo_ancestry_matches_ground_truth(demo_patient):
+    """Known answer: 23andMe reports 97.7% European; allow 10 points."""
     geno, _ = demo_patient
     markers, pops = load_aims_panel(AIMS_PANEL_FILE)
+    truth = json.loads(MANUEL_ANCESTRY_FILE.read_text(encoding="utf-8"))
+    expected = truth["ancestry_composition"]["European"]["total"]
     result = estimate_ancestry(geno, markers, pops)
-    top = max(result["continental"], key=result["continental"].get)
-    assert top == "EUR", f"Expected EUR as top, got {top}"
+    assert result["converged"] is True
+    assert result["continental"]["EUR"] == pytest.approx(expected, abs=0.10)
 
 
 # ------------------------------------------------------------------ #
@@ -311,7 +336,6 @@ def test_end_to_end_demo(demo_comparison):
     assert result["ibs_score"] < 0.9
     assert result["n_overlap"] > 400_000
     assert result["n_concordant"] > 0
-    assert "EUR" in result["ancestry"]["continental"]
     assert (out / "report.md").exists()
 
 
@@ -365,8 +389,8 @@ def test_demo_output_matches_snapshot(tmp_path):
 | **IBS Score** | 0.7418 |
 | **SNPs Overlapping** | 544,515 |
 | **Genotypes Identical (IBS=2)** | 300,474 (55.2%) |
-| **Top Ancestry** | EUR (54.9%) |
-| **AIMs Used** | 47 / 65 |
+| **Top Ancestry** | EUR (96.8%) |
+| **AIMs Used** | 44 / 58 |
 
 ## Identity By State Analysis
 
@@ -427,11 +451,11 @@ Your IBS score (0.7418) falls between **unrelated, same population** (0.735) and
 
 | Population | Proportion |
 |------------|-----------|
-| EUR | 54.9% |
-| AFR | 28.8% |
-| EAS | 14.4% |
-| SAS | 1.7% |
-| AMR | 0.1% |
+| EUR | 96.8% |
+| AFR | 3.2% |
+| EAS | 0.0% |
+| SAS | 0.0% |
+| AMR | 0.0% |
 
 *Method: EM admixture (binomial genotype likelihood)*
 
@@ -636,14 +660,15 @@ Your IBS score (0.7418) falls between **unrelated, same population** (0.735) and
     },
     "ancestry": {
       "continental": {
-        "AFR": 0.2883,
-        "EUR": 0.5493,
-        "EAS": 0.1442,
-        "SAS": 0.0173,
-        "AMR": 0.0009
+        "AFR": 0.0325,
+        "EUR": 0.9675,
+        "EAS": 0.0,
+        "SAS": 0.0,
+        "AMR": 0.0
       },
-      "n_aims_used": 47,
-      "n_aims_total": 65,
+      "converged": true,
+      "n_aims_used": 44,
+      "n_aims_total": 58,
       "method": "EM admixture (binomial genotype likelihood)"
     }
   }
