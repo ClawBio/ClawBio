@@ -2303,6 +2303,29 @@
       ]
     },
     {
+      "name": "scrna-annotate",
+      "slug": "scrna-annotate",
+      "license": "MIT",
+      "description": "Per-cell CellTypist labels, cluster-majority labels and curated lineage labels for single-cell RNA-seq, with the same graph and Leiden clustering as scrna, exported as annotated.h5ad for pseudobulk and downstream analysis.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "per-cell cell type labels",
+        "annotated h5ad",
+        "celltypist per cell",
+        "label clusters with cell types",
+        "export cluster labels",
+        "cell type annotation for pseudobulk"
+      ],
+      "tags": [
+        "scrna",
+        "single-cell",
+        "annotation",
+        "celltypist",
+        "leiden",
+        "h5ad"
+      ]
+    },
+    {
       "name": "scrna-embedding",
       "slug": "scrna-embedding",
       "license": "MIT",
