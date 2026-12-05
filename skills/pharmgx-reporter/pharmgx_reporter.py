@@ -1675,6 +1675,22 @@ def _evidence_cell_html(enrichment_entry, classification=""):
 ICON = {"standard": "STANDARD", "caution": "CAUTION", "avoid": "AVOID", "indeterminate": "INDETERMINATE - INSUFFICIENT DATA"}
 
 
+def _variant_effect(rsid, info):
+    """Return patient-specific effect label for a panel SNP, or 'not carried'."""
+    vdef = GENE_DEFS.get(info.get("gene", ""), {}).get("variants", {}).get(rsid)
+    if not vdef:
+        return info["effect"]
+    gt = info.get("genotype", "").upper()
+    # MTHFR and VKORC1 inputs can arrive on either strand; normalise to alt's strand.
+    if (
+        (rsid == "rs1801133" and set(gt) <= {"G", "A"})
+        or (rsid == "rs1801131" and set(gt) <= {"T", "G"})
+        or (rsid == "rs9923231" and set(gt) <= {"C", "T"})
+    ):
+        gt = flip_genotype(gt)
+    return info["effect"] if vdef["alt"].upper() in gt else "not carried"
+
+
 def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_results):
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     checksum = sha256_file(str(input_path))
@@ -1856,7 +1872,7 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
     lines.append("| rsID | Gene | Star Allele | Genotype | Effect |")
     lines.append("|------|------|-------------|----------|--------|")
     for rsid, info in sorted(pgx_snps.items(), key=lambda x: x[1]["gene"]):
-        lines.append(f"| {rsid} | {info['gene']} | {info['allele']} | {info['genotype']} | {info['effect']} |")
+        lines.append(f"| {rsid} | {info['gene']} | {info['allele']} | {info['genotype']} | {_variant_effect(rsid, info)} |")
     lines.append("")
 
     # Full drug table
@@ -2101,7 +2117,7 @@ def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_r
             f"<td>{_html.escape(info['gene'])}</td>"
             f"<td>{_html.escape(info['allele'])}</td>"
             f"<td>{_html.escape(info['genotype'])}</td>"
-            f"<td>{_html.escape(info['effect'])}</td></tr>"
+            f"<td>{_html.escape(_variant_effect(rsid, info))}</td></tr>"
         )
     var_table_html = (
         '<div class="table-wrap"><table><thead><tr>'
