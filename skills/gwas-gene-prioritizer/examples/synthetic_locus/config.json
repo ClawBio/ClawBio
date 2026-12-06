@@ -1,0 +1,29 @@
+{
+  "name": "Synthetic demo locus (planted truth)",
+  "data_class": "synthetic",
+  "gwas": {
+    "path": "gwas/variants.tsv",
+    "trait_type": "cc",
+    "source": "synthetic GWAS (cc)"
+  },
+  "eqtl": [
+    {
+      "dataset_id": "syn_islet",
+      "tissue": "syn_islet",
+      "relevant": true,
+      "n": 300,
+      "source": "synthetic eQTL (relevant tissue)"
+    },
+    {
+      "dataset_id": "syn_other",
+      "tissue": "syn_other",
+      "relevant": false,
+      "n": 300,
+      "source": "synthetic eQTL (non-relevant tissue)"
+    }
+  ],
+  "ld_path": "ld/ld_pairs.tsv",
+  "genes_path": "genes.tsv",
+  "de_path": "de.tsv",
+  "de_source": "synthetic DE table"
+}
