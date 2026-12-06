@@ -2409,6 +2409,27 @@
       ]
     },
     {
+      "name": "scrna-pseudobulk",
+      "slug": "scrna-pseudobulk",
+      "license": "MIT",
+      "description": "Aggregate raw single-cell counts into per-cell-type pseudobulk count and metadata tables (one column per biological sample), ready for the rnaseq differential-expression skill.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "pseudobulk",
+        "pseudo-bulk",
+        "aggregate single-cell counts",
+        "per cell type differential expression",
+        "donor-level differential expression scrna"
+      ],
+      "tags": [
+        "scrna",
+        "pseudobulk",
+        "single-cell",
+        "differential-expression",
+        "h5ad"
+      ]
+    },
+    {
       "name": "seq-wrangler",
       "slug": "seq-wrangler",
       "license": "MIT",
