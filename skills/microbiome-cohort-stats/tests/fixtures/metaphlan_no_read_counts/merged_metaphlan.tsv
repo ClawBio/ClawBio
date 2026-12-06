@@ -1,0 +1,25 @@
+#mpa_v30_CHOCOPhlAn_201901
+clade_name	A01	A02	A03	A04	A05	A06	B01	B02	B03	B04	B05	B06
+k__Bacteria	100.0	100.0	100.0	100.0	100.0	100.0	100.0	100.0	100.0	100.0	100.0	100.0
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Bifidobacterium|s__Bifidobacterium_longum	9.39062	6.63227	3.05004	9.39559	9.30326	7.25258	5.74121	6.81089	3.60924	3.85569	2.09642	6.77236
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Bifidobacterium|s__Bifidobacterium_longum|t__SGB0000	9.39062	6.63227	3.05004	9.39559	9.30326	7.25258	5.74121	6.81089	3.60924	3.85569	2.09642	6.77236
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Bifidobacterium|s__Bifidobacterium_breve	6.32660	10.52741	13.62220	13.03717	10.06606	10.94519	29.75631	30.05684	23.01362	27.96387	29.48847	25.02656
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Bifidobacterium|s__Bifidobacterium_breve|t__SGB0001	6.32660	10.52741	13.62220	13.03717	10.06606	10.94519	29.75631	30.05684	23.01362	27.96387	29.48847	25.02656
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Bifidobacterium|s__Bifidobacterium_bifidum	4.45795	9.82608	7.91005	3.75189	1.94654	8.94128	4.33593	6.66948	3.40707	2.57532	5.18891	3.56340
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Bifidobacterium|s__Bifidobacterium_bifidum|t__SGB0002	4.45795	9.82608	7.91005	3.75189	1.94654	8.94128	4.33593	6.66948	3.40707	2.57532	5.18891	3.56340
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Escherichia|s__Escherichia_coli	17.32418	19.00568	19.49487	14.82774	17.69164	15.67042	0.97155	0.36305	1.60958	3.64922	2.44971	3.69198
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Escherichia|s__Escherichia_coli|t__SGB0003	17.32418	19.00568	19.49487	14.82774	17.69164	15.67042	0.97155	0.36305	1.60958	3.64922	2.44971	3.69198
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Klebsiella|s__Klebsiella_pneumoniae	14.12472	16.03576	9.87653	9.61771	17.34005	8.18393	8.12470	5.06228	12.11980	5.30102	12.25957	10.19041
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Klebsiella|s__Klebsiella_pneumoniae|t__SGB0004	14.12472	16.03576	9.87653	9.61771	17.34005	8.18393	8.12470	5.06228	12.11980	5.30102	12.25957	10.19041
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Enterococcus|s__Enterococcus_faecalis	5.39425	6.42172	7.59301	11.31611	9.45655	7.99852	9.56734	8.09719	2.45714	4.42686	1.11752	5.44070
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Enterococcus|s__Enterococcus_faecalis|t__SGB0005	5.39425	6.42172	7.59301	11.31611	9.45655	7.99852	9.56734	8.09719	2.45714	4.42686	1.11752	5.44070
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Bacteroides|s__Bacteroides_fragilis	0.77981	5.33488	4.01991	0.22363	0.92217	1.26225	0.85277	0.08838	3.55481	1.17825	1.26717	0.38016
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Bacteroides|s__Bacteroides_fragilis|t__SGB0006	0.77981	5.33488	4.01991	0.22363	0.92217	1.26225	0.85277	0.08838	3.55481	1.17825	1.26717	0.38016
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Bacteroides|s__Bacteroides_thetaiotaomicron	14.70859	6.23489	7.59167	12.85283	9.27406	12.60679	5.75188	5.46068	3.34228	3.62004	2.87782	4.13140
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Bacteroides|s__Bacteroides_thetaiotaomicron|t__SGB0007	14.70859	6.23489	7.59167	12.85283	9.27406	12.60679	5.75188	5.46068	3.34228	3.62004	2.87782	4.13140
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Phocaeicola|s__Phocaeicola_vulgatus	8.32807	3.27239	6.85725	8.03717	1.70566	6.78619	2.08723	3.15321	4.66286	8.15912	1.49289	0.87659
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Phocaeicola|s__Phocaeicola_vulgatus|t__SGB0008	8.32807	3.27239	6.85725	8.03717	1.70566	6.78619	2.08723	3.15321	4.66286	8.15912	1.49289	0.87659
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Clostridium|s__Clostridium_perfringens	4.85903	6.65599	8.72473	4.76126	5.28121	7.60059	2.92398	2.84048	8.53388	4.79829	3.16609	1.86500
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Clostridium|s__Clostridium_perfringens|t__SGB0009	4.85903	6.65599	8.72473	4.76126	5.28121	7.60059	2.92398	2.84048	8.53388	4.79829	3.16609	1.86500
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Veillonella|s__Veillonella_parvula	14.30619	10.05293	11.25975	12.17891	17.01279	12.75227	29.88710	31.39753	33.68972	34.47231	38.59544	38.06143
+k__Bacteria|p__Synthetic|c__Synthetic|o__Synthetic|f__Synthetic|g__Veillonella|s__Veillonella_parvula|t__SGB0010	14.30619	10.05293	11.25975	12.17891	17.01279	12.75227	29.88710	31.39753	33.68972	34.47231	38.59544	38.06143
