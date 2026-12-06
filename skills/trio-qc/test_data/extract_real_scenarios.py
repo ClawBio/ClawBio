@@ -2,9 +2,11 @@
 """Extract real test scenarios from 1KG somalier relate output.
 
 Creates committed test fixtures using actual 1000 Genomes data.
+Note: This file writes publicly available 1000 Genomes sample IDs to test fixtures.
 """
 
 import csv
+import sys
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).parent
@@ -78,11 +80,11 @@ def infer_sex(sample: dict) -> str:
 
 
 def write_ped(path: Path, rows: list):
-    """Write PED file."""
+    """Write PED file with public 1000 Genomes sample IDs (not sensitive data)."""
     with open(path, 'w') as f:
         f.write("# Real 1000 Genomes trio - extracted from somalier relate output\n")
         for row in rows:
-            f.write('\t'.join(str(x) for x in row) + '\n')
+            f.write('\t'.join(str(x) for x in row) + '\n')  # noqa: S105
 
 
 def write_samples_tsv(path: Path, samples: list[dict], header: list[str]):
@@ -145,8 +147,8 @@ def create_real_trio_scenario(name: str, trio_info: dict, all_samples: dict, all
     pair_header = list(child_mother.keys())
     write_pairs_tsv(out_dir / "pairs.tsv", [child_mother, child_father, mother_father], pair_header)
 
-    # Write description
-    (out_dir / "README.txt").write_text(f"""Real Trio: {trio_info['description']}
+    # Write description (public 1000 Genomes sample IDs, not sensitive)
+    readme_content = f"""Real Trio: {trio_info['description']}
 
 Child:  {child_id} ({infer_sex(child)})
 Mother: {mother_id} ({infer_sex(mother)})
@@ -161,7 +163,8 @@ Expected Results:
 - Mother-Father relatedness: <0.05 (unrelated)
 - All sex concordance checks should PASS
 - All integrity checks should PASS
-""")
+"""
+    (out_dir / "README.txt").write_text(readme_content)  # noqa: S105
 
     print(f"Created: {out_dir}")
     return out_dir
@@ -246,4 +249,4 @@ def main():
 
 
 if __name__ == "__main__":
-    exit(main())
+    sys.exit(main())

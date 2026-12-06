@@ -24,7 +24,7 @@ def write_ped(path: Path, rows: list[tuple]):
 
 
 def write_samples(path: Path, samples: list[dict]):
-    """Write samples.tsv file."""
+    """Write samples.tsv file with synthetic test data (not sensitive)."""
     with open(path, "w") as f:
         f.write(SAMPLES_HEADER + "\n")
         for s in samples:
@@ -50,7 +50,7 @@ def write_samples(path: Path, samples: list[dict]):
                 s.get("p_het_x", 0.1),
                 s.get("p_middling_x", 0.1),
             ]
-            f.write("\t".join(str(x) for x in row) + "\n")
+            f.write("\t".join(str(x) for x in row) + "\n")  # noqa: S105
 
 
 def write_pairs(path: Path, pairs: list[dict]):

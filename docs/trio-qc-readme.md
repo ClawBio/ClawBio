@@ -4,6 +4,8 @@ Validate rare disease trio samples (proband + mother + father) using [Somalier](
 
 > **[View Interactive Wiki](https://drmaly.github.io/ClawBio/trio-qc-wiki.html)** - Comprehensive guide with scenarios, visualizations, and examples.
 
+**Skill Location:** `skills/trio-qc/`
+
 ## Quick Start
 
 ```bash
