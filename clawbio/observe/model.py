@@ -27,6 +27,7 @@ REDACTED = "__REDACTED__"
 STATUSES = ("running", "ok", "error", "lost")
 CALLED_SKILL = "clawbio.called_skill"
 _SKILL_SCRIPT = re.compile(r"^skills/([^/]+)/[^/]+\.py$")
+_PASTE_TAG = re.compile(r"</?pasted_content\b[^>]*>")
 PROMPT_EVENT = "agent_prompt"  # written by clawbio/observe/claude_hook.py
 CALLER_KEY = "clawbio.caller"
 CALLER_SESSION_KEY = "clawbio.caller.session_id"
@@ -300,7 +301,8 @@ class TraceStore:
         prompts = self._prompts.setdefault(session, {})
         if digest in prompts:
             return False
-        prompts[digest] = (ts, prompt, agent)
+        # records written before the hook dropped Claude Code's pasted-text tag still carry it
+        prompts[digest] = (ts, _PASTE_TAG.sub("", prompt).strip(), agent)
         return True
 
     def _caller(self, nodes: list[Node], start: float | None) -> dict | None:

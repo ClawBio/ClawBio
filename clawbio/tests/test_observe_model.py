@@ -416,6 +416,14 @@ def prompt_rec(session, text, offset):
     return {"event": "agent_prompt", "timestamp": _iso(offset), "agent": "claude-code", "session_id": session, "prompt": text, "cwd_name": "ClawBio"}
 
 
+def test_a_recorded_prompt_is_shown_without_the_pasted_text_tag(tmp_path):
+    store = make_store(tmp_path)
+    store.feed(prompt_rec("S1", '<pasted_content id="55bf"> run the pipeline </pasted_content>', -5))
+    store.feed(end_rec("skill_run", "s1", **{"gen_ai.agent.id": "x", "session.id": "S1"}))
+    prompts = [p for _ts, p, _a in store._prompts["S1"].values()]
+    assert prompts == ["run the pipeline"]
+
+
 def test_run_gets_the_latest_prompt_of_its_session_before_it_started(tmp_path):
     store = make_store(tmp_path)
     store.feed(prompt_rec("S1", "first ask", -30))

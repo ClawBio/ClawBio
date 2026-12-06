@@ -66,6 +66,16 @@ def test_hook_survives_an_unwritable_log(tmp_path):
     assert result.returncode == 0 and result.stdout == ""
 
 
+def test_the_wrapper_claude_puts_around_pasted_text_is_not_recorded():
+    """A pasted prompt reaches the hook as `<pasted_content id="55bf"> text </pasted_content>`; the page
+    showed the tag in front of the prompt (seen 6 Dec 2026). Only the tag goes; the text stays."""
+    payload = {"prompt": '<pasted_content id="55bf"> Run the pipeline\non my reads </pasted_content>', "session_id": "s"}
+    rec = claude_hook.build_record(payload, {}, now_iso="2026-12-06T08:00:00+00:00")
+    assert rec["prompt"] == "Run the pipeline\non my reads"
+    typed = claude_hook.build_record({"prompt": "compare a < b and c > d", "session_id": "s"}, {}, now_iso="x")
+    assert typed["prompt"] == "compare a < b and c > d"
+
+
 def test_build_record_is_pure(monkeypatch):
     rec = claude_hook.build_record(SAMPLE, {"OPENINFERENCE_HIDE_INPUTS": "false"}, now_iso="2026-12-05T12:00:00+00:00")
     assert rec == {"event": "agent_prompt", "timestamp": "2026-12-05T12:00:00+00:00", "agent": "claude-code",

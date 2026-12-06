@@ -17,6 +17,7 @@ and ``default_audit_path``; a test keeps them in sync.
 import datetime
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, Mapping, Optional
@@ -25,6 +26,7 @@ EVENT = "agent_prompt"
 AGENT = "claude-code"
 PROMPT_LIMIT = 500
 REDACTED = "__REDACTED__"
+_PASTE_TAG = re.compile(r"</?pasted_content\b[^>]*>")  # Claude Code wraps pasted text in this tag
 
 
 def live_log_path(env: Mapping[str, str]) -> Path:
@@ -41,7 +43,7 @@ def build_record(payload: Mapping[str, Any], env: Mapping[str, str], now_iso: Op
     """The JSON line for one prompt. Pure: no clock, no filesystem (``now_iso`` injectable)."""
     if now_iso is None:
         now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-    prompt = _text(payload.get("prompt")) or ""
+    prompt = _PASTE_TAG.sub("", _text(payload.get("prompt")) or "").strip()
     if env.get("OPENINFERENCE_HIDE_INPUTS", "").lower() in ("1", "true", "yes"):
         prompt = REDACTED
     elif len(prompt) > PROMPT_LIMIT:
