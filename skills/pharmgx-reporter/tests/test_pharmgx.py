@@ -2082,6 +2082,7 @@ def test_parse_file_drops_no_calls(tmp_path):
         "\t".join(line.split("\t")[:3] + ["--"]) if line.startswith(nocall_rsid + "\t") else line
         for line in lines
     ]
+    assert edited != lines, f"{nocall_rsid} not in the demo file; the test would edit nothing"
     f = tmp_path / "nocall.txt"
     f.write_text("\n".join(edited) + "\n")
     _, total, pgx, _ = parse_file(str(f))
