@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 112,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -3550,6 +3550,49 @@
         "genomics"
       ],
       "trigger_keywords": [],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
+      "name": "pgx-prescription-checker",
+      "cli_alias": "pgxrx",
+      "description": "Checks a drug the doctor is about to prescribe against the patient's stored pharmacogenomic results and current medicines: drug-gene (clopidogrel in a CYP2C19 poor metabolizer, abacavir with HLA-B*57:01) and drug-drug-gene (omeprazole turning a CYP2C19 intermediate metabolizer into a poor one). Returns tiered findings and CDS Hooks cards citing CPIC.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run pgxrx --demo",
+      "dependencies": [
+        "python>=3.10"
+      ],
+      "tags": [
+        "pharmacogenomics",
+        "drug-gene-interactions",
+        "phenoconversion",
+        "prescribing-safety",
+        "CDS-Hooks",
+        "CPIC"
+      ],
+      "trigger_keywords": [
+        "drug-gene interaction",
+        "pharmacogenomic prescription check",
+        "phenoconversion",
+        "is this drug safe for their genotype",
+        "CYP2C19 clopidogrel",
+        "HLA-B abacavir"
+      ],
       "chaining_partners": [],
       "license": "MIT",
       "model_license": "",
