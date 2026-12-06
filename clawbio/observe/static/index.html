@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClawBio observe</title>
+<style>
+/* Theme tokens. Dark is the default (developer-console feel); light reuses the palette of
+   clawbio/common/html_report.py. The <html data-theme> attribute switches the set. */
+:root {
+  --bg: #0f1419; --surface: #161b22; --surface-2: #1c232c; --surface-3: #232b35;
+  --text: #e6edf3; --text-2: #9aa4af; --border: #2a323c; --grid: #222a33;
+  --accent: #3fb950; --accent-2: #7ee787; --accent-bg: rgba(63,185,80,0.14);
+  --head-a: #0d2b14; --head-b: #14532d; --head-c: #1b6b36;
+  --st-running: #d29922; --st-ok: #3fb950; --st-error: #f85149; --st-lost: #8b949e;
+  --chip-ok-bg: rgba(63,185,80,0.18); --chip-ok-fg: #7ee787;
+  --chip-err-bg: rgba(248,81,73,0.2); --chip-err-fg: #ff7b72;
+  --chip-run-bg: rgba(210,153,34,0.22); --chip-run-fg: #e3b341;
+  --chip-lost-bg: rgba(139,148,158,0.22); --chip-lost-fg: #c9d1d9;
+  --chip-bg: #2a323c; --chip-fg: #c9d1d9;
+  --k-skill: #2ea043; --k-python: #56d364; --k-step: #58a6ff; --k-tool: #bc8cff; --k-other: #8b949e;
+  --hatch: rgba(0,0,0,0.5); --tip-bg: #e6edf3; --tip-fg: #0f1419;
+  --mark-bg: #9e6a03; --mark-fg: #fff; --fail-bg: rgba(248,81,73,0.12); --fail-fg: #ff7b72;
+  --note-bg: rgba(210,153,34,0.14); --note-fg: #e3b341; --select-bg: rgba(63,185,80,0.1);
+  --shadow: 0 1px 3px rgba(0,0,0,0.4); --sort-btn: rgba(255,255,255,0.12);
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --row-h: 30px;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #fafafa; --surface: #ffffff; --surface-2: #e8f5e9; --surface-3: #f5f5f5;
+  --text: #212121; --text-2: #616161; --border: #e0e0e0; --grid: #eeeeee;
+  --accent: #2e7d32; --accent-2: #1b5e20; --accent-bg: #e8f5e9;
+  --head-a: #1b5e20; --head-b: #2e7d32; --head-c: #388e3c;
+  --st-running: #f57f17; --st-ok: #2e7d32; --st-error: #c62828; --st-lost: #9e9e9e;
+  --chip-ok-bg: #c8e6c9; --chip-ok-fg: #1b5e20; --chip-err-bg: #ffcdd2; --chip-err-fg: #b71c1c;
+  --chip-run-bg: #fff8e1; --chip-run-fg: #8d5a00; --chip-lost-bg: #e0e0e0; --chip-lost-fg: #424242;
+  --chip-bg: #f5f5f5; --chip-fg: #616161;
+  --k-skill: #1b5e20; --k-python: #43a047; --k-step: #1565c0; --k-tool: #6a1b9a; --k-other: #9e9e9e;
+  --hatch: rgba(255,255,255,0.75); --tip-bg: #212121; --tip-fg: #ffffff;
+  --mark-bg: #fff59d; --mark-fg: #212121; --fail-bg: #ffebee; --fail-fg: #c62828;
+  --note-bg: #fff8e1; --note-fg: #8d5a00; --select-bg: #f1f8e9;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06); --sort-btn: rgba(255,255,255,0.6);
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { max-width: 100%; overflow-x: hidden; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13.5px; line-height: 1.45;
+}
+.mono { font-family: var(--mono); font-size: 0.92em; }
+header {
+  background: linear-gradient(135deg, var(--head-a) 0%, var(--head-b) 55%, var(--head-c) 100%);
+  color: #fff; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
+}
+header h1 { margin: 0; font-size: 1.1em; font-weight: 700; letter-spacing: -0.01em; }
+header .sub { font-size: 0.84em; opacity: 0.9; flex: 1 1 300px; min-width: 0; }
+.controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.controls .group { display: inline-flex; border-radius: 20px; overflow: hidden; border: 1px solid var(--sort-btn); }
+.controls button { background: transparent; color: #fff; border: 0; padding: 4px 11px; cursor: pointer; font: inherit; font-size: 0.84em; white-space: nowrap; }
+.controls button[aria-pressed="true"] { background: #fff; color: #14532d; font-weight: 700; }
+.controls .group button + button { border-left: 1px solid var(--sort-btn); }
+.pill { font-size: 0.78em; padding: 2px 10px; border-radius: 20px; background: rgba(255,255,255,0.16); white-space: nowrap; }
+.pill.live::before { content: "●"; color: #7ee787; margin-right: 6px; }
+.pill.offline::before { content: "●"; color: #ffcc80; margin-right: 6px; }
+
+main { padding: 12px 20px 30px; width: 100%; min-width: 0; }
+h2 { font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); margin: 0 0 8px; }
+.hint { color: var(--text-2); font-size: 0.9em; }
+.hint code { background: var(--surface-3); padding: 1px 5px; border-radius: 4px; font-family: var(--mono); font-size: 0.92em; }
+.st-running { color: var(--st-running); } .st-ok { color: var(--st-ok); } .st-error { color: var(--st-error); } .st-lost { color: var(--st-lost); }
+.chip { display: inline-block; font-size: 0.74em; padding: 1px 8px; border-radius: 10px; background: var(--chip-bg); color: var(--chip-fg); white-space: nowrap; font-weight: 600; vertical-align: middle; line-height: 1.5; flex: none; }
+.chip.st-ok { background: var(--chip-ok-bg); color: var(--chip-ok-fg); } .chip.st-error { background: var(--chip-err-bg); color: var(--chip-err-fg); }
+.chip.st-running { background: var(--chip-run-bg); color: var(--chip-run-fg); } .chip.st-lost { background: var(--chip-lost-bg); color: var(--chip-lost-fg); }
+.chip.pace { background: var(--chip-run-bg); color: var(--chip-run-fg); }
+.chip.exit-ok { background: var(--chip-ok-bg); color: var(--chip-ok-fg); } .chip.exit-bad { background: var(--chip-err-bg); color: var(--chip-err-fg); }
+.chip.ver { font-family: var(--mono); font-weight: 500; }
+.chip.loops { font-family: var(--mono); font-weight: 500; }
+.chip.caller { background: var(--chip-bg); color: var(--chip-fg); font-weight: 500; }
+.asked { display: flex; gap: 8px; align-items: baseline; margin: 6px 0 2px; font-size: 0.92em; color: var(--muted); min-width: 0; }
+.asked .q { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.asked .who { flex: none; }
+#rows .asked { margin: 2px 0 0; font-size: 0.85em; max-width: clamp(240px, 42vw, 640px); }
+.kind { font-size: 0.7em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); width: 44px; flex: none; }
+button, input { font: inherit; }
+.btn { border: 1px solid var(--border); background: var(--surface); border-radius: 20px; padding: 4px 12px; cursor: pointer; color: var(--text); font-size: 0.88em; white-space: nowrap; }
+.btn[aria-pressed="true"] { background: var(--st-error); color: #fff; border-color: var(--st-error); }
+.copy { font-size: 0.76em; padding: 0 7px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+.copy:hover { background: var(--surface-3); }
+.path { word-break: break-all; overflow-wrap: anywhere; font-family: var(--mono); font-size: 0.92em; }
+.card { background: var(--surface); border-radius: 10px; box-shadow: var(--shadow); padding: 12px 16px; margin-bottom: 12px; min-width: 0; }
+
+/* runs table */
+.runs-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; min-width: 0; }
+.runs-label { font-size: 0.78em; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-2); font-weight: 700; white-space: nowrap; }
+.runs-bar .toggle { margin-left: auto; }
+.btn.toggle { font-weight: 600; }
+.btn.toggle:hover, .btn.toggle:focus-visible { background: var(--surface-3); border-color: var(--accent); color: var(--accent-2); outline: none; }
+.runs-tip { font-size: 0.8em; color: var(--text-2); opacity: 0.8; white-space: nowrap; }
+.runs-summary { display: none; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 7px 14px; margin-bottom: 14px; cursor: pointer; min-width: 0; }
+.runs-summary:hover { background: var(--surface-3); border-color: var(--accent); }
+.runs-summary .label { font-weight: 700; }
+.runs-summary .muted { color: var(--text-2); }
+section.collapsed .runs-summary { display: flex; }
+section.collapsed .table-wrap, section.collapsed #search, section.collapsed #failed-only, section.collapsed #count, section.collapsed #runs-empty { display: none !important; }
+.runs-bar input[type=search] { flex: 1 1 220px; max-width: 420px; min-width: 0; padding: 5px 12px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text); }
+.runs-bar .count { color: var(--text-2); font-size: 0.85em; }
+.table-wrap { background: var(--surface); border-radius: 10px; box-shadow: var(--shadow); max-height: 244px; overflow: auto; margin-bottom: 14px; width: 100%; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+th { background: var(--surface-2); color: var(--accent-2); text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1; font-size: 0.92em; }
+td { padding: 5px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tbody tr:nth-child(even) td { background: var(--surface-3); }
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sortable::after { content: "\2195"; opacity: 0.4; margin-left: 6px; font-size: 0.85em; }
+th.sortable[data-dir="asc"]::after { content: "\2191"; opacity: 1; } th.sortable[data-dir="desc"]::after { content: "\2193"; opacity: 1; }
+tr.run { cursor: pointer; } tr.run:hover td { background: var(--surface-3); }
+tr.run[aria-selected="true"] td { background: var(--select-bg); } tr.run[aria-selected="true"] td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+tr.run .label { font-weight: 700; }
+tr.run .err { font-size: 0.84em; color: var(--st-error); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.num { font-family: var(--mono); font-size: 0.92em; }
+tfoot td { font-weight: 700; background: var(--surface-2); border-bottom: 0; position: sticky; bottom: 0; }
+mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border-radius: 2px; }
+.empty { padding: 18px; text-align: center; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78em; color: var(--text-2); margin: 6px 0 0; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+.hatch { background-image: repeating-linear-gradient(135deg, var(--hatch) 0 4px, transparent 4px 8px); }
+
+/* lower half: timeline + inspect */
+.lower { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 440px); gap: 14px; align-items: start; min-width: 0; }
+.lower > * { min-width: 0; }
+@media (max-width: 1000px) { .lower { grid-template-columns: minmax(0, 1fr); } .panel { position: static; } }
+
+.runcard { border-top: 3px solid var(--border); }
+.runcard.st-running { border-top-color: var(--st-running); color: inherit; } .runcard.st-ok { border-top-color: var(--st-ok); color: inherit; }
+.runcard.st-error { border-top-color: var(--st-error); color: inherit; } .runcard.st-lost { border-top-color: var(--st-lost); color: inherit; }
+.runcard .title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.runcard .title .name { font-size: 1.15em; font-weight: 700; }
+.runcard .meta { color: var(--text-2); font-size: 0.86em; margin-top: 2px; display: flex; gap: 14px; flex-wrap: wrap; }
+.runcard ul.summary { margin: 8px 0 0; padding-left: 20px; }
+.runcard .links { margin-top: 8px; font-size: 0.85em; color: var(--text-2); display: grid; grid-template-columns: max-content max-content 1fr; gap: 2px 10px; align-items: center; }
+.runcard .links strong { color: var(--accent-2); white-space: nowrap; }
+.runcard .links .what { white-space: nowrap; }
+.runcard .links .why { font-size: 0.92em; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) { .runcard .links { grid-template-columns: max-content 1fr; } .runcard .links .why { display: none; } }
+.pane .why { display: block; font-size: 0.86em; color: var(--text-2); opacity: 0.85; }
+.runcard .fail { margin-top: 8px; background: var(--fail-bg); color: var(--fail-fg); border-radius: 6px; padding: 6px 10px; font-weight: 600; }
+.runcard .fail .hint { color: var(--fail-fg); opacity: 0.85; font-weight: 400; overflow-wrap: anywhere; }
+
+.tl { display: grid; grid-template-columns: minmax(300px, min(42%, 560px)) minmax(0, 1fr); background: var(--surface); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; min-width: 0; }
+.tl .labels, .tl .bars { min-width: 0; }
+.tl .axis { height: 26px; border-bottom: 1px solid var(--border); position: relative; font-size: 0.72em; color: var(--text-2); font-family: var(--mono); }
+.tl .axis span { position: absolute; top: 5px; transform: translateX(-50%); }
+.tl .axis span:first-child { transform: none; }
+.tl .axis span::before { content: ""; position: absolute; left: 50%; top: 15px; height: 6px; border-left: 1px solid var(--border); }
+.tl .axis span:first-child::before { left: 0; }
+.tl .labels .axis { display: flex; align-items: center; padding-left: 10px; font-weight: 600; font-family: inherit; }
+.tl .lrow, .tl .brow { height: var(--row-h); border-bottom: 1px solid var(--border); cursor: pointer; }
+.tl .lrow { display: flex; align-items: center; gap: 6px; padding-right: 8px; min-width: 0; white-space: nowrap; overflow: hidden; border-left: 3px solid var(--k-other); }
+.tl .lrow:hover, .tl .brow:hover { background: var(--surface-3); }
+.tl .lrow[aria-selected="true"], .tl .brow[aria-selected="true"] { background: var(--select-bg); }
+.tl .lrow .num { font-family: var(--mono); font-size: 0.74em; color: var(--text-2); width: 26px; flex: none; text-align: right; }
+.tl .lrow .toggle { width: 14px; flex: none; border: 0; background: transparent; cursor: pointer; color: var(--text-2); padding: 0; font-size: 0.9em; }
+.tl .lrow .sym { width: 14px; text-align: center; font-weight: 700; flex: none; font-size: 0.95em; }
+.tl .lrow .name { font-weight: 600; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tl .lrow .more { flex: 1 1 100%; font-size: 0.74em; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; line-height: 1.25; font-family: var(--mono); }
+.tl.detailed .lrow { flex-wrap: wrap; align-content: center; row-gap: 0; }
+.tl .lrow .more.io { color: var(--text-2); }
+.pane ul.io { margin: 2px 0 6px; padding-left: 18px; font-family: var(--mono); font-size: 0.92em; }
+.tl .brow { position: relative; overflow: hidden; display: block; background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px); background-size: var(--grid-w, 100px) 100%; }
+.tl .bar { position: absolute; top: calc(50% - 8px); height: 16px; border-radius: 3px; min-width: 2px; display: flex; overflow: hidden; }
+.tl .bar .real { height: 100%; flex: none; } .tl .bar .pause { height: 100%; flex: 1; opacity: 0.6; }
+.tl .bar.slow { outline: 2px solid var(--st-running); outline-offset: 1px; }
+.tl .brow .tag { position: absolute; top: 50%; transform: translateY(-50%); font-size: 0.74em; color: var(--text-2); white-space: nowrap; font-family: var(--mono); display: inline-flex; gap: 6px; align-items: center; }
+.tl .brow .tag.inside { color: #fff; text-shadow: 0 0 2px rgba(0,0,0,0.6); }
+.tl .brow .tag.before .slowtag { order: -1; }
+.tl .brow .tag .slowtag { color: var(--st-running); font-family: inherit; font-weight: 600; }
+.tl .brow .tag.inside .slowtag { color: #fff; }
+.tl .none { padding: 12px; color: var(--text-2); font-size: 0.9em; }
+.tip { position: fixed; pointer-events: none; background: var(--tip-bg); color: var(--tip-fg); padding: 6px 10px; border-radius: 6px; font-size: 0.78em; max-width: 380px; display: none; z-index: 9; white-space: pre-line; font-family: var(--mono); box-shadow: var(--shadow); }
+
+/* inspect */
+.panel { background: var(--surface); border-radius: 10px; box-shadow: var(--shadow); position: sticky; top: 12px; min-width: 0; overflow: hidden; }
+.panel .head { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.panel .head .name { font-weight: 700; font-size: 1.05em; overflow-wrap: anywhere; }
+.tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 6px; overflow-x: auto; scrollbar-width: thin; }
+.tabs button { border: 0; background: transparent; padding: 8px 9px; cursor: pointer; color: var(--text-2); border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 0.86em; white-space: nowrap; flex: none; }
+.tabs button[aria-selected="true"] { color: var(--accent-2); border-bottom-color: var(--accent); font-weight: 700; }
+.pane:empty { display: none; }
+.pane { padding: 10px 14px; min-height: 120px; font-size: 0.9em; overflow-wrap: anywhere; }
+.pane p.lead { font-size: 1.04em; margin: 0 0 10px; }
+.pane dl { display: grid; grid-template-columns: minmax(70px, 32%) minmax(0, 1fr); gap: 4px 10px; margin: 8px 0; }
+.pane dt { color: var(--text-2); overflow-wrap: anywhere; } .pane dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+.pane pre { background: var(--surface-3); border-radius: 6px; padding: 8px; white-space: pre-wrap; word-break: break-all; font-size: 0.86em; margin: 6px 0 10px; font-family: var(--mono); }
+.pane h3 { font-size: 0.76em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-2); margin: 12px 0 4px; }
+.pane table { font-size: 0.88em; table-layout: fixed; width: 100%; } .pane td { padding: 3px 4px; overflow-wrap: anywhere; } .pane td:first-child { color: var(--text-2); width: 38%; font-family: var(--mono); font-size: 0.92em; }
+.pane .note { font-size: 0.88em; color: var(--note-fg); background: var(--note-bg); border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ClawBio observe</h1>
+    <span class="pill" id="source">connecting…</span>
+  </div>
+  <div class="sub">Every ClawBio command you run appears here as a <strong>run</strong>. Pick one to see each step on a timeline: the skill, the Python script behind it, the steps inside it and the external tools it started, how long each took and whether it worked.</div>
+  <div class="controls">
+    <span class="pill">view</span>
+    <div class="group" id="levels" role="group" aria-label="View">
+      <button type="button" data-level="2" title="The skill, its script, its steps and the tools it ran (key: s)">Simple</button>
+      <button type="button" data-level="3" title="Plus times, process, packages and files on every row (key: d)">Detailed</button>
+    </div>
+    <div class="group"><button type="button" id="follow" aria-pressed="true" title="Jump to the newest run as it appears (key: f)">follow</button></div>
+    <div class="group"><button type="button" id="theme" title="Switch between dark and light">light</button></div>
+  </div>
+</header>
+<main>
+  <section id="runs-section">
+    <div class="runs-bar">
+      <span class="runs-label" id="runs-label">Runs</span>
+      <input type="search" id="search" placeholder="Search runs, skills and steps" aria-label="Search runs">
+      <button type="button" class="btn" id="failed-only" aria-pressed="false">failed only</button>
+      <span class="count" id="count"></span>
+      <span class="runs-tip" id="runs-tip">tip: press r to hide or show the runs list</span>
+      <button type="button" class="btn toggle" id="runs-toggle" title="Show or hide the runs table (key: r)">Hide runs ▲</button>
+    </div>
+    <div class="runs-summary" id="runs-summary" role="button" tabindex="0" title="Click to show all runs"></div>
+    <div class="table-wrap">
+      <table id="runs-table">
+        <thead><tr>
+          <th class="sortable" data-key="status">Status</th>
+          <th class="sortable" data-key="label">Run</th>
+          <th class="sortable" data-key="start" data-dir="desc">Started</th>
+          <th class="sortable num" data-key="duration">Duration</th>
+          <th class="sortable num" data-key="steps">Steps</th>
+          <th class="sortable num" data-key="tools">Tools</th>
+          <th class="sortable num" data-key="errors">Errors</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+        <tfoot id="foot"></tfoot>
+      </table>
+    </div>
+    <p class="hint" id="runs-empty">No runs yet. Run a skill, for example <code>uv run python clawbio.py run pharmgx --demo</code>, and it appears here within a second.</p>
+  </section>
+  <div class="lower">
+    <section>
+      <div id="runcard"></div>
+      <div class="tl" id="timeline"><div class="labels"><div class="axis">Step</div><div id="labels"></div></div><div class="bars"><div class="axis" id="axis"></div><div id="bars"></div></div></div>
+      <div class="legend" id="legend"><span>#n = order the steps started</span><span><i style="background:var(--k-skill)"></i>skill</span><span><i style="background:var(--k-python)"></i>python script</span><span><i style="background:var(--k-step)"></i>step (solid = real work)</span><span><i class="hatch" style="background-color:var(--k-step)"></i>demo pause inside a step</span><span><i style="background:var(--k-tool)"></i>external tool</span><span><i style="background:var(--st-error)"></i>failed</span><span><i style="background:var(--st-lost)"></i>lost: started but never reported back (crash or Ctrl-C)</span></div>
+    </section>
+    <aside class="panel" id="inspect">
+      <div class="head" id="phead"><div class="name">Inspect</div><div class="hint">Click a row of the timeline to see what that step did, what it read and wrote, and the software it ran with.</div></div>
+      <div class="tabs" id="inspect-tabs" role="tablist"></div>
+      <div class="pane" id="pane"></div>
+    </aside>
+  </div>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+(function () {
+  "use strict";
+  var SYMBOL = { running: "▶", ok: "✓", error: "✗", lost: "?" };
+  var WORD = { running: "running", ok: "finished OK", error: "failed", lost: "lost" };
+  var KIND_COLOR = { skill: "var(--k-skill)", python: "var(--k-python)", step: "var(--k-step)", tool: "var(--k-tool)", span: "var(--k-other)", event: "var(--k-other)" };
+  var TABS = [["overview", "Overview"], ["io", "Inputs & outputs"], ["env", "Environment"], ["raw", "Raw"]];
+  var NO_PACKAGES = "none (standard library only)";
+  var state = {
+    snapshot: { generated_at: 0, runs: [] }, selectedTrace: null, selectedNode: null,
+    level: 2, follow: true, collapsed: {}, live: false, tab: "overview",
+    sortKey: "start", sortDir: "desc", query: "", failedOnly: false, runsCollapsed: false
+  };
+  try { state.runsCollapsed = window.localStorage.getItem("clawbio.observe.runs") === "collapsed"; } catch (e) { /* ignore */ }
+  try {
+    var saved = window.localStorage.getItem("clawbio.observe.level");
+    if (saved !== null && /^[0-3]$/.test(saved)) state.level = Number(saved) === 3 ? 3 : 2;
+  } catch (e) { /* storage unavailable */ }
+
+  // ---- theme: saved choice, else the URL's ?theme=, else the OS preference, else dark ----
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    var b = document.getElementById("theme"); if (b) b.textContent = theme === "dark" ? "light" : "dark";
+  }
+  function initialTheme() {
+    try { var t = window.localStorage.getItem("clawbio.observe.theme"); if (t === "light" || t === "dark") return t; } catch (e) { /* ignore */ }
+    var m = /[?&]theme=(light|dark)/.exec(window.location && window.location.search || "");
+    if (m) return m[1];
+    return "dark";
+  }
+  applyTheme(initialTheme());
+  var urlLevel = /[?&]level=([0-3])/.exec(window.location && window.location.search || "");
+  if (urlLevel) state.level = Number(urlLevel[1]) === 3 ? 3 : 2;
+  var urlNode = /[?&]node=([A-Za-z0-9_-]+)/.exec(window.location && window.location.search || "");
+  var urlRuns = /[?&]runs=(collapsed|expanded)/.exec(window.location && window.location.search || "");
+  if (urlRuns) state.runsCollapsed = urlRuns[1] === "collapsed";
+  document.getElementById("theme").addEventListener("click", function () {
+    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try { window.localStorage.setItem("clawbio.observe.theme", next); } catch (e) { /* ignore */ }
+  });
+
+  // ---- helpers: everything goes through textContent ----
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined && text !== null) n.textContent = String(text); return n; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function pad(n, w) { var t = String(n); while (t.length < w) t = "0" + t; return t; }
+  function now() { return state.live ? Date.now() / 1000 : (state.snapshot.generated_at || Date.now() / 1000); }
+  function fmtDur(s) {
+    if (s === null || s === undefined || isNaN(s)) return "–";
+    s = Math.max(0, s);
+    if (s < 60) return s.toFixed(1) + " s";
+    var m = Math.floor(s / 60), r = Math.round(s - m * 60);
+    if (m < 60) return m + "m " + pad(r, 2) + "s";
+    var h = Math.floor(m / 60); m = m % 60;
+    return h + "h " + pad(m, 2) + "m";
+  }
+  function fmtLocal(ts, opts) {
+    if (ts === null || ts === undefined) return "–";
+    opts = opts || {};
+    var d = new Date(ts * 1000);
+    var t = pad(d.getHours(), 2) + ":" + pad(d.getMinutes(), 2) + ":" + pad(d.getSeconds(), 2) + (opts.ms ? "." + pad(d.getMilliseconds(), 3) : "");
+    var showDate = opts.date || d.toDateString() !== new Date().toDateString();
+    return showDate ? d.toLocaleDateString() + " " + t : t;
+  }
+  function fmtIso(ts) { return (ts === null || ts === undefined) ? "–" : new Date(ts * 1000).toISOString(); }
+  function nodeDuration(n) { if (n.start === null || n.start === undefined) return null; return (n.end === null || n.end === undefined ? now() : n.end) - n.start; }
+  function runEnd(run) { return (run.end === null || run.end === undefined) ? now() : run.end; }
+  function runDuration(run) { return run.start === null ? null : runEnd(run) - run.start; }
+  function visible(n) { return state.level >= (n.kind === "tool" ? 2 : 1); }
+  function pace(n) { var v = n.attrs && n.attrs["clawbio.demo_pace_s"]; return (typeof v === "number" && v > 0) ? v : null; }
+  function realWork(n) { var d = nodeDuration(n), p = pace(n); return d === null ? null : Math.max(0, d - (p || 0)); }
+  function paceNote(n) { var p = pace(n); if (p === null) return null; return "Held open " + fmtDur(p) + " for the demo; real work took about " + fmtDur(realWork(n)) + "."; }
+  // What a step got and gave: JSON lists in clawbio.step.inputs / .outputs; "__REDACTED__" -> hidden.
+  function ioList(v) {
+    if (v === undefined || v === null) return null;
+    if (v === "__REDACTED__") return ["hidden"];
+    if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { return [v]; } }
+    return Array.isArray(v) ? v.map(String) : [String(v)];
+  }
+  function stepIO(n) { var a = n.attrs || {}; return { inputs: ioList(a["clawbio.step.inputs"]), outputs: ioList(a["clawbio.step.outputs"]) }; }
+  function stepGives(n, io) { if (io.outputs) return io.outputs; return n.status === "running" ? ["working\u2026"] : null; }
+  function ioLine(n) {
+    var io = stepIO(n); if (!io.inputs && !io.outputs) return null;
+    var gives = stepGives(n, io);
+    return "in: " + (io.inputs && io.inputs.length ? io.inputs.join(", ") : "\u2013") + "  \u2192  out: " + (gives && gives.length ? gives.join(", ") : "\u2013");
+  }
+  function counts(c) {
+    function p(k, w) { var v = (c && c[k]) || 0; return v + " " + w + (v === 1 ? "" : "s"); }
+    var s = p("skills", "skill") + ", " + p("scripts", "script") + ", " + p("tools", "tool");
+    if (c && c.errors) s += ", " + p("errors", "error");
+    return s;
+  }
+  function packagesOf(n) {
+    var raw = n.attrs && n.attrs["clawbio.python.packages"];
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch (e) { return null; } }
+    return (raw && typeof raw === "object") ? raw : null;
+  }
+  function errorText(n) {
+    var a = (n && n.attrs) || {};
+    if (a["error.type"]) return String(a["error.type"]);
+    if (typeof a.error === "string") { var m = /Error:\s*([^:\n]+)/.exec(a.error); return m ? m[1].trim() : a.error; }
+    if (a.exit_code !== undefined) return "exit code " + a.exit_code;
+    if (a["process.exit_code"] !== undefined) return "exit code " + a["process.exit_code"];
+    return "failed";
+  }
+  function findRun(trace) { for (var i = 0; i < state.snapshot.runs.length; i++) if (state.snapshot.runs[i].trace_id === trace) return state.snapshot.runs[i]; return null; }
+  function findNode(run, id) { if (!run) return null; for (var i = 0; i < run.nodes.length; i++) if (run.nodes[i].id === id) return run.nodes[i]; return null; }
+  function runSkills(run) { return run.nodes.filter(function (n) { return n.kind === "skill"; }); }
+  function runSteps(run) { return run.nodes.filter(function (n) { return n.kind === "step"; }); }
+  function runPaced(run) { return runSteps(run).some(function (n) { return pace(n) !== null; }); }
+  function firstError(run) { return run.nodes.filter(function (n) { return n.status === "error"; })[0] || null; }
+  function kindWord(n) { return n.kind === "python" ? "Python script" : n.kind === "skill" ? "Skill" : n.kind === "step" ? "Step" : n.kind === "tool" ? "External tool" : n.kind === "event" ? "Event" : "Span"; }
+  // Raw attribute key -> label for rows and the Overview; null hides a key the row already shows.
+  var LABELS = {
+    "gen_ai.agent.id": null, "gen_ai.agent.version": "version", "openinference.span.kind": null,
+    "input.mime_type": null, "tool.name": null, "clawbio.python.packages": null, "clawbio.step": null, "clawbio.step.inputs": null, "clawbio.step.outputs": null,
+    "clawbio.demo_pace_s": null, "clawbio.step.loop_count": null, "clawbio.caller": null, "clawbio.caller.session_id": null,
+    "code.function": "function", "code.lineno": "line", "clawbio.step.auto": "detected automatically", "clawbio.sandbox.enabled": "sandboxed", "clawbio.input.checksum": "input checksum",
+    "clawbio.version": "clawbio version", "clawbio.tool.version": "tool version", "clawbio.tool.container": "container",
+    "clawbio.tool.unfinished": "unfinished", "code.filepath": "script path", "process.runtime.name": "runtime",
+    "process.runtime.version": "python version", "exit_code": "exit code", "process.exit_code": "exit code",
+    "error.type": "error type", "error": "error", "stderr": "stderr", "output.value": "output folder"
+  };
+  var AGENT_NAMES = { "claude-code": "Claude Code" };
+  function agentName(a) { return AGENT_NAMES[a] || a || "an agent"; }
+  function loopCount(n) { var v = (n.attrs || {})["clawbio.step.loop_count"]; if (v === undefined || v === null || v === "") return null; var k = Number(v); return isNaN(k) ? null : k; }
+  function promptText(run) { var c = run && run.caller; if (!c) return null; if (typeof c.prompt !== "string") return null; return c.prompt === "__REDACTED__" ? "(hidden)" : c.prompt; }
+  // "Asked Claude: "..."" one line, ellipsis in CSS, full text in the hover title
+  function askedLine(run) {
+    var c = run.caller; if (!c) return null;
+    var who = agentName(c.agent), text = promptText(run);
+    var row = el("div", "asked");
+    row.appendChild(el("span", "who", text === null ? "Started by " + who : "Asked " + who.split(" ")[0] + ":"));
+    if (text !== null) { var q = el("span", "q", "\u201c" + text + "\u201d"); q.title = text; row.appendChild(q); }
+    else row.appendChild(el("span", "q hint", "(no prompt recorded)"));
+    row.appendChild(el("span", "chip caller", "via " + who));
+    return row;
+  }
+  function friendlyAttrs(n) {
+    var out = [];
+    Object.keys(n.attrs || {}).forEach(function (k) {
+      var v = n.attrs[k], label;
+      if (k === "input.value") label = n.kind === "tool" ? "command" : "input";
+      else if (k === "output.value" && n.kind === "tool") label = "output";
+      else if (k.indexOf("clawbio.parameter.") === 0) label = "parameter " + k.slice("clawbio.parameter.".length);
+      else if (k in LABELS) { label = LABELS[k]; if (label === null) return; }
+      else label = k;
+      out.push([label, typeof v === "boolean" ? (v ? "yes" : "no") : (typeof v === "string" ? v : JSON.stringify(v))]);
+    });
+    return out;
+  }
+  function copyButton(text) {
+    var btn = el("button", "copy", "copy path"); btn.type = "button"; btn.title = "Copy this path to the clipboard";
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      var done = function () { btn.textContent = "copied"; window.setTimeout(function () { btn.textContent = "copy path"; }, 1500); };
+      var fallback = function () {
+        var target = btn.previousSibling;
+        if (!target || !window.getSelection) return;
+        var range = document.createRange(); range.selectNodeContents(target);
+        var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        btn.textContent = "select + copy";
+      };
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback(); } catch (e) { fallback(); }
+    });
+    return btn;
+  }
+  // Output files get plain names; the full path stays in the hover title, the copy button and Raw.
+  var LINK_INFO = {
+    report: ["Report", "human-readable findings"],
+    result: ["Results data", "machine-readable numbers"],
+    reproducibility: ["Reproducibility bundle", "commands, environment and checksums to re-run"]
+  };
+  function baseName(path, dir) { var parts = String(path).split(/[\\/]/).filter(Boolean); var b = parts.length ? parts[parts.length - 1] : String(path); return dir ? b + "/" : b; }
+  function linkLabel(key) { return LINK_INFO[key] ? LINK_INFO[key][0] : key; }
+  function linkWhy(key) { return LINK_INFO[key] ? LINK_INFO[key][1] : ""; }
+  function linkKeys(links) { return ["report", "result", "reproducibility"].concat(Object.keys(links || {}).filter(function (k) { return !LINK_INFO[k]; }).sort()).filter(function (k) { return (links || {})[k]; }); }
+  function pathSpan(full, short) { var sp = el("span", "path", short === undefined ? baseName(full) : short); sp.title = full; return sp; }
+  function highlight(text, parent) {
+    text = String(text);
+    var q = state.query.toLowerCase();
+    if (!q) { parent.appendChild(document.createTextNode(text)); return; }
+    var lower = text.toLowerCase(), i = 0, j;
+    while ((j = lower.indexOf(q, i)) >= 0) { parent.appendChild(document.createTextNode(text.slice(i, j))); parent.appendChild(el("mark", null, text.slice(j, j + q.length))); i = j + q.length; }
+    parent.appendChild(document.createTextNode(text.slice(i)));
+  }
+
+  // ---- runs table ----
+  var ORDER = { error: 0, running: 1, lost: 2, ok: 3 };
+  function sortValue(run, key) {
+    switch (key) {
+      case "status": return ORDER[run.status];
+      case "label": return run.label.toLowerCase();
+      case "start": return run.start || 0;
+      case "duration": return runDuration(run) || 0;
+      case "steps": return runSteps(run).length;
+      case "tools": return run.counts.tools;
+      case "errors": return run.counts.errors;
+    }
+    return 0;
+  }
+  function matches(run) {
+    if (state.failedOnly && run.status !== "error") return false;
+    var q = state.query.toLowerCase();
+    if (!q) return true;
+    var hay = [run.label, promptText(run) || ""].concat(runSkills(run).map(function (n) { return n.name; }), runSteps(run).map(function (n) { return n.name; }));
+    return hay.some(function (t) { return t.toLowerCase().indexOf(q) >= 0; });
+  }
+  var heads = document.querySelectorAll("#runs-table th.sortable");
+  Array.prototype.forEach.call(heads, function (h) {
+    h.addEventListener("click", function () {
+      var k = h.getAttribute("data-key");
+      if (state.sortKey === k) state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+      else { state.sortKey = k; state.sortDir = (k === "start" || k === "duration" || k === "errors") ? "desc" : "asc"; }
+      renderRuns();
+    });
+  });
+  function cell(text, cls) { return el("td", cls, text); }
+  var runsTipped = false;
+  try { runsTipped = window.localStorage.getItem("clawbio.observe.runs.tipped") === "1"; } catch (e) { /* ignore */ }
+  function renderRunsToggle() {
+    var all = state.snapshot.runs, n = all.length;
+    document.getElementById("runs-label").textContent = "Runs (" + n + ")";
+    var btn = document.getElementById("runs-toggle");
+    btn.textContent = state.runsCollapsed ? "Show all runs (" + n + ") \u25BC" : "Hide runs \u25B2";
+    btn.setAttribute("aria-expanded", state.runsCollapsed ? "false" : "true");
+    document.getElementById("runs-tip").style.display = runsTipped ? "none" : "";
+    document.getElementById("runs-section").className = state.runsCollapsed ? "collapsed" : "";
+    var summary = document.getElementById("runs-summary"); clear(summary);
+    if (!state.runsCollapsed) return;
+    var run = findRun(state.selectedTrace);
+    summary.appendChild(el("span", "muted", "showing:"));
+    if (run) {
+      summary.appendChild(el("span", "label", run.label));
+      summary.appendChild(el("span", "chip st-" + run.status, SYMBOL[run.status] + " " + WORD[run.status]));
+      summary.appendChild(el("span", "mono muted", fmtDur(runDuration(run)) + " \u00B7 started " + fmtLocal(run.start)));
+    } else summary.appendChild(el("span", "muted", "no run selected"));
+    var hidden = n - (run ? 1 : 0);
+    if (hidden > 0) summary.appendChild(el("span", "muted", "\u00B7 " + hidden + " more run" + (hidden === 1 ? "" : "s") + " hidden"));
+  }
+  function setRunsCollapsed(collapsed) {
+    state.runsCollapsed = collapsed;
+    runsTipped = true;
+    try {
+      window.localStorage.setItem("clawbio.observe.runs", collapsed ? "collapsed" : "expanded");
+      window.localStorage.setItem("clawbio.observe.runs.tipped", "1");
+    } catch (e) { /* ignore */ }
+    renderRuns();
+  }
+  document.getElementById("runs-toggle").addEventListener("click", function () { setRunsCollapsed(!state.runsCollapsed); });
+  document.getElementById("runs-summary").addEventListener("click", function () { setRunsCollapsed(false); });
+  document.getElementById("runs-summary").addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); setRunsCollapsed(false); } });
+  function renderRuns() {
+    renderRunsToggle();
+    Array.prototype.forEach.call(heads, function (h) { if (h.getAttribute("data-key") === state.sortKey) h.setAttribute("data-dir", state.sortDir); else h.removeAttribute("data-dir"); });
+    var all = state.snapshot.runs;
+    document.getElementById("runs-empty").style.display = all.length ? "none" : "";
+    var shown = all.filter(matches).sort(function (a, b) {
+      var x = sortValue(a, state.sortKey), y = sortValue(b, state.sortKey);
+      var c = x < y ? -1 : x > y ? 1 : 0;
+      return state.sortDir === "asc" ? c : -c;
+    });
+    document.getElementById("count").textContent = !all.length ? "" : shown.length === all.length ? "all " + all.length + " runs" : shown.length + " of " + all.length + " runs match";
+    var body = document.getElementById("rows"); clear(body);
+    if (all.length && !shown.length) { var tr0 = el("tr"), td0 = el("td", "empty hint", "No run matches. Clear the search or the filter."); td0.colSpan = 7; tr0.appendChild(td0); body.appendChild(tr0); }
+    shown.forEach(function (run) {
+      var tr = el("tr", "run"); tr.setAttribute("aria-selected", run.trace_id === state.selectedTrace ? "true" : "false");
+      var st = cell(""); st.appendChild(el("span", "chip st-" + run.status, SYMBOL[run.status] + " " + WORD[run.status])); tr.appendChild(st);
+      var lab = cell(""); var label = el("div", "label"); highlight(run.label, label); lab.appendChild(label);
+      if (run.status === "error") lab.appendChild(el("div", "err", errorText(firstError(run))));
+      var askedRow = askedLine(run); if (askedRow) lab.appendChild(askedRow);
+      tr.appendChild(lab);
+      tr.appendChild(cell(fmtLocal(run.start), "mono"));
+      var d = cell(fmtDur(runDuration(run)), "num"); if (runPaced(run)) { d.appendChild(document.createTextNode(" ")); d.appendChild(el("span", "chip pace", "paced")); } tr.appendChild(d);
+      tr.appendChild(cell(runSteps(run).length, "num"));
+      tr.appendChild(cell(run.counts.tools, "num"));
+      tr.appendChild(cell(run.counts.errors, "num" + (run.counts.errors ? " st-error" : "")));
+      tr.addEventListener("click", function () {
+        state.selectedTrace = run.trace_id; state.selectedNode = null;
+        state.follow = false; syncFollow();
+        renderRuns(); renderDetail(); renderInspect();
+      });
+      body.appendChild(tr);
+    });
+    var foot = document.getElementById("foot"); clear(foot);
+    if (all.length) {
+      var ftr = el("tr"), failed = all.filter(function (r) { return r.status === "error"; }).length, running = all.filter(function (r) { return r.status === "running"; }).length;
+      var sum = function (f) { return all.reduce(function (a, r) { return a + f(r); }, 0); };
+      var t1 = cell(all.length + " run" + (all.length === 1 ? "" : "s") + (failed ? ", " + failed + " failed" : "") + (running ? ", " + running + " running" : "")); t1.colSpan = 3; ftr.appendChild(t1);
+      ftr.appendChild(cell(fmtDur(sum(function (r) { return runDuration(r) || 0; })) + " total", "num"));
+      ftr.appendChild(cell(sum(function (r) { return runSteps(r).length; }), "num"));
+      ftr.appendChild(cell(sum(function (r) { return r.counts.tools; }), "num"));
+      ftr.appendChild(cell(sum(function (r) { return r.counts.errors; }), "num"));
+      foot.appendChild(ftr);
+    }
+  }
+  document.getElementById("search").addEventListener("input", function (ev) { state.query = (ev.target.value || "").trim(); renderRuns(); });
+  var failedBtn = document.getElementById("failed-only");
+  failedBtn.addEventListener("click", function () { state.failedOnly = !state.failedOnly; failedBtn.setAttribute("aria-pressed", state.failedOnly ? "true" : "false"); renderRuns(); });
+
+  // ---- run card + timeline ----
+  var tip = document.getElementById("tip");
+  function niceStep(total) { var c = [0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1800]; for (var i = 0; i < c.length; i++) if (total / c[i] <= 8) return c[i]; return 3600; }
+  function renderRunCard(run) {
+    var box = document.getElementById("runcard"); clear(box);
+    if (!run) { box.appendChild(el("p", "hint", state.snapshot.runs.length ? "Choose a run in the table above." : "Waiting for the first run…")); return; }
+    var card = el("div", "card runcard st-" + run.status);
+    var title = el("div", "title");
+    title.appendChild(el("span", "name", run.label));
+    title.appendChild(el("span", "chip st-" + run.status, SYMBOL[run.status] + " " + WORD[run.status]));
+    card.appendChild(title);
+    var meta = el("div", "meta");
+    meta.appendChild(el("span", null, "started " + fmtLocal(run.start, { date: true })));
+    meta.appendChild(el("span", null, (run.status === "running" ? "running for " : "took ") + fmtDur(runDuration(run))));
+    meta.appendChild(el("span", null, counts(run.counts)));
+    if (state.level >= 3) meta.appendChild(el("span", null, "trace " + run.trace_id));
+    card.appendChild(meta);
+    var asked = askedLine(run); if (asked) card.appendChild(asked);
+    var skills = runSkills(run), many = skills.length > 1;
+    var summaryLines = [];
+    skills.forEach(function (n) { (n.summary || []).forEach(function (s) { summaryLines.push((many ? n.name + ": " : "") + s); }); });
+    if (summaryLines.length) { var ul = el("ul", "summary"); summaryLines.forEach(function (s) { ul.appendChild(el("li", null, s)); }); card.appendChild(ul); }
+    else if (run.status === "ok" && skills.length) card.appendChild(el("p", "hint", "The skill finished but left no summary lines; open its report from the links below."));
+    if (run.status === "error") {
+      var e = firstError(run), fail = el("div", "fail", "Failed: " + errorText(e));
+      if (e && typeof e.attrs.error === "string") fail.appendChild(el("div", "hint", e.attrs.error));
+      card.appendChild(fail);
+    }
+    var links = el("div", "links"), anyLink = false;
+    skills.forEach(function (n) {
+      linkKeys(n.links).forEach(function (k) {
+        var full = n.links[k];
+        links.appendChild(el("strong", null, (many ? n.name + " \u00B7 " : "") + linkLabel(k)));
+        var what = el("span", "what"); what.appendChild(pathSpan(full, baseName(full, k === "reproducibility"))); what.appendChild(copyButton(full)); links.appendChild(what);
+        links.appendChild(el("span", "why", linkWhy(k)));
+        anyLink = true;
+      });
+    });
+    if (anyLink) card.appendChild(links);
+    box.appendChild(card);
+  }
+  function renderTimeline(run) {
+    var labels = document.getElementById("labels"), bars = document.getElementById("bars"), axis = document.getElementById("axis");
+    clear(labels); clear(bars); clear(axis);
+    var tl = document.getElementById("timeline"), legend = document.getElementById("legend");
+    if (!run || state.level === 0) {
+      tl.style.display = "none"; legend.style.display = "none";
+      if (run) document.getElementById("runcard").appendChild(el("p", "hint", "Detail level 0 shows the result only. Choose 1 to see the steps on a timeline, 2 to add the tools they ran."));
+      return;
+    }
+    tl.style.display = ""; legend.style.display = "";
+    var anyIO = run.nodes.some(function (n) { return n.kind === "step" && visible(n) && ioLine(n) !== null; });
+    var twoLine = state.level >= 3 || anyIO;
+    document.documentElement.style.setProperty("--row-h", twoLine ? "44px" : "30px");
+    tl.className = twoLine ? "tl detailed" : "tl";
+    var order = run.nodes.slice().sort(function (a, b) { return (a.start || 0) - (b.start || 0) || (a.id < b.id ? -1 : 1); });
+    var numberOf = {}; order.forEach(function (n, i) { numberOf[n.id] = i + 1; });
+    var t0 = run.start, total = Math.max(runEnd(run) - t0, 0.001), step = niceStep(total);
+    for (var t = 0; t <= total + 1e-9; t += step) { var s = el("span", null, (t % 1 === 0 ? t : t.toFixed(1)) + " s"); s.style.left = (t / total * 100) + "%"; axis.appendChild(s); }
+    bars.style.setProperty("--grid-w", (step / total * 100) + "%");
+    var byId = {}; run.nodes.forEach(function (n) { byId[n.id] = n; });
+    var slowest = null;
+    run.nodes.forEach(function (n) { if (n.kind === "step" && n.end !== null) { var w = realWork(n); if (w !== null && (slowest === null || w > realWork(slowest))) slowest = n; } });
+    var depthOf = {}, hidden = {}, shown = 0;
+    run.nodes.forEach(function (n) {
+      var parentDepth = n.parent && depthOf[n.parent] !== undefined ? depthOf[n.parent] : -1;
+      var parentHidden = n.parent ? !!hidden[n.parent] : false;
+      if (!visible(n)) { depthOf[n.id] = parentDepth; hidden[n.id] = parentHidden; return; }
+      depthOf[n.id] = parentDepth + 1;
+      hidden[n.id] = parentHidden || (n.parent && state.collapsed[n.parent]) || false;
+      if (hidden[n.id]) return;
+      shown++;
+      var selected = n.id === state.selectedNode ? "true" : "false";
+      var l = el("div", "lrow"); l.setAttribute("role", "treeitem"); l.setAttribute("aria-selected", selected);
+      l.style.paddingLeft = (4 + depthOf[n.id] * 14) + "px";
+      l.style.borderLeftColor = n.status === "error" ? "var(--st-error)" : (KIND_COLOR[n.kind] || KIND_COLOR.span);
+      l.appendChild(el("span", "num", "#" + numberOf[n.id]));
+      var hasKids = (n.children || []).some(function (c) { return byId[c] && visible(byId[c]); });
+      var toggle = el("button", "toggle", hasKids ? (state.collapsed[n.id] ? "▸" : "▾") : ""); toggle.type = "button";
+      toggle.setAttribute("aria-label", state.collapsed[n.id] ? "expand" : "collapse");
+      if (hasKids) toggle.addEventListener("click", function (ev) { ev.stopPropagation(); state.collapsed[n.id] = !state.collapsed[n.id]; renderDetail(); });
+      l.appendChild(toggle);
+      l.appendChild(el("span", "sym st-" + n.status, SYMBOL[n.status]));
+      l.appendChild(el("span", "kind", n.kind === "python" ? "script" : n.kind));
+      l.appendChild(el("span", "name", n.name));
+      if (n.version) l.appendChild(el("span", "chip ver", n.version));
+      if (n.kind === "tool" && n.attrs && n.attrs.exit_code !== undefined && n.status !== "running") l.appendChild(el("span", "chip " + (n.attrs.exit_code === 0 ? "exit-ok" : "exit-bad"), "exit " + n.attrs.exit_code));
+      var loops = loopCount(n); // automatic steps already end with "×N" in their label: never show it twice
+      if (loops !== null && !/\u00d7\d+\s*$/.test(n.name)) { var lc = el("span", "chip loops", "\u00d7" + loops); lc.title = "repeated " + loops + " times"; l.appendChild(lc); }
+      var io = n.kind === "step" ? ioLine(n) : null;
+      if (io && state.level < 3) { var ioSpan = el("span", "more io", io); ioSpan.title = io; l.appendChild(ioSpan); }
+      if (state.level >= 3) {
+        var bits = io ? [io] : ["started " + fmtLocal(n.start, { ms: true })];
+        if (n.end !== null && n.end !== undefined) bits.push("ended " + fmtLocal(n.end, { ms: true }));
+        if (n.host || n.pid !== null) bits.push((n.host || "?") + " pid " + (n.pid === null ? "?" : n.pid));
+        if ("clawbio.python.packages" in (n.attrs || {})) { var pk = packagesOf(n) || {}; var keys = Object.keys(pk); bits.push("packages: " + (keys.length ? keys.length + " (" + keys.sort().slice(0, 4).join(", ") + (keys.length > 4 ? ", …" : "") + ")" : NO_PACKAGES)); }
+        friendlyAttrs(n).forEach(function (p) { bits.push(p[0] + " " + p[1]); });
+        var moreSpan = el("span", "more", bits.join(" · ")); moreSpan.title = bits.join("\n"); l.appendChild(moreSpan);
+      }
+      var select = function () { state.selectedNode = n.id; renderDetail(); renderInspect(); };
+      l.addEventListener("click", select);
+      labels.appendChild(l);
+      var b = el("div", "brow"); b.setAttribute("aria-selected", selected);
+      var d = nodeDuration(n);
+      if (n.start !== null && n.start !== undefined) {
+        var leftPct = Math.min(100, Math.max(0, (n.start - t0) / total * 100));
+        var widthPct = Math.min(100 - leftPct, Math.max(0.3, (d || 0) / total * 100));
+        var bar = el("div", "bar" + (n === slowest ? " slow" : ""));
+        bar.style.left = leftPct + "%"; bar.style.width = widthPct + "%";
+        var color = n.status === "error" ? "var(--st-error)" : n.status === "lost" ? "var(--st-lost)" : KIND_COLOR[n.kind] || KIND_COLOR.span;
+        var p = pace(n);
+        if (p !== null && d > 0 && n.status !== "running") {
+          var real = el("div", "real"); real.style.background = color; real.style.width = (Math.max(0, d - p) / d * 100) + "%";
+          var pau = el("div", "pause hatch"); pau.style.backgroundColor = color;
+          bar.appendChild(real); bar.appendChild(pau);
+        } else { bar.style.background = color; }
+        var text = kindWord(n) + " " + n.name + "\nstarted " + fmtLocal(n.start, { ms: true }) + " (+" + (n.start - t0).toFixed(2) + " s into the run)\n" +
+          (n.status === "running" ? "running for " : "duration ") + fmtDur(d) + (p !== null ? "\nof which demo pause " + fmtDur(p) + ", real work " + fmtDur(realWork(n)) : "") +
+          "\n" + WORD[n.status] + (n.status === "error" ? ": " + errorText(n) : "") + (n.kind === "tool" && typeof n.attrs["input.value"] === "string" ? "\n$ " + n.attrs["input.value"] : "");
+        if (n.kind === "step") { var tio = stepIO(n), tg = stepGives(n, tio); if (tio.inputs) text += "\ngets: " + tio.inputs.join(", "); if (tg) text += "\ngives: " + tg.join(", "); }
+        bar.addEventListener("mousemove", function (ev) { tip.textContent = text; tip.style.display = "block"; tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY + 14) + "px"; });
+        bar.addEventListener("mouseleave", function () { tip.style.display = "none"; });
+        b.appendChild(bar);
+        // Duration, demo-pace chip and "slowest" marker sit after the bar when there is room,
+        // else inside its right end; never in the label column, so rows keep one line.
+        var tag = el("span", "tag"); var parts = [];
+        tag.appendChild(el("span", null, n.status === "lost" ? "lost" : fmtDur(d) + (n.status === "running" ? " …" : "")));
+        if (p !== null) tag.appendChild(el("span", "chip pace", "demo pace +" + fmtDur(p)));
+        if (n === slowest) tag.appendChild(el("span", "slowtag", "slowest real work"));
+        // Space the tag needs, in px, against the measured width of the bar column.
+        var needPx = 12 + 48 + (p !== null ? 96 : 0) + (n === slowest ? 132 : 0);
+        var axisPx = bars.clientWidth || 800;
+        var afterPx = (100 - leftPct - widthPct) / 100 * axisPx, beforePx = leftPct / 100 * axisPx, barPx = widthPct / 100 * axisPx;
+        if (afterPx >= needPx) { tag.style.left = "calc(" + (leftPct + widthPct) + "% + 6px)"; }
+        else if (beforePx >= needPx) { tag.className = "tag before"; tag.style.right = "calc(" + (100 - leftPct) + "% + 6px)"; }
+        else if (barPx >= needPx) { tag.className = "tag inside"; tag.style.right = "calc(" + (100 - leftPct - widthPct) + "% + 6px)"; }
+        else { tag.style.left = "calc(" + (leftPct + widthPct) + "% + 6px)"; }
+        b.appendChild(tag);
+      }
+      b.addEventListener("click", select);
+      bars.appendChild(b);
+    });
+    if (!shown) { var none = el("div", "none", "No steps recorded for this run yet."); labels.appendChild(none); }
+  }
+  function renderDetail() { var run = findRun(state.selectedTrace); renderRunCard(run); renderTimeline(run); }
+
+  // ---- inspect panel with tabs ----
+  function children(run, n) { return run.nodes.filter(function (c) { return c.parent === n.id; }); }
+  function descendants(run, n) { var out = []; children(run, n).forEach(function (c) { out.push(c); out = out.concat(descendants(run, c)); }); return out; }
+  function tabOverview(run, n, pane) {
+    var d = nodeDuration(n), steps = descendants(run, n).filter(function (c) { return c.kind === "step"; });
+    var totalPace = steps.reduce(function (a, s) { return a + (pace(s) || 0); }, 0) + (pace(n) || 0);
+    var s = n.name + (n.status === "running" ? " has been running for " : " ran for ") + fmtDur(d) + (n.status === "running" ? "" : " and " + WORD[n.status]);
+    if (steps.length) s += "; " + steps.length + " step" + (steps.length === 1 ? "" : "s");
+    if (totalPace && n.status !== "running") s += "; demo pause " + fmtDur(totalPace) + " (real work about " + fmtDur(Math.max(0, d - totalPace)) + ")";
+    pane.appendChild(el("p", "lead", s + "."));
+    if (n.status === "error") pane.appendChild(el("p", "st-error", "Why it failed: " + errorText(n) + "."));
+    if (n.kind === "skill" && run.caller) {
+      var ptxt = promptText(run), who = agentName(run.caller.agent);
+      pane.appendChild(el("p", "lead", ptxt === null ? "Started by " + who + " (no prompt recorded)." : "Started by " + who + " for the prompt: \u201c" + ptxt + "\u201d"));
+    }
+    if (n.status === "lost") pane.appendChild(el("p", "hint", "This step started but its process ended without reporting back, for example after a crash or Ctrl-C."));
+    var dl = el("dl"); function add(k, v, mono) { dl.appendChild(el("dt", null, k)); dl.appendChild(el("dd", mono ? "mono" : null, v)); }
+    add("what", kindWord(n)); if (n.version) add(n.kind === "python" ? "python version" : n.kind === "tool" ? "tool version" : "version", n.version, true);
+    if (n.kind === "tool" && n.attrs.exit_code !== undefined) add("exit code", String(n.attrs.exit_code));
+    var loopsN = loopCount(n), auto = !!(n.attrs || {})["clawbio.step.auto"];
+    if (loopsN !== null) add("repeated", loopsN + " times" + (auto ? " (a loop in main())" : ""));
+    var fn = (n.attrs || {})["code.function"], fp = (n.attrs || {})["code.filepath"], ln = (n.attrs || {})["code.lineno"];
+    if (fn) add("function", fn + (fp ? " \u00b7 " + fp + (ln !== undefined && ln !== null ? " line " + ln : "") : (ln !== undefined && ln !== null ? " \u00b7 line " + ln : "")), true);
+    add("started", fmtLocal(n.start, { date: true, ms: true }), true); if (n.end !== null && n.end !== undefined) add("ended", fmtLocal(n.end, { date: true, ms: true }), true);
+    var parent = n.parent ? findNode(run, n.parent) : null; if (parent) add("part of", parent.name);
+    if (steps.length) add("steps", steps.map(function (c) { return c.name; }).join(" → "));
+    pane.appendChild(dl);
+    var note = paceNote(n); if (note) pane.appendChild(el("div", "note", note));
+    if (n.kind === "step" && auto) pane.appendChild(el("p", "hint", "This step was detected automatically from the functions main() calls."));
+    if (n.kind === "step") ioLists(n, pane);
+    if (n.summary && n.summary.length) { pane.appendChild(el("h3", null, "Results")); var ul = el("ul"); n.summary.forEach(function (l) { ul.appendChild(el("li", null, l)); }); pane.appendChild(ul); }
+  }
+  function ioLists(n, pane) {
+    var io = stepIO(n), gives = stepGives(n, io);
+    if (!io.inputs && !gives) { pane.appendChild(el("p", "hint", "This step did not say what it reads or writes.")); return; }
+    function list(title, items, empty) {
+      pane.appendChild(el("h3", null, title));
+      if (!items || !items.length) { pane.appendChild(el("p", "hint", empty)); return; }
+      var ul = el("ul", "io"); items.forEach(function (t) { ul.appendChild(el("li", null, t)); }); pane.appendChild(ul);
+    }
+    list("Gets (inputs)", io.inputs, "nothing recorded");
+    list("Gives (outputs)", gives, n.status === "running" ? "working\u2026" : "nothing recorded");
+  }
+  function tabIO(run, n, pane) {
+    var a = n.attrs || {}, dl = el("dl"), any = false;
+    function add(k, full, short, why) {
+      dl.appendChild(el("dt", null, k)); var dd = el("dd");
+      dd.appendChild(pathSpan(full, short)); if (short !== full) dd.appendChild(copyButton(full));
+      if (why) dd.appendChild(el("span", "why", why));
+      dl.appendChild(dd); any = true;
+    }
+    if (typeof a["input.value"] === "string" && n.kind === "tool") { pane.appendChild(el("h3", null, "command")); pane.appendChild(el("pre", null, a["input.value"])); any = true; }
+    else if (typeof a["input.value"] === "string") add("Input", a["input.value"], baseName(a["input.value"]), "the file this run read");
+    if (typeof a["output.value"] === "string") add(n.kind === "tool" ? "Output" : "Output folder", a["output.value"], a["output.value"], "everything below was written here");
+    linkKeys(n.links).forEach(function (k) { add(linkLabel(k), n.links[k], baseName(n.links[k], k === "reproducibility"), linkWhy(k)); });
+    Object.keys(a).filter(function (k) { return k.indexOf("clawbio.parameter.") === 0; }).forEach(function (k) { add("parameter " + k.slice("clawbio.parameter.".length), String(a[k]), String(a[k])); });
+    if (typeof a["code.filepath"] === "string") add("Script file", a["code.filepath"], baseName(a["code.filepath"]), "the Python script that ran");
+    if (n.kind === "step") { var sio = stepIO(n); if (sio.inputs || sio.outputs || n.status === "running") { pane.appendChild(dl); ioLists(n, pane); return; } }
+    if (typeof a.stderr === "string") { pane.appendChild(el("h3", null, "stderr")); pane.appendChild(el("pre", null, a.stderr)); any = true; }
+    pane.appendChild(dl);
+    if (!any) pane.appendChild(el("p", "hint", "This " + kindWord(n).toLowerCase() + " recorded no inputs or outputs of its own; look at the skill above it."));
+  }
+  function tabEnv(run, n, pane) {
+    var a = n.attrs || {}, dl = el("dl"); function add(k, v) { dl.appendChild(el("dt", null, k)); dl.appendChild(el("dd", null, v)); }
+    var src = n.kind === "python" ? n : run.nodes.filter(function (c) { return c.kind === "python" && (c.id === n.parent || c.parent === n.id); })[0] || null;
+    if (src) {
+      var sa = src.attrs || {};
+      if (sa["process.runtime.version"]) add("python version", (sa["process.runtime.name"] ? sa["process.runtime.name"] + " " : "") + sa["process.runtime.version"]);
+      if (sa["clawbio.version"]) add("clawbio version", sa["clawbio.version"]);
+      if (src !== n) add("from", "the script " + src.name);
+    }
+    if (a["gen_ai.agent.version"]) add("skill version", a["gen_ai.agent.version"]);
+    if (a["clawbio.sandbox.enabled"] !== undefined) add("sandboxed", a["clawbio.sandbox.enabled"] ? "yes" : "no");
+    if (a["clawbio.tool.version"]) add("tool version", a["clawbio.tool.version"]);
+    if (a["clawbio.tool.container"]) add("container", a["clawbio.tool.container"]);
+    add("process", (n.host || "?") + " pid " + (n.pid === null || n.pid === undefined ? "?" : n.pid));
+    pane.appendChild(dl);
+    var pk = src ? packagesOf(src) : null;
+    if (src && "clawbio.python.packages" in (src.attrs || {})) {
+      pane.appendChild(el("h3", null, "Python packages used" + (src !== n ? " by " + src.name : "")));
+      var keys = pk ? Object.keys(pk).sort() : [];
+      if (!keys.length) pane.appendChild(el("p", "hint", NO_PACKAGES));
+      else { var t = el("table"); keys.forEach(function (k) { var tr = el("tr"); tr.appendChild(el("td", null, k)); tr.appendChild(el("td", null, String(pk[k]))); t.appendChild(tr); }); pane.appendChild(t); }
+    }
+  }
+  function tabRaw(run, n, pane) {
+    var t = el("table"); function row(k, v) { var tr = el("tr"); tr.appendChild(el("td", null, k)); tr.appendChild(el("td", null, v)); t.appendChild(tr); }
+    t.className = "mono";
+    row("id", n.id); row("parent", n.parent || "–"); row("trace", run.trace_id); row("kind", n.kind); row("status", n.status);
+    row("start (UTC)", fmtIso(n.start)); row("end (UTC)", fmtIso(n.end));
+    row("host", n.host || "–"); row("pid", n.pid === null || n.pid === undefined ? "–" : String(n.pid));
+    Object.keys(n.attrs || {}).sort().forEach(function (k) { var v = n.attrs[k]; row(k, typeof v === "string" ? v : JSON.stringify(v)); });
+    pane.appendChild(t);
+  }
+  function renderInspect() {
+    var head = document.getElementById("phead"), tabs = document.getElementById("inspect-tabs"), pane = document.getElementById("pane");
+    clear(head); clear(tabs); clear(pane);
+    var run = findRun(state.selectedTrace), n = findNode(run, state.selectedNode);
+    if (!n) {
+      head.appendChild(el("div", "name", "Inspect"));
+      head.appendChild(el("div", "hint", "Click a row of the timeline to see what that step did, what it read and wrote, and the software it ran with."));
+      return;
+    }
+    head.appendChild(el("div", "name", n.name));
+    var line = el("div", "hint"); line.appendChild(el("span", "chip st-" + n.status, SYMBOL[n.status] + " " + WORD[n.status]));
+    line.appendChild(document.createTextNode(" " + kindWord(n) + (n.version ? " · " + n.version : "") + " · " + fmtDur(nodeDuration(n)))); head.appendChild(line);
+    line.className = "hint mono";
+    TABS.forEach(function (t) {
+      var b = el("button", null, t[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", state.tab === t[0] ? "true" : "false");
+      b.addEventListener("click", function () { state.tab = t[0]; renderInspect(); }); tabs.appendChild(b);
+    });
+    ({ overview: tabOverview, io: tabIO, env: tabEnv, raw: tabRaw })[state.tab](run, n, pane);
+  }
+
+  function renderAll() { renderRuns(); renderDetail(); renderInspect(); syncLevel(); }
+
+  // ---- controls ----
+  function syncLevel() {
+    var buttons = document.getElementById("levels").querySelectorAll("button");
+    for (var i = 0; i < buttons.length; i++) buttons[i].setAttribute("aria-pressed", Number(buttons[i].getAttribute("data-level")) === state.level ? "true" : "false");
+  }
+  function syncFollow() { document.getElementById("follow").setAttribute("aria-pressed", state.follow ? "true" : "false"); }
+  function setLevel(level) { state.level = level; try { window.localStorage.setItem("clawbio.observe.level", String(level)); } catch (e) { /* ignore */ } renderAll(); }
+  document.getElementById("levels").addEventListener("click", function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest("button[data-level]") : null;
+    if (btn) setLevel(Number(btn.getAttribute("data-level")));
+  });
+  function toggleFollow() { state.follow = !state.follow; syncFollow(); if (state.follow) applyFollow(); renderAll(); }
+  document.getElementById("follow").addEventListener("click", toggleFollow);
+  document.addEventListener("keydown", function (ev) {
+    if (ev.target && /input|textarea|select/i.test(ev.target.tagName || "")) return;
+    if (ev.key === "s") setLevel(2);
+    if (ev.key === "d") setLevel(3);
+    if (ev.key === "f") toggleFollow();
+    if (ev.key === "r") setRunsCollapsed(!state.runsCollapsed);
+  });
+  function applyFollow() {
+    if (!state.follow || !state.snapshot.runs.length) return;
+    var newest = state.snapshot.runs[0];
+    if (newest.trace_id !== state.selectedTrace) { state.selectedTrace = newest.trace_id; state.selectedNode = null; }
+  }
+
+  // ---- data intake ----
+  function setSource(text, cls) { var p = document.getElementById("source"); p.textContent = text; p.className = "pill " + cls; }
+  function accept(snapshot) {
+    if (!snapshot || !Array.isArray(snapshot.runs)) return;
+    state.snapshot = snapshot;
+    if (state.selectedTrace && !findRun(state.selectedTrace)) { state.selectedTrace = null; state.selectedNode = null; }
+    applyFollow();
+    if (!state.selectedTrace && snapshot.runs.length) state.selectedTrace = snapshot.runs[0].trace_id;
+    if (urlNode && !state.selectedNode) {
+      snapshot.runs.forEach(function (r) { r.nodes.forEach(function (n) { if (n.id === urlNode[1]) { state.selectedTrace = r.trace_id; state.selectedNode = n.id; state.follow = false; syncFollow(); } }); });
+    }
+    renderAll();
+  }
+  function anythingRunning() { return state.snapshot.runs.some(function (r) { return r.status === "running"; }); }
+  window.setInterval(function () { if (state.live && anythingRunning()) { renderRuns(); renderDetail(); } }, 1000);
+
+  if (window.__CLAWBIO_TRACE__) {
+    state.live = false;
+    setSource("exported snapshot · " + fmtLocal(window.__CLAWBIO_TRACE__.generated_at, { date: true }), "offline");
+    accept(window.__CLAWBIO_TRACE__);
+  } else {
+    state.live = true;
+    var fallbackTimer = null;
+    var pollFallback = function () {
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", "/api/snapshot");
+      xhr.onload = function () { try { accept(JSON.parse(xhr.responseText)); setSource("live (polling)", "live"); } catch (e) { setSource("disconnected", "offline"); } };
+      xhr.onerror = function () { setSource("disconnected – is clawbio observe --web still running?", "offline"); };
+      xhr.send();
+    };
+    if (window.EventSource) {
+      var es = new EventSource("/api/stream");
+      es.addEventListener("snapshot", function (ev) { setSource("live", "live"); try { accept(JSON.parse(ev.data)); } catch (e) { /* skip a bad frame */ } });
+      es.onerror = function () { setSource("reconnecting…", "offline"); if (!fallbackTimer) fallbackTimer = window.setInterval(pollFallback, 2000); };
+      es.onopen = function () { if (fallbackTimer) { window.clearInterval(fallbackTimer); fallbackTimer = null; } };
+    } else {
+      pollFallback();
+      fallbackTimer = window.setInterval(pollFallback, 2000);
+    }
+    renderAll();
+  }
+})();
+</script>
+</body>
+</html>
