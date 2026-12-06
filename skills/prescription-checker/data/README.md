@@ -10,6 +10,13 @@ A subset of the [DDInter](https://ddinter.scbdd.com/) download, licensed CC BY-N
 
 It is enough for the demo and nothing else. For real use, download all 14 files from https://ddinter.scbdd.com/download/ and pass the folder with `--ddinter-dir`.
 
+## ddinter_drug_names.csv
+
+The names of every drug in [DDInter](https://ddinter.scbdd.com/), licensed CC BY-NC-SA 4.0 like the subset above.
+
+- Built on 2026-12-06 from all 14 ATC files of the DDInter download: every distinct value of `Drug_A` and `Drug_B`, stripped, lowercased and sorted. One column, `name`; 1,971 names.
+- It lets the skill tell a real DDInter drug from a misspelling when only the bundled subset is loaded. A name in this file with no rows in the loaded DDInter data is reported as `NOT CHECKED (full DDInter not loaded)`, never as unknown or safe.
+
 Cite:
 
 - Xiong G, et al. DDInter: an online drug-drug interaction database towards improving clinical decision-making and patient safety. Nucleic Acids Res. 2022;50(D1):D1200-D1207. https://doi.org/10.1093/nar/gkab880

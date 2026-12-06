@@ -163,7 +163,7 @@ Expected output: verdict FLAGGED (AVOID) for ibuprofen in the synthetic 85-year-
 1. Every prescribed drug is compared with every current drug and with every other prescribed drug (DDInter, then class rules).
 2. Every drug-condition rule whose drug list holds the prescribed drug is tested against each condition (brackets removed), the pregnancy flag and lab-derived conditions (eGFR < 30, potassium > 5.0 mmol/L, QTc ≥ 470 ms).
 3. Every allergy is read as a drug name first, then matched against the allergy groups.
-4. Flags are sorted by level, then type, then drug. The verdict is FLAGGED (top level) if any flag exists, UNKNOWN DRUG if a prescribed name could not be read, NO PRESCRIPTION when nothing was prescribed, otherwise NO FLAG FOUND.
+4. Flags are sorted by level, then type, then drug. The verdict is FLAGGED (top level) if any flag exists, UNKNOWN DRUG if a prescribed name could not be read, NOT CHECKED (full DDInter not loaded) if a prescribed name is a real DDInter drug (`data/ddinter_drug_names.csv`) with no rows in the DDInter data that was loaded, NO PRESCRIPTION when nothing was prescribed, otherwise NO FLAG FOUND.
 
 **Key thresholds**: DDInter severity mapping as above; Beers rules apply from age 65; the Reye rule applies to age 18 and under (aspirin Drug Facts: children and teenagers); the codeine and tramadol rules follow the FDA 2017 age limits (under 12; under 18 after tonsil or adenoid surgery).
 
@@ -227,7 +227,8 @@ output_directory/
 - **DDInter "Unknown" is not "none".** It means DDInter lists the pair without a graded severity; it is reported as REVIEW.
 - **Fuzzy matching can mislead.** A typo is accepted only when exactly one name is within 2 edits, and the report always shows what each name was read as.
 - **Brackets are context.** "Acne (on hold during pregnancy)" does not trigger pregnancy rules; the pregnancy flag and a "Pregnancy" condition do.
-- **DDInter is downloaded on first use.** Outside `--demo`, the skill fetches all 14 DDInter files from ddinter.scbdd.com into `~/.cache/clawbio/ddinter` (or `CLAWBIO_DDINTER_DIR`, or `--ddinter-dir`) and reuses them after that. `--no-fetch` uses the bundled subset, which only holds pairs with the demo patient's six medicines, and the report then carries a warning.
+- **DDInter is downloaded on first use.** Outside `--demo`, the skill fetches all 14 DDInter files from ddinter.scbdd.com into `~/.cache/clawbio/ddinter` (or `CLAWBIO_DDINTER_DIR`, or `--ddinter-dir`) and reuses them after that. `--no-fetch` uses the bundled subset, which only holds pairs with the demo patient's six medicines, and the report then carries a warning. If the download fails (no internet, a proxy), the skill does not stop: it falls back to the subset with the same warning plus the download error, in the report and on stdout.
+- **NOT CHECKED is not safe and not unknown.** With only the subset loaded, a prescribed drug that DDInter holds but the subset has no rows for gets the verdict `NOT CHECKED (full DDInter not loaded)` (flags found by the rule tables still give FLAGGED). The fix is to run once with internet or pass `--ddinter-dir` with the 14 CSVs from https://ddinter.scbdd.com/download/. UNKNOWN DRUG is only for names that are not a DDInter drug, brand or alias.
 - **Doses are ignored.** Rules that depend on dose (such as aspirin above 325 mg a day in Beers) are left out, and low-dose aspirin is not treated as an NSAID.
 
 ## Safety

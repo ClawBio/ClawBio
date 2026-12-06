@@ -111,6 +111,58 @@ def test_unknown_prescribed_name_gives_unknown_drug_verdict():
     assert result.verdict == "UNKNOWN DRUG"
 
 
+def test_ddinter_drug_in_the_names_file_but_not_in_the_loaded_data_is_not_checked_never_unknown():
+    ddi, rules = bundled()
+    assert "ethosuximide" in rules.ddinter_names and "ethosuximide" not in ddi.names
+    result = rx.check(patient(current_medications=["apixaban"]), ["Ethosuximide 250 mg"], ddi, rules)
+    assert result.verdict == rx.NOT_CHECKED_VERDICT
+    assert result.ddinter_unloaded == ["ethosuximide"]
+    assert result.prescribed[0].drug == "ethosuximide"
+    text = rx.render_report(patient(), ["ethosuximide"], result, [], [])
+    assert "No flag found" not in text and "--ddinter-dir" in text and "ddinter.scbdd.com/download" in text
+
+
+def test_unread_name_wins_over_not_checked_and_a_flag_wins_over_both():
+    ddi, rules = bundled()
+    result = rx.check(patient(), ["ethosuximide", "qqqzzzxxxk"], ddi, rules)
+    assert result.verdict == "UNKNOWN DRUG" and result.ddinter_unloaded == ["ethosuximide"]
+    flagged = rx.check(patient(allergies=["ethosuximide"]), ["ethosuximide"], ddi, rules)
+    assert flagged.verdict == "FLAGGED (AVOID)" and flagged.ddinter_unloaded == ["ethosuximide"]
+
+
+def test_garbage_name_is_still_unknown_drug_and_names_file_is_clean():
+    ddi, rules = bundled()
+    result = rx.check(patient(), ["qqqzzzxxxk"], ddi, rules)
+    assert result.verdict == "UNKNOWN DRUG" and result.ddinter_unloaded == []
+    with (rx.DATA_DIR / "ddinter_drug_names.csv").open(newline="", encoding="utf-8") as handle:
+        names = [row["name"] for row in csv.DictReader(handle)]
+    assert len(names) == len(set(names)) > 1900 and all(n == n.strip().lower() and n for n in names)
+
+
+def test_failed_download_falls_back_to_the_subset_with_a_warning(tmp_path, monkeypatch, capsys):
+    def offline(folder, opener=None):
+        raise OSError("no network in this test")
+
+    monkeypatch.setattr(rx, "fetch_ddinter", offline)
+    monkeypatch.setattr(rx, "DDINTER_CACHE", tmp_path / "cache")
+    out = tmp_path / "out"
+    assert rx.main(["--demo", "--prescribe", "ethosuximide", "--output", str(out)]) == 0
+    shown = capsys.readouterr().out
+    assert rx.NOT_CHECKED_VERDICT in shown and "NOT CHECKED" in shown
+    # --demo never downloads, so use a patient file to reach the download path
+    patient_file = tmp_path / "patient.json"
+    patient_file.write_text(rx.DEMO_PATIENT.read_text(encoding="utf-8"), encoding="utf-8")
+    out = tmp_path / "out2"
+    assert rx.main(["--input", str(patient_file), "--prescribe", "ethosuximide", "--output", str(out)]) == 0
+    shown = capsys.readouterr().out
+    assert "WARNING: Could not download DDInter (OSError: no network in this test)" in shown
+    report = (out / "report.md").read_text(encoding="utf-8")
+    assert "Could not download DDInter" in report and rx.NOT_CHECKED_VERDICT in report
+    summary = json.loads((out / "result.json").read_text(encoding="utf-8"))["summary"]
+    assert summary["verdict"] == rx.NOT_CHECKED_VERDICT
+    assert summary["not_checked_ddinter_not_loaded"] == ["ethosuximide"] and summary["unknown_drugs"] == []
+
+
 def test_unread_name_suggests_the_closest_names_but_does_not_use_them():
     lexicon = rx.Lexicon({"clopidogrel", "amlodipine", "amiloride", "furosemide"}, {"lasix": ["furosemide"]})
     name = lexicon.resolve("clopidogrl xyz 75 mg")[0]
@@ -657,6 +709,11 @@ None: every pair checked has a DDInter record.
     },
     {
       "namespace": "clawbio",
+      "name": "skills/prescription-checker/data/ddinter_drug_names.csv",
+      "version": "2026-12-06"
+    },
+    {
+      "namespace": "clawbio",
       "name": "skills/prescription-checker/data/drug_condition_rules.csv",
       "version": "2026-12-06"
     },
@@ -679,6 +736,7 @@ None: every pair checked has a DDInter record.
       "ibuprofen"
     ],
     "unknown_drugs": [],
+    "not_checked_ddinter_not_loaded": [],
     "did_you_mean": {}
   },
   "data": {

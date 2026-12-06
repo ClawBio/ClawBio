@@ -23,7 +23,7 @@ import os
 import re
 import sys
 import urllib.request
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -48,7 +48,7 @@ DATA_DIR = SKILL_DIR / "data"
 DEMO_PATIENT = SKILL_DIR / "demo_patient.json"
 DEMO_SUBSET = DATA_DIR / "ddinter_demo_subset.csv"
 DEMO_PRESCRIPTION = "ibuprofen"
-RULE_FILES = ("synonyms.csv", "brand_names_rxnorm.csv", "class_interaction_rules.csv", "drug_condition_rules.csv", "allergy_groups.csv")
+RULE_FILES = ("ddinter_drug_names.csv", "synonyms.csv", "brand_names_rxnorm.csv", "class_interaction_rules.csv", "drug_condition_rules.csv", "allergy_groups.csv")
 DDINTER_CAPTURED = "2026-12-05"  # date the bundled subset was cut from the DDInter download
 RULES_CHECKED = "2026-12-06"  # date the rule tables and their sources were last checked
 DDINTER_URL = "https://ddinter.scbdd.com/"
@@ -59,6 +59,8 @@ DDINTER_CACHE = Path(os.environ.get("CLAWBIO_DDINTER_DIR") or Path.home() / ".ca
 AVOID_LIST_SHOWN = 30
 
 DDINTER_COLUMNS = ("DDInterID_A", "Drug_A", "DDInterID_B", "Drug_B", "Level")
+DDINTER_DOWNLOAD_PAGE = "https://ddinter.scbdd.com/download/"
+NOT_CHECKED_VERDICT = "NOT CHECKED (full DDInter not loaded)"
 DDINTER_LEVEL = {"Major": "AVOID", "Moderate": "CAUTION", "Minor": "MONITOR", "Unknown": "REVIEW"}
 LEVELS = ("AVOID", "CAUTION", "MONITOR", "REVIEW")
 RANK = {level: i for i, level in enumerate(LEVELS)}
@@ -344,6 +346,7 @@ class Rules:
     condition_rules: list[ConditionRule]
     class_rules: list[ClassRule]
     allergy_groups: list[AllergyGroup]
+    ddinter_names: frozenset = frozenset()  # every drug name in the full DDInter download
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -385,10 +388,12 @@ def load_rules(ddi: DDInter, data_dir: Path = DATA_DIR) -> Rules:
                      r["source_name"], r["source_url"])
         for r in _read_csv(data_dir / "allergy_groups.csv")
     ]
-    vocabulary = set(ddi.names)
+    ddinter_names = frozenset(row["name"].lower() for row in _read_csv(data_dir / "ddinter_drug_names.csv")
+                              if row["name"])
+    vocabulary = set(ddi.names) | ddinter_names
     for rule in (*condition_rules, *class_rules, *allergy_groups):
         vocabulary |= rule.drugs
-    return Rules(Lexicon(vocabulary, synonyms), condition_rules, class_rules, allergy_groups)
+    return Rules(Lexicon(vocabulary, synonyms), condition_rules, class_rules, allergy_groups, ddinter_names)
 
 
 # --- patient --------------------------------------------------------------------
@@ -511,6 +516,7 @@ class Result:
     no_record: list[tuple[str, str]]
     avoid_list: list[tuple[str, list[str]]]
     not_checked: list[str]
+    ddinter_unloaded: list[str] = field(default_factory=list)  # real DDInter drugs with no rows in the loaded data
 
 
 def _age_text(rule: ConditionRule) -> str:
@@ -595,18 +601,29 @@ def check(patient: Patient, prescribed: list[str], ddi: DDInter, rules: Rules) -
             if record.level == "Major" and partner not in current_drugs:
                 avoid.setdefault(partner, set()).add(drug)
 
+    def unloaded(drug: str) -> bool:
+        return drug in rules.ddinter_names and drug not in ddi.names
+
+    ddinter_unloaded = sorted(d for d in new_drugs if unloaded(d))
+    for drug in current_drugs:
+        if unloaded(drug):
+            not_checked.add(f"current medicine '{drug}' is a DDInter drug with no rows in the DDInter data loaded, "
+                            "so its interactions were not checked")
+
     ordered = sorted(flags, key=lambda f: (RANK[f.level], f.type, f.new_drug, f.clashes_with, f.ref))
     unread = [n for n in names if n.drug is None]
     if ordered:
         verdict = f"FLAGGED ({ordered[0].level})"
     elif unread:
         verdict = "UNKNOWN DRUG"
+    elif ddinter_unloaded:
+        verdict = NOT_CHECKED_VERDICT
     elif not names:
         verdict = "NO PRESCRIPTION (avoid list only)"
     else:
         verdict = "NO FLAG FOUND"
     return Result(verdict, ordered, names, current, sorted(no_record),
-                  sorted((p, sorted(c)) for p, c in avoid.items()), sorted(not_checked))
+                  sorted((p, sorted(c)) for p, c in avoid.items()), sorted(not_checked), ddinter_unloaded)
 
 
 # --- outputs --------------------------------------------------------------------
@@ -635,6 +652,15 @@ def unread_lines(result: Result) -> list[str]:
     return out
 
 
+def unloaded_lines(result: Result) -> list[str]:
+    """One line per prescribed drug that DDInter holds but whose rows were not loaded."""
+    return [f"'{drug}' is a DDInter drug, but only part of DDInter was loaded (the bundled demo subset, or an "
+            "incomplete download), so its drug-drug interactions were not checked. Run the skill once with internet "
+            "access (it downloads DDInter to ~/.cache/clawbio/ddinter) or pass --ddinter-dir with the 14 CSV files "
+            f"from {DDINTER_DOWNLOAD_PAGE}. Drug-condition and allergy rules were still checked."
+            for drug in result.ddinter_unloaded]
+
+
 def render_report(patient: Patient, prescribed: list[str], result: Result, data_lines: list[str],
                   warnings: list[str]) -> str:
     about = [f"{patient.age:g} years" if patient.age is not None else "age not given"]
@@ -660,11 +686,14 @@ def render_report(patient: Patient, prescribed: list[str], result: Result, data_
             source = f"[{flag.source_name}]({flag.source_url})" if flag.source_url else flag.source_name
             lines.append(f"| **{flag.level}** | {flag.type} | {_cell(flag.new_drug)} | {_cell(flag.clashes_with)} | "
                          f"{_cell(flag.why)} | {_cell(source)} `{flag.ref}` |")
-    elif prescribed and not unread_lines(result):
+    elif prescribed and not unread_lines(result) and not result.ddinter_unloaded:
         lines.append("No flag found in DDInter or the rule tables. This is not proof of safety.")
     unread = unread_lines(result)
     if unread:
         lines += ["", "### Names that were not read", ""] + [f"- {line}" for line in unread]
+    unloaded = unloaded_lines(result)
+    if unloaded:
+        lines += ["", "### Not checked against DDInter", ""] + [f"- {line}" for line in unloaded]
     lines += ["", "## Names as read", "", "| List | Written | Read as | How |", "|---|---|---|---|"]
     for label, group in (("prescribed", result.prescribed), ("current", result.current)):
         for name in group:
@@ -767,6 +796,7 @@ def write_outputs(output_dir: Path, *, patient: Patient, patient_path: Path, pre
             "n_flags": len(result.flags),
             "prescribed": sorted({n.drug for n in result.prescribed if n.drug}),
             "unknown_drugs": unread,
+            "not_checked_ddinter_not_loaded": result.ddinter_unloaded,
             "did_you_mean": {n.written: list(n.suggestions) for n in result.prescribed if n.drug is None},
         },
         data={
@@ -818,29 +848,37 @@ def main(argv: list[str] | None = None) -> int:
         else:
             patient_path = args.patient
         patient = load_patient(patient_path)
+        fetch_error = ""
         ddinter_dir = args.ddinter_dir
         if ddinter_dir is None and not args.demo and not args.no_fetch:
             ddinter_dir = DDINTER_CACHE
         if ddinter_dir is not None and not args.no_fetch:
-            fetch_ddinter(ddinter_dir)
+            try:
+                fetch_ddinter(ddinter_dir)
+            except (OSError, ValueError) as exc:
+                fetch_error = f"{type(exc).__name__}: {exc}"
+                ddinter_dir = None  # fall back to the bundled subset, with a warning below
         ddinter_files = _ddinter_files(ddinter_dir) if ddinter_dir else [DEMO_SUBSET]
         ddi = DDInter.load(ddinter_files)
         rules = load_rules(ddi)
     except (OSError, ValueError) as exc:
         print(f"prescription-checker: {exc}", file=sys.stderr)
-        if isinstance(exc, OSError) and not args.no_fetch:
-            print("Could not download DDInter. Pass --ddinter-dir with a local copy, or --no-fetch to check only "
-                  "the bundled demo subset.", file=sys.stderr)
         return 2
 
     prescribed = [part.strip() for part in prescribe.split(",") if part.strip()]
     result = check(patient, prescribed, ddi, rules)
     warnings = []
-    if not ddinter_dir and not args.demo:
+    if fetch_error:
+        warnings.append(f"Could not download DDInter ({fetch_error}). Falling back to the bundled demo subset, which "
+                        "only holds pairs with the demo patient's six medicines, so drugs outside it are reported as "
+                        "not checked. Run the skill once with internet access (it downloads DDInter to "
+                        f"~/.cache/clawbio/ddinter) or pass --ddinter-dir with the 14 CSV files from {DDINTER_DOWNLOAD_PAGE}.")
+    elif not ddinter_dir and not args.demo:
         warnings.append("Drug-drug pairs were checked against the bundled DDInter demo subset, which only holds "
                         "pairs with the demo patient's six medicines (--no-fetch). Drop --no-fetch to download the full "
                         "DDInter tables.")
-        print(f"WARNING: {warnings[-1]}", file=sys.stderr)
+    for warning in warnings:
+        print(f"WARNING: {warning}")
 
     command_args: list = ["--demo"] if args.demo else ["--input", ReproPath(patient_path)]
     if args.prescribe:
@@ -859,6 +897,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {flag.level:8} {flag.type:15} {flag.new_drug} x {flag.clashes_with} [{flag.ref}]")
     for line in unread_lines(result):
         print(f"  NOT READ {line}")
+    for line in unloaded_lines(result):
+        print(f"  NOT CHECKED {line}")
     print(f"Report: {args.output.name}/report.md")
     return 0
 
