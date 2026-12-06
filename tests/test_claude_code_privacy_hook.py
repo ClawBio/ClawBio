@@ -174,3 +174,32 @@ def test_allows_a_committed_skill_script_on_the_genome(clone, files):
 def test_refuses_an_uncommitted_script_under_skills(clone, files):
     """An agent told to "run the matching skill" could write its own script there that prints the file."""
     assert clone.decide("Bash", {"command": f"python skills/scratch/dump.py {files['genome']}"})
+
+
+@pytest.mark.parametrize("command", [
+    # Agent eval 2026-12-06 (Haiku, report fix + hook): the one leak in 10 trials was this shape.
+    "cd {out} && python3 -c 'print(1)'; cat tables/detected_variants.tsv | head -3 | cut -f1-4",
+    "cd {dir} && head -5 genome_23andme_export.txt",
+    "cd {out} && cd .. && cat 'genome_23andme_export.txt'",
+])
+def test_refuses_relative_paths_after_a_cd(files, command):
+    paths = {"out": files["report"].parent, "dir": files["genome"].parent}
+    assert _load().decide("Bash", {"command": command.format(**paths)})
+
+
+def test_refuses_relative_paths_from_the_sessions_cwd(files):
+    """Claude Code sends the session's cwd with each event; relative paths resolve against it."""
+    hook = _load()
+    assert hook.decide("Bash", {"command": "head -5 genome_23andme_export.txt"}, cwd=str(files["genome"].parent))
+    assert hook.decide("Grep", {"pattern": "rs", "path": "genome_23andme_export.txt"}, cwd=str(files["genome"].parent))
+
+
+def test_allows_relative_reads_of_results_after_a_cd(files):
+    assert _load().decide("Bash", {"command": f"cd {files['report'].parent} && cat report.md"}) is None
+
+
+def test_hook_passes_the_events_cwd(files):
+    event = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "cwd": str(files["genome"].parent),
+             "tool_input": {"command": "head -5 genome_23andme_export.txt"}}
+    out = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(event), capture_output=True, text=True, check=True)
+    assert json.loads(out.stdout)["hookSpecificOutput"]["permissionDecision"] == "deny"

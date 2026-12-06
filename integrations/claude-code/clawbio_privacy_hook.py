@@ -51,20 +51,34 @@ def _fixture(path: str) -> bool:
     return len(rel.parts) > 1 and rel.parts[0] in FIXTURE_DIRS and _tracked(str(rel))
 
 
-def decide(tool: str, tool_input: dict) -> str | None:
+def _relative_targets(segment: str, here: Path) -> list[str]:
+    """Words in a shell segment that name an existing raw genotype file relative to `here`."""
+    words = (w.strip("'\"") for w in segment.split())
+    return [str(here / w) for w in words
+            if w and not w.startswith(("/", "~", "-")) and privacy.is_raw_genomic_path(str(here / w))]
+
+
+def decide(tool: str, tool_input: dict, cwd: str | None = None) -> str | None:
     """Why this tool call is refused, or None to leave it to Claude Code's normal permissions."""
+    here = Path(cwd or Path.cwd())
     if tool in ("Read", "Grep"):
         # shortcut: Grep over a directory is not checked file by file; add a walk if agents start doing it.
         path = tool_input.get("file_path") or tool_input.get("path") or ""
+        path = str(here / Path(path).expanduser()) if path else ""
         refuse = path and privacy.is_raw_genomic_path(path) and not _fixture(path)
         return REASON.format(what=path) if refuse else None
     if tool == "Bash":
-        # shortcut: paths built from variables or relative to a `cd` are not resolved.
+        # shortcut: paths built from shell variables, globs or subshells are not resolved.
         for segment in SEGMENTS.split(tool_input.get("command", "")):
+            words = segment.split()
+            if words[:1] == ["cd"] and len(words) > 1:  # later segments resolve relative to it
+                here = here / Path(words[1].strip("'\"")).expanduser()
+                continue
             # Only a committed script: an agent could write its own under skills/ that prints the file.
             if (run := SKILL_RUN.search(segment)) and _tracked(run.group(1)):
                 continue
-            if hits := [t for t in privacy.raw_genomic_targets(segment) if not _fixture(t)]:
+            targets = [str(here / t) for t in privacy.raw_genomic_targets(segment)] + _relative_targets(segment, here)
+            if hits := [t for t in targets if not _fixture(t)]:
                 return REASON.format(what=hits[0])
     return None
 
@@ -72,7 +86,7 @@ def decide(tool: str, tool_input: dict) -> str | None:
 def main() -> None:
     try:
         event = json.load(sys.stdin)
-        reason = decide(event.get("tool_name", ""), event.get("tool_input") or {})
+        reason = decide(event.get("tool_name", ""), event.get("tool_input") or {}, event.get("cwd"))
     except Exception as exc:  # Claude Code runs the tool anyway if a hook crashes, so refuse here.
         reason = f"ClawBio privacy hook could not check this call ({type(exc).__name__}); refusing to be safe."
     if reason:
