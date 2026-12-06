@@ -2550,6 +2550,30 @@
       ]
     },
     {
+      "name": "trio-qc",
+      "slug": "trio-qc",
+      "license": "MIT",
+      "description": "Validate rare disease trio samples (proband + mother + father) using Somalier for relatedness, sex inference, and sample identity verification",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "trio QC",
+        "somalier",
+        "relatedness check",
+        "family validation",
+        "trio verification",
+        "parent-child relatedness",
+        "sample identity",
+        "sex concordance"
+      ],
+      "tags": [
+        "quality-control",
+        "somalier",
+        "relatedness",
+        "trio",
+        "rare-disease"
+      ]
+    },
+    {
       "name": "turingdb-graph",
       "slug": "turingdb-graph",
       "license": "MIT",
