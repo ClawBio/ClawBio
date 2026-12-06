@@ -34,6 +34,7 @@ CATEGORY_STYLE = [  # (substring, css class, one-line meaning) - most severe fir
     ("MDR", "bad", "Rifampicin and isoniazid resistance variants both detected."),
     ("RR-TB", "bad", "Rifampicin resistance variant detected."),
     ("Hr-TB", "warn", "Isoniazid resistance variant detected, rifampicin variant not detected."),
+    ("Other resistance", "warn", "Resistance variant detected, but no rifampicin or isoniazid pattern."),
 ]
 
 

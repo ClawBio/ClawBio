@@ -89,7 +89,7 @@ def classify(variants):
     rif, inh = "rifampicin" in r, "isoniazid" in r
     fq = bool(r & FQ)
     bl = bool(r & GROUP_A_BL)
-    if rif and inh and fq and bl:
+    if rif and fq and bl:
         cat = "XDR-TB (WHO 2021)"
     elif rif and fq:
         cat = "pre-XDR-TB (WHO 2021)" if inh else "RR-TB with fluoroquinolone resistance (pre-XDR)"
