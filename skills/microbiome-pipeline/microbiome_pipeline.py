@@ -24,6 +24,7 @@ import socket
 import subprocess
 import sys
 import time
+import webbrowser
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -480,6 +481,11 @@ def launch_observer_process(argv: list[str]) -> None:
                      stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+def show_page(url: str) -> None:
+    """Open the observer page in the default browser (an observer that is already running opens no tab)."""
+    webbrowser.open(url)
+
+
 def open_observer(launch: Callable[[list[str]], object]) -> None:
     """--observe: make sure a `clawbio observe --web` page answers on 127.0.0.1 and say where. Never raises:
     any problem is one printed line, and the pipeline goes on unchanged."""
@@ -497,6 +503,10 @@ def open_observer(launch: Callable[[list[str]], object]) -> None:
     url = f"http://127.0.0.1:{port}/"
     if _port_answers(port):
         print(f"Live observer (already running): {url}")
+        try:
+            show_page(url)
+        except Exception:  # noqa: BLE001 - a presentation aid must never stop the pipeline
+            pass
     else:
         try:
             launch([sys.executable, str(REPO_ROOT / "clawbio.py"), "observe", "--web", "--port", str(port)])

@@ -36,6 +36,7 @@ class Launcher:
 @pytest.fixture(autouse=True)
 def _fast(mp, monkeypatch):
     monkeypatch.setattr(mp, "OBSERVE_WAIT_SECONDS", 0.0)
+    monkeypatch.setattr(mp, "show_page", lambda url: None, raising=False)  # never open a real browser tab
     monkeypatch.setenv("CLAWBIO_OBSERVE_PORT", str(_free_port()))
 
 
@@ -78,6 +79,33 @@ def test_port_already_answering_starts_nothing(mp, make_runner, real_inputs, tmp
     assert launch.calls == []
     printed = capsys.readouterr().out
     assert f"http://127.0.0.1:{port}/" in printed and 'pkill -f "clawbio.py observe --web"' in printed
+
+
+def test_port_already_answering_still_shows_the_page(mp, make_runner, real_inputs, tmp_path, monkeypatch):
+    """An observer left running from an earlier run opens no tab of its own, so the pipeline shows the
+    page itself (found 6 Dec 2026: the second --observe run opened nothing). A failure to do so is ignored."""
+    shown = []
+    monkeypatch.setattr(mp, "show_page", shown.append, raising=False)
+    with socket.socket() as srv:
+        srv.bind(("127.0.0.1", 0))
+        srv.listen()
+        port = srv.getsockname()[1]
+        monkeypatch.setenv("CLAWBIO_OBSERVE_PORT", str(port))
+        assert mp.main(_argv(real_inputs, tmp_path / "o", "--observe"), runner=make_runner(), observer=Launcher()) == 0
+
+        def boom(url):
+            raise OSError("no browser")
+        monkeypatch.setattr(mp, "show_page", boom, raising=False)
+        assert mp.main(_argv(real_inputs, tmp_path / "o2", "--observe"), runner=make_runner(), observer=Launcher()) == 0
+    assert shown == [f"http://127.0.0.1:{port}/"]
+
+
+def test_a_freshly_started_observer_is_not_shown_twice(mp, make_runner, real_inputs, tmp_path, monkeypatch):
+    """`clawbio observe --web` opens its own tab when it starts; the pipeline must not open a second one."""
+    shown = []
+    monkeypatch.setattr(mp, "show_page", shown.append, raising=False)
+    assert mp.main(_argv(real_inputs, tmp_path / "o", "--observe"), runner=make_runner(), observer=Launcher()) == 0
+    assert shown == []
 
 
 def _mask(text: str) -> str:
