@@ -50,9 +50,21 @@ NOT_PRESENT = "section not present in stage report"
 SPLIT_NOTE = ("The folders reads/ and stats/ hold the same content split by stage, with each stage's data, "
               "tables, result.json and reproducibility files.")
 NAV_CSS = """
-nav.toc { position: sticky; top: 0; z-index: 20; background: #fff; padding: 8px 0;
-          border-bottom: 1px solid #ddd; margin-bottom: 16px; }
-nav.toc a { margin-right: 14px; white-space: nowrap; }
+nav.toc { position: sticky; top: 0; z-index: 20; background: #fff; padding: 8px 0; display: flex;
+          flex-wrap: wrap; gap: 4px 14px; border-bottom: 1px solid #ddd; margin-bottom: 16px; }
+nav.toc a { white-space: nowrap; }
+nav.toc .toc-title { display: none; }
+@media (min-width: 1200px) {
+  body { margin-left: max(232px, calc(50% - 480px)); margin-right: auto; }
+  nav.toc { position: fixed; top: 24px; left: 16px; width: 196px; flex-direction: column; flex-wrap: nowrap;
+            gap: 2px; padding: 0 0 0 12px; margin: 0; background: transparent; border-bottom: 0;
+            border-left: 2px solid #cfe3cf; max-height: calc(100vh - 48px); overflow-y: auto; }
+  nav.toc .toc-title { display: block; margin: 0 0 6px; font-size: 11px; font-weight: 700;
+                       letter-spacing: .08em; text-transform: uppercase; color: #667; }
+  nav.toc a { white-space: normal; padding: 4px 0; font-size: 14px; line-height: 1.3; text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+}
+@media print { nav.toc { display: none; } }
 figure.stage-figure img { max-width: 100%; height: auto; }
 """
 
@@ -527,7 +539,7 @@ def render_html(md: str, ctx, version: str) -> str:
     b = HtmlReportBuilder("Microbiome Pipeline Report", "microbiome-pipeline", extra_css=NAV_CSS + DETAILS_CSS)
     b.add_header_block("Microbiome Pipeline Report", f"microbiome-pipeline {version}: reads → species tables → "
                                                      "group comparison")
-    b.add_raw_html('<nav class="toc">' + "".join(f'<a href="#{a}">{html.escape(t)}</a>' for a, t in nav)
+    b.add_raw_html('<nav class="toc"><span class="toc-title">On this page</span>' + "".join(f'<a href="#{a}">{html.escape(t)}</a>' for a, t in nav)
                    + "</nav>")
     for block in blocks:
         b.add_raw_html(block)

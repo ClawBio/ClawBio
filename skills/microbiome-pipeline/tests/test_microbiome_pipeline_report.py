@@ -207,9 +207,14 @@ def test_no_links_to_stage_reports_only_to_tables_and_reproducibility(run_out):
     assert "stats/tables/differential_abundance.csv" in md_links
 
 
-def test_html_is_one_page_with_sticky_nav_and_embedded_figures(run_out):
+def test_html_is_one_page_with_side_nav_and_embedded_figures(run_out):
+    """The section list sits at the side on a wide window (it overflowed as a top bar, 6 Dec 2026) and
+    wraps as a sticky top bar on a narrow one. It is not printed."""
     html = (run_out / "report.html").read_text()
-    assert "position: sticky" in html or "position:sticky" in html
+    assert "position: sticky" in html and "flex-wrap: wrap" in html
+    assert "@media (min-width: 1200px)" in html and "position: fixed" in html
+    assert '<nav class="toc"><span class="toc-title">On this page</span>' in html
+    assert "@media print { nav.toc { display: none; } }" in html
     assert 'href="#part-2"' in html
     assert "data:image/png;base64," in html
     assert "<table" in html and "Sample QC" in html
