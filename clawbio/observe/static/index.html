@@ -382,7 +382,8 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
   function runSteps(run) { return run.nodes.filter(function (n) { return n.kind === "step"; }); }
   function runPaced(run) { return runSteps(run).some(function (n) { return pace(n) !== null; }); }
   function firstError(run) { return run.nodes.filter(function (n) { return n.status === "error"; })[0] || null; }
-  function kindWord(n) { return n.kind === "python" ? "Python script" : n.kind === "skill" ? "Skill" : n.kind === "step" ? "Step" : n.kind === "tool" ? "External tool" : n.kind === "event" ? "Event" : "Span"; }
+  function calledSkill(n) { return n.kind === "python" && n.attrs && n.attrs["clawbio.called_skill"] ? n.attrs["clawbio.called_skill"] : null; }
+  function kindWord(n) { return calledSkill(n) ? "Skill called by this run (its Python script)" : n.kind === "python" ? "Python script" : n.kind === "skill" ? "Skill" : n.kind === "step" ? "Step" : n.kind === "tool" ? "External tool" : n.kind === "event" ? "Event" : "Span"; }
   // Raw attribute key -> label for rows and the Overview; null hides a key the row already shows.
   var LABELS = {
     "gen_ai.agent.id": null, "gen_ai.agent.version": "version", "openinference.span.kind": null,
@@ -588,6 +589,7 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
     meta.appendChild(el("span", null, counts(run.counts)));
     if (state.level >= 3) meta.appendChild(el("span", null, "trace " + run.trace_id));
     card.appendChild(meta);
+    if (run.called_skills && run.called_skills.length) { var callsLine = el("div", "meta calls"); callsLine.appendChild(el("span", null, "calls skills: " + run.called_skills.join(" → "))); card.appendChild(callsLine); }
     var asked = askedLine(run); if (asked) card.appendChild(asked);
     var skills = runSkills(run), many = skills.length > 1;
     var summaryLines = [];
@@ -675,7 +677,7 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
       if (hasKids) toggle.addEventListener("click", function (ev) { ev.stopPropagation(); state.collapsed[n.id] = !state.collapsed[n.id]; renderDetail(); });
       l.appendChild(toggle);
       l.appendChild(el("span", "sym st-" + n.status, SYMBOL[n.status]));
-      l.appendChild(el("span", "kind", n.kind === "python" ? "script" : n.kind));
+      l.appendChild(el("span", "kind", n.kind === "python" ? (calledSkill(n) ? "skill" : "script") : n.kind));
       l.appendChild(el("span", "name", n.name));
       if (n === current) l.appendChild(el("span", "chip now", "running now"));
       if (n.version) l.appendChild(el("span", "chip ver", n.version));

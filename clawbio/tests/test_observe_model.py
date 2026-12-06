@@ -306,6 +306,43 @@ def test_label_chains_skills_in_start_order(tmp_path):
     assert run["counts"]["skills"] == 2
 
 
+def test_a_skill_script_started_by_another_skill_is_shown_as_a_called_skill(tmp_path):
+    """microbiome-pipeline starts two other skills' scripts as subprocesses. They came out as plain
+    'script' rows named after the file, so the page did not say which skills a pipeline called
+    (6 Dec 2026). The skill's own script, directly under skill_run, stays a script."""
+    store = make_store(tmp_path)
+    fp = "code.filepath"
+    store.feed(end_rec("skill_run", "s1", offset=0, **{"gen_ai.agent.id": "microbiome-pipeline"}))
+    store.feed(end_rec("python microbiome_pipeline.py", "p1", parent="s1", offset=1,
+                       **{fp: "skills/microbiome-pipeline/microbiome_pipeline.py"}))
+    store.feed(end_rec("execute_tool python", "t1", parent="p1", offset=2))
+    store.feed(end_rec("python microbiome_read_profiler.py", "p2", parent="t1", offset=3,
+                       **{fp: "skills/microbiome-read-profiler/microbiome_read_profiler.py"}))
+    store.feed(end_rec("python microbiome_cohort_stats.py", "p3", parent="p1", offset=5,
+                       **{fp: "skills/microbiome-cohort-stats/microbiome_cohort_stats.py"}))
+    store.feed(end_rec("python est_abundance.py", "p4", parent="p2", offset=4, **{fp: "est_abundance.py"}))
+    run = store.snapshot(now=NOW)["runs"][0]
+    by_id = {n["id"]: n for n in run["nodes"]}
+    assert by_id["p1"]["name"] == "microbiome_pipeline.py" and "clawbio.called_skill" not in by_id["p1"]["attrs"]
+    assert by_id["p2"]["name"] == "microbiome-read-profiler"
+    assert by_id["p2"]["attrs"]["clawbio.called_skill"] == "microbiome-read-profiler"
+    assert by_id["p2"]["kind"] == "python"
+    assert by_id["p3"]["name"] == "microbiome-cohort-stats"
+    assert "clawbio.called_skill" not in by_id["p4"]["attrs"] and by_id["p4"]["name"] == "est_abundance.py"
+    assert run["called_skills"] == ["microbiome-read-profiler", "microbiome-cohort-stats"]
+    assert run["label"] == "microbiome-pipeline"
+    assert run["counts"]["skills"] == 3 and run["counts"]["scripts"] == 2
+
+
+def test_a_run_that_calls_no_other_skill_has_an_empty_called_list(tmp_path):
+    store = make_store(tmp_path)
+    store.feed(end_rec("skill_run", "s1", **{"gen_ai.agent.id": "pharmgx"}))
+    store.feed(end_rec("python pharmgx_reporter.py", "p1", parent="s1",
+                       **{"code.filepath": "skills/pharmgx-reporter/pharmgx_reporter.py"}))
+    run = store.snapshot(now=NOW)["runs"][0]
+    assert run["called_skills"] == [] and run["counts"] == {"skills": 1, "scripts": 1, "tools": 0, "errors": 0}
+
+
 def test_runs_newest_first_with_limit_and_trace_filter(tmp_path):
     store = make_store(tmp_path)
     for i in range(5):

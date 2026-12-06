@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import socket
 import time
 from dataclasses import dataclass, field, replace
@@ -24,6 +25,8 @@ from typing import Any, Callable, Iterable
 
 REDACTED = "__REDACTED__"
 STATUSES = ("running", "ok", "error", "lost")
+CALLED_SKILL = "clawbio.called_skill"
+_SKILL_SCRIPT = re.compile(r"^skills/([^/]+)/[^/]+\.py$")
 PROMPT_EVENT = "agent_prompt"  # written by clawbio/observe/claude_hook.py
 CALLER_KEY = "clawbio.caller"
 CALLER_SESSION_KEY = "clawbio.caller.session_id"
@@ -414,9 +417,10 @@ class TraceStore:
         else:
             roots = [n for n in nodes if n.parent is None]
             label = " → ".join(n.name for n in roots) or trace_id
+        called = [n.attrs[CALLED_SKILL] for n in nodes if n.kind == "python" and CALLED_SKILL in n.attrs]
         counts = {
-            "skills": len(skills),
-            "scripts": sum(1 for n in nodes if n.kind == "python"),
+            "skills": len(skills) + len(called),
+            "scripts": sum(1 for n in nodes if n.kind == "python") - len(called),
             "tools": sum(1 for n in nodes if n.kind == "tool"),
             "errors": sum(1 for n in nodes if n.status == "error"),
         }
@@ -428,9 +432,21 @@ class TraceStore:
             "end": end,
             "duration_s": duration,
             "counts": counts,
+            "called_skills": called,
             "caller": self._caller(nodes, start),
             "nodes": [n.to_dict() for n in nodes],
         }
+
+    @staticmethod
+    def _called_skill(span: _Span, parent_id: str | None, spans: dict[str, _Span]) -> str | None:
+        """The skill folder of a ``skills/<folder>/<script>.py`` script that something other than
+        ``clawbio run`` started (a pipeline skill running another skill). The run's own script sits
+        directly under its skill_run span and is not a called skill."""
+        parent = spans.get(parent_id) if parent_id else None
+        if parent is None or kind_from_name(parent.name) == "skill":
+            return None
+        match = _SKILL_SCRIPT.match(str(span.attrs.get("code.filepath") or ""))
+        return match.group(1) if match else None
 
     def _node(self, span: _Span, parent_id: str | None, spans: dict[str, _Span], now: float) -> Node:
         kind = "event" if span.event else kind_from_name(span.name)
@@ -441,6 +457,10 @@ class TraceStore:
         elif kind == "python":
             name = span.name[len("python "):].strip() or span.name
             version = attrs.get("process.runtime.version")
+            called = self._called_skill(span, parent_id, spans)
+            if called:  # another skill's script, started by this run's skill: say which skill
+                attrs = {**attrs, CALLED_SKILL: called}
+                name = called
         elif kind == "tool":
             name = str(attrs.get("tool.name") or span.name[len("execute_tool "):].strip() or span.name)
             version = attrs.get("clawbio.tool.version") or attrs.get("clawbio.tool.container")
