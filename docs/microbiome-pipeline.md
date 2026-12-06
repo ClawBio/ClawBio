@@ -80,7 +80,7 @@ CLAWBIO_DEMO_PACE=1 uv run python clawbio.py run microbiome-pipeline --demo --ob
 CLAWBIO_DEMO_PACE=1 uv run python clawbio.py run microbiome-pipeline --input $I --metadata $M "${F[@]}" --observe --output $O
 ```
 
-Stop the page with `pkill -f "clawbio.py observe --web"`. Another port: `CLAWBIO_OBSERVE_PORT=8799`.
+The run stops an observer it started about 8 s after it ends; the page keeps the finished run. An observer you started yourself keeps running: stop it with `pkill -f "clawbio.py observe --web"`. Another port: `CLAWBIO_OBSERVE_PORT=8799`.
 
 ## 5. What the pipeline reports
 

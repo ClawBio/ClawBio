@@ -926,13 +926,13 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
       var xhr = new XMLHttpRequest();
       xhr.open("GET", "/api/snapshot");
       xhr.onload = function () { try { accept(JSON.parse(xhr.responseText)); setSource("live (polling)", "live"); } catch (e) { setSource("disconnected", "offline"); } };
-      xhr.onerror = function () { setSource("disconnected – is clawbio observe --web still running?", "offline"); };
+      xhr.onerror = function () { setSource(anythingRunning() ? "disconnected – is clawbio observe --web still running?" : "run finished · observer stopped", "offline"); };
       xhr.send();
     };
     if (window.EventSource) {
       var es = new EventSource("/api/stream");
       es.addEventListener("snapshot", function (ev) { setSource("live", "live"); try { accept(JSON.parse(ev.data)); } catch (e) { /* skip a bad frame */ } });
-      es.onerror = function () { setSource("reconnecting…", "offline"); if (!fallbackTimer) fallbackTimer = window.setInterval(pollFallback, 2000); };
+      es.onerror = function () { setSource(anythingRunning() ? "reconnecting…" : "run finished · observer stopped", "offline"); if (!fallbackTimer) fallbackTimer = window.setInterval(pollFallback, 2000); };
       es.onopen = function () { if (fallbackTimer) { window.clearInterval(fallbackTimer); fallbackTimer = null; } };
     } else {
       pollFallback();
