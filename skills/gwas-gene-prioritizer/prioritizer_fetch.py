@@ -113,14 +113,18 @@ def _parse_tbi(raw: bytes):
     p = 36 + l_nm
     refs = []
     for _ in range(n_ref):
-        (n_bin,) = struct.unpack("<i", d[p:p + 4]); p += 4
+        (n_bin,) = struct.unpack("<i", d[p:p + 4])
+        p += 4
         bins: dict[int, list[tuple[int, int]]] = {}
         for _ in range(n_bin):
-            b, n_chunk = struct.unpack("<Ii", d[p:p + 8]); p += 8
+            b, n_chunk = struct.unpack("<Ii", d[p:p + 8])
+            p += 8
             bins[b] = [struct.unpack("<QQ", d[p + 16 * i:p + 16 * i + 16]) for i in range(n_chunk)]
             p += 16 * n_chunk
-        (n_intv,) = struct.unpack("<i", d[p:p + 4]); p += 4
-        ioff = struct.unpack(f"<{n_intv}Q", d[p:p + 8 * n_intv]); p += 8 * n_intv
+        (n_intv,) = struct.unpack("<i", d[p:p + 4])
+        p += 4
+        ioff = struct.unpack(f"<{n_intv}Q", d[p:p + 8 * n_intv])
+        p += 8 * n_intv
         refs.append((bins, ioff))
     return names, refs, col_seq, col_beg
 

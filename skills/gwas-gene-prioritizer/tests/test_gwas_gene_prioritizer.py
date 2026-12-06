@@ -146,7 +146,8 @@ def _region(tmp_path, gwas_causal, gwas_ncp, eqtl_causal, eqtl_ncp, seed):
 # --- End-to-end on the synthetic locus ---------------------------------------
 @pytest.mark.demo_snapshot
 def test_demo_recovers_planted_tiers(tmp_path):
-    res = gp.run_demo(tmp_path, gp.ReproCommand(script_path=Path("skills/gwas-gene-prioritizer/gwas_gene_prioritizer.py"), args=["--demo"]))
+    cmd = gp.ReproCommand(script_path=Path("skills/gwas-gene-prioritizer/gwas_gene_prioritizer.py"), args=["--demo"])
+    res = gp.run_demo(tmp_path, cmd)
     got = {e.symbol: e.tier for e in res["genes"]}
     assert got == res["expected_tiers"]
     loc = res["locus"]

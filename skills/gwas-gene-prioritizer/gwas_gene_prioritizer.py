@@ -29,9 +29,10 @@ import importlib.util
 import json
 import math
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -177,7 +178,7 @@ def read_eqtl_by_gene(path: Path) -> dict[str, list]:
     if len(traits) != len(rows):
         raise ValueError(f"{path}: {len(rows)} rows parsed but {len(traits)} trait ids read")
     by: dict[str, list] = {}
-    for t, r in zip(traits, rows):
+    for t, r in zip(traits, rows, strict=True):
         by.setdefault(t, []).append(r)
     return by
 
@@ -473,7 +474,7 @@ def variant_lookups(voi: dict, gwas: Sequence, eqtl: list[dict], genes: pd.DataF
                     "category": categorise_lookup(h.beta, h.se, h.p_value, effect_of_interest)})
     else:
         out.append({"variant": label, "dataset": "GWAS", "category": "not tested (variant absent)"})
-    sym = dict(zip(genes["gene_id"], genes["symbol"]))
+    sym = dict(zip(genes["gene_id"], genes["symbol"], strict=True))
     for e in eqtl:
         found = False
         for gid, rows in e["by_gene"].items():
@@ -580,7 +581,8 @@ def write_outputs(res: dict, cfg: dict, out: Path, command: ReproCommand, extra:
               "|---|---|---|---|---|---|---|---|"]
         for lk in extra["lookups"]:
             L.append(f"| {lk['variant']} | {lk['dataset']} | {lk.get('gene', '-')} | {_fmt(lk.get('beta'), 4)} | "
-                     f"{_fmt(lk.get('se'), 4)} | {_fmt(lk.get('p'), 3)} | {lk.get('carriers', '-')} | {lk['category']} |")
+                     f"{_fmt(lk.get('se'), 4)} | {_fmt(lk.get('p'), 3)} | {lk.get('carriers', '-')} | "
+                     f"{lk['category']} |")
         L.append("")
     if extra.get("datasets"):
         L += ["## Data", ""] + [f"- {d}" for d in extra["datasets"]] + [""]
@@ -664,7 +666,8 @@ def run(cfg: dict, data_dir: Path, out: Path, command: ReproCommand) -> dict:
     if manifest.get("genes_source"):
         datasets.append(manifest["genes_source"])
     datasets.append(f"LD: {ld.source}")
-    datasets.append("DE: " + (cfg.get("de_source", "") if de is not None else "not used in this run (all genes DE not_tested)"))
+    de_note = cfg.get("de_source", "") if de is not None else "not used in this run (all genes DE not_tested)"
+    datasets.append("DE: " + de_note)
     lookups = variant_lookups(cfg["variant_of_interest"], gwas, eqtl, genes, cfg.get("effect_of_interest")) \
         if cfg.get("variant_of_interest") else []
     write_outputs(res, cfg, out, command, {"ld_source": ld.source, "datasets": datasets, "lookups": lookups,
