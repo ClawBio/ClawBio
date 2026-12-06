@@ -2,7 +2,8 @@
 
 Scenarios S1-S13 come from the hackathon team's PGx-DDI CDS prototype. Their expected
 results were re-derived from the checked sources: DDInter grades (bundled subset), FDA
-inhibitor strengths (omeprazole is weak for CYP2C19) and CPIC text. All patients are synthetic.
+inhibitor strengths (omeprazole is weak for CYP2C19) and CPIC text. Drug-gene evidence comes from
+the bundled CPIC and DGIdb snapshot; fetch tests use fake responses. All patients are synthetic.
 """
 
 from __future__ import annotations
@@ -204,7 +205,8 @@ def test_no_fetch_run_warns_about_the_subset(tmp_path):
     out = tmp_path / "o"
     assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "codeine", "--no-fetch",
                      "--output", str(out)]) == 0
-    assert "bundled DDInter subset" in (out / "report.md").read_text(encoding="utf-8")
+    report = (out / "report.md").read_text(encoding="utf-8")
+    assert "bundled DDInter subset" in report and "not live CPIC and DGIdb" in report
 
 
 class _FakeResponse:
@@ -238,6 +240,108 @@ def test_fetch_ddinter_rejects_a_page_that_is_not_the_csv(tmp_path):
     with pytest.raises(ValueError, match="expected CSV"):
         pgx.fetch_ddinter(tmp_path, opener=lambda request, timeout: _FakeResponse(b"<html>error</html>"))
     assert not list(tmp_path.glob("code_*.csv"))
+
+
+# ---- live drug-gene evidence (CPIC, DGIdb)
+
+def _evidence(cpic, dgidb=None):
+    return pgx.Evidence(cpic=cpic, dgidb=dgidb or {}, label="test evidence", captured="2026-12-06")
+
+
+def test_genotype_alert_needs_a_cpic_pair():
+    """No CPIC level A or B pair for clopidogrel and CYP2C19 in the evidence: no genotype alert."""
+    p = patient([], result("CYP2C19", "PM"), ["ACS_PCI"])
+    out = pgx.evaluate(p, "clopidogrel", evidence=_evidence({"clopidogrel": {"pairs": {}, "recommendations": []}}))
+    assert out["findings"] == [] and out["cpic_unconfirmed"] == ["clopidogrel and CYP2C19"]
+
+
+def test_level_c_pair_raises_no_genotype_alert():
+    level_c = {"clopidogrel": {"pairs": {"CYP2C19": {"cpiclevel": "C"}}, "recommendations": []}}
+    out = pgx.evaluate(patient([], result("CYP2C19", "PM")), "clopidogrel", evidence=_evidence(level_c))
+    assert out["findings"] == []
+
+
+def test_recommendation_text_is_read_from_cpic():
+    """The advice is CPIC's text from the evidence, not text stored in the skill."""
+    rec = {"phenotypes": {"CYP2D6": "Poor Metabolizer"}, "lookupkey": {"CYP2D6": "0.0"}, "classification": "Strong",
+           "population": "general", "drugrecommendation": "TEXT AS CPIC RETURNS IT"}
+    ev = _evidence({"codeine": {"pairs": {"CYP2D6": {"cpiclevel": "A", "guidelinename": "G", "guidelineurl": "u"}},
+                                "recommendations": [rec, dict(rec, lookupkey={"CYP2D6": "0.25"})]}})
+    f = pgx.evaluate(patient([], result("CYP2D6", "PM")), "codeine", evidence=ev)["findings"][0]
+    assert f.advice == "CPIC (Strong): TEXT AS CPIC RETURNS IT" and f.source == ("CPIC: G, level A", "u")
+
+
+def test_snapshot_advice_matches_cpic_for_hla_b():
+    f = pgx.evaluate(patient([], {"HLA-B*57:01": {"result": "positive"}}), "abacavir")["findings"][0]
+    assert f.tier == "critical" and f.advice == "CPIC (Strong): Abacavir is not recommended"
+
+
+def test_unruled_cpic_pairs_are_listed_not_alerted():
+    out = pgx.evaluate(patient(["atorvastatin"]), "codeine")
+    assert {"drug": "atorvastatin", "gene": "SLCO1B1"}.items() <= out["cpic_other"][0].items()
+    assert all(f.gene != "SLCO1B1" for f in out["findings"])
+
+
+def test_fetch_cpic_sends_drug_names_only():
+    asked = []
+    pairs = [{"drugname": "codeine", "genesymbol": "CYP2D6", "cpiclevel": "A", "guidelinename": "G",
+              "guidelineurl": "u", "pgxtesting": None}]
+    recs = [{"drugname": "codeine", "phenotypes": {}, "lookupkey": {}, "classification": "Strong",
+             "population": "general", "drugrecommendation": "x"}]
+
+    def opener(request, timeout):
+        asked.append(request.full_url)
+        return _FakeResponse(json.dumps(pairs if "pair_view" in request.full_url else recs).encode())
+
+    out = pgx.fetch_cpic(["codeine", "acetylsalicylic acid"], opener=opener)
+    assert out["codeine"]["pairs"]["CYP2D6"]["cpiclevel"] == "A" and len(out["codeine"]["recommendations"]) == 1
+    assert out["acetylsalicylic acid"] == {"pairs": {}, "recommendations": []}
+    assert all(u.startswith("https://api.cpicpgx.org/v1/") for u in asked)
+    assert all("in.(%22acetylsalicylic%20acid%22,%22codeine%22)" in u for u in asked)
+
+
+def test_fetch_dgidb_merges_drug_forms():
+    body = {"data": {"d0": {"nodes": [
+        {"interactions": [{"gene": {"name": "CYP2D6"}, "sources": [{"sourceDbName": "FDA"}]}]},
+        {"interactions": [{"gene": {"name": "CYP2D6"}, "sources": [{"sourceDbName": "ClinPGx"}]}]}]}}}
+    sent = []
+
+    def opener(request, timeout):
+        sent.append(json.loads(request.data))
+        return _FakeResponse(json.dumps(body).encode())
+
+    assert pgx.fetch_dgidb(["codeine"], opener=opener) == {"codeine": {"CYP2D6": ["ClinPGx", "FDA"]}}
+    assert '"CODEINE"' in sent[0]["query"]
+
+
+def test_dgidb_errors_are_raised():
+    with pytest.raises(ValueError, match="DGIdb"):
+        pgx.fetch_dgidb(["codeine"], opener=lambda r, timeout: _FakeResponse(b'{"errors": [{}]}'))
+
+
+def test_main_queries_live_sources_by_default(tmp_path, monkeypatch):
+    called = []
+    monkeypatch.setattr(pgx, "fetch_ddinter", lambda folder: [])
+    monkeypatch.setattr(pgx, "ddinter_files", lambda folder: [])
+    subset = pgx.demo_ddinter()
+    monkeypatch.setattr(pgx.DDInter, "load", staticmethod(lambda files: subset))
+    monkeypatch.setattr(pgx, "fetch_evidence", lambda drugs: called.append(sorted(drugs)) or pgx.snapshot_evidence())
+    assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "codeine",
+                     "--output", str(tmp_path / "o")]) == 0
+    assert called == [["atorvastatin", "codeine", "omeprazole"]]  # drug names only
+
+
+def test_main_fails_when_cpic_cannot_be_reached(tmp_path, monkeypatch):
+    def down(drugs):
+        raise OSError("no network")
+
+    monkeypatch.setattr(pgx, "fetch_ddinter", lambda folder: [])
+    monkeypatch.setattr(pgx, "ddinter_files", lambda folder: [])
+    subset = pgx.demo_ddinter()
+    monkeypatch.setattr(pgx.DDInter, "load", staticmethod(lambda files: subset))
+    monkeypatch.setattr(pgx, "fetch_evidence", down)
+    assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "codeine",
+                     "--output", str(tmp_path / "o")]) == 2
 
 
 # ---- properties
@@ -282,10 +386,10 @@ def test_demo_output_matches_snapshot(tmp_path):
       "uuid": "413755a0-483c-550c-80a1-ba0dc846cf60",
       "summary": "Clopidogrel: activation reduced in a CYP2C19 IM",
       "indicator": "warning",
-      "detail": "**Mechanism:** the CYP2C19 enzyme activates clopidogrel. Expected effect: decreased active drug.\\n\\n**Genotype:** CYP2C19 baseline phenotype IM; effective phenotype with current medicines IM.\\n\\n- omeprazole: weak CYP2C19 modulator in the FDA table, not counted\\n\\n- Phenoconversion here is this skill's rule of thumb, not a guideline rule: a strong inhibitor in the FDA table makes the patient a functional poor metabolizer, a moderate one moves the phenotype one step, and weak ones are not counted.\\n\\n**Recommendation:** CPIC (Strong, ACS or PCI): Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.\\n\\n**Guideline:** [CPIC clopidogrel and CYP2C19 (Lee et al. 2022)](https://cpicpgx.org/guidelines/guideline-for-clopidogrel-and-cyp2c19/)\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0._",
+      "detail": "**Mechanism:** the CYP2C19 enzyme activates clopidogrel. Expected effect: decreased active drug.\\n\\n**Genotype:** CYP2C19 baseline phenotype IM; effective phenotype with current medicines IM.\\n\\n- omeprazole: weak CYP2C19 modulator in the FDA table, not counted\\n\\n- Phenoconversion here is this skill's rule of thumb, not a guideline rule: a strong inhibitor in the FDA table makes the patient a functional poor metabolizer, a moderate one moves the phenotype one step, and weak ones are not counted.\\n\\n**Recommendation:** CPIC (Strong, CVI ACS PCI): Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.\\n\\n**Guideline:** [CPIC: CYP2C19 and Clopidogrel, level A](https://www.clinpgx.org/guideline/PA166251443)\\n\\n**DGIdb cross-check:** DGIdb lists clopidogrel and CYP2C19 (sources: DTC, Drug Repurposing Hub, FDA).\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0; drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)._",
       "source": {
-        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, DDInter)",
-        "url": "https://ddinter.scbdd.com/"
+        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, CPIC, DGIdb, DDInter)",
+        "url": "https://cpicpgx.org/"
       },
       "suggestions": [
         {
@@ -375,10 +479,10 @@ def test_demo_output_matches_snapshot(tmp_path):
       "uuid": "4a85e06e-35fa-53b9-a865-9d0033e67cde",
       "summary": "Clopidogrel + Omeprazole: DDInter interaction, graded Major",
       "indicator": "warning",
-      "detail": "**Drug-drug:** [DDInter Major (DDInter413 + DDInter1340)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0._",
+      "detail": "**Drug-drug:** [DDInter Major (DDInter413 + DDInter1340)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0; drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)._",
       "source": {
-        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, DDInter)",
-        "url": "https://ddinter.scbdd.com/"
+        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, CPIC, DGIdb, DDInter)",
+        "url": "https://cpicpgx.org/"
       },
       "suggestions": [
         {
@@ -410,10 +514,10 @@ def test_demo_output_matches_snapshot(tmp_path):
       "uuid": "dd58d9ab-abac-51d1-9d43-1cbe383e666e",
       "summary": "Clopidogrel + Atorvastatin: DDInter interaction, graded Moderate",
       "indicator": "info",
-      "detail": "**Drug-drug:** [DDInter Moderate (DDInter133 + DDInter413)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0._",
+      "detail": "**Drug-drug:** [DDInter Moderate (DDInter133 + DDInter413)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0; drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)._",
       "source": {
-        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, DDInter)",
-        "url": "https://ddinter.scbdd.com/"
+        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, CPIC, DGIdb, DDInter)",
+        "url": "https://cpicpgx.org/"
       },
       "suggestions": [],
       "overrideReasons": [
@@ -462,11 +566,13 @@ Type: drug-gene
 
 - Phenoconversion here is this skill's rule of thumb, not a guideline rule: a strong inhibitor in the FDA table makes the patient a functional poor metabolizer, a moderate one moves the phenotype one step, and weak ones are not counted.
 
-**Recommendation:** CPIC (Strong, ACS or PCI): Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.
+**Recommendation:** CPIC (Strong, CVI ACS PCI): Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.
 
-**Guideline:** [CPIC clopidogrel and CYP2C19 (Lee et al. 2022)](https://cpicpgx.org/guidelines/guideline-for-clopidogrel-and-cyp2c19/)
+**Guideline:** [CPIC: CYP2C19 and Clopidogrel, level A](https://www.clinpgx.org/guideline/PA166251443)
 
-_Advisory only. Knowledge base pgx-kb-0.2.0._
+**DGIdb cross-check:** DGIdb lists clopidogrel and CYP2C19 (sources: DTC, Drug Repurposing Hub, FDA).
+
+_Advisory only. Knowledge base pgx-kb-0.2.0; drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)._
 
 Suggestions:
 - Replace with prasugrel (CPIC: if no contraindication)
@@ -478,7 +584,7 @@ Type: drug-drug
 
 **Drug-drug:** [DDInter Major (DDInter413 + DDInter1340)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.
 
-_Advisory only. Knowledge base pgx-kb-0.2.0._
+_Advisory only. Knowledge base pgx-kb-0.2.0; drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)._
 
 Suggestions:
 - Review omeprazole: consider pantoprazole (FDA Plavix (clopidogrel) label, section 7: pantoprazole had less effect on clopidogrel's antiplatelet activity than omeprazole)
@@ -489,12 +595,20 @@ Type: drug-drug
 
 **Drug-drug:** [DDInter Moderate (DDInter133 + DDInter413)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.
 
-_Advisory only. Knowledge base pgx-kb-0.2.0._
+_Advisory only. Knowledge base pgx-kb-0.2.0; drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)._
+
+## CPIC pairs with no rule in this skill
+
+CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06) lists these level A or B pairs for the medicines above. This skill has no rule for them, so they raise no alert; check the guideline against the patient's results.
+
+- omeprazole and CYP2C19: CPIC level A, [CYP2C19 and Proton Pump Inhibitors](https://www.clinpgx.org/guideline/PA166251441)
+- atorvastatin and SLCO1B1: CPIC level A, [SLCO1B1, ABCG2, CYP2C9, and Statins](https://www.clinpgx.org/guideline/PA166264281)
 
 ## Data used
 
 - Knowledge base pgx-kb-0.2.0 (checked 2026-12-06): 17 drugs, 3 drug-gene roles, 2 HLA allele rules
-- Recommendations: CPIC (api.cpicpgx.org), quoted word for word; HLA screening: FDA Ziagen and Tegretol labels
+- Drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06). A genotype alert needs CPIC (api.cpicpgx.org) to list the pair at level A or B, and its recommendation text is CPIC's, word for word. DGIdb (dgidb.org) is shown as a cross-check and raises no alert. Only drug names are sent.
+- HLA screening: FDA Ziagen and Tegretol labels
 - Inhibitor and inducer strengths: [FDA Drug Development and Drug Interactions: Table of Substrates, Inhibitors and Inducers](https://www.fda.gov/drugs/drug-interactions-labeling/healthcare-professionals-fdas-examples-drugs-interact-cyp-enzymes-and-transporter-systems)
 - Drug-drug grades: DDInter subset bundled with the skill (captured 2026-12-05): 1 file(s), 126 drug pairs; [DDInter](https://ddinter.scbdd.com/), CC BY-NC-SA 4.0. DDInter Major is shown as warning, Moderate and ungraded as info; Minor is not shown.
 
@@ -509,14 +623,19 @@ _Advisory only. Knowledge base pgx-kb-0.2.0._
   "input_checksum": "sha256:34c304a8e7dfa5f6710fd0eeddb79d77d2df069c229f6972e54c16c9ddd45881",
   "datasets": [
     {
-      "namespace": "https://cpicpgx.org",
-      "name": "cpic-guidelines",
+      "namespace": "https://api.cpicpgx.org/v1",
+      "name": "cpic-api (snapshot)",
       "version": "2026-12-06"
     },
     {
       "namespace": "https://ddinter.scbdd.com",
       "name": "ddinter-download (pgx subset)",
       "version": "2026-12-05"
+    },
+    {
+      "namespace": "https://dgidb.org/api/graphql",
+      "name": "dgidb-graphql (snapshot)",
+      "version": "2026-12-06"
     },
     {
       "namespace": "https://www.fda.gov",
@@ -531,6 +650,24 @@ _Advisory only. Knowledge base pgx-kb-0.2.0._
     "top_tier": "warning",
     "unrecognized": [],
     "no_ddinter_record": [],
+    "drug_gene_evidence": "CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)",
+    "cpic_unconfirmed": [],
+    "cpic_pairs_without_rule": [
+      {
+        "drug": "omeprazole",
+        "gene": "CYP2C19",
+        "cpiclevel": "A",
+        "guideline": "CYP2C19 and Proton Pump Inhibitors",
+        "url": "https://www.clinpgx.org/guideline/PA166251441"
+      },
+      {
+        "drug": "atorvastatin",
+        "gene": "SLCO1B1",
+        "cpiclevel": "A",
+        "guideline": "SLCO1B1, ABCG2, CYP2C9, and Statins",
+        "url": "https://www.clinpgx.org/guideline/PA166264281"
+      }
+    ],
     "warnings": []
   },
   "data": {
@@ -560,10 +697,10 @@ _Advisory only. Knowledge base pgx-kb-0.2.0._
           "omeprazole: weak CYP2C19 modulator in the FDA table, not counted",
           "Phenoconversion here is this skill's rule of thumb, not a guideline rule: a strong inhibitor in the FDA table makes the patient a functional poor metabolizer, a moderate one moves the phenotype one step, and weak ones are not counted."
         ],
-        "advice": "CPIC (Strong, ACS or PCI): Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.",
+        "advice": "CPIC (Strong, CVI ACS PCI): Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.",
         "source": [
-          "CPIC clopidogrel and CYP2C19 (Lee et al. 2022)",
-          "https://cpicpgx.org/guidelines/guideline-for-clopidogrel-and-cyp2c19/"
+          "CPIC: CYP2C19 and Clopidogrel, level A",
+          "https://www.clinpgx.org/guideline/PA166251443"
         ]
       },
       {

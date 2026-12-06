@@ -13,9 +13,11 @@ pharmacogenomic results (CYP2C19, CYP2D6, HLA-B alleles) and current medicines:
 - drug-drug: every pair is looked up in DDInter, and the DDInter grade and
   record IDs are shown as they are.
 
-Every fact comes from a named source: CPIC recommendations (api.cpicpgx.org),
-the FDA table of CYP inhibitors and inducers, FDA labels, and DDInter. The
-skill writes no interaction text of its own.
+Every fact comes from a named source. Drug-gene links and CPIC recommendation
+text are read live from CPIC's API (api.cpicpgx.org), with DGIdb (dgidb.org) as a
+cross-check; only drug names are sent. The rest comes from the FDA table of CYP
+inhibitors and inducers, FDA labels, and DDInter. The skill writes no
+interaction text of its own.
 
 Adapted from the ClawBio Doha hackathon team's PGx-DDI CDS prototype. The
 engine is deterministic, standard library only, and returns CDS Hooks cards.
@@ -36,9 +38,11 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 import urllib.request
 import uuid
 from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent
@@ -75,17 +79,6 @@ DDINTER_LEVELS = ("Major", "Moderate", "Minor", "Unknown")  # most to least seve
 # DDInter's. Unknown means DDInter lists the pair without a grade.
 LEVEL_TO_TIER = {"Major": "warning", "Moderate": "info", "Minor": "none", "Unknown": "info"}
 
-CPIC = {
-    "clopidogrel|CYP2C19": ("CPIC clopidogrel and CYP2C19 (Lee et al. 2022)",
-                            "https://cpicpgx.org/guidelines/guideline-for-clopidogrel-and-cyp2c19/"),
-    "codeine|CYP2D6": ("CPIC opioids and CYP2D6 (Crews et al. 2021)",
-                       "https://cpicpgx.org/guidelines/guideline-for-codeine-and-cyp2d6/"),
-    "abacavir|HLA-B*57:01": ("CPIC abacavir and HLA-B (Martin et al. 2014); FDA Ziagen label, boxed warning",
-                             "https://cpicpgx.org/guidelines/guideline-for-abacavir-and-hla-b/"),
-    "carbamazepine|HLA-B*15:02": ("CPIC carbamazepine and HLA-B/HLA-A (Phillips et al. 2018); FDA Tegretol label, "
-                                  "boxed warning",
-                                  "https://cpicpgx.org/guidelines/guideline-for-carbamazepine-and-hla-b/"),
-}
 PLAVIX_LABEL = "FDA Plavix (clopidogrel) label, section 7"
 
 # ---------------------------------------------------------------- knowledge base
@@ -121,51 +114,22 @@ DRUGS = {
 #   activation: the enzyme turns a prodrug into its active form; inactivation: it clears the drug.
 #   concern: which change in active drug matters. actionable: a genotype changes the recommendation.
 #   direct: CDS tier for the drug alone at each effective phenotype (the skill's mapping of CPIC's advice).
-#   advice: CPIC recommendation text, word for word from api.cpicpgx.org, as
-#   (population tag, population, CPIC classification, text). A tag of None applies to everyone.
-#   indication: when set, lines tagged with it are shown alone if the patient has it, and direct_other is
-#   used for the tier when the patient does not.
+#   CPIC recommendation text is not stored here: it is read from CPIC's API at run time (see Evidence).
+#   indication and population: when the patient has the indication, only CPIC recommendations for that
+#   population are shown; when not, the others are, and direct_other gives the tier.
 ROLES = {
     "clopidogrel|CYP2C19": {
-        "role": "activation", "concern": ["decreased"], "actionable": True, "indication": "ACS_PCI",
+        "role": "activation", "concern": ["decreased"], "actionable": True,
+        "indication": "ACS_PCI", "population": "CVI ACS PCI",
         "direct": {"PM": "critical", "IM": "warning"},
         "direct_other": {"PM": "critical", "IM": "info"},
-        "advice": {
-            "PM": [
-                ("ACS_PCI", "ACS or PCI", "Strong",
-                 "Avoid clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication."),
-                ("other", "other cardiovascular indications", "Moderate",
-                 "Avoid clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication."),
-                ("other", "neurovascular indications", "Moderate",
-                 "Avoid clopidogrel if possible. Consider an alternative P2Y12 inhibitor at standard dose if "
-                 "clinically indicated and no contraindication."),
-            ],
-            "IM": [
-                ("ACS_PCI", "ACS or PCI", "Strong",
-                 "Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose "
-                 "if no contraindication."),
-                ("other", "other cardiovascular indications", "No Recommendation", "No recommendation"),
-                ("other", "neurovascular indications", "Moderate",
-                 "Consider an alternative P2Y12 inhibitor at standard dose if clinically indicated and no "
-                 "contraindication."),
-            ],
-        },
     },
     "codeine|CYP2D6": {
         "role": "activation", "concern": ["decreased", "increased"], "actionable": True,
         "direct": {"PM": "critical", "UM": "critical", "IM": "info"},
-        "advice": {
-            "PM": [(None, "", "Strong", "Avoid codeine use because of possibility of diminished analgesia. If "
-                                        "opioid use is warranted, consider a non-tramadol opioid.")],
-            "UM": [(None, "", "Strong", "Avoid codeine use because of potential for serious toxicity. If opioid "
-                                        "use is warranted, consider a non-tramadol opioid.")],
-            "IM": [(None, "", "Moderate", "Use codeine label recommended age- or weight-specific dosing. If no "
-                                          "response and opioid use is warranted, consider a non-tramadol opioid.")],
-        },
     },
     "tacrolimus|CYP3A": {
-        "role": "inactivation", "concern": ["decreased", "increased"], "actionable": False,
-        "direct": {}, "advice": {},
+        "role": "inactivation", "concern": ["decreased", "increased"], "actionable": False, "direct": {},
         "guideline": "CPIC's tacrolimus guideline is for CYP3A5 genotype; this skill gives no genotype advice "
                      "for tacrolimus.",
     },
@@ -194,17 +158,16 @@ PHENOCONVERSION_RULE = ("Phenoconversion here is this skill's rule of thumb, not
 
 # Alleles whose presence makes a drug dangerous (HLA hypersensitivity). Text from CPIC and the FDA labels.
 ALLELE_RULES = {
+    # CPIC's text for a positive result is read from CPIC's API at run time; label text is quoted here.
     "abacavir": {
-        "allele": "HLA-B*57:01", "positive": "critical", "untested": "warning",
-        "why_positive": "CPIC (Strong): Abacavir is not recommended.",
+        "allele": "HLA-B*57:01", "positive": "critical", "untested": "warning", "label_positive": None,
         "why_untested": "FDA Ziagen label, boxed warning: screen all patients for the HLA-B*5701 allele before "
                         "starting or restarting abacavir, unless a previous HLA-B*5701 result is documented.",
     },
     "carbamazepine": {
         "allele": "HLA-B*15:02", "positive": "critical", "untested": "info",
-        "why_positive": "CPIC (Strong): If patient is carbamazepine-naive, do not use carbamazepine. FDA Tegretol "
-                        "label: patients testing positive should not be treated unless the benefit clearly "
-                        "outweighs the risk.",
+        "label_positive": "FDA Tegretol label: patients testing positive should not be treated unless the benefit "
+                          "clearly outweighs the risk.",
         "why_untested": "FDA Tegretol label, boxed warning: patients with ancestry in genetically at-risk "
                         "populations should be screened for HLA-B*1502 before starting carbamazepine.",
     },
@@ -361,6 +324,164 @@ def ddinter_files(folder: Path) -> list:
     if not files:
         raise ValueError(f"no .csv files in {folder.name}")
     return files
+
+
+# ---------------------------------------------------------------- live drug-gene sources (CPIC, DGIdb)
+# Drug-gene links are checked at run time against CPIC's API and DGIdb. Only drug names are sent.
+# --demo and --no-fetch use the snapshot in data/, which records the date it was taken.
+
+CPIC_API = "https://api.cpicpgx.org/v1"
+CPIC_PAIR_FIELDS = ("cpiclevel", "guidelinename", "guidelineurl", "pgxtesting")
+CPIC_REC_FIELDS = ("phenotypes", "lookupkey", "classification", "population", "drugrecommendation")
+CPIC_WORD = {"UM": "Ultrarapid Metabolizer", "RM": "Rapid Metabolizer", "NM": "Normal Metabolizer",
+             "IM": "Intermediate Metabolizer", "PM": "Poor Metabolizer"}
+CPIC_GENE = {"CYP3A": "CYP3A5"}  # the tacrolimus role covers CYP3A; CPIC's tacrolimus pair is CYP3A5
+CPIC_LEVELS = ("A", "B")  # CPIC levels with prescribing recommendations
+DGIDB_URL = "https://dgidb.org/api/graphql"
+DGIDB_FIELDS = "nodes { interactions { gene { name } sources { sourceDbName } } }"
+LIVE_SNAPSHOT = SKILL_DIR / "data" / "pgx_live_snapshot.json"
+
+
+def _user_agent():
+    return {"User-Agent": f"clawbio-{SKILL_NAME}"}
+
+
+def _open_json(request, opener):
+    with opener(request, timeout=60) as response:
+        return json.loads(response.read())
+
+
+def fetch_cpic(drugs, opener=urllib.request.urlopen) -> dict:
+    """CPIC pairs and recommendations per drug: {drug: {"pairs": {gene: {...}}, "recommendations": [...]}}."""
+    drugs = sorted(set(drugs))
+    out = {d: {"pairs": {}, "recommendations": []} for d in drugs}
+    if not drugs:
+        return out
+    names = urllib.parse.quote("in.(" + ",".join(json.dumps(d) for d in drugs) + ")", safe="(),")
+    for view, fields in (("pair_view", ("genesymbol",) + CPIC_PAIR_FIELDS),
+                         ("recommendation_view", CPIC_REC_FIELDS)):
+        url = f"{CPIC_API}/{view}?drugname={names}&select=drugname,{','.join(fields)}"
+        rows = _open_json(urllib.request.Request(url, headers=_user_agent()), opener)
+        if not isinstance(rows, list):
+            raise ValueError(f"CPIC {view} did not return a list")
+        for row in rows:
+            entry = out.get(row.get("drugname"))
+            if entry is None:
+                continue
+            if view == "pair_view":
+                entry["pairs"][row["genesymbol"]] = {k: row.get(k) for k in CPIC_PAIR_FIELDS}
+            else:
+                entry["recommendations"].append({k: row.get(k) for k in CPIC_REC_FIELDS})
+    for entry in out.values():
+        entry["recommendations"].sort(key=lambda r: json.dumps(r, sort_keys=True))
+    return out
+
+
+def fetch_dgidb(drugs, opener=urllib.request.urlopen) -> dict:
+    """Genes DGIdb links to each drug, with its source databases: {drug: {gene: [sources]}}.
+
+    Every salt or form DGIdb returns for a name is merged.
+    """
+    drugs = sorted(set(drugs))
+    if not drugs:
+        return {}
+    parts = [f"d{i}: drugs(names: {json.dumps([d.upper()])}) {{ {DGIDB_FIELDS} }}" for i, d in enumerate(drugs)]
+    request = urllib.request.Request(DGIDB_URL, data=json.dumps({"query": "{ " + " ".join(parts) + " }"}).encode(),
+                                     headers={"Content-Type": "application/json", **_user_agent()})
+    body = _open_json(request, opener)
+    if body.get("errors") or not isinstance(body.get("data"), dict):
+        raise ValueError("DGIdb did not return the expected data")
+    out = {}
+    for i, drug in enumerate(drugs):
+        genes = {}
+        for node in (body["data"].get(f"d{i}") or {}).get("nodes", []):
+            for hit in node.get("interactions", []):
+                genes.setdefault(hit["gene"]["name"], set()).update(s["sourceDbName"] for s in hit.get("sources", []))
+        out[drug] = {g: sorted(s) for g, s in sorted(genes.items())}
+    return out
+
+
+@dataclass
+class Evidence:
+    """Drug-gene evidence for one run, live or from the bundled snapshot."""
+    cpic: dict
+    dgidb: dict
+    label: str
+    captured: str
+    live: bool = False
+
+    def pair(self, drug, gene):
+        g = CPIC_GENE.get(gene, gene.split("*")[0])
+        found = self.cpic.get(drug, {}).get("pairs", {}).get(g)
+        return dict(found, gene=g) if found else None
+
+    def recommendations(self, drug):
+        return self.cpic.get(drug, {}).get("recommendations", [])
+
+
+def fetch_evidence(drugs, opener=urllib.request.urlopen) -> Evidence:
+    day = datetime.now(timezone.utc).date().isoformat()
+    return Evidence(fetch_cpic(drugs, opener), fetch_dgidb(drugs, opener),
+                    f"CPIC API and DGIdb, queried live on {day}", day, live=True)
+
+
+def snapshot_evidence() -> Evidence:
+    data = json.loads(LIVE_SNAPSHOT.read_text(encoding="utf-8"))
+    return Evidence(data["cpic"], data["dgidb"],
+                    f"CPIC and DGIdb snapshot bundled with the skill (captured {data['captured']})",
+                    data["captured"])
+
+
+def cpic_confirms(kb, drug, gene):
+    """True when CPIC lists the drug and gene as a level A or B pair."""
+    found = kb["evidence"].pair(drug, gene)
+    return bool(found and found.get("cpiclevel") in CPIC_LEVELS)
+
+
+def _advice_text(recs):
+    seen, parts = set(), []
+    for r in recs:
+        pop = (r.get("population") or "").strip()
+        key = (r.get("classification"), pop, r.get("drugrecommendation"))
+        if key in seen or not key[2]:
+            continue
+        seen.add(key)
+        parts.append(f"CPIC ({key[0]}{'' if pop in ('', 'general', 'n/a') else ', ' + pop}): {key[2]}")
+    return " ".join(parts) or None
+
+
+def cpic_advice(kb, drug, gene, role, phenotype, indications):
+    """CPIC's own recommendation text for a phenotype, narrowed to the patient's indication if the role has one."""
+    gene = CPIC_GENE.get(gene, gene)
+    recs = [r for r in kb["evidence"].recommendations(drug)
+            if (r.get("phenotypes") or {}).get(gene) == CPIC_WORD.get(phenotype)]
+    pop = role.get("population")
+    if pop:
+        has = role["indication"] in indications
+        recs = [r for r in recs if ((r.get("population") or "").strip() == pop) == has]
+    return _advice_text(recs)
+
+
+def cpic_allele_advice(kb, drug, allele, positive):
+    """CPIC text for an HLA result when the other genes CPIC asks about have no result."""
+    gene, star = allele.split("*", 1)
+    want = f"*{star} {'positive' if positive else 'negative'}"
+    recs = [r for r in kb["evidence"].recommendations(drug)
+            if (r.get("lookupkey") or {}).get(gene) == want
+            and all(v == "No Result" for k, v in (r.get("lookupkey") or {}).items() if k != gene)]
+    return _advice_text(recs)
+
+
+def dgidb_text(kb, drug, gene):
+    genes = kb["evidence"].dgidb.get(drug)
+    if genes is None:
+        return f"DGIdb was not queried for {drug}."
+    want = gene.split("*")[0]
+    links = [(g, s) for g, s in genes.items() if (g.startswith(want) if want == "CYP3A" else g == want)]
+    if not links:
+        return f"DGIdb lists no {drug} and {want} interaction."
+    return "; ".join(f"DGIdb lists {drug} and {g} (sources: {', '.join(s) or 'none named'})"
+                     for g, s in links) + "."
 
 
 def ddinter_name(drug, kb):
@@ -567,24 +688,24 @@ class Finding:
     source: tuple | None = None
 
 
-def _source(substrate, gene):
-    return CPIC.get(f"{substrate}|{gene}")
+def _source(substrate, gene, kb):
+    """The CPIC guideline for a pair, as CPIC's API names it."""
+    found = kb["evidence"].pair(substrate, gene)
+    if not found:
+        return None
+    name = found.get("guidelinename") or f"{substrate} and {found['gene']}"
+    return (f"CPIC: {name}, level {found.get('cpiclevel')}",
+            found.get("guidelineurl") or "https://cpicpgx.org/guidelines/")
+
+
+def _no_pair_note(kb, drug, gene):
+    return (f"{kb['evidence'].label}: no CPIC level A or B pair for {drug} and {gene}, so the genotype raises "
+            "no alert here.")
 
 
 def _record(a, b, kb, ddi):
     record = ddi.get(ddinter_name(a, kb), ddinter_name(b, kb))
     return {"level": record.level, "ids": list(record.ids)} if record else None
-
-
-def cpic_advice(role, phenotype, indications):
-    """CPIC text for a phenotype, narrowed to the patient's indication when the role depends on one."""
-    lines = role["advice"].get(phenotype, [])
-    need = role.get("indication")
-    if need and need in indications:
-        lines = [x for x in lines if x[0] == need]
-    if not lines:
-        return None
-    return " ".join(f"CPIC ({cls}{', ' + pop if pop else ''}): {text}" for _, pop, cls, text in lines)
 
 
 def direct_tier(role, phenotype, indications):
@@ -613,10 +734,13 @@ def _pair_findings(a, b, patient, kb, ddi, all_meds):
         role = kb["roles"][f"{s}|{g}"]
         f = Finding(kind="drug-drug-gene", pair=(a, b), substrate=s, modulator=m, gene=g, role=role["role"],
                     effect=mod["effect"], strength=mod["strength"], ddi=record, inferred=record is None,
-                    actionable=role["actionable"], source=_source(s, g))
+                    actionable=role["actionable"], source=_source(s, g, kb))
         ddi_tier = LEVEL_TO_TIER[record["level"]] if record else "info"
         geno_tier = "none"
-        if role["actionable"]:
+        if role["actionable"] and not cpic_confirms(kb, s, g):
+            f.actionable, f.state = False, "not_applicable"
+            f.notes.append(_no_pair_note(kb, s, g))
+        elif role["actionable"]:
             state, baseline, reason = genotype_state(patient, g, kb)
             others = [d for d in all_meds if d != s]
             eff, forced, notes = effective_phenotype(baseline, modulators_of(g, others, kb))
@@ -626,7 +750,7 @@ def _pair_findings(a, b, patient, kb, ddi, all_meds):
                 f.direction = _direction(role["role"], eff)
                 if f.direction in role["concern"]:
                     geno_tier = direct_tier(role, eff, patient.indications)
-                    f.advice = cpic_advice(role, eff, patient.indications)
+                    f.advice = cpic_advice(kb, s, g, role, eff, patient.indications)
         else:
             f.state = "not_applicable"
             f.notes.append(role.get("guideline", ""))
@@ -647,7 +771,7 @@ def _direct_findings(draft, active, patient, kb):
     out = []
     for key, role in kb["roles"].items():
         substrate, gene = key.split("|")
-        if substrate != draft or not role["actionable"]:
+        if substrate != draft or not role["actionable"] or not cpic_confirms(kb, substrate, gene):
             continue
         state, baseline, reason = genotype_state(patient, gene, kb)
         if state != "known":
@@ -659,13 +783,17 @@ def _direct_findings(draft, active, patient, kb):
             continue
         out.append(Finding(kind="drug-gene", pair=(draft,), substrate=draft, gene=gene, role=role["role"],
                            actionable=True, state=state, baseline=baseline, effective=eff, forced=forced,
-                           direction=direction, tier=tier, notes=notes, advice=cpic_advice(role, eff, patient.indications),
-                           source=_source(draft, gene)))
+                           direction=direction, tier=tier, notes=notes,
+                           advice=cpic_advice(kb, draft, gene, role, eff, patient.indications),
+                           source=_source(draft, gene, kb)))
     rule = kb["allele_rules"].get(draft)
     if rule:
         state, result = allele_state(patient, rule["allele"])
         if state == "known" and result == "positive":
-            tier, why = rule["positive"], rule["why_positive"]
+            why = " ".join(x for x in (cpic_allele_advice(kb, draft, rule["allele"], True)
+                                       if cpic_confirms(kb, draft, rule["allele"]) else None,
+                                       rule["label_positive"]) if x)
+            tier = rule["positive"] if why else "none"
         elif state != "known":
             tier, why = rule["untested"], rule["why_untested"]
             if state == "unusable":
@@ -675,7 +803,7 @@ def _direct_findings(draft, active, patient, kb):
         if tier != "none":
             out.append(Finding(kind="drug-allele", pair=(draft,), substrate=draft, gene=rule["allele"],
                                actionable=True, state=state, baseline=result, tier=tier, advice=why,
-                               source=_source(draft, rule["allele"])))
+                               source=_source(draft, rule["allele"], kb)))
     return out
 
 
@@ -832,7 +960,9 @@ def detail_text(f, kb):
         lines.append(f"**Inhibitor/inducer strength:** [{FDA_CYP_TABLE[0]}]({FDA_CYP_TABLE[1]})")
     if f.source:
         lines.append(f"**Guideline:** [{f.source[0]}]({f.source[1]})")
-    lines.append(f"_Advisory only. Knowledge base {kb['version']}._")
+    if f.gene and f.substrate:
+        lines.append(f"**DGIdb cross-check:** {dgidb_text(kb, f.substrate, f.gene)}")
+    lines.append(f"_Advisory only. Knowledge base {kb['version']}; drug-gene evidence: {kb['evidence'].label}._")
     return "\n\n".join(lines)
 
 
@@ -844,19 +974,21 @@ def make_card(f, draft, draft_id, active, patient, kb, ddi):
         "summary": summary_line(f),
         "indicator": f.tier,
         "detail": detail_text(f, kb),
-        "source": {"label": f"ClawBio {SKILL_NAME} (KB {kb['version']}, DDInter)", "url": DDINTER_URL},
+        "source": {"label": f"ClawBio {SKILL_NAME} (KB {kb['version']}, CPIC, DGIdb, DDInter)",
+                   "url": "https://cpicpgx.org/"},
         "suggestions": sug,
         "overrideReasons": kb["override_reasons"],
         "selectionBehavior": "at-most-one",
     }
 
 
-def evaluate(patient, draft_name, draft_id="draft", kb=None, ddi=None):
-    """Main entry: {'draft', 'findings', 'cards', 'unrecognized', 'no_record'}; draft is None when unread.
+def evaluate(patient, draft_name, draft_id="draft", kb=None, ddi=None, evidence=None):
+    """Main entry: {'draft', 'findings', 'cards', 'unrecognized', 'no_record', 'cpic_unconfirmed', 'evidence'}.
 
-    ddi defaults to the bundled DDInter subset.
+    draft is None when the name cannot be read. ddi defaults to the bundled DDInter subset and evidence to the
+    bundled CPIC and DGIdb snapshot; the command line queries CPIC and DGIdb live.
     """
-    kb = kb or load_kb()
+    kb = {**(kb or load_kb()), "evidence": evidence or snapshot_evidence()}
     ddi = ddi or demo_ddinter()
     unrecognized = []
     draft = normalize(draft_name, kb, ddi)
@@ -869,12 +1001,29 @@ def evaluate(patient, draft_name, draft_id="draft", kb=None, ddi=None):
             active.append(c)
     if draft is None:
         return {"draft": None, "findings": [], "cards": [], "unrecognized": [draft_name] + unrecognized,
-                "no_record": []}
+                "no_record": [], "cpic_unconfirmed": [], "cpic_other": [], "evidence": kb["evidence"]}
     findings = evaluate_core(draft, active, patient, kb, ddi)
     cards = [make_card(f, draft, draft_id, active, patient, kb, ddi) for f in findings]
     no_record = [m for m in active if m != draft and _record(draft, m, kb, ddi) is None]
+    meds = [draft] + active
+    unconfirmed = sorted(key.replace("|", " and ") for key, role in kb["roles"].items()
+                         if key.split("|")[0] in meds and role["actionable"] and not cpic_confirms(kb, *key.split("|")))
     return {"draft": draft, "findings": findings, "cards": cards, "unrecognized": unrecognized,
-            "no_record": no_record}
+            "no_record": no_record, "cpic_unconfirmed": unconfirmed, "cpic_other": cpic_other(kb, meds),
+            "evidence": kb["evidence"]}
+
+
+def cpic_other(kb, meds):
+    """CPIC level A or B pairs for these medicines that the skill has no rule for. Listed, never alerted."""
+    covered = {(k.split("|")[0], CPIC_GENE.get(k.split("|")[1], k.split("|")[1])) for k in kb["roles"]}
+    covered |= {(d, r["allele"].split("*")[0]) for d, r in kb["allele_rules"].items()}
+    out = []
+    for drug in meds:
+        for gene, found in sorted(kb["evidence"].cpic.get(drug, {}).get("pairs", {}).items()):
+            if found.get("cpiclevel") in CPIC_LEVELS and (drug, gene) not in covered:
+                out.append({"drug": drug, "gene": gene, "cpiclevel": found["cpiclevel"],
+                            "guideline": found.get("guidelinename"), "url": found.get("guidelineurl")})
+    return out
 
 
 def verdict(result) -> str:
@@ -934,6 +1083,21 @@ def render_report(patient, prescribed, result, kb, ddi, ddinter_label, warnings=
                   "No record is not the same as no interaction.", ""]
         lines += [f"- {result['draft']} + {_cell(m)}" for m in result["no_record"]]
         lines.append("")
+    if result["cpic_unconfirmed"]:
+        lines += ["## Drug-gene pairs CPIC did not confirm", "",
+                  f"{result['evidence'].label} lists none of these as a level A or B pair, so no genotype alert "
+                  "was raised for them:", ""]
+        lines += [f"- {p}" for p in result["cpic_unconfirmed"]]
+        lines.append("")
+    if result["cpic_other"]:
+        lines += ["## CPIC pairs with no rule in this skill", "",
+                  f"{result['evidence'].label} lists these level A or B pairs for the medicines above. This skill "
+                  "has no rule for them, so they raise no alert; check the guideline against the patient's "
+                  "results.", ""]
+        for o in result["cpic_other"]:
+            name = f"[{_cell(o['guideline'])}]({o['url']})" if o["guideline"] and o["url"] else "no guideline listed"
+            lines.append(f"- {o['drug']} and {o['gene']}: CPIC level {o['cpiclevel']}, {name}")
+        lines.append("")
     if result["unrecognized"]:
         lines += ["## Not checked", "", "Names found in neither the knowledge base nor DDInter:", ""]
         lines += [f"- {_cell(n)}" for n in result["unrecognized"]]
@@ -943,8 +1107,10 @@ def render_report(patient, prescribed, result, kb, ddi, ddinter_label, warnings=
         "",
         f"- Knowledge base {kb['version']} (checked {KB_CHECKED}): {len(kb['drugs'])} drugs, "
         f"{len(kb['roles'])} drug-gene roles, {len(kb['allele_rules'])} HLA allele rules",
-        "- Recommendations: CPIC (api.cpicpgx.org), quoted word for word; HLA screening: FDA Ziagen and Tegretol "
-        "labels",
+        f"- Drug-gene evidence: {result['evidence'].label}. A genotype alert needs CPIC (api.cpicpgx.org) to "
+        "list the pair at level A or B, and its recommendation text is CPIC's, word for word. DGIdb (dgidb.org) "
+        "is shown as a cross-check and raises no alert. Only drug names are sent.",
+        "- HLA screening: FDA Ziagen and Tegretol labels",
         f"- Inhibitor and inducer strengths: [{FDA_CYP_TABLE[0]}]({FDA_CYP_TABLE[1]})",
         f"- Drug-drug grades: {ddinter_label}: {len(ddi.files)} file(s), {len(ddi.pairs):,} drug pairs; "
         f"[DDInter]({DDINTER_URL}), CC BY-NC-SA 4.0. DDInter Major is shown as warning, Moderate and "
@@ -976,11 +1142,17 @@ def write_outputs(output_dir: Path, *, patient, patient_path: Path, prescribed: 
             "top_tier": result["findings"][0].tier if result["findings"] else None,
             "unrecognized": result["unrecognized"],
             "no_ddinter_record": result["no_record"],
+            "drug_gene_evidence": result["evidence"].label,
+            "cpic_unconfirmed": result["cpic_unconfirmed"],
+            "cpic_pairs_without_rule": result["cpic_other"],
             "warnings": list(warnings),
         },
         data={"findings": [asdict(f) for f in result["findings"]]},
         input_checksum=hashlib.sha256(Path(patient_path).read_bytes()).hexdigest(),
-        datasets=[Dataset("https://cpicpgx.org", "cpic-guidelines", KB_CHECKED),
+        datasets=[Dataset(CPIC_API, "cpic-api" + ("" if result["evidence"].live else " (snapshot)"),
+                          result["evidence"].captured),
+                  Dataset(DGIDB_URL, "dgidb-graphql" + ("" if result["evidence"].live else " (snapshot)"),
+                          result["evidence"].captured),
                   Dataset("https://www.fda.gov", "fda-cyp-inhibitor-inducer-table", KB_CHECKED),
                   ddinter_dataset],
     )
@@ -1003,7 +1175,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--prescribe", default="", help="Drug the doctor intends to prescribe")
     parser.add_argument("--ddinter-dir", type=Path, help="Folder with the DDInter download (code_*.csv)")
     parser.add_argument("--no-fetch", action="store_true",
-                        help="Do not download DDInter; use --ddinter-dir as is, or the bundled subset")
+                        help="Work offline: do not download DDInter (use --ddinter-dir as is, or the bundled "
+                             "subset) and use the bundled CPIC and DGIdb snapshot instead of querying them")
     parser.add_argument("--demo", action="store_true",
                         help="Synthetic post-PCI patient on omeprazole, clopidogrel, bundled DDInter subset")
     parser.add_argument("--output", type=Path, required=True, help="Output folder")
@@ -1045,8 +1218,23 @@ def main(argv: list[str] | None = None) -> int:
                   "bundled subset.", file=sys.stderr)
         return 2
 
-    result = evaluate(patient, prescribe, kb=kb, ddi=ddi)
+    if args.demo or args.no_fetch:
+        evidence = snapshot_evidence()
+    else:
+        names = [normalize(n, kb, ddi) for n in [prescribe] + list(patient.active_meds)]
+        try:
+            evidence = fetch_evidence([n for n in names if n])
+        except (OSError, ValueError) as exc:
+            print(f"{SKILL_NAME}: could not query CPIC or DGIdb: {exc}. Pass --no-fetch to use the bundled "
+                  "snapshot.", file=sys.stderr)
+            return 2
+
+    result = evaluate(patient, prescribe, kb=kb, ddi=ddi, evidence=evidence)
     warnings = []
+    if args.no_fetch and not args.demo:
+        warnings.append(f"Drug-gene links were checked against the {evidence.label}, not live CPIC and DGIdb "
+                        "(--no-fetch).")
+        print(f"WARNING: {warnings[-1]}", file=sys.stderr)
     if ddinter_dir is None and not args.demo:
         warnings.append("Drug-drug pairs were checked against the bundled DDInter subset, which only holds pairs "
                         "between the knowledge-base drugs and atorvastatin (--no-fetch). Drop --no-fetch to "

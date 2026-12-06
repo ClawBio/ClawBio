@@ -3558,7 +3558,7 @@
     {
       "name": "pgx-prescription-checker",
       "cli_alias": "pgxrx",
-      "description": "Checks a drug the doctor is about to prescribe against the patient's stored pharmacogenomic results and current medicines: drug-gene (clopidogrel in a CYP2C19 poor metabolizer, abacavir with HLA-B*57:01) and drug-drug-gene (omeprazole turning a CYP2C19 intermediate metabolizer into a poor one). Returns tiered findings and CDS Hooks cards citing CPIC.",
+      "description": "Checks a drug the doctor is about to prescribe against the patient's stored pharmacogenomic results and current medicines: drug-gene (clopidogrel in a CYP2C19 poor metabolizer, abacavir with HLA-B*57:01) and drug-drug-gene (omeprazole turning a CYP2C19 intermediate metabolizer into a poor one). Drug-gene links and CPIC recommendation text are checked live against CPIC's API, with DGIdb as a cross-check. Returns tiered findings and CDS Hooks cards.",
       "version": "0.1.0",
       "status": "planned",
       "maturity_tier": "cli-registered",
