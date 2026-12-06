@@ -14,12 +14,15 @@ Fixes three problems seen in the Colab run:
      reads. We detect this and split it into _1 / _2.
 """
 import gzip
+import importlib.util
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import types
+from pathlib import Path
 
 JVM_QUIET = "-Xlog:disable -Xlog:all=warning:stderr"
 
@@ -151,3 +154,43 @@ def run_tbprofiler_safe(inputs, sample, outdir, threads=4, keep_scratch=False):
     finally:
         if not keep_scratch:
             shutil.rmtree(scratch, ignore_errors=True)
+
+
+def load_sibling(name, filename):
+    """Load a sibling module in skills/mtb-wgs without mutating sys.path."""
+    here = Path(__file__).resolve().parent
+    spec = importlib.util.spec_from_file_location(name, here / filename)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def load_reproducibility(repo_root):
+    """Import clawbio.common.reproducibility without requiring optional CLI deps (e.g. PyYAML)."""
+    repo_root = Path(repo_root)
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+    try:
+        from clawbio.common import reproducibility
+        return reproducibility
+    except ModuleNotFoundError as exc:
+        if exc.name != "yaml":
+            raise
+
+    common_dir = repo_root / "clawbio" / "common"
+    pkg_cb = types.ModuleType("clawbio")
+    pkg_cb.__path__ = [str(repo_root / "clawbio")]
+    pkg_common = types.ModuleType("clawbio.common")
+    pkg_common.__path__ = [str(common_dir)]
+    sys.modules["clawbio"] = pkg_cb
+    sys.modules["clawbio.common"] = pkg_common
+
+    for mod_name in ("checksums", "textio", "reproducibility"):
+        full_name = f"clawbio.common.{mod_name}"
+        spec = importlib.util.spec_from_file_location(full_name, common_dir / f"{mod_name}.py")
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[full_name] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules["clawbio.common.reproducibility"]

@@ -6,25 +6,39 @@ metadata:
   version: 0.1.0
   author: Hana Muhammed Kadavil
   domain: microbial-genomics
-  tags: [tuberculosis, mycobacterium-tuberculosis, wgs, drug-resistance, lineage, tb-profiler, who-catalogue]
+  tags:
+    - tuberculosis
+    - mycobacterium-tuberculosis
+    - wgs
+    - drug-resistance
+    - lineage
+    - tb-profiler
+    - who-catalogue
   inputs:
     - name: input_file
       type: file
-      format: [fastq.gz, bam, vcf, vcf.gz, json]
+      format:
+        - fastq.gz
+        - bam
+        - vcf
+        - vcf.gz
+        - json
       description: Reads (single, paired or interleaved FASTQ), a BAM, a VCF on H37Rv (NC_000962.3), or a TB-Profiler results.json
       required: true
   outputs:
     - name: report
       type: file
-      format: [md, html]
+      format:
+        - md
+        - html
       description: Human-readable report (report.md and a self-contained report.html)
     - name: result
       type: file
-      format: [json]
+      format:
+        - json
       description: Machine-readable category, lineage, resistance variants and flags
   dependencies:
     python: ">=3.12"
-    packages: []
   demo_data:
     - path: demo/demo.vcf
       description: Synthetic 4-row VCF (rpoB, katG, gyrA at AF 0.15, plus one non-resistance site)

@@ -12,15 +12,22 @@ Examples
   python run_mtb.py --input "/content/drive/MyDrive/My Folder/S1.fastq.gz" --sample S1 --output /content/out_S1
 """
 import argparse
-import json
+import importlib.util
 import os
 import subprocess
 import sys
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import mtb_wgs_html_report as make_html_report  # noqa: E402
-import mtb_wgs_stage as mtb_stage         # noqa: E402
+HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parents[1]
+
+_stage_spec = importlib.util.spec_from_file_location("mtb_wgs_stage", HERE / "mtb_wgs_stage.py")
+assert _stage_spec is not None and _stage_spec.loader is not None
+mtb_stage = importlib.util.module_from_spec(_stage_spec)
+_stage_spec.loader.exec_module(mtb_stage)
+
+make_html_report = mtb_stage.load_sibling("mtb_wgs_html_report", "mtb_wgs_html_report.py")
+write_checksums = mtb_stage.load_reproducibility(REPO_ROOT).write_checksums
 
 
 def main(argv=None):
@@ -30,7 +37,7 @@ def main(argv=None):
     ap.add_argument("--output", required=True)
     ap.add_argument("--demo", action="store_true")
     ap.add_argument("--threads", type=int, default=4)
-    ap.add_argument("--mtb-wgs", default=os.path.join(HERE, "mtb_wgs.py"), help="path to mtb_wgs.py")
+    ap.add_argument("--mtb-wgs", default=str(HERE / "mtb_wgs.py"), help="path to mtb_wgs.py")
     a = ap.parse_args(argv)
     out = os.path.abspath(a.output)
     os.makedirs(out, exist_ok=True)
@@ -56,13 +63,24 @@ def main(argv=None):
     subprocess.run(call, check=True, env=env)
 
     if cmd_lines:  # keep the real tb-profiler command in commands.sh for reproducibility
-        with open(os.path.join(out, "commands.sh"), "a") as fh:
-            fh.write("\n# tb-profiler step (run by run_mtb.py)\n" + "\n".join(cmd_lines) + "\n")
+        repro_cmd = os.path.join(out, "reproducibility", "commands.sh")
+        cmd_target = repro_cmd if os.path.exists(repro_cmd) else os.path.join(out, "commands.sh")
+        with open(cmd_target, "a", encoding="utf-8") as fh:
+            commented = "\n".join(f"# {line}" for line in cmd_lines)
+            fh.write("\n# tb-profiler step (run by run_mtb.py)\n" + commented + "\n")
 
     html_args = ["--result", os.path.join(out, "result.json")]
     if tbp_json and os.path.exists(tbp_json):
         html_args += ["--tbprofiler", tbp_json]
-    make_html_report.main(html_args)
+    html_out = make_html_report.main(html_args)
+    out_path = Path(out)
+    if (out_path / "reproducibility").is_dir():
+        html_path = Path(html_out) if html_out else out_path / "report.html"
+        write_checksums(
+            [out_path / "report.md", out_path / "result.json", html_path],
+            out_path,
+            anchor=out_path,
+        )
 
 
 if __name__ == "__main__":

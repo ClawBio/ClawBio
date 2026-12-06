@@ -266,16 +266,19 @@ def main(argv=None):
     ap.add_argument("--tbprofiler", help="optional TB-Profiler *.results.json for extra QC/lineage")
     ap.add_argument("--out", help="output .html (default: report.html next to result.json)")
     a = ap.parse_args(argv)
-    with open(a.result) as fh:
+    with open(a.result, encoding="utf-8") as fh:
         result = json.load(fh)
     tbp = None
     if a.tbprofiler and os.path.exists(a.tbprofiler):
-        with open(a.tbprofiler) as fh:
+        with open(a.tbprofiler, encoding="utf-8") as fh:
             tbp = json.load(fh)
     cmds = None
-    cpath = os.path.join(os.path.dirname(os.path.abspath(a.result)), "commands.sh")
-    if os.path.exists(cpath):
-        cmds = open(cpath).read().strip()
+    out_dir = os.path.dirname(os.path.abspath(a.result))
+    for cpath in (os.path.join(out_dir, "reproducibility", "commands.sh"), os.path.join(out_dir, "commands.sh")):
+        if os.path.exists(cpath):
+            with open(cpath, encoding="utf-8") as fh:
+                cmds = fh.read().strip()
+            break
     out = a.out or os.path.join(os.path.dirname(os.path.abspath(a.result)), "report.html")
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(build_html(result, tbp, cmds, os.path.basename(a.result)))
