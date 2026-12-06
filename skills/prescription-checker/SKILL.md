@@ -42,7 +42,6 @@ metadata:
       description: Machine-readable flags
   dependencies:
     python: ">=3.10"
-    packages: []
   demo_data:
     - path: demo_patient.json
       description: Synthetic 85-year-old with heart failure (based on a fictional training case)
