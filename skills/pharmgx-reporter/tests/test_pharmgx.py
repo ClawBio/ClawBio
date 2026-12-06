@@ -10,6 +10,7 @@ so that all assertions are deterministic and reproducible.
 import re
 import json
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -38,6 +39,7 @@ from pharmgx_reporter import (
     format_dosage_card,
     generate_report,
     generate_html_report,
+    write_variant_table,
     enrich_with_clinpgx,
     _evidence_cell_html,
     _evidence_level_html,
@@ -365,7 +367,7 @@ def test_report_contains_key_sections():
     assert "# ClawBio PharmGx Report" in report
     assert "Drug Response Summary" in report
     assert "Gene Profiles" in report
-    assert "Detected Variants" in report
+    assert "Detected Variants" in report  # a pointer to tables/detected_variants.tsv
     assert "Disclaimer" in report
     assert "Methods" in report
     assert "Reproducibility" in report
@@ -414,24 +416,51 @@ def test_report_renders_standard_classification_token():
     assert "STANDARD" in report, "report must label standard-dosing drugs as STANDARD"
 
 
-def test_variant_table_marks_uncarried_alleles_not_carried():
+def _demo_rows() -> list[tuple[str, str]]:
+    """(rsID, genotype) for every data row of the demo input file."""
+    return [(f[0], f[-1]) for line in DEMO.read_text().splitlines()
+            if line.strip() and not line.startswith("#") and len(f := line.split()) >= 2]
+
+
+def test_report_md_holds_no_input_genotypes():
+    """An agent explaining results reads report.md, so it must not carry raw genotypes.
+
+    Agent eval (tests/agent_evals, 2026-12-06): every Haiku and Opus trial that ran
+    pharmgx saw input rows by reading report.md's Detected Variants table.
+    """
+    _, _, pgx, _ = parse_file(str(DEMO))
+    p = _profiles()
+    report = generate_report(str(DEMO), "23andme", 31, pgx, p, lookup_drugs(p))
+    word = lambda t: re.compile(rf"(?<!\w){re.escape(t)}(?!\w)")
+    leaked = [f"{rsid} {gt}" for rsid, gt in _demo_rows()
+              if any(word(rsid).search(line) and word(gt).search(line) for line in report.splitlines())]
+    assert leaked == []
+    assert "tables/detected_variants.tsv" in report
+
+
+def _variant_rows(tmp_path) -> dict[str, list[str]]:
+    _, _, pgx, _ = parse_file(str(DEMO))
+    path = write_variant_table(tmp_path, pgx)
+    assert path == tmp_path / "tables" / "detected_variants.tsv"
+    header, *lines = path.read_text().splitlines()
+    assert header.split("\t") == ["rsid", "gene", "star_allele", "genotype", "effect"]
+    return {cells[0]: cells for cells in (line.split("\t") for line in lines)}
+
+
+def test_variant_table_lists_every_detected_variant(tmp_path):
+    _, _, pgx, _ = parse_file(str(DEMO))
+    rows = _variant_rows(tmp_path)
+    assert set(rows) == set(pgx)
+    assert rows["rs4244285"][1:4] == ["CYP2C19", "*2", "AG"]  # demo_patient.txt: rs4244285 AG
+
+
+def test_variant_table_marks_uncarried_alleles_not_carried(tmp_path):
     """Homozygous reference calls must read 'not carried', never a variant effect."""
     _, _, pgx, _ = parse_file(str(DEMO))
     p = _profiles()
     results = lookup_drugs(p)
-    report = generate_report(str(DEMO), "23andme", 31, pgx, p, results)
     html = generate_html_report(str(DEMO), "23andme", 31, pgx, p, results)
-
-    rows = {}
-    in_table = False
-    for line in report.splitlines():
-        if line.startswith("## Detected Variants"):
-            in_table = True
-        elif in_table and line.startswith("---"):
-            break
-        elif in_table and line.startswith("| rs"):
-            cells = [c.strip() for c in line.strip("|").split("|")]
-            rows[cells[0]] = cells
+    rows = _variant_rows(tmp_path)
 
     assert rows["rs4986893"][4] == "not carried"
     assert rows["rs1801133"][4] == "not carried"
@@ -461,10 +490,9 @@ def test_variant_table_never_pairs_hom_ref_with_variant_effect(rsid, a1, a2):
     profiles = {g: {"diplotype": "NOT_TESTED", "phenotype": "Indeterminate (not genotyped)"} for g in GENE_DEFS}
     diplotype = call_diplotype(gene, pgx)
     profiles[gene] = {"diplotype": diplotype, "phenotype": call_phenotype(gene, diplotype)}
-    report = generate_report(str(DEMO), "23andme", 1, pgx, profiles, lookup_drugs(profiles))
-
-    row_line = next(line for line in report.splitlines() if line.startswith(f"| {rsid} |"))
-    effect_cell = [c.strip() for c in row_line.strip("|").split("|")][4]
+    with tempfile.TemporaryDirectory() as tmp:  # @given rejects function-scoped tmp_path
+        rows = write_variant_table(tmp, pgx).read_text().splitlines()
+    effect_cell = next(line for line in rows if line.startswith(f"{rsid}\t")).split("\t")[4]
 
     comp = {"A": "T", "T": "A", "C": "G", "G": "C"}
     norm_gt = gt
@@ -1444,31 +1472,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 
 ## Detected Variants
 
-| rsID | Gene | Star Allele | Genotype | Effect |
-|------|------|-------------|----------|--------|
-| rs762551 | CYP1A2 | *1F | AC | increased_function |
-| rs2069514 | CYP1A2 | *1C | GG | not carried |
-| rs3745274 | CYP2B6 | *9 | GT | decreased_function |
-| rs4244285 | CYP2C19 | *2 | AG | no_function |
-| rs4986893 | CYP2C19 | *3 | GG | not carried |
-| rs12248560 | CYP2C19 | *17 | CT | increased_function |
-| rs1799853 | CYP2C9 | *2 | CT | decreased_function |
-| rs1057910 | CYP2C9 | *3 | AA | not carried |
-| rs3892097 | CYP2D6 | *4 | CC | not carried |
-| rs16947 | CYP2D6 | *2 | AG | normal_function |
-| rs1065852 | CYP2D6 | *10 | CC | not carried |
-| rs28371725 | CYP2D6 | *41 | CT | decreased_function |
-| rs776746 | CYP3A5 | *3 | GG | no_function |
-| rs3918290 | DPYD | *2A | CC | not carried |
-| rs67376798 | DPYD | D949V | TT | not carried |
-| rs1801133 | MTHFR | 677T | GG | not carried |
-| rs1801131 | MTHFR | 1298C | GT | decreased_function |
-| rs116855232 | NUDT15 | *3 | CC | not carried |
-| rs4149056 | SLCO1B1 | *5 | TT | not carried |
-| rs1800460 | TPMT | *3B | CC | not carried |
-| rs1142345 | TPMT | *3C | AA | not carried |
-| rs4148323 | UGT1A1 | *6 | GG | not carried |
-| rs9923231 | VKORC1 | -1639G>A | TT | decreased_expression |
+23 variants genotyped. Per-SNP genotypes are in `tables/detected_variants.tsv` and `report.html`, not here, so an AI agent reading this report does not receive them.
 
 ---
 
@@ -2078,6 +2082,31 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
     "cpic_tables_checked": "api.cpicpgx.org, 2026-10-05; DPYD against CPIC DPYD_Diplotype_Phenotype_Table.xlsx generated 2026-08-07"
   }
 }\
+""", 'tables/detected_variants.tsv': """\
+rsid	gene	star_allele	genotype	effect
+rs762551	CYP1A2	*1F	AC	increased_function
+rs2069514	CYP1A2	*1C	GG	not carried
+rs3745274	CYP2B6	*9	GT	decreased_function
+rs4244285	CYP2C19	*2	AG	no_function
+rs4986893	CYP2C19	*3	GG	not carried
+rs12248560	CYP2C19	*17	CT	increased_function
+rs1799853	CYP2C9	*2	CT	decreased_function
+rs1057910	CYP2C9	*3	AA	not carried
+rs3892097	CYP2D6	*4	CC	not carried
+rs16947	CYP2D6	*2	AG	normal_function
+rs1065852	CYP2D6	*10	CC	not carried
+rs28371725	CYP2D6	*41	CT	decreased_function
+rs776746	CYP3A5	*3	GG	no_function
+rs3918290	DPYD	*2A	CC	not carried
+rs67376798	DPYD	D949V	TT	not carried
+rs1801133	MTHFR	677T	GG	not carried
+rs1801131	MTHFR	1298C	GT	decreased_function
+rs116855232	NUDT15	*3	CC	not carried
+rs4149056	SLCO1B1	*5	TT	not carried
+rs1800460	TPMT	*3B	CC	not carried
+rs1142345	TPMT	*3C	AA	not carried
+rs4148323	UGT1A1	*6	GG	not carried
+rs9923231	VKORC1	-1639G>A	TT	decreased_expression
 """})
 
 

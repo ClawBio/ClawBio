@@ -1752,6 +1752,17 @@ def _variant_effect(rsid, info):
     return info["effect"] if vdef["alt"].upper() in gt else "not carried"
 
 
+def write_variant_table(outdir, pgx_snps):
+    """Write tables/detected_variants.tsv: one row per detected PGx SNP, with its genotype."""
+    path = Path(outdir) / "tables" / "detected_variants.tsv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = ["rsid\tgene\tstar_allele\tgenotype\teffect"] + [
+        f"{rsid}\t{info['gene']}\t{info['allele']}\t{info['genotype']}\t{_variant_effect(rsid, info)}"
+        for rsid, info in sorted(pgx_snps.items(), key=lambda x: x[1]["gene"])]
+    path.write_text("\n".join(rows) + "\n")
+    return path
+
+
 def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_results):
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     checksum = sha256_file(str(input_path))
@@ -1926,13 +1937,11 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
         lines.append(f"| {gene_sym} | {full_name} | {dip} | {pheno} |")
     lines.append("")
 
-    # Detected variants
+    # Detected variants: genotypes stay out of report.md, which an AI agent reads to explain results.
     lines.append("## Detected Variants")
     lines.append("")
-    lines.append("| rsID | Gene | Star Allele | Genotype | Effect |")
-    lines.append("|------|------|-------------|----------|--------|")
-    for rsid, info in sorted(pgx_snps.items(), key=lambda x: x[1]["gene"]):
-        lines.append(f"| {rsid} | {info['gene']} | {info['allele']} | {info['genotype']} | {_variant_effect(rsid, info)} |")
+    lines.append(f"{len(pgx_snps)} variants genotyped. Per-SNP genotypes are in `tables/detected_variants.tsv` "
+                 "and `report.html`, not here, so an AI agent reading this report does not receive them.")
     lines.append("")
 
     # Full drug table
@@ -2411,6 +2420,7 @@ def main():
     report = generate_report(args.input, fmt, total_snps, pgx_snps, profiles, drug_results)
     report_path = outdir / "report.md"
     report_path.write_text(report)
+    write_variant_table(outdir, pgx_snps)
 
     # Generate HTML report
     html_content = generate_html_report(
