@@ -1646,6 +1646,94 @@
       ]
     },
     {
+      "name": "microbiome-cohort-stats",
+      "slug": "microbiome-cohort-stats",
+      "license": "MIT",
+      "description": "Compare microbiome species tables between groups of samples: QC gates (min reads, negative-control warnings), alpha diversity, Bray-Curtis PCoA, PERMANOVA with a PERMDISP check, and simplified CLR + Wilcoxon + BH differential abundance with a zero guard, from per-sample Bracken files or a merged MetaPhlAn table plus a sample sheet, with explicit \"insufficient evidence\" and \"not assessed\" abstentions.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "do the gut microbiomes of my groups differ",
+        "compare microbiome diversity between groups",
+        "which species differ between my two groups of microbiome samples",
+        "which of my microbiome samples are good enough to analyse",
+        "bracken species tables statistics",
+        "metaphlan profiles group comparison",
+        "alpha diversity shannon simpson",
+        "beta diversity bray-curtis pcoa",
+        "permanova microbiome",
+        "microbiome differential abundance"
+      ],
+      "tags": [
+        "microbiome",
+        "metagenomics",
+        "bracken",
+        "metaphlan",
+        "alpha-diversity",
+        "beta-diversity",
+        "permanova",
+        "differential-abundance",
+        "womens-and-newborn-health"
+      ]
+    },
+    {
+      "name": "microbiome-pipeline",
+      "slug": "microbiome-pipeline",
+      "license": "MIT",
+      "description": "One command from shotgun metagenomic FASTQ reads to a cohort comparison: runs microbiome-read-profiler (fastp, Kraken2, Bracken) and then microbiome-cohort-stats on its species tables, unchanged, and writes one complete report that merges both stage reports verbatim (read QC, classification, sample QC, diversity, differential abundance, figures) and says plainly when a stage was skipped or failed.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "microbiome pipeline",
+        "run the microbiome pipeline on these reads",
+        "analyse these fastq files and compare the groups",
+        "reads to report",
+        "fastq to cohort comparison",
+        "run the whole microbiome pipeline on my fastq files",
+        "from shotgun reads to a group comparison in one command",
+        "profile my metagenomic reads and compare mothers and infants",
+        "kraken2 bracken and then cohort statistics in one go",
+        "do my groups differ, starting from raw fastq"
+      ],
+      "tags": [
+        "microbiome",
+        "metagenomics",
+        "pipeline",
+        "shotgun",
+        "kraken2",
+        "bracken",
+        "cohort-comparison",
+        "womens-and-newborn-health"
+      ]
+    },
+    {
+      "name": "microbiome-read-profiler",
+      "slug": "microbiome-read-profiler",
+      "license": "MIT",
+      "description": "Turn raw shotgun metagenomic FASTQ files (paired, interleaved or single-end) into one Kraken2 + Bracken species table per sample, after fastp read QC, with a read summary (pairs before/after QC, classified share, Homo sapiens reads as a Kraken2 estimate), exclusions with reasons, tool and database versions, ready for microbiome-cohort-stats.",
+      "version": "0.2.0",
+      "trigger_keywords": [
+        "which species are in my shotgun metagenomic reads",
+        "profile the microbiome in these fastq files",
+        "run kraken2 and bracken on my reads",
+        "clean my metagenomic reads with fastp and classify them",
+        "turn my metagenomic fastq into bracken species tables",
+        "how many of my microbiome reads are human",
+        "what share of my metagenomic reads were classified",
+        "kraken2 bracken taxonomic profiling of shotgun fastq",
+        "reads to species table for a microbiome cohort"
+      ],
+      "tags": [
+        "microbiome",
+        "metagenomics",
+        "shotgun",
+        "fastp",
+        "kraken2",
+        "bracken",
+        "fastq",
+        "taxonomic-profiling",
+        "womens-and-newborn-health"
+      ]
+    },
+    {
       "name": "multiqc-reporter",
       "slug": "multiqc-reporter",
       "license": "MIT",

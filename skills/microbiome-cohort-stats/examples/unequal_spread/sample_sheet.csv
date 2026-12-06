@@ -1,0 +1,18 @@
+# SYNTHETIC test data, not from any person
+sample_id,group,sample_type,read_count,subject_id
+A01,A,sample,178455,P_A01
+A02,A,sample,185216,P_A02
+A03,A,sample,149490,P_A03
+A04,A,sample,128499,P_A04
+A05,A,sample,140971,P_A05
+A06,A,sample,171905,P_A06
+A07,A,sample,141172,P_A07
+A08,A,sample,166526,P_A08
+B01,B,sample,198739,P_B01
+B02,B,sample,155445,P_B02
+B03,B,sample,188651,P_B03
+B04,B,sample,122378,P_B04
+B05,B,sample,144826,P_B05
+B06,B,sample,105860,P_B06
+B07,B,sample,114778,P_B07
+B08,B,sample,172695,P_B08
