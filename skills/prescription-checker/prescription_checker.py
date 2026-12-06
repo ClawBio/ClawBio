@@ -2,8 +2,8 @@
 """prescription-checker: flag a new prescription against a patient's medicines,
 conditions and allergies.
 
-Drug-drug severities come from the DDInter download. Drug-condition, class and
-allergy rules come from the cited tables in data/. Standard library only.
+Drug-drug severities come from DDInter (all 14 download files, merged and bundled
+as data/ddinter_interactions.csv.gz). Drug-condition, class and allergy rules come from the cited tables in data/. Standard library only.
 
 Usage:
     python prescription_checker.py --input patient.json --prescribe ibuprofen --output out/
@@ -13,16 +13,14 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import codecs
 import csv
+import gzip
 import difflib
 import hashlib
 import json
 import math
-import os
 import re
 import sys
-import urllib.request
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -47,15 +45,14 @@ VERSION = skill_version(__file__)
 DATA_DIR = SKILL_DIR / "data"
 DEMO_PATIENT = SKILL_DIR / "demo_patient.json"
 DEMO_SUBSET = DATA_DIR / "ddinter_demo_subset.csv"
+# All 14 ATC files of the DDInter download, one row per drug pair (see data/README.md). CC BY-NC-SA 4.0.
+DDINTER_BUNDLED = DATA_DIR / "ddinter_interactions.csv.gz"
+DDINTER_BUNDLED_CAPTURED = "2026-12-06"  # date the 14 files were downloaded to build it
 DEMO_PRESCRIPTION = "ibuprofen"
 RULE_FILES = ("ddinter_drug_names.csv", "synonyms.csv", "brand_names_rxnorm.csv", "class_interaction_rules.csv", "drug_condition_rules.csv", "allergy_groups.csv")
 DDINTER_CAPTURED = "2026-12-05"  # date the bundled subset was cut from the DDInter download
 RULES_CHECKED = "2026-12-06"  # date the rule tables and their sources were last checked
 DDINTER_URL = "https://ddinter.scbdd.com/"
-# The 14 ATC files of the public DDInter download (https://ddinter.scbdd.com/download/).
-DDINTER_CODES = "A B C D G H J L M N P R S V".split()
-DDINTER_FILE_URL = "https://ddinter.scbdd.com/static/media/download/ddinter_downloads_code_{}.csv"
-DDINTER_CACHE = Path(os.environ.get("CLAWBIO_DDINTER_DIR") or Path.home() / ".cache" / "clawbio" / "ddinter")
 AVOID_LIST_SHOWN = 30
 
 DDINTER_COLUMNS = ("DDInterID_A", "Drug_A", "DDInterID_B", "Drug_B", "Level")
@@ -271,7 +268,8 @@ class DDInter:
         pairs: dict[tuple[str, str], Record] = {}
         files = []
         for path in map(Path, paths):
-            with path.open(newline="", encoding="utf-8-sig") as handle:
+            opener = gzip.open if path.suffix == ".gz" else open
+            with opener(path, "rt", newline="", encoding="utf-8-sig") as handle:
                 reader = csv.DictReader(handle)
                 missing = [c for c in DDINTER_COLUMNS if c not in (reader.fieldnames or [])]
                 if missing:
@@ -654,10 +652,10 @@ def unread_lines(result: Result) -> list[str]:
 
 def unloaded_lines(result: Result) -> list[str]:
     """One line per prescribed drug that DDInter holds but whose rows were not loaded."""
-    return [f"'{drug}' is a DDInter drug, but only part of DDInter was loaded (the bundled demo subset, or an "
-            "incomplete download), so its drug-drug interactions were not checked. Run the skill once with internet "
-            "access (it downloads DDInter to ~/.cache/clawbio/ddinter) or pass --ddinter-dir with the 14 CSV files "
-            f"from {DDINTER_DOWNLOAD_PAGE}. Drug-condition and allergy rules were still checked."
+    return [f"'{drug}' is a DDInter drug, but only part of DDInter was loaded (the demo subset, or an incomplete "
+            "--ddinter-dir), so its drug-drug interactions were not checked. Run without --demo to use the bundled "
+            f"full DDInter, or pass --ddinter-dir with all 14 CSV files from {DDINTER_DOWNLOAD_PAGE}. "
+            "Drug-condition and allergy rules were still checked."
             for drug in result.ddinter_unloaded]
 
 
@@ -728,27 +726,6 @@ def _write_csv(path: Path, header: list[str], rows) -> None:
         writer.writerows(rows)
 
 
-def fetch_ddinter(folder: Path, opener=urllib.request.urlopen) -> list[Path]:
-    """Download any of the 14 DDInter files missing from folder; return all 14 paths."""
-    folder.mkdir(parents=True, exist_ok=True)
-    files = []
-    for code in DDINTER_CODES:
-        dest = folder / f"code_{code}.csv"
-        if not dest.exists():
-            print(f"Downloading DDInter code_{code}.csv", file=sys.stderr)
-            request = urllib.request.Request(DDINTER_FILE_URL.format(code),
-                                             headers={"User-Agent": f"clawbio-{SKILL_NAME}"})
-            with opener(request, timeout=120) as response:
-                body = response.read()
-            if not body.removeprefix(codecs.BOM_UTF8).startswith(b"DDInterID_A"):
-                raise ValueError(f"DDInter code_{code}.csv did not download as the expected CSV")
-            part = dest.with_suffix(".part")
-            part.write_bytes(body)
-            part.replace(dest)
-        files.append(dest)
-    return files
-
-
 def _ddinter_files(folder: Path) -> list[Path]:
     if not folder.is_dir():
         raise ValueError(f"--ddinter-dir {folder.name} is not a folder")
@@ -769,6 +746,10 @@ def write_outputs(output_dir: Path, *, patient: Patient, patient_path: Path, pre
         ddinter = Dataset("https://ddinter.scbdd.com", "ddinter-download",
                           datetime.fromtimestamp(newest, timezone.utc).date().isoformat())
         ddinter_text = "DDInter download"
+    elif ddinter_files == [DDINTER_BUNDLED]:
+        ddinter = Dataset("https://ddinter.scbdd.com", f"skills/{SKILL_NAME}/data/{DDINTER_BUNDLED.name}",
+                          DDINTER_BUNDLED_CAPTURED)
+        ddinter_text = f"DDInter, all 14 files bundled with the skill (downloaded {DDINTER_BUNDLED_CAPTURED})"
     else:
         ddinter = Dataset("https://ddinter.scbdd.com", "ddinter-download (demo subset)", DDINTER_CAPTURED)
         ddinter_text = f"DDInter demo subset (captured {DDINTER_CAPTURED})"
@@ -828,10 +809,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--input", "--patient", dest="patient", type=Path,
                         help="Patient JSON (current_medications, conditions, allergies, labs)")
     parser.add_argument("--prescribe", default="", help="Drug(s) to check, comma-separated")
-    parser.add_argument("--ddinter-dir", type=Path, help="Folder with the DDInter download (code_*.csv)")
-    parser.add_argument("--no-fetch", action="store_true",
-                        help="Do not download DDInter; use --ddinter-dir as is, or the bundled demo subset")
-    parser.add_argument("--demo", action="store_true", help="Synthetic 85-year-old, ibuprofen, bundled subset")
+    parser.add_argument("--ddinter-dir", type=Path,
+                        help="Folder with a DDInter download (code_*.csv) to use instead of the bundled copy")
+    parser.add_argument("--demo", action="store_true", help="Synthetic 85-year-old, ibuprofen, demo subset")
     parser.add_argument("--output", type=Path, required=True, help="Output folder")
     return parser
 
@@ -848,17 +828,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             patient_path = args.patient
         patient = load_patient(patient_path)
-        fetch_error = ""
         ddinter_dir = args.ddinter_dir
-        if ddinter_dir is None and not args.demo and not args.no_fetch:
-            ddinter_dir = DDINTER_CACHE
-        if ddinter_dir is not None and not args.no_fetch:
-            try:
-                fetch_ddinter(ddinter_dir)
-            except (OSError, ValueError) as exc:
-                fetch_error = f"{type(exc).__name__}: {exc}"
-                ddinter_dir = None  # fall back to the bundled subset, with a warning below
-        ddinter_files = _ddinter_files(ddinter_dir) if ddinter_dir else [DEMO_SUBSET]
+        if ddinter_dir:
+            ddinter_files = _ddinter_files(ddinter_dir)
+        else:
+            ddinter_files = [DEMO_SUBSET if args.demo else DDINTER_BUNDLED]
         ddi = DDInter.load(ddinter_files)
         rules = load_rules(ddi)
     except (OSError, ValueError) as exc:
@@ -867,16 +841,7 @@ def main(argv: list[str] | None = None) -> int:
 
     prescribed = [part.strip() for part in prescribe.split(",") if part.strip()]
     result = check(patient, prescribed, ddi, rules)
-    warnings = []
-    if fetch_error:
-        warnings.append(f"Could not download DDInter ({fetch_error}). Falling back to the bundled demo subset, which "
-                        "only holds pairs with the demo patient's six medicines, so drugs outside it are reported as "
-                        "not checked. Run the skill once with internet access (it downloads DDInter to "
-                        f"~/.cache/clawbio/ddinter) or pass --ddinter-dir with the 14 CSV files from {DDINTER_DOWNLOAD_PAGE}.")
-    elif not ddinter_dir and not args.demo:
-        warnings.append("Drug-drug pairs were checked against the bundled DDInter demo subset, which only holds "
-                        "pairs with the demo patient's six medicines (--no-fetch). Drop --no-fetch to download the full "
-                        "DDInter tables.")
+    warnings: list[str] = []
     for warning in warnings:
         print(f"WARNING: {warning}")
 
@@ -885,8 +850,6 @@ def main(argv: list[str] | None = None) -> int:
         command_args += ["--prescribe", args.prescribe]
     if args.ddinter_dir:
         command_args += ["--ddinter-dir", ReproPath(args.ddinter_dir)]
-    if args.no_fetch:
-        command_args.append("--no-fetch")
     command_args += ["--output", ReproPath(args.output, anchor="output_dir")]
     write_outputs(args.output, patient=patient, patient_path=patient_path, prescribed=prescribed, result=result,
                   ddi=ddi, ddinter_files=ddinter_files, ddinter_dir=ddinter_dir, rules=rules,

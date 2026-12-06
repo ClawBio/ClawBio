@@ -10,8 +10,9 @@ metadata:
   author: ClawBio Doha hackathon team (Sidra Medicine, December 2026)
   domain: pharmacology
   data_license: >-
-    DDInter data CC BY-NC-SA 4.0 (bundled demo subset of 3,734 rows; full data
-    downloaded by the user). Curated rule tables are original and cite their sources.
+    DDInter data CC BY-NC-SA 4.0 (credit DDInter; non-commercial use only). The full
+    DDInter (234,981 drug pairs) is bundled in data/ddinter_interactions.csv.gz.
+    Curated rule tables are original and cite their sources.
   tags:
     - drug-drug-interactions
     - drug-disease-interactions
@@ -56,7 +57,6 @@ metadata:
     allowed_extra_flags:
       - --prescribe
       - --ddinter-dir
-      - --no-fetch
   openclaw:
     requires:
       bins:
@@ -118,7 +118,7 @@ You are **Prescription Checker**, a specialised ClawBio agent for prescribing sa
 | Format | Extension | Required Fields | Example |
 |--------|-----------|-----------------|---------|
 | Patient JSON | `.json` | `current_medications[]` (strings or objects with `name`); optional `age_years`, `sex`, `pregnant`, `conditions[]`, `allergies[]` (strings or objects with `substance`), `recent_labs` | `demo_patient.json` |
-| DDInter download | folder of `.csv` | `DDInterID_A, Drug_A, DDInterID_B, Drug_B, Level` | [ddinter.scbdd.com/download](https://ddinter.scbdd.com/download/) |
+| DDInter download (optional; the full DDInter is bundled) | folder of `.csv` | `DDInterID_A, Drug_A, DDInterID_B, Drug_B, Level` | [ddinter.scbdd.com/download](https://ddinter.scbdd.com/download/) |
 
 ## Workflow
 
@@ -136,7 +136,7 @@ You are **Prescription Checker**, a specialised ClawBio agent for prescribing sa
 python skills/prescription-checker/prescription_checker.py \
   --input patient.json --prescribe ibuprofen --output out/
 
-# Use the full DDInter download instead of the bundled subset
+# Use a newer DDInter download instead of the bundled copy
 python skills/prescription-checker/prescription_checker.py \
   --input patient.json --prescribe ibuprofen --ddinter-dir data/ddinter --output out/
 
@@ -223,17 +223,17 @@ output_directory/
 
 ## Gotchas
 
-- **No record is not safe.** DDInter does not hold every pair, and a partial download silently loses pairs: download all 14 ATC files (furosemide with digoxin, for example, is only in `code_C.csv`). The report lists every pair with no record and states how many files and pairs were loaded.
+- **No record is not safe.** DDInter does not hold every pair, and a partial `--ddinter-dir` silently loses pairs: it needs all 14 ATC files (furosemide with digoxin, for example, is only in `code_C.csv`). The report lists every pair with no record and states how many files and pairs were loaded.
 - **DDInter "Unknown" is not "none".** It means DDInter lists the pair without a graded severity; it is reported as REVIEW.
 - **Fuzzy matching can mislead.** A typo is accepted only when exactly one name is within 2 edits, and the report always shows what each name was read as.
 - **Brackets are context.** "Acne (on hold during pregnancy)" does not trigger pregnancy rules; the pregnancy flag and a "Pregnancy" condition do.
-- **DDInter is downloaded on first use.** Outside `--demo`, the skill fetches all 14 DDInter files from ddinter.scbdd.com into `~/.cache/clawbio/ddinter` (or `CLAWBIO_DDINTER_DIR`, or `--ddinter-dir`) and reuses them after that. `--no-fetch` uses the bundled subset, which only holds pairs with the demo patient's six medicines, and the report then carries a warning. If the download fails (no internet, a proxy), the skill does not stop: it falls back to the subset with the same warning plus the download error, in the report and on stdout.
-- **NOT CHECKED is not safe and not unknown.** With only the subset loaded, a prescribed drug that DDInter holds but the subset has no rows for gets the verdict `NOT CHECKED (full DDInter not loaded)` (flags found by the rule tables still give FLAGGED). The fix is to run once with internet or pass `--ddinter-dir` with the 14 CSVs from https://ddinter.scbdd.com/download/. UNKNOWN DRUG is only for names that are not a DDInter drug, brand or alias.
+- **DDInter ships with the skill, under its own licence.** `data/ddinter_interactions.csv.gz` (1.6 MB) holds all 14 DDInter files downloaded on 2026-12-06, one row per drug pair (234,981 pairs), so the skill needs no download and no internet. DDInter is CC BY-NC-SA 4.0: credit DDInter, non-commercial use only, share changes under the same licence. The skill code stays MIT. `--ddinter-dir` swaps in a newer download; `--demo` uses the small demo subset.
+- **NOT CHECKED is not safe and not unknown.** With only part of DDInter loaded (`--demo`, or an incomplete `--ddinter-dir`), a prescribed drug that DDInter holds but the loaded data has no rows for gets the verdict `NOT CHECKED (full DDInter not loaded)` (flags found by the rule tables still give FLAGGED). The fix is to run without `--demo`, or pass `--ddinter-dir` with all 14 CSVs from https://ddinter.scbdd.com/download/. UNKNOWN DRUG is only for names that are not a DDInter drug, brand or alias.
 - **Doses are ignored.** Rules that depend on dose (such as aspirin above 325 mg a day in Beers) are left out, and low-dose aspirin is not treated as an NSAID.
 
 ## Safety
 
-- **Local-first**: the only network call downloads the public DDInter tables (once, into a cache); patient data never leaves the machine.
+- **Local-first**: no network calls; DDInter is bundled and patient data never leaves the machine.
 - **Disclaimer**: every report includes the ClawBio medical disclaimer.
 - **Synthetic demo**: `demo_patient.json` is fictional.
 - **No hallucinated science**: every flag points to a DDInter record ID or a cited rule ID.

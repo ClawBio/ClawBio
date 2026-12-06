@@ -3746,7 +3746,7 @@
       "chaining_partners": [],
       "license": "MIT",
       "model_license": "",
-      "data_license": "DDInter data CC BY-NC-SA 4.0 (bundled demo subset of 3,734 rows; full data downloaded by the user). Curated rule tables are original and cite their sources."
+      "data_license": "DDInter data CC BY-NC-SA 4.0 (credit DDInter; non-commercial use only). The full DDInter (234,981 drug pairs) is bundled in data/ddinter_interactions.csv.gz. Curated rule tables are original and cite their sources."
     },
     {
       "name": "pride-fetch",

@@ -1,5 +1,14 @@
 # Data for prescription-checker
 
+## ddinter_interactions.csv.gz
+
+The full [DDInter](https://ddinter.scbdd.com/) download, merged into one file. Licensed CC BY-NC-SA 4.0: credit DDInter (see Cite below), non-commercial use only, and share changes under the same licence. This licence covers the DDInter files in this folder, not the skill code.
+
+- Built from all 14 ATC files (`code_A.csv` through `code_V.csv`) downloaded from https://ddinter.scbdd.com/download/ on 2026-12-06: 507,655 rows.
+- The same pair appears in several files (once per ATC code of each drug). Merged to one row per unordered drug pair, with the two drugs in alphabetical order: 234,981 rows. No pair had two different levels.
+- Columns unchanged: `DDInterID_A, Drug_A, DDInterID_B, Drug_B, Level`. Gzipped (1.6 MB); the skill reads it as is.
+- To use a newer release, download the 14 files and pass the folder with `--ddinter-dir`.
+
 ## ddinter_demo_subset.csv
 
 A subset of the [DDInter](https://ddinter.scbdd.com/) download, licensed CC BY-NC-SA 4.0.
@@ -8,14 +17,14 @@ A subset of the [DDInter](https://ddinter.scbdd.com/) download, licensed CC BY-N
 - Keeps every row where `Drug_A` or `Drug_B` is one of the demo patient's six medicines: apixaban, furosemide, lisinopril, digoxin, metoprolol, alendronic acid.
 - 3,734 unique rows, sorted by drug name. Columns unchanged: `DDInterID_A, Drug_A, DDInterID_B, Drug_B, Level`.
 
-It is enough for the demo and nothing else. For real use, download all 14 files from https://ddinter.scbdd.com/download/ and pass the folder with `--ddinter-dir`.
+`--demo` uses it so the demo output stays fixed. Every other run uses `ddinter_interactions.csv.gz`.
 
 ## ddinter_drug_names.csv
 
 The names of every drug in [DDInter](https://ddinter.scbdd.com/), licensed CC BY-NC-SA 4.0 like the subset above.
 
 - Built on 2026-12-06 from all 14 ATC files of the DDInter download: every distinct value of `Drug_A` and `Drug_B`, stripped, lowercased and sorted. One column, `name`; 1,971 names.
-- It lets the skill tell a real DDInter drug from a misspelling when only the bundled subset is loaded. A name in this file with no rows in the loaded DDInter data is reported as `NOT CHECKED (full DDInter not loaded)`, never as unknown or safe.
+- It lets the skill tell a real DDInter drug from a misspelling when only part of DDInter is loaded (`--demo`, or an incomplete `--ddinter-dir`). A name in this file with no rows in the loaded DDInter data is reported as `NOT CHECKED (full DDInter not loaded)`, never as unknown or safe.
 
 Cite:
 
