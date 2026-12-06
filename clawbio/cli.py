@@ -359,6 +359,21 @@ SKILLS = {
         "allowed_extra_flags": {"--input2", "--n-reads", "--fraction", "--seed"},
         "accepts_genotypes": False,
     },
+    "bj-setup": {
+        "script": SKILLS_DIR / "bj-expression-setup" / "bj_expression_setup.py",
+        "demo_args": ["--demo"],
+        "description": "Readiness check for the single-nucleus BJ-Expression setup: can this machine run it, and is everything installed as documented (machine and install stages)",
+        "extra_path_flags": {
+            "--home", "--pipeline-dir", "--sandboxes-dir", "--genomes-base", "--driver-dir",
+            "--wrapper-dir", "--tool-bin",
+        },
+        "allowed_extra_flags": {
+            "--stage", "--offline", "--s3", "--host", "--strict", "--home", "--pipeline-dir",
+            "--sandboxes-dir", "--genomes-base", "--driver-dir", "--wrapper-dir", "--tool-bin",
+        },
+        "allowed_extra_flags_without_values": {"--offline", "--s3", "--strict"},
+        "accepts_genotypes": False,
+    },
     "spatial": {
         "script": SKILLS_DIR / "spatial-transcriptomics" / "spatial_transcriptomics.py",
         "demo_args": ["--demo"],

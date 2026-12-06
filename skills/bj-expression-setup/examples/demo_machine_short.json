@@ -1,0 +1,103 @@
+{
+  "os": {
+    "system": "Linux",
+    "kernel": "4.19.0-gvisor",
+    "container": true,
+    "gvisor": true
+  },
+  "user": {
+    "name": "example",
+    "home": "/home/example",
+    "home_writable": true,
+    "sudo": true
+  },
+  "cpu": {
+    "count": 4
+  },
+  "memory": {
+    "total_gib": 16.0,
+    "available_gib": 10.0,
+    "limit_gib": null
+  },
+  "disk": {
+    "home_free_gb": 120.0,
+    "root_free_gb": 4.0
+  },
+  "limits": {
+    "open_files": 1024,
+    "processes": 4096
+  },
+  "tools": {
+    "git": "2.47.3",
+    "curl": "8.0",
+    "python3": "3.12.1",
+    "tmux": null,
+    "uv": "0.9",
+    "docker": null,
+    "apptainer": null,
+    "java": null,
+    "nextflow": null,
+    "micromamba": null,
+    "gh": "2.1",
+    "aws": null,
+    "s5cmd": null
+  },
+  "mounts": {
+    "ccloud_s3": true
+  },
+  "env": {
+    "ANTHROPIC_API_KEY": true,
+    "CCLOUD_API_KEY": false,
+    "NXF_VER": false
+  },
+  "network": {
+    "checked": true,
+    "proxy": false,
+    "hosts": {
+      "github.com": {
+        "dns": true,
+        "status": 200,
+        "error": null
+      },
+      "api.github.com": {
+        "dns": true,
+        "status": 200,
+        "error": null
+      },
+      "quay.io": {
+        "dns": true,
+        "status": null,
+        "error": "timed out"
+      },
+      "public.ecr.aws": {
+        "dns": true,
+        "status": 200,
+        "error": null
+      },
+      "conda.anaconda.org": {
+        "dns": true,
+        "status": 200,
+        "error": null
+      },
+      "pypi.org": {
+        "dns": true,
+        "status": 200,
+        "error": null
+      },
+      "files.pythonhosted.org": {
+        "dns": true,
+        "status": 200,
+        "error": null
+      },
+      "www.bioskryb.com": {
+        "dns": true,
+        "status": 200,
+        "error": null
+      }
+    }
+  },
+  "signins": {
+    "gh": false,
+    "aws": false
+  }
+}
