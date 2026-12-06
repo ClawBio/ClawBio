@@ -58,7 +58,7 @@ metadata:
       - --demo
     allowed_extra_flags:
       - --prescribe
-${IND}- --no-fetch
+      - --no-fetch
       - --ddinter-dir
   openclaw:
     requires:
