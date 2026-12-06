@@ -300,8 +300,9 @@ def class_notes(res: dict) -> list[str]:
 
 GROUP_NOTE = ("Unequal database coverage between groups can create or hide differences in diversity and "
               "composition. Compare groups with this in mind.")
-# Last line of Methods: limits true of every run are not repeated in each report (team decision, 5 Dec 2026).
-SKILL_MD_POINTER = "Limits that apply to every run of this method are listed in the skill's SKILL.md."
+# Last line of Methods: limits and Not assessed items true of every run are not repeated in each report (team
+# decisions, 5 and 6 Dec 2026).
+SKILL_MD_POINTER = "Limits and exclusions that apply to every run of this method are listed in the skill's SKILL.md."
 # Stated once in Methods (report.md and report.html) and in SKILL.md.
 NO_AI_LINE = ("No AI model is used at run time. Every sentence in this report is fixed text in the skill's code; "
               "every number is computed from the input files.")
@@ -411,22 +412,11 @@ def limitations(res: dict) -> list[str]:
     return out
 
 
-NOT_ASSESSED = [
-    "Host-read removal (Hostile not run)",
-    "phiX",
-    "Duplication (reads not deduplicated)",
-    "Contamination. This skill has no negative-control analysis, see microbiome-cohort-stats",
-    "Group statistics, diversity, differential abundance (microbiome-cohort-stats)",
-    "Strains, functions and AMR genes",
-    "Vaginal community state types",
-    "Any clinical meaning",
-]
-
-
 def not_assessed(res: dict, summary: dict) -> list[str]:
-    """The standing list, then what this run did not do (word for word as in result.json data.warnings)."""
+    """Only what this run did not do (word for word as in result.json data.warnings); [] means the report has no
+    Not assessed section. What no run assesses is listed in SKILL.md "Not assessed in any run" (6 Dec 2026)."""
     extra = [not_run_sentence(res)] if not_run_sentence(res) else []
-    return NOT_ASSESSED + extra + sheet_only_warnings(res) + nothing_profiled_warnings(res, summary)
+    return extra + sheet_only_warnings(res) + nothing_profiled_warnings(res, summary)
 
 
 def defaults_rows(data: dict) -> list[list[str]]:
@@ -519,7 +509,9 @@ def render_markdown(res: dict, summary: dict, data: dict, items: dict, out_label
     lims = limitations(res)
     if lims:
         L += ["## Limitations", ""] + [f"- {x}" for x in lims] + [""]
-    L += ["## Not assessed", ""] + [f"- {x}" for x in not_assessed(res, summary)] + [""]
+    missing = not_assessed(res, summary)
+    if missing:
+        L += ["## Not assessed", ""] + [f"- {x}" for x in missing] + [""]
     L += ["## Disclaimer", "", f"*{DISCLAIMER}*", ""]
     return "\n".join(L)
 
@@ -583,9 +575,11 @@ def render_html(res: dict, summary: dict, data: dict, items: dict, version: str,
         b.add_section("Limitations")
         for x in lims:
             b.add_paragraph(x)
-    b.add_section("Not assessed")
-    for x in not_assessed(res, summary):
-        b.add_paragraph(x)
+    missing = not_assessed(res, summary)
+    if missing:
+        b.add_section("Not assessed")
+        for x in missing:
+            b.add_paragraph(x)
     b.add_disclaimer()
     b.add_footer_block(SKILL_NAME, version)
     b.add_raw_html(PRINT_OPEN_JS)

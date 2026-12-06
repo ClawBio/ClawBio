@@ -229,6 +229,21 @@ def test_stale_stage_folder_is_not_reported_as_this_run(mp, fake_runner, real_in
             "checksummed") in not_assessed
 
 
+
+def test_stale_stage_note_printed_when_no_stage_has_not_assessed(mp, make_runner, real_inputs, tmp_path):
+    """The pipeline's own stale-folder bullet is run-triggered: it keeps the merged heading on its own."""
+    out = tmp_path / "out"
+    runner = make_runner(reads={"drop_sections": ("Not assessed",)}, stats={"drop_sections": ("Not assessed",)})
+    assert mp.main(_real_argv(real_inputs, out), runner=runner) == 0
+    old = (out / "stats" / "result.json").stat().st_mtime
+    os.utime(out / "stats" / "result.json", (old - 3600, old - 3600))
+    assert mp.main(_real_argv(real_inputs, out, sheet=False), runner=runner) == 0
+    md = (out / "report.md").read_text()
+    not_assessed = md.split("\n## Not assessed\n", 1)[1].split("\n## ", 1)[0]
+    assert "- Stage 2: stats/ holds files from an earlier run" in not_assessed
+    assert "No stage report was written" not in not_assessed and "section not present" not in not_assessed
+
+
 # ----------------------------------------------------------------- --check
 
 def test_check_runs_only_the_profiler_check(mp, fake_runner, real_inputs, tmp_path, result_of):

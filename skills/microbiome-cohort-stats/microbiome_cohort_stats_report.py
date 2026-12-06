@@ -265,8 +265,11 @@ PERMDISP_TEXTS = ("PERMDISP abstention (p < {p:g}) is a conservative team rule, 
                   "PERMDISP blocks only the PERMANOVA verdict. Alpha-diversity and CLR results can still differ "
                   "because of a spread difference alone.")
 # Method limits that hold on every run are documented once in SKILL.md ("Method limits (apply to every run)"),
-# not printed in each report (team decision, 5 Dec 2026). The report's Methods section points there.
-METHOD_LIMITS_POINTER = "Limits that apply to every run of this method are listed in the skill's SKILL.md."
+# not printed in each report (team decision, 5 Dec 2026); what no run assesses is listed in the run guide,
+# docs/microbiome-cohort-stats.md "Not assessed in any run" (6 Dec 2026; SKILL.md is at its 500-line limit).
+# The report's Methods section points to both.
+METHOD_LIMITS_POINTER = ("Limits and exclusions that apply to every run of this method are listed in the skill's "
+                         "SKILL.md and in docs/microbiome-cohort-stats.md.")
 
 
 def limitations(res: dict, is_demo: bool, db_name: str | None = None) -> list[str]:
@@ -308,20 +311,24 @@ def limitations(res: dict, is_demo: bool, db_name: str | None = None) -> list[st
 
 
 def not_assessed(res: dict, summary: dict) -> list[str]:
+    """Only what this run's data or arguments left out, each bullet under its own condition; [] means the report
+    has no Not assessed section. What no run assesses is in docs/microbiome-cohort-stats.md (6 Dec 2026)."""
     na = ["Contaminant removal (decontam is out of scope). Negative controls only flag the batch"
           if summary["negative_controls_provided"] else
-          "Contamination: negative controls not provided",
-          "Paired tests not offered in v0.1. A repeated subject_id abstains, and pair_id pairs such as "
-          "mother-infant are tested unpaired with a warning",
-          "Covariates and batch effects: not modelled",
-          "Functional profiles, strains, AMR genes"]
+          "Contamination: negative controls not provided"]
+    if res["has_pair"] or res["repeats"]:  # a pair_id column, or a subject_id repeated among compared samples
+        na.append("Paired tests not offered in v0.1. A repeated subject_id abstains, and pair_id pairs such as "
+                  "mother-infant are tested unpaired with a warning")
     if res["kind"] == "metaphlan":
         na.append("Alpha diversity: not assessed for MetaPhlAn input (percentages are not read counts)")
         na.append("Differential abundance: not assessed for MetaPhlAn input (Bracken counts only in v0.1)")
     if not res.get("profiler_record"):
         na.append(f"Classified share: {NO_RECORD_TEXT} (give --profiler-record)")
-    na.append("Transmission and strain sharing between related people (species-level profiles cannot show them)")
-    na.append(f"Positive controls: listed, not evaluated ({PROPOSED})")
+    if res["pairing"]:  # pair_id links samples in a compared group pair
+        na.append("Transmission and strain sharing between related people (species-level profiles cannot show "
+                  "them)")
+    if any(r["sample_type"] == "positive_control" for r in res["records"]):
+        na.append(f"Positive controls: listed, not evaluated ({PROPOSED})")
     # run-triggered: what this run could not test (the same sentences are in result.json data.warnings)
     na += small_group_warnings(res) + design_warnings(res) + beta_abstain_warnings(res)
     na += profile_only_warnings(res)
@@ -1048,7 +1055,9 @@ def render_markdown(res: dict, summary: dict, items: dict, is_demo: bool,
     lim = limitations(res, is_demo, db_name)
     if lim:
         L += ["", "## Limitations", ""] + [f"- {x}" for x in lim]
-    L += ["", "## Not assessed", ""] + [f"- {x}" for x in not_assessed(res, summary)]
+    missing = not_assessed(res, summary)
+    if missing:
+        L += ["", "## Not assessed", ""] + [f"- {x}" for x in missing]
     return "\n".join(L) + "\n" + generate_report_footer()
 
 
@@ -1661,7 +1670,8 @@ def render_html(res: dict, summary: dict, items: dict, is_demo: bool, version: s
     b = HtmlReportBuilder(TITLE, f"{SKILL_NAME} v{version}", extra_css=_HTML_CSS)
     b.add_header_block(TITLE, f"{SKILL_NAME} v{version} · {now}")
     b.add_raw_html(html_band(items))
-    b.add_raw_html(html_nav(() if limitations(res, is_demo, db_name) else ("limitations",)))
+    b.add_raw_html(html_nav(tuple(k for k, shown in (("limitations", limitations(res, is_demo, db_name)),
+                                                     ("not-assessed", not_assessed(res, summary))) if not shown)))
     b.add_disclaimer()
     b.add_raw_html(_html_overview(res, summary, items))
     b.add_raw_html(_html_sample_qc(res, summary))
@@ -1676,9 +1686,10 @@ def render_html(res: dict, summary: dict, items: dict, is_demo: bool, version: s
     if lim:
         b.add_raw_html(_section("limitations", "Limitations",
                                 "<ul>" + "".join(f"<li>{_rich(x)}</li>" for x in lim) + "</ul>"))
-    b.add_raw_html(_section("not-assessed", "Not assessed",
-                            '<div class="mcs-na">' + _badged_list(
-                                not_assessed(res, summary), _not_assessed_word) + "</div>"))
+    missing = not_assessed(res, summary)
+    if missing:
+        b.add_raw_html(_section("not-assessed", "Not assessed",
+                                '<div class="mcs-na">' + _badged_list(missing, _not_assessed_word) + "</div>"))
     b.add_raw_html(_html_reproducibility(items, version, tables or []))
     b.add_raw_html(_HTML_JS)
     b.add_footer_block(SKILL_NAME, version)

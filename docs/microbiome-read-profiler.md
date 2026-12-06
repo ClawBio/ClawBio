@@ -123,8 +123,12 @@ refuse (exit 2) rather than delete it. `--check` needs a new or check-only folde
 
 The report's Limitations section lists only what this run's data or settings triggered (for
 example confidence 0, taxa removed by Bracken `-t`, binned qualities, fastp's defaults) and is left
-out when nothing was. Limits that hold for every run are in the skill's SKILL.md, section
-"Method limits (apply to every run)".
+out when nothing was. Not assessed works the same way: it lists only what this run did not do
+(check only, a tool or database not found, sheet rows with no reads, no sample profiled). Limits
+that hold for every run are in the skill's SKILL.md, section "Method limits (apply to every run)",
+and what no run assesses (host-read removal, phiX, duplication, contamination, group statistics,
+strains, functions and AMR genes, vaginal community state types, any clinical meaning) is in its
+subsection "Not assessed in any run".
 
 Exit codes: 0 = completed, `--demo` or `--check`; 1 = the run could not run or profiled no
 sample (a report is still written); 2 = bad command line, bad sample sheet, input not found or an

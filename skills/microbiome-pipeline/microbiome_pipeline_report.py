@@ -38,11 +38,12 @@ MODE_LABEL = {"demo": "demo (each stage's bundled SYNTHETIC data)", "check": "ch
               "run": "real run"}
 # Stage sections merged across stages, in report order: (merged heading, stage headings that feed it,
 # optional). An optional section is one a stage omits when it has nothing to say (the stages print
-# Limitations only when the run triggered one): no "not present" line, and no heading if no stage has it.
+# Limitations and Not assessed only when the run triggered one): no "not present" line, and no heading if no
+# stage has it and the pipeline adds no bullet of its own.
 MERGED_SECTIONS = (("Methods", ("Methods", "Methods and settings"), False),
                    ("Defaults awaiting sign-off", ("Defaults awaiting sign-off",), False),
                    ("Limitations", ("Limitations",), True),
-                   ("Not assessed", ("Not assessed",), False))
+                   ("Not assessed", ("Not assessed",), True))
 DROPPED_SECTIONS = ("Disclaimer",)  # printed once, by the pipeline
 NO_AI_PREFIX = "No AI model is used at run time."
 NOT_PRESENT = "section not present in stage report"
@@ -328,8 +329,8 @@ def _merged(stages, records, reports, heading, titles, seen: set, optional: bool
         if any(ln.strip() for ln in chunk):  # every line already printed above: nothing left to show
             out += [f"### Stage {stage.number}: {stage.title}", "", *_trim(chunk), ""]
     if len(out) == base:
-        if optional and not lead:
-            return []  # no stage printed this section in this run
+        if optional:
+            return out if lead else []  # no stage printed this section in this run
         out += ["No stage report was written in this run.", ""]
     return out
 

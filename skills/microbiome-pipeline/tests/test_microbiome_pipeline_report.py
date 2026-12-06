@@ -331,7 +331,7 @@ def test_limitations_from_one_stage_only(mp, make_runner, real_inputs, tmp_path)
 
 
 def test_methods_skill_md_pointer_printed_once(mp, make_runner, real_inputs, tmp_path):
-    pointer = "Limits that apply to every run of this method are listed in the skill's SKILL.md."
+    pointer = "Limits and exclusions that apply to every run of this method are listed in the skill's SKILL.md."
     out = tmp_path / "out"
 
     def runner(stage, argv):
@@ -351,6 +351,28 @@ def test_methods_skill_md_pointer_printed_once(mp, make_runner, real_inputs, tmp
 
 
 NOT_PRESENT_TEXT = "section not present in stage report"
+
+
+def test_not_assessed_heading_omitted_when_no_stage_prints_one(mp, make_runner, real_inputs, tmp_path):
+    """Stage skills omit `## Not assessed` when this run left nothing out (team change, 6 Dec 2026)."""
+    out = tmp_path / "out"
+    runner = make_runner(reads={"drop_sections": ("Not assessed",)}, stats={"drop_sections": ("Not assessed",)})
+    assert mp.main(_argv(real_inputs, out), runner=runner) == 0
+    md = (out / "report.md").read_text()
+    assert "## Not assessed" not in md
+    assert NOT_PRESENT_TEXT not in md and "No stage report was written" not in md
+    page = (out / "report.html").read_text()
+    assert 'id="not-assessed"' not in page and 'href="#not-assessed"' not in page
+
+
+def test_not_assessed_from_one_stage_only(mp, make_runner, real_inputs, tmp_path):
+    out = tmp_path / "out"
+    runner = make_runner(reads={"drop_sections": ("Not assessed",)})
+    assert mp.main(_argv(real_inputs, out), runner=runner) == 0
+    merged = _sections((out / "report.md").read_text())["Not assessed"]
+    assert "### Stage 1: Read profiling" not in merged
+    assert "- Covariates and batch effects: not modelled" in merged
+    assert NOT_PRESENT_TEXT not in "\n".join(merged)
 
 
 # ----------------------------------------------------------------- stage's own status (review round 1)

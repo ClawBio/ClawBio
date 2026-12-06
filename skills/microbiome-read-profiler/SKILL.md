@@ -283,7 +283,7 @@ Real run, 5 Dec 2026 (public SRA run SRR38402476, Standard-8, confidence 0, fast
 
 ```
 output_directory/
-├── report.md                  # Header, read QC, classification, gates, Methods, Limitations (only if triggered), Not assessed, disclaimer
+├── report.md                  # Header, read QC, classification, gates, Methods, Limitations and Not assessed (each only if triggered), disclaimer
 ├── report.html                # HtmlReportBuilder: cards, tables, collapsed command record, disclaimer
 ├── result.json                # write_result_json: summary counts, per-sample record, datasets
 ├── tables/
@@ -303,7 +303,7 @@ output_directory/
 
 ## Method limits (apply to every run)
 
-The report's `## Limitations` lists only what the run's data or settings triggered, and is omitted when nothing was (team decision, 5 Dec 2026). These statements hold for every run, so they are kept here instead; the report's Methods ends with "Limits that apply to every run of this method are listed in the skill's SKILL.md."
+The report's `## Limitations` and `## Not assessed` list only what the run's data or settings triggered, and each is omitted when nothing was (team decisions, 5 and 6 Dec 2026). These statements hold for every run, so they are kept here instead; the report's Methods ends with "Limits and exclusions that apply to every run of this method are listed in the skill's SKILL.md."
 
 - A high classified share does not mean the reads were classified correctly.
 - The classified share still includes misassigned reads, and species with few reads are the most likely false positives.
@@ -321,7 +321,20 @@ The report's `## Limitations` lists only what the run's data or settings trigger
 
 Stated in the report header instead of Limitations: subsampling (`**Subsampling**`), and Hostile not run / not deduplicated (`**Processing not run**`).
 
-Run-triggered Limitations bullets and their conditions: read QC not run (fastp skipped or missing, and Kraken2 ran); Kraken2 confidence 0 with the upper-bound caveat, or a user-set confidence (Kraken2 ran on a sample); Bracken `-t` removed taxa (only when it removed any); unequal database coverage (two or more sheet groups whose median classified shares differ); binned or placeholder quality scores (detected in a sample fastp ran on); fastp defaults, polyG counts of this run, and the Homo sapiens estimate after fastp (fastp completed on a sample).
+Run-triggered Limitations bullets and their conditions: read QC not run (fastp skipped or missing, and Kraken2 ran); Kraken2 confidence 0 with the upper-bound caveat, or a user-set confidence and its warning (Kraken2 ran on a sample); Bracken `-t` removed taxa (only when it removed any); unequal database coverage (two or more sheet groups whose median classified shares differ); binned or placeholder quality scores (detected in a sample fastp ran on); fastp defaults, polyG counts of this run, and the Homo sapiens estimate after fastp (fastp completed on a sample); samples with reads but not in the sample sheet.
+
+### Not assessed in any run
+
+- Host-read removal (Hostile not run)
+- phiX
+- Duplication (reads not deduplicated)
+- Contamination. This skill has no negative-control analysis, see microbiome-cohort-stats
+- Group statistics, diversity, differential abundance (microbiome-cohort-stats)
+- Strains, functions and AMR genes
+- Vaginal community state types
+- Any clinical meaning
+
+Run-triggered Not assessed bullets and their conditions: "Check only: no tool was run." (`--check`); "Not run: <what is missing>." (a tool or the database not found); sample-sheet rows with no reads (`--metadata` names a sample with no FASTQ); no sample profiled (the tools ran and no Bracken table was written).
 
 ## Dependencies
 

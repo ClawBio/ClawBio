@@ -358,7 +358,7 @@ All tested species with observed counts, p, q and status: tables/differential_ab
 - Classified-share coverage warning: group medians 10 or more percentage points apart (proposed default). Needs --profiler-record
 - Negative-control failure limit: not yet set. Placeholder rule (proposed default): any classified reads, a prompt to look
 - Taxonomic composition: descriptive, no test. Per-sample percentages on unrarefied counts; group bar = mean of per-sample percentages. Top 10 species shown is a display choice, not a threshold
-- Limits that apply to every run of this method are listed in the skill's SKILL.md.
+- Limits and exclusions that apply to every run of this method are listed in the skill's SKILL.md and in docs/microbiome-cohort-stats.md.
 
 ## Defaults awaiting sign-off
 
@@ -385,12 +385,7 @@ These are working defaults chosen by the team, not published thresholds, pending
 ## Not assessed
 
 - Contaminant removal (decontam is out of scope). Negative controls only flag the batch
-- Paired tests not offered in v0.1. A repeated subject_id abstains, and pair_id pairs such as mother-infant are tested unpaired with a warning
-- Covariates and batch effects: not modelled
-- Functional profiles, strains, AMR genes
 - Classified share: classified share not provided; unequal database coverage not assessed (give --profiler-record)
-- Transmission and strain sharing between related people (species-level profiles cannot show them)
-- Positive controls: listed, not evaluated (proposed default)
 - Group "C" has 2 passing samples (< 5): insufficient evidence, left out of all tests
 
 ---

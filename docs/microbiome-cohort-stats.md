@@ -116,6 +116,19 @@ bullet (e.g. pairing ignored, a group too small, a test that abstained).
 `result.json` counts each of these in `summary`. `classified_share_differs_between_groups` is
 `null` when no profiling record was given (not assessed).
 
+## Not assessed in any run
+
+The report's Not assessed section lists only what that run left out: negative controls not given (or,
+when given, that they only flag the batch), paired tests (only with `pair_id` or a repeated
+`subject_id`), transmission and strain sharing (only when `pair_id` links compared samples), positive
+controls (only when the sheet lists one), alpha diversity and differential abundance for MetaPhlAn
+input, classified share without `--profiler-record`, and each abstention (group too small, repeated
+subject, unequal spread). The items below hold for every run, so they are listed here instead of in
+each report (team decision, 6 Dec 2026; the skill's SKILL.md is at its line limit and points here):
+
+- Covariates and batch effects: not modelled
+- Functional profiles, strains, AMR genes
+
 ## 7. Defaults awaiting sign-off
 
 These values are working defaults chosen by the team, not published thresholds, pending review

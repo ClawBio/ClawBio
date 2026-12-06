@@ -148,7 +148,9 @@ def test_proposed_default_accompanies_each_inline_value(demo_out):
     da = text.split("\n## Differential abundance", 1)[1].split("\n## ", 1)[0]
     assert "k = 5 for A, k = 5 for B; proposed default" in da
     na = section(text, "Not assessed")
-    assert "Positive controls: listed, not evaluated (proposed default)" in na
+    # the demo sheet has no positive control, so the bullet is not printed (with one it reads "(proposed default)",
+    # test_mcs_limitations.py::test_positive_control_bullet_only_with_a_positive_control)
+    assert "Positive controls: listed, not evaluated" not in na
     warns = json.loads((demo_out() / "result.json").read_text())["data"]["warnings"]
     nc = next(w for w in warns if "Negative control NC1 flagged" in w)
     assert "placeholder rule (proposed default)" in nc

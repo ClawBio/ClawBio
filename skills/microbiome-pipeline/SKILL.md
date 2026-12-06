@@ -165,7 +165,7 @@ You are **Microbiome Pipeline**, a specialised ClawBio agent that chains two mic
 1. **Ordered stage list** (`STAGES` in `microbiome_pipeline.py`): each entry names the skill script, its output sub-folder, how its arguments are built and when it must not run
 2. **Stage runner**: each stage runs as a subprocess of its own script with the same Python (`sys.executable`); exit code and the tail of stderr are kept
 3. **Skip, never invent**: a stage after one that failed or was skipped does not run; its record has no summary and the report says "stage N not run: <reason>"
-4. **One merged report**: each stage's `report.md` split on its `## ` headings and copied verbatim into Part 1 / Part 2; Methods, Defaults awaiting sign-off, Limitations and Not assessed merged (stage 1 then stage 2, exact duplicate lines printed once); no warning box (each stage's warnings are in `result.json` `data.stages[].warnings` and, in the report, in that stage's Limitations / Not assessed and tables); a short Summary table read from the stages' `result.json`
+4. **One merged report**: each stage's `report.md` split on its `## ` headings and copied verbatim into Part 1 / Part 2; Methods, Defaults awaiting sign-off, Limitations and Not assessed merged (stage 1 then stage 2, exact duplicate lines printed once; Limitations and Not assessed only when a stage printed them); no warning box (each stage's warnings are in `result.json` `data.stages[].warnings` and, in the report, in that stage's Limitations / Not assessed and tables); a short Summary table read from the stages' `result.json`
 5. **`--check`**: the profiler's own `--check` plus a check that the sheet has what stage 2 needs; runs no tool
 6. **Output guard**: refuses a symlinked `--output` or a folder that is not an earlier run of this skill; deletes nothing
 
@@ -226,7 +226,7 @@ Runs stage 1's `--demo` (synthetic random reads; without a database it reports "
 | Stage order and hand-over files | `reads/bracken`, `reads/sample_sheet.csv`, `reads/result.json` | `microbiome-read-profiler` SKILL.md (Output Structure, Chaining partners); `microbiome-cohort-stats` SKILL.md (`--profiler-record`) |
 | Stage completed | exit 0 and a fresh `result.json` | ClawBio output contract (AGENTS.md: every skill writes `result.json`) |
 | Stage 2 gate | `summary.samples_profiled` = 0 → not run | the profiler's own summary key |
-| Report sections | each stage's `report.md`, split on `## ` headings, copied verbatim; Methods, Defaults awaiting sign-off, Limitations, Not assessed merged stage 1 then stage 2, an exact duplicate line printed once (e.g. the stages' shared "Limits that apply to every run of this method are listed in the skill's SKILL.md."); Limitations is printed only for stages whose report has it, and the merged heading is left out when neither has; the stages' identical "No AI model is used at run time" Methods line printed once, in the header | the stage skills |
+| Report sections | each stage's `report.md`, split on `## ` headings, copied verbatim; Methods, Defaults awaiting sign-off, Limitations, Not assessed merged stage 1 then stage 2, an exact duplicate line printed once; Limitations and Not assessed are printed only for stages whose report has them, and each merged heading is left out when neither has (Not assessed keeps its heading for the pipeline's own stale-folder bullet); the stages' identical "No AI model is used at run time" Methods line printed once, in the header | the stage skills |
 | Summary values and warnings | Summary: fixed labels, values read from each stage's `result.json` `summary` (`samples_found`, `samples_profiled`, `samples_excluded`, `samples_passed`, `groups_tested`, `species_tested`, `species_called_clr_shift`, `species_called_presence_absence`, `species_insufficient_evidence_zero_guard`); warnings: the stage's `result.json` `data.warnings` list, verbatim, into `data.stages[].warnings` (not into the report) | the stage skills |
 
 No method, threshold or default of its own. Chaining pattern followed: `clawbio/cli.py` `run_skill` / `_run_full_profile` and `bio-orchestrator` `route_to_clawbio` (each skill a subprocess of its own script with the same Python, into `<output>/<skill>`).
@@ -263,7 +263,27 @@ Demo, 5 Dec 2026 (excerpt of `report.md`; Part 1 and Part 2 hold the stages' own
 ### Read QC (fastp) ... ### Classification (Kraken2 + Bracken) ...
 ## Part 2: Group comparison
 ### Sample QC ... ### Alpha diversity ... ### Beta diversity ... ### Differential abundance ...
-## Methods / Defaults awaiting sign-off / Limitations / Not assessed (Stage 1, then Stage 2)
+## Methods / Defaults awaiting sign-off (Stage 1, then Stage 2)
+
+## Limitations
+
+### Stage 2: Cohort statistics
+
+- Some classified reads in a negative control are normal, so the placeholder rule will flag almost every real control. A flag is a prompt to look, not a pass/fail judgement.
+- Sample sheet label: SYNTHETIC test data, not from any person. Communities are illustrative, and no finding applies to real people.
+
+## Not assessed
+
+### Stage 1: Read profiling
+
+- Not run: Kraken2 database not found.
+- Sample-sheet rows with no reads found: demoE
+
+### Stage 2: Cohort statistics
+
+- Contaminant removal (decontam is out of scope). Negative controls only flag the batch
+- Classified share: classified share not provided; unequal database coverage not assessed (give --profiler-record)
+- Group "C" has 2 passing samples (< 5): insufficient evidence, left out of all tests
 ```
 
 ## Output Structure

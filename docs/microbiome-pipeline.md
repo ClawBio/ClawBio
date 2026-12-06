@@ -11,7 +11,8 @@ skills, unchanged, one after the other, each into its own folder:
 The pipeline adds no science. It writes ONE complete report (`report.md` and a single-page
 `report.html` with the figures embedded): header, a short Summary, Part 1 (the
 read profiler's sections), Part 2 (the cohort statistics sections), then merged Methods, Defaults
-awaiting sign-off, Limitations and Not assessed. There is no warning box: each stage's warnings are
+awaiting sign-off, Limitations and Not assessed (these two only when a stage's run triggered a
+bullet, or the pipeline found a stale stage folder). There is no warning box: each stage's warnings are
 in `result.json` (`data.stages[].warnings`), and the report shows them as the stages' Limitations /
 Not assessed bullets and table statuses. In `report.html` the command list and the fastp settings
 table are collapsed (click to show; printed in full); `report.md` keeps everything in full. Every section is copied verbatim from a stage's

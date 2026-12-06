@@ -111,7 +111,7 @@ def test_html_keeps_every_limitation_and_not_assessed_item_of_report_md(demo_out
     md = (out / "report.md").read_text()
     t = text_of(page(out))
     items = md_section_bullets(md, "Limitations") + md_section_bullets(md, "Not assessed")
-    assert len(items) >= 10
+    assert len(items) >= 4  # run-triggered only since 6 Dec 2026 (standing items are in SKILL.md / the run guide)
     for it in items:
         assert norm(it) in t, it
 

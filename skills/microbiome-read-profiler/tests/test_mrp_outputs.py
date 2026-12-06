@@ -648,7 +648,8 @@ def test_skill_md_and_code_keep_todo_markers():
 # ----------------------------------------------------------------- plain report prose (5 Dec 2026)
 
 NO_AI = "No AI model is used at run time"
-SKILL_MD_POINTER = "Limits that apply to every run of this method are listed in the skill's SKILL.md."
+SKILL_MD_POINTER = ("Limits and exclusions that apply to every run of this method are listed in the skill's "
+                    "SKILL.md.")
 
 
 def test_demo_limitations_are_short_and_the_no_ai_line_is_in_both_reports(mrp, tmp_path, monkeypatch):
@@ -832,3 +833,66 @@ def test_truncated_gzip_only_sample_header_states_what_happened(mrp, fake_tools_
     assert "## Limitations" not in md and "<h2>Limitations</h2>" not in html
     assert "DATA QUALITY WARNING" not in md and "| T1 |" in md and "excluded: truncated_gzip" in md
     assert any(w.startswith("T1 excluded") for w in res["data"]["warnings"])
+
+
+# ----------------------------------------------------------------- run-triggered Not assessed only (6 Dec 2026)
+# Team request "remove Not assessed and limitations which are statically typed": the report's Not assessed lists
+# only what this run's data or arguments left undone; the standing list lives in SKILL.md, word for word.
+
+STANDING_NOT_ASSESSED = [
+    "Host-read removal (Hostile not run)",
+    "phiX",
+    "Duplication (reads not deduplicated)",
+    "Contamination. This skill has no negative-control analysis, see microbiome-cohort-stats",
+    "Group statistics, diversity, differential abundance (microbiome-cohort-stats)",
+    "Strains, functions and AMR genes",
+    "Vaginal community state types",
+    "Any clinical meaning",
+]
+RUN_TRIGGERED_NA = ("Not run:", "Check only:", "Sample-sheet rows with no reads found:", "No sample was profiled")
+
+
+def _not_assessed_bullets(md: str) -> list[str]:
+    if "\n## Not assessed\n" not in md:
+        return []
+    return [ln[2:] for ln in _md_section(md, "Not assessed").splitlines() if ln.startswith("- ")]
+
+
+def _skill_not_assessed_any_run() -> list[str]:
+    from mrp_test_helpers import SKILL_DIR
+    text = (SKILL_DIR / "SKILL.md").read_text()
+    assert "\n### Not assessed in any run\n" in text
+    body = text.split("\n### Not assessed in any run\n", 1)[1].split("\n#", 1)[0]
+    return [ln[2:] for ln in body.splitlines() if ln.startswith("- ")]
+
+
+def test_standing_not_assessed_list_is_in_skill_md_word_for_word():
+    assert _skill_not_assessed_any_run() == STANDING_NOT_ASSESSED
+
+
+def test_clean_profiled_run_has_no_not_assessed_section(mrp, fake_tools_fastp, fake_db, paired_dir, tmp_path):
+    out = tmp_path / "o"
+    assert _run(mrp, "--input", paired_dir, "--kraken2-db", fake_db, "--output", out) == 0
+    md, page = (out / "report.md").read_text(), (out / "report.html").read_text()
+    assert "## Not assessed" not in md and "<h2>Not assessed</h2>" not in page
+    for s in STANDING_NOT_ASSESSED:
+        assert f"- {s}" not in md and f">{s}<" not in page, s
+    assert SKILL_MD_POINTER in _md_section(md, "Methods")
+    assert SKILL_MD_POINTER.replace("'", "&#x27;") in page
+
+
+def test_demo_not_assessed_lists_only_run_triggered_bullets(mrp, tmp_path, monkeypatch):
+    monkeypatch.delenv("KRAKEN2_DB", raising=False)
+    out = tmp_path / "demo"
+    assert _run(mrp, "--demo", "--output", out) == 0
+    bullets = _not_assessed_bullets((out / "report.md").read_text())
+    assert bullets  # the demo has no database (not run) and a sheet row with no reads
+    for b in bullets:
+        assert b.startswith(RUN_TRIGGERED_NA), b
+    assert "Sample-sheet rows with no reads found: demoE" in bullets
+
+
+def test_not_assessed_is_empty_when_nothing_was_left_undone(mrp):
+    res = {"state": "run", "sample_sheet": None, "missing": []}
+    assert mrp.report.not_assessed(res, {"samples_profiled": 1}) == []
+    assert mrp.report.not_assessed({**res, "state": "check"}, {"samples_profiled": 0}) == ["Check only: no tool was run."]
