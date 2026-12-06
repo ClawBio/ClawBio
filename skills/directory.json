@@ -663,7 +663,12 @@
       "description": "Extract numerical data from scientific figure images using Claude vision + OpenCV calibration. Supports 26+ plot types including bar charts, scatter plots, forest plots, Kaplan-Meier curves, box plots, and more.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "data-extraction",
+        "figure-digitization",
+        "meta-analysis",
+        "bioinformatics"
+      ]
     },
     {
       "name": "de-summary",
@@ -1030,6 +1035,26 @@
       ]
     },
     {
+      "name": "genome-build-check",
+      "slug": "genome-build-check",
+      "license": "MIT",
+      "description": "Tell whether a human VCF is on GRCh37 or GRCh38 from its contig lengths, positions and header text, show the evidence, and refuse to guess when it is missing or contradictory.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "genome build",
+        "GRCh37 or GRCh38",
+        "hg19 or hg38",
+        "which reference build is this VCF"
+      ],
+      "tags": [
+        "vcf",
+        "genome-build",
+        "grch37",
+        "grch38",
+        "qc"
+      ]
+    },
+    {
       "name": "genome-compare",
       "slug": "genome-compare",
       "license": "MIT",
@@ -1350,7 +1375,12 @@
       "description": "Calculate polygenic risk scores from DTC genetic data using the PGS Catalog",
       "version": "0.2.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "gwas",
+        "polygenic-risk-scores",
+        "genomics",
+        "bioinformatics"
+      ]
     },
     {
       "name": "gwas-sumstats-harmonize",
@@ -1912,7 +1942,12 @@
       "description": "Gene-set pathway enrichment analysis using Enrichr — queries KEGG, GO (BP/MF/CC), Reactome and WikiPathways. Produces ranked pathway tables, bubble charts, and a reproducible Markdown report.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "pathway-enrichment",
+        "bioinformatics",
+        "transcriptomics",
+        "genomics"
+      ]
     },
     {
       "name": "pharmgx-reporter",
@@ -1956,7 +1991,12 @@
         "evolutionary tree",
         "molecular phylogeny"
       ],
-      "tags": []
+      "tags": [
+        "phylogenetics",
+        "bioinformatics",
+        "genomics",
+        "workflows"
+      ]
     },
     {
       "name": "polars-bio",
@@ -2070,7 +2110,12 @@
       "trigger_keywords": [
         "Differential expression analysis of proteomics data from MaxQuant or DIA-NN output"
       ],
-      "tags": []
+      "tags": [
+        "proteomics",
+        "differential-expression",
+        "bioinformatics",
+        "quality-control"
+      ]
     },
     {
       "name": "protocols-io",

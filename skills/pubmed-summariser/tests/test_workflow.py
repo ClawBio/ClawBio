@@ -2,13 +2,18 @@
 import hashlib
 import io
 import json
-import shlex
+import re
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 import requests
+from hypothesis import HealthCheck, given, settings, strategies as st
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL_DIR))
@@ -48,6 +53,21 @@ def services(monkeypatch):
 def run(tmp_path, *options):
     app.main(["--query", "BRCA1", "--output", str(tmp_path), *options])
     return json.loads((tmp_path / "result.json").read_text(encoding="utf-8"))
+
+
+def replay(output_dir, tmp_path):
+    """Run commands.sh from a copied bundle with a stub python; return the argv it got."""
+    root = tmp_path / "other-machine" / "ClawBio"
+    (root / "skills").mkdir(parents=True)
+    bundle = tmp_path / "copied-bundle"
+    shutil.copytree(output_dir / "reproducibility", bundle / "reproducibility")
+    stub = tmp_path / "stub-python"
+    stub.write_text(f"#!{sys.executable}\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
+    stub.chmod(0o755)
+    env = {**os.environ, "PYTHON": str(stub), "CLAWBIO_ROOT": str(root)}
+    done = subprocess.run(["bash", str(bundle / "reproducibility" / "commands.sh")],
+                          env=env, capture_output=True, text=True, check=True)
+    return json.loads(done.stdout), root, bundle
 
 
 def test_search_preserves_existing_query_limit_and_order(services, tmp_path, capsys):
@@ -173,7 +193,7 @@ def test_reproducibility_bundle_and_overwrite_warning(services, tmp_path, capsys
     run(tmp_path)
     assert "overwrit" in capsys.readouterr().err.lower()
     repro = tmp_path / "reproducibility"
-    assert "--query BRCA1" in (repro / "commands.sh").read_text()
+    assert "BRCA1" in (repro / "commands.sh").read_text()
     assert "requests" in (repro / "environment.yml").read_text()
     lines = (repro / "checksums.sha256").read_text().splitlines()
     assert len(lines) >= 3
@@ -196,10 +216,24 @@ def test_query_file_and_replay_command(services, tmp_path):
     query_file.write_text("type 2 diabetes\n", encoding="utf-8")
     app.main(["--input", str(query_file), "--output", str(tmp_path)])
     assert services.call_args_list[0].kwargs["params"]["term"] == "type 2 diabetes AND english[la]"
-    command = (tmp_path / "reproducibility" / "commands.sh").read_text().splitlines()[-1]
-    args = shlex.split(command)
+    commands = (tmp_path / "reproducibility" / "commands.sh").read_text()
+    assert str(SKILL_DIR.parents[1]) not in commands
+    assert str(tmp_path) not in commands
+    args, root, bundle = replay(tmp_path, tmp_path)
+    assert args[0] == str(root / "skills" / "pubmed-summariser" / "pubmed_summariser.py")
     assert args[args.index("--query") + 1] == "type 2 diabetes"
-    assert Path(args[args.index("--output") + 1]).is_absolute()
+    assert args[args.index("--output") + 1] == str(bundle)
+
+
+@settings(deadline=None, max_examples=25, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(st.text(st.characters(blacklist_categories=["Cs", "Cc"]), min_size=1).filter(str.strip))
+def test_replay_passes_any_query_through_unchanged(tmp_path, query):
+    run_dir = Path(tempfile.mkdtemp(dir=tmp_path))
+    config = {"method": "first-sentence", "provider": None, "model": None, "base_url": None,
+              "timeout": None, "max_output_tokens": None, "model_params": {}, "prompt_version": None}
+    app._write_outputs(run_dir / "out", query, [], config, "2026-01-01T00:00:00+00:00", [], 10)
+    args, _, _ = replay(run_dir / "out", run_dir)
+    assert args[args.index("--query") + 1] == query
 
 
 def test_blank_query_stops_before_search(services, tmp_path):
@@ -225,9 +259,9 @@ def test_replay_records_resolved_model(services, tmp_path, monkeypatch):
     provider.generate.return_value = GenerationResult("Short summary.", "ollama", "resolved-model", "stop")
     monkeypatch.setattr(app, "create_provider", Mock(return_value=provider))
     run(tmp_path, "--summary-method", "llm", "--provider", "ollama")
-    command = (tmp_path / "reproducibility" / "commands.sh").read_text().splitlines()[-1]
-    args = shlex.split(command)
+    args, _, _ = replay(tmp_path, tmp_path)
     assert args[args.index("--model") + 1] == "resolved-model"
+    assert json.loads(args[args.index("--model-params") + 1]) == {}
 
 
 def test_provider_closed_when_pubmed_fails(services, tmp_path, monkeypatch):
@@ -249,3 +283,13 @@ def test_unicode_papers_survive_legacy_windows_stdout(services, tmp_path, monkey
         assert "α" in result["data"]["papers"][0]["title"]
     finally:
         output.close()
+
+
+def test_records_pubmed_queried_on_the_run_date(services, tmp_path):
+    """PubMed has no release number, so the dataset version is the UTC date it was queried."""
+    result = run(tmp_path)
+    assert result["datasets"] == [{
+        "namespace": "https://eutils.ncbi.nlm.nih.gov", "name": "pubmed",
+        "version": result["data"]["retrieved_at"][:10],
+    }]
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", result["datasets"][0]["version"])

@@ -97,7 +97,7 @@ python skills/methylation-clock/methylation_clock.py \
   --output /tmp/methylation_clock_local
 ```
 
-Use pickle input only when you trust its source; deserializing an untrusted pickle can execute code. `--geo-id` downloads a public GEO example into the chosen output directory. The skill refuses a nonempty output directory.
+Use pickle input only when you trust its source; deserializing an untrusted pickle can execute code. `--geo-id` downloads a public GEO example into the chosen output directory and unpickles it only if its SHA-256 matches the hash pinned in `GEO_PICKLE_SHA256`; if PyAging republishes the file, the run stops instead. The skill refuses a nonempty output directory.
 
 ### What The Five Default Clocks Measure
 

@@ -323,16 +323,6 @@ SKILLS = {
         "allowed_extra_flags": {"--weights", "--pop-map"},
         "accepts_genotypes": False,  # needs VCF/CSV file, not genotype dict
     },
-    "nutrigx": {
-        "script": SKILLS_DIR / "nutrigx" / "nutrigx.py",
-        "demo_args": [
-            "--input",
-            str(SKILLS_DIR / "nutrigx" / "tests" / "synthetic_patient.csv"),
-        ],
-        "description": "Nutrigenomics advisor (diet, vitamins, caffeine, lactose)",
-        "allowed_extra_flags": set(),
-        "accepts_genotypes": True,
-    },
     "dnasp": {
         "script": SKILLS_DIR / "dnasp" / "dnasp.py",
         # DnaSP validates its alternative --vcf and --hka-file inputs itself.
@@ -347,17 +337,17 @@ SKILLS = {
         },
         "accepts_genotypes": False,
     },
-    "metagenomics": {
-        "script": SKILLS_DIR / "claw-metagenomics" / "metagenomics_profiler.py",
-        "demo_args": ["--demo"],
-        "description": "Metagenomics profiler (Kraken2, RGI/CARD, HUMAnN3)",
-        "allowed_extra_flags": set(),
-        "accepts_genotypes": False,
-    },
     "analyze-fasta": {
         "script": SKILLS_DIR / "analyze-fasta" / "analyze_fasta.py",
         "demo_args": ["--demo"],
         "description": "Single FASTA analyzer (auto-detect nucleotide/protein, GC, ORFs, MW, pI, GRAVY)",
+        "allowed_extra_flags": set(),
+        "accepts_genotypes": False,
+    },
+    "genome-build-check": {
+        "script": SKILLS_DIR / "genome-build-check" / "genome_build_check.py",
+        "demo_args": ["--demo"],
+        "description": "Which build is a human VCF on (GRCh37/GRCh38)? Evidence-based, refuses to guess",
         "allowed_extra_flags": set(),
         "accepts_genotypes": False,
     },
@@ -367,13 +357,6 @@ SKILLS = {
         "description": "Randomly downsample FASTQ files to N reads or a fraction with seqtk sample (single or paired-end, fixed seed)",
         "extra_path_flags": {"--input2"},
         "allowed_extra_flags": {"--input2", "--n-reads", "--fraction", "--seed"},
-        "accepts_genotypes": False,
-    },
-    "phylo": {
-        "script": SKILLS_DIR / "phylogenetics-builder" / "phylogenetics_builder.py",
-        "demo_args": ["--demo"],
-        "description": "Build maximum-likelihood phylogenetic trees from aligned FASTA data using IQ-TREE 2",
-        "allowed_extra_flags": set(),
         "accepts_genotypes": False,
     },
     "spatial": {
@@ -495,16 +478,6 @@ SKILLS = {
         "summary_default": True,
         "accepts_genotypes": True,
     },
-    "prs": {
-        "script": SKILLS_DIR / "gwas-prs" / "gwas_prs.py",
-        "demo_args": ["--demo"],
-        "description": "GWAS Polygenic Risk Score calculator (PGS Catalog, 3000+ scores)",
-        "allowed_extra_flags": {
-            "--trait", "--pgs-id", "--panel-id", "--min-overlap",
-            "--max-variants", "--build",
-        },
-        "accepts_genotypes": True,
-    },
     "prs-abstain": {
         "script": SKILLS_DIR / "prs-abstain" / "prs_abstain.py",
         "demo_args": ["--demo"],
@@ -534,16 +507,6 @@ SKILLS = {
             "--limit",
             "--timeout-seconds",
         },
-        "accepts_genotypes": False,
-    },
-    "prs-gate": {
-        "script": SKILLS_DIR / "prs-applicability-gate" / "prs_applicability_gate.py",
-        "demo_args": ["--demo"],
-        "description": "PRS applicability gate: SUPPORTED / RAW_ONLY / ABSTAIN for one already-computed PGS result",
-        # Deliberately empty: the gate's --config (an alternative calibration) is
-        # not forwarded, so a run through this runner always uses the shipped
-        # config/calibration.yaml and an agent cannot swap its thresholds.
-        "allowed_extra_flags": set(),
         "accepts_genotypes": False,
     },
     "pubmed-summariser": {
@@ -632,20 +595,6 @@ SKILLS = {
             "--max-results",
         },
         "no_input_required": True,
-        "accepts_genotypes": False,
-    },
-    "illumina": {
-        "script": SKILLS_DIR / "illumina-bridge" / "illumina_bridge.py",
-        "demo_args": ["--demo"],
-        "description": "Illumina / DRAGEN bundle import and metadata normalization",
-        "allowed_extra_flags": {
-            "--vcf",
-            "--qc",
-            "--sample-sheet",
-            "--metadata-provider",
-            "--ica-project-id",
-            "--ica-run-id",
-        },
         "accepts_genotypes": False,
     },
     "data-extract": {
@@ -1211,13 +1160,6 @@ SKILLS = {
         "no_input_required": True,
         "accepts_genotypes": False,
     },
-    "acmg": {
-        "script": SKILLS_DIR / "clinical-variant-reporter" / "clinical_variant_reporter.py",
-        "demo_args": ["--demo"],
-        "description": "ACMG/AMP clinical variant classifier (28-criteria, SF v3.2 screening)",
-        "allowed_extra_flags": {"--genes", "--assembly"},
-        "accepts_genotypes": False,
-    },
     "llm-bench": {
         "script": SKILLS_DIR / "llm-biobank-bench" / "llm_biobank_bench.py",
         "demo_args": ["--demo"],
@@ -1335,13 +1277,6 @@ SKILLS = {
         "no_input_required": True,
         "accepts_genotypes": False,
     },
-    "sample-qc": {
-        "script": SKILLS_DIR / "sample-qc-triage" / "sample_qc_triage.py",
-        "demo_args": ["--demo"],
-        "description": "Sample QC triage (identity, sex, contamination, batch-shift outlier triage)",
-        "allowed_extra_flags": set(),
-        "accepts_genotypes": False,
-    },
     "crispr-triage": {
         "script": SKILLS_DIR / "crispr-screen-triage" / "crispr_screen_triage.py",
         "demo_args": ["--demo"],
@@ -1372,13 +1307,6 @@ SKILLS = {
         "allowed_extra_flags": set(),
         "accepts_genotypes": False,
     },
-    "cnv-acmg": {
-        "script": SKILLS_DIR / "cnv-acmg-classifier" / "cnv_acmg_classifier.py",
-        "demo_args": ["--demo"],
-        "description": "CNV/SV ACMG classifier (ClinGen 2019 / Riggs 2020 dosage point framework)",
-        "allowed_extra_flags": {"--dosage-map", "--gene-model"},
-        "accepts_genotypes": False,
-    },
     "fastreer": {
         "script": SKILLS_DIR / "fastreer" / "fastreer.py",
         "demo_args": ["--demo"],
@@ -1399,17 +1327,6 @@ SKILLS = {
             "--max-variants", "--no-igv", "--igv-timeout", "--igv-path", "--tumor-only", "--caller-sample", "--tumor-name", "--normal-name",
         },
         "no_input_required": False,
-        "accepts_genotypes": False,
-    },
-    "bioqc": {
-        "script": SKILLS_DIR / "bioqc-mcp" / "bioqc_mcp.py",
-        "demo_args": ["--demo"],
-        "description": "BioQC quality control & custom visualizer (wraps FastQC + MultiQC, 20+ chart types, dual CLI/MCP server)",
-        "allowed_extra_flags": {
-            "--input", "--output", "--threads", "--mode", "--chart-type",
-            "--chart-data", "--title", "--x-label", "--y-label", "--style",
-            "--width", "--height",
-        },
         "accepts_genotypes": False,
     },
     "pathway-enricher": {
@@ -1811,6 +1728,7 @@ def run_skill(
         input_file=input_path or "",
         output_dir=output_dir or "",
         sandbox=sandbox,
+        args=extra_args or (),
     ):
         result = _run_skill(
             skill_name, input_path, output_dir, demo, extra_args, timeout, profile_path, sandbox

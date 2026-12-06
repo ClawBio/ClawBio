@@ -722,7 +722,7 @@ Nothing has been downloaded. Run it with --run, submit it with --submit, or exec
   "version": "0.1.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "accession": "GSE30720",
     "commands": [

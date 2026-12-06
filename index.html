@@ -91,6 +91,9 @@
     .showcase-desc { color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; }
     .showcase-skills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.8rem; }
     .showcase-skill { background: rgba(63,185,80,0.12); border: 1px solid rgba(63,185,80,0.3); color: var(--accent); font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 999px; }
+    /* 8 then 4 columns: both divide the 16 avatars, so every row is full. Keep the count a multiple of 8. */
+    .contrib-grid { display: grid; grid-template-columns: repeat(8, 84px); gap: 1.4rem; justify-content: center; }
+    @media (max-width: 890px) { .contrib-grid { grid-template-columns: repeat(4, minmax(0, 84px)); column-gap: 0.75rem; } }
     @media (max-width: 600px) { .showcase-card { grid-template-columns: 1fr; text-align: center; justify-items: center; } }
     .cta-section { text-align: center; background: radial-gradient(ellipse 80% 60% at 50% 110%, rgba(63,185,80,0.1) 0%, transparent 70%); border-top: 1px solid var(--border); }
     .cta-section h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 700; margin-bottom: 1rem; }
@@ -100,7 +103,7 @@
     footer a:hover { color: var(--text); }
     .footer-links { display: flex; gap: 1.5rem; justify-content: center; margin-bottom: 1rem; flex-wrap: wrap; }
     .updates-list > * > div { min-width: 0; overflow-wrap: anywhere; }
-    /* Narrow screens: the nine nav links need about 900px, so below 60em they fold behind a Menu button.
+    /* Narrow screens: below 60em the nav links fold behind a Menu button.
        Without JavaScript the links stay in one row that scrolls sideways instead of widening the page. */
     .nav-toggle { display: none; }
     .nav-links a:focus-visible, .nav-toggle:focus-visible { outline: 2px solid var(--accent2); outline-offset: 3px; border-radius: 4px; }
@@ -130,12 +133,10 @@
       <li><a href="skills.html">Skills</a></li>
       <li><a href="#why">Why ClawBio</a></li>
       <li><a href="#community">Community</a></li>
-      <li><a href="https://luma.com/clawbio" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700;">📅 Events</a></li>
-      <li><a href="/benchmarks.html" style="color:var(--accent);font-weight:600;">Benchmarks</a></li>
-      <li><a href="#marketplace" style="color:var(--accent);font-weight:600;">Marketplace</a></li>
-      <li><a href="https://docs.clawbio.ai" target="_blank" style="color:var(--accent2);font-weight:600;">Docs</a></li>
-      <li><a href="https://docs.clawbio.ai/research/" target="_blank">Research</a></li>
-      <li><a href="https://github.com/ClawBio/ClawBio" target="_blank">GitHub</a></li>
+      <li><a href="https://luma.com/clawbio" target="_blank" rel="noopener noreferrer">📅 Events</a></li>
+      <li><a href="/benchmarks.html">Benchmarks</a></li>
+      <li><a href="https://docs.clawbio.ai" target="_blank">Docs</a></li>
+      <li><a href="https://github.com/ClawBio/ClawBio" target="_blank" aria-label="GitHub" title="GitHub"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="vertical-align:-4px;"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a></li>
     </ul>
   </nav>
   <a href="https://luma.com/clawbio" target="_blank" rel="noopener noreferrer" aria-label="Follow the ClawBio events calendar on Luma" style="display:block;background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;text-align:center;padding:0.8rem 1rem;font-size:0.98rem;font-weight:700;text-decoration:none;">📅 Join the ClawBio community: follow the official calendar for hackathons, workshops, meetups and new events &rarr;</a>
@@ -143,6 +144,9 @@
     <div class="hero-badge">📊 Publicly benchmarked · <span data-stat="stars">1,175</span> stars · <span data-stat="skills">109</span> skills · <span data-stat="contributors">76</span> contributors · <span data-stat="tests">6,295</span> tests</div>
     <h1>The first <em>bioinformatics-native</em><br>AI agent skill library</h1>
     <p>ClawBio is where biological AI gets its skills: a curated, reproducible, open repository any agent can call.</p>
+    <div class="hero-ctas" style="margin-bottom:2rem;">
+      <a class="btn btn-primary" href="skills.html" style="font-size:1.2rem;padding:0.95rem 2.2rem;">Browse skills &rarr;</a>
+    </div>
     <div style="max-width:440px;margin:0 auto 2rem;">
       <div style="background:var(--bg3,#161b22);border:1px solid var(--border);border-radius:8px;padding:0.7rem 1rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1rem;color:var(--accent);text-align:left;white-space:nowrap;overflow-x:auto;">
         <span style="color:var(--text-muted);user-select:none;">$ </span>pip install clawbio
@@ -150,9 +154,9 @@
       <p style="color:var(--text-muted);font-size:0.82rem;margin:0.6rem 0 0;">🚀 New in <a href="/releases/v0.7.0/" style="color:var(--accent);">v0.7.0</a>: the library installs as a <a href="#mcp" style="color:var(--accent);">Claude Code plugin or plain Agent Skills</a>, and the headline skills write SHA-256 reproducibility bundles.</p>
     </div>
     <div class="hero-ctas">
-      <a class="btn btn-primary" href="https://luma.com/clawbio" target="_blank" rel="noopener noreferrer" style="background:var(--accent2);color:#0d1117;">📅 Follow Event Calendar</a>
-      <a class="btn btn-primary" href="https://github.com/ClawBio/ClawBio" target="_blank">⭐ View on GitHub</a>
-      <a class="btn btn-primary" href="/benchmarks.html" style="background:var(--accent2);color:#0d1117;">📊 Leaderboard · 161/182</a>
+      <a class="btn btn-secondary" href="https://luma.com/clawbio" target="_blank" rel="noopener noreferrer">📅 Follow Event Calendar</a>
+      <a class="btn btn-secondary" href="https://github.com/ClawBio/ClawBio" target="_blank">⭐ View on GitHub</a>
+      <a class="btn btn-secondary" href="/benchmarks.html">📊 Leaderboard · 161/182</a>
       <a class="btn btn-secondary" href="https://github.com/ClawBio/ClawBio/blob/main/CONTRIBUTING.md" target="_blank">🧬 Submit a Skill</a>
     </div>
     <div class="hero-pills">
@@ -306,7 +310,6 @@ clawbio run pharmgx --demo</pre>
       <p class="section-sub">If you work with genomics, proteomics, metabolomics, imaging, or clinical data — wrap your pipeline as a skill.</p>
       <div style="margin-top:2rem;display:flex;gap:1rem;flex-wrap:wrap;">
         <a class="btn btn-primary" href="https://clawbio.ai/join/slack/" target="_blank">💬 Join the Slack</a>
-        <a class="btn btn-primary" href="https://t.me/ClawBioContributors" target="_blank">💬 Join the Telegram</a>
         <a class="btn btn-secondary" href="https://github.com/ClawBio/ClawBio/blob/main/CONTRIBUTING.md" target="_blank">📖 Read the contribution guide</a>
       </div>
     </div>
@@ -346,73 +349,73 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔒</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🔗</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(cli): add --sandbox to run a skill under srt with no network.</strong> <code style="font-size:0.85rem;">clawbio run &lt;skill&gt; --sandbox</code> now runs the skill under Anthropic's sandbox-runtime: no network access, and writes limited to the output folder and temp. <code style="font-size:0.85rem;">CLAWBIO_SANDBOX=1</code> turns it on for every run. A skill can still exit 0 with its sources blocked, so the CLI now reports <code style="font-size:0.85rem;">blocked_hosts</code> alongside the result. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #976 · merged · 30 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat: record what a run read as lineage-ready datasets.</strong> <code style="font-size:0.85rem;">result.json</code>'s <code style="font-size:0.85rem;">datasets</code> field moves from a free-form dict to a list of <code style="font-size:0.85rem;">{namespace, name, version}</code> entries so a lineage reader such as Marquez can draw what a run read; dnasp, snp-phewas, pubmed-summariser and just-prs-mcp move onto the new shape, recording PubMed and PGS Catalog with their query date and snp-phewas's data hosts by origin and release, while dnasp drops its own input file, which was never a read beyond <code style="font-size:0.85rem;">--input</code>. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1059, #1061, #1062, #1063, #1064 · merged · 4 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🚦</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🗺️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>ci: run the required checks on the merge queue.</strong> The 11 required checks ran only on <code style="font-size:0.85rem;">pull_request</code> and <code style="font-size:0.85rem;">push</code>, so a queued PR would have waited forever once the merge queue is switched on; <code style="font-size:0.85rem;">ci.yml</code> and <code style="font-size:0.85rem;">codeql.yml</code> now also trigger on <code style="font-size:0.85rem;">merge_group</code>, with the skill-harness diff comparing the queue's base and head SHAs the same way it compares a PR's. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #979 · merged · 30 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(github): ask new-skill PRs for a Mermaid diagram.</strong> The pull request template now asks new-skill submissions for a Mermaid flowchart of inputs &rarr; steps &rarr; outputs, matching what the new-skill issue template already asks for; the section is deleted on every other PR. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1058 · merged · 4 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🛡️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(cli): refuse a run instead of dropping flags outside INT-001.</strong> <code style="font-size:0.85rem;">clawbio run</code> used to drop a flag outside a skill's allowlist and run anyway, so a run could exit 0 without the option the caller asked for; it now refuses to start and names the dropped flag and the skill's <code style="font-size:0.85rem;">SKILL.md</code>, never the flag's value. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #980 · merged · 30 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(audit): record each forwarded flag on the skill_run span.</strong> <code style="font-size:0.85rem;">skill_run</code> trace spans now carry one <code style="font-size:0.85rem;">clawbio.parameter.&lt;name&gt;</code> attribute per CLI flag a run was given, so a trace viewer such as Phoenix can show and filter on what shaped the run; a flag's path or ID value is redacted the same way the input file already is when <code style="font-size:0.85rem;">OPENINFERENCE_HIDE_INPUTS</code> is set. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1024 · merged · 4 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">⚙️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🚫</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(skills): read a skill's clawbio run settings from its SKILL.md.</strong> A trial of single-sourcing the CLI's <code style="font-size:0.85rem;">SKILLS</code> dict: pharmgx-reporter is the first skill to declare its aliases, demo arguments and allowed flags directly in a <code style="font-size:0.85rem;">metadata.runtime</code> block in its own <code style="font-size:0.85rem;">SKILL.md</code>. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #981 · merged · 30 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🏥</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(clinical-trial-finder): fix EUCTR endpoint, HTML parser, and error surfacing.</strong> The EUCTR lookup called a retired REST endpoint that now returns HTTP 404; it now queries EUCTR's live HTML search endpoint with a proper <code style="font-size:0.85rem;">HTMLParser</code>, raises an error instead of silently returning no results, and surfaces EUCTR's status explicitly in the report. Contributed by @aloneangel45.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #954 · merged · 30 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📚</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs: a batch of AGENTS.md and slash-command corrections.</strong> AGENTS.md's <code style="font-size:0.85rem;">uv run</code> rule now covers <code style="font-size:0.85rem;">commands/</code> and every <code style="font-size:0.85rem;">SKILL.md</code>, not just itself and the catalog; a new known-answer test requirement for scoring and classification code; the demo-fallback rule restated without shouted capitals; a dead reference to an uncommitted render dropped from locuscompare-region-render's <code style="font-size:0.85rem;">SKILL.md</code>; and five fixes to <code style="font-size:0.85rem;">/new-skill</code> and <code style="font-size:0.85rem;">/run-demo</code>, registering a skill before regenerating the catalog, reporting the conformance checklist as 18/18, naming <code style="font-size:0.85rem;">result.json</code> as the minimum output, and writing the replay script with <code style="font-size:0.85rem;">write_portable_commands_sh</code>. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #973, #972, #971, #970, #969, #968, #964, #974 and #975 · merged · 29 November 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📱</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(site): fold the homepage nav into a menu on narrow screens.</strong> The nine nav links forced sideways scrolling on a phone (848px wide at a 375px viewport); below 960px they now fold behind a Menu button, with focus-visible outlines added and three other containers fixed so they no longer widen a 320px page. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #967 · merged · 29 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(agents): ban skipping, sleeping or retrying a flaky test into passing.</strong> AGENTS.md's pytest conventions now say to fix a flaky test, never hide it behind a skip, a sleep or a rerun; if the cause can't be found, delete the test and say why in the PR. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1022 · merged · 3 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🗂️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(cli): run any skill folder on the standard flags.</strong> <code style="font-size:0.85rem;">clawbio run</code> can now launch any skill folder with a Python script, not only those registered in the <code style="font-size:0.85rem;">SKILLS</code> dict; of the 49 skills that had no entry, 29 can now run through <code style="font-size:0.85rem;">clawbio run</code> on the standard <code style="font-size:0.85rem;">--input</code>/<code style="font-size:0.85rem;">--output</code>/<code style="font-size:0.85rem;">--demo</code> flags, the first step toward sealed runs for every skill. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #962 · merged · 29 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>refactor(cli): move ten skills' run facts into their SKILL.md runtime blocks.</strong> phylogenetics-builder, claw-metagenomics, illumina-bridge, bioqc-mcp, sample-qc-triage, gwas-prs, nutrigx, prs-applicability-gate, clinical-variant-reporter and cnv-acmg-classifier each move their script path, demo args and allowed flags out of the shared <code style="font-size:0.85rem;">SKILLS</code> dict in <code style="font-size:0.85rem;">clawbio/cli.py</code> and into their own SKILL.md; <code style="font-size:0.85rem;">clawbio run</code> and <code style="font-size:0.85rem;">clawbio list</code> behave the same. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1026, #1028, #1029, #1030, #1031, #1035, #1037, #1038, #1039, #1040 · merged · 3 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🌐</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🧪</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(skills): declare network hosts in SKILL.md compatibility.</strong> A skill can now declare the hosts it fetches from as one sentence in the Agent Skills spec's <code style="font-size:0.85rem;">compatibility</code> field; clinical-trial-finder is the first to declare its four hosts, which <code style="font-size:0.85rem;">read_skill_manifest</code> now exposes as <code style="font-size:0.85rem;">network_hosts</code> for other agent hosts and a future per-skill network allow-list. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #977 · merged · 29 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(affinity-proteomics): read semicolon-separated Olink NPX exports.</strong> Olink Explore software exports NPX files with <code style="font-size:0.85rem;">;</code> rather than <code style="font-size:0.85rem;">,</code>, which the parser rejected as missing columns; it now detects the separator from the header and reads either, with SKILL.md's input table updated to match. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1045 · merged · 3 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🦠</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📚</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(claw-metagenomics): use the 2024 WHO priority pathogens list.</strong> claw-metagenomics reported ARG classifications against WHO's bacterial priority pathogens list, but its code and <code style="font-size:0.85rem;">SKILL.md</code> table still carried the 2017 list; both now reflect the 2024 list, pinned with a new test. Contributed by @tridev-tej.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #940 · merged · 29 November 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(snp-phewas): move reference detail from SKILL.md to references/.</strong> snp-phewas's SKILL.md was 610 lines, over AGENTS.md's 500-line limit; its methodology, replication rules, maintenance notes and citations move verbatim into <code style="font-size:0.85rem;">references/</code> files, with SKILL.md kept to a short summary of each and no behaviour change. Contributed by @madaraviv.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1047 · merged · 3 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">📊</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test(agent_evals): run summaries with a date-and-scope gate for result tables.</strong> Adds a validator and table renderer for model-evaluation run summaries that refuses to publish a figure missing its date, commit, task set or scope, ahead of the routing and agentic eval tiers that will write them; ships no results yet. Contributed by @mooreneural.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1008 · merged · 3 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">⚠️</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(nutrigx): use the shared ClawBio disclaimer in nutrigx_report.md.</strong> The report carried its own disclaimer wording instead of the exact text AGENTS.md's Safety Boundaries require, which failed the nutrigx agent eval's disclaimer check; it now pulls the shared <code style="font-size:0.85rem;">clawbio.common.report.DISCLAIMER</code>, the same way pharmgx-reporter does. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1010 · merged · 3 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🥛</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(nutrigx): label the rs4988235 report row by the scored call.</strong> The Lactose Tolerance table labelled rs4988235 GA as Lactase Non Persistence while that row's own score and recommendation said the opposite; the effect label now follows the scored call instead of defaulting to the panel's direction. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1011 · merged · 3 December 2026</div>
           </div>
         </div>
       </div>
@@ -423,68 +426,68 @@ clawbio run pharmgx --demo</pre>
     <div class="section-inner" style="text-align:center;">
       <div class="section-title">Built in the open by a global community</div>
       <p style="color:var(--text-muted);max-width:660px;margin:0 auto 2.5rem;">More than <span data-stat="contributors">76</span> contributors from labs around the world have shipped skills, fixes, and benchmarks into ClawBio. Every skill is a piece of someone's domain expertise, frozen into reproducible code that any agent can call.</p>
-      <div style="display:flex;flex-wrap:wrap;gap:1.4rem;justify-content:center;max-width:900px;margin:0 auto;">
-        <a href="https://github.com/camlloyd" target="_blank" title="Cameron Lloyd" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+      <div class="contrib-grid">
+        <a href="https://github.com/camlloyd" target="_blank" title="Cameron Lloyd" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/camlloyd.png?size=128" alt="Cameron Lloyd" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Cameron Lloyd</span>
         </a>
-        <a href="https://github.com/jaymoore-research" target="_blank" title="Jay Moore" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/jaymoore-research" target="_blank" title="Jay Moore" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/jaymoore-research.png?size=128" alt="Jay Moore" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Jay Moore</span>
         </a>
-        <a href="https://github.com/YonghaoZhao722" target="_blank" title="Yonghao Zhao" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/YonghaoZhao722" target="_blank" title="Yonghao Zhao" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/YonghaoZhao722.png?size=128" alt="Yonghao Zhao" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Yonghao Zhao</span>
         </a>
-        <a href="https://github.com/smoe" target="_blank" title="Steffen Möller" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/smoe" target="_blank" title="Steffen Möller" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/smoe.png?size=128" alt="Steffen Möller" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Steffen Möller</span>
         </a>
-        <a href="https://github.com/danilomonge" target="_blank" title="Danilo Monge" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/danilomonge" target="_blank" title="Danilo Monge" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/danilomonge.png?size=128" alt="Danilo Monge" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Danilo Monge</span>
         </a>
-        <a href="https://github.com/drdaviddelorenzo" target="_blank" title="David de Lorenzo" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/drdaviddelorenzo" target="_blank" title="David de Lorenzo" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/drdaviddelorenzo.png?size=128" alt="David de Lorenzo" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">David de Lorenzo</span>
         </a>
-        <a href="https://github.com/dalloliogm" target="_blank" title="Giovanni Dall'Olio" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/dalloliogm" target="_blank" title="Giovanni Dall'Olio" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/dalloliogm.png?size=128" alt="Giovanni Dall'Olio" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Giovanni Dall'Olio</span>
         </a>
-        <a href="https://github.com/sooraj-codes" target="_blank" title="Sooraj" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/sooraj-codes" target="_blank" title="Sooraj" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/sooraj-codes.png?size=128" alt="Sooraj" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Sooraj</span>
         </a>
-        <a href="https://github.com/Babajan-B" target="_blank" title="Babajan Banaganapalli" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/Babajan-B" target="_blank" title="Babajan Banaganapalli" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/Babajan-B.png?size=128" alt="Babajan Banaganapalli" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Babajan Banaganapalli</span>
         </a>
-        <a href="https://github.com/RezaJF" target="_blank" title="Reza Jabal" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/RezaJF" target="_blank" title="Reza Jabal" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/RezaJF.png?size=128" alt="Reza Jabal" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Reza Jabal</span>
         </a>
-        <a href="https://github.com/alexharston" target="_blank" title="Alex Harston" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/alexharston" target="_blank" title="Alex Harston" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/alexharston.png?size=128" alt="Alex Harston" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Alex Harston</span>
         </a>
-        <a href="https://github.com/boldakov" target="_blank" title="Alexander Boldakov" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/boldakov" target="_blank" title="Alexander Boldakov" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/boldakov.png?size=128" alt="Alexander Boldakov" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">Alexander Boldakov</span>
         </a>
-        <a href="https://github.com/romainstuder" target="_blank" title="romainstuder" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/romainstuder" target="_blank" title="romainstuder" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/romainstuder.png?size=128" alt="romainstuder" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">romainstuder</span>
         </a>
-        <a href="https://github.com/madaraviv" target="_blank" title="madaraviv" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/madaraviv" target="_blank" title="madaraviv" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/madaraviv.png?size=128" alt="madaraviv" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">madaraviv</span>
         </a>
-        <a href="https://github.com/clinicaerus" target="_blank" title="UNIMED Consulting" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/clinicaerus" target="_blank" title="UNIMED Consulting" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/clinicaerus.png?size=128" alt="UNIMED Consulting" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">UNIMED Consulting</span>
         </a>
-        <a href="https://github.com/familygenome" target="_blank" title="familygenome" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;width:84px;">
+        <a href="https://github.com/familygenome" target="_blank" title="familygenome" style="text-decoration:none;display:flex;flex-direction:column;align-items:center;">
           <img src="https://github.com/familygenome.png?size=128" alt="familygenome" width="64" height="64" loading="lazy" style="border-radius:50%;border:1px solid var(--border);background:var(--bg2);">
           <span style="font-size:0.72rem;color:var(--text-muted);margin-top:0.45rem;line-height:1.2;">familygenome</span>
         </a>
@@ -524,7 +527,6 @@ clawbio run pharmgx --demo</pre>
       <a href="https://github.com/ClawBio/ClawBio" target="_blank">GitHub</a>
       <a href="https://luma.com/clawbio" target="_blank" rel="noopener noreferrer">📅 Events Calendar</a>
       <a href="https://clawbio.ai/join/slack/" target="_blank">Slack</a>
-      <a href="https://t.me/ClawBioContributors" target="_blank">Telegram</a>
       <a href="https://docs.clawbio.ai" target="_blank">Docs</a>
       <a href="https://docs.clawbio.ai/research/" target="_blank">Research</a>
       <a href="https://github.com/ClawBio/ClawBio/blob/main/CONTRIBUTING.md" target="_blank">Contributing</a>

@@ -59,6 +59,11 @@ metadata:
   - name: reproducibility
     type: directory
     description: commands.sh (replays the run into its own output directory), environment.yml, checksums.sha256 (every output, relative to the output directory), and inputs.json (SHA-256 of each input FASTQ; real runs only)
+  runtime:
+    alias: metagenomics
+    demo_args:
+    - --demo
+    accepts_genotypes: false
   openclaw:
     category: bioinformatics
     emoji: 🦠

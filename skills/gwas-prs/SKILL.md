@@ -4,6 +4,23 @@ description: Calculate polygenic risk scores from DTC genetic data using the PGS
 license: MIT
 metadata:
   version: 0.2.0
+  tags:
+  - gwas
+  - polygenic-risk-scores
+  - genomics
+  - bioinformatics
+  runtime:
+    alias: prs
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --trait
+    - --pgs-id
+    - --panel-id
+    - --min-overlap
+    - --max-variants
+    - --build
+    accepts_genotypes: true
   openclaw:
     requires:
       bins:

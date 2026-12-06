@@ -1247,7 +1247,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
         if not humann_skipped:
             pw_output = run_humann3(r1, r2, output_dir, threads, humann_db)
             if pw_output is not None and pw_output.exists():
-                pw_df = pd.read_csv(pw_output, sep="\t", comment="#")
+                pw_df = pd.read_csv(pw_output, sep="\t")
                 pw_df.to_csv(tables_dir / "pathway_abundance.tsv", sep="\t", index=False)
                 print(f"  Pathways: {len(pw_df)}\n")
             else:

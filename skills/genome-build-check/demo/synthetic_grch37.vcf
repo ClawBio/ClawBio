@@ -1,0 +1,7 @@
+##fileformat=VCFv4.2
+##source=SYNTHETIC_genome-build-check_demo
+##contig=<ID=1,length=249250621>
+##contig=<ID=2,length=243199373>
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+1	10000	.	A	G	.	.	.
+2	20000	.	C	T	.	.	.

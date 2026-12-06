@@ -63,6 +63,10 @@ To route a request:
    - `has_script: false` → no Python yet. Apply the SKILL.md methodology with your
      own capabilities, follow its output format, and say so explicitly:
      "I'm applying the claw-ancestry-pca methodology from SKILL.md."
+   - `has_script: true` but the run is denied or fails → stop there. Do not read the
+     user's data and work out the results yourself: no genotypes, star alleles,
+     phenotypes or drug advice. The script is the methodology. Say why it didn't run
+     and give the user the exact command.
 4. **Show** the user the output — open any generated figures and explain the results.
 
 Never invent an alias, a flag, or a demo path. If it is not in `skills/catalog.json`
@@ -138,6 +142,7 @@ Step 2 without step 1 hides the tests everywhere. Run `uv sync --all-extras` to 
 - Use `tmp_path` for temporary inputs and outputs instead of fixed shared paths or custom temporary-directory helpers. It provides a unique `pathlib.Path` directory per test; it does not change cwd.
 - Use `monkeypatch` for environment variables, attributes and cwd changes. Prefer `monkeypatch.chdir(tmp_path)` to manual `os.chdir()` / `try/finally` cleanup; pytest restores changes after the test. Patch names where the code looks them up.
 - Mark a test `@pytest.mark.slow` if it takes 5 seconds or more on your machine; `uv run pytest skills/<name>/tests/ --durations=0` shows each test's time. `uv run pytest -m "not slow"` is then a quick local loop. CI still runs slow tests.
+- Fix a flaky test; never skip, sleep or retry it into passing. If you cannot find the cause, delete it and say why in the PR.
 
 ### Demo snapshot tests
 
@@ -172,7 +177,7 @@ fails every PR.
 - **Naming**: Skill folders use lowercase-hyphens (`gwas-lookup`). Python files use lowercase_underscores (`gwas_lookup.py`).
 - **Imports**: Sibling modules loaded via `importlib.util.spec_from_file_location` — no package structure. Bare-name imports (`import foo`) share `sys.modules` across skills, so give skill-level modules names unique across skills (`nutrigx_repro_bundle.py`, not `repro_bundle.py`).
 - **CLI**: Every skill script accepts `--input`, `--output`, and `--demo`. Use `argparse`. Write only under `--output`, never the current directory or the skill folder; the nightly sweep runs every demo with `--output` and fails if anything lands in the checkout.
-- **Output**: Skills write to `<output_dir>/report.md` (primary), plus `figures/` and `tables/` subdirectories as needed. Return a `result.json` with structured findings.
+- **Output**: Skills write to `<output_dir>/report.md` (primary), plus `figures/` and `tables/` subdirectories as needed. Return a `result.json` with structured findings. Record what the run read beyond its `--input` (a service, a bundled reference table) as `datasets=[Dataset(namespace, name, version)]` in `write_result_json`: namespace is the data's origin as scheme and host, version its release or the ISO date it was queried or checked.
 - **Reproducibility**: Every skill with a Python implementation writes `<output_dir>/reproducibility/` (`commands.sh`, `environment.yml`, `checksums.sha256`) using `clawbio.common.reproducibility` — `write_portable_commands_sh`, `write_environment_yml`, `write_checksums`. Do not hand-roll these writers. Use `write_portable_commands_sh` with a `ReproCommand`, not `write_commands_sh`: it runs the script from `$CLAWBIO_ROOT` and passes the output directory as `ReproPath(output_dir, anchor="output_dir")`, so `bash reproducibility/commands.sh` replays from any directory and into a copied bundle; `write_commands_sh` records the command verbatim, so its replay works only from the repo root. Write the bundle last, after `result.json`, so the checksums cover every output. Label checksums relative to the output directory (`anchor=output_dir`) so `cd <output_dir> && sha256sum -c reproducibility/checksums.sha256` resolves.
 - **Dependencies**: Add core deps with `uv add <package>` (updates `pyproject.toml`; commit `uv.lock`). Skill-specific heavy deps go in the skill's SKILL.md YAML `install` section.
 

@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 110,
+  "skill_count": 111,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -1248,7 +1248,12 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run data-extract --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "data-extraction",
+        "figure-digitization",
+        "meta-analysis",
+        "bioinformatics"
+      ],
       "trigger_keywords": [],
       "chaining_partners": [],
       "license": "MIT",
@@ -1904,6 +1909,46 @@
       "data_license": ""
     },
     {
+      "name": "genome-build-check",
+      "cli_alias": "genome-build-check",
+      "description": "Tell whether a human VCF is on GRCh37 or GRCh38 from its contig lengths, positions and header text, show the evidence, and refuse to guess when it is missing or contradictory.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run genome-build-check --demo",
+      "dependencies": [
+        "python>=3.12"
+      ],
+      "tags": [
+        "vcf",
+        "genome-build",
+        "grch37",
+        "grch38",
+        "qc"
+      ],
+      "trigger_keywords": [
+        "genome build",
+        "GRCh37 or GRCh38",
+        "hg19 or hg38",
+        "which reference build is this VCF"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
       "name": "genome-compare",
       "cli_alias": "compare",
       "description": "Compare your genome to George Church (PGP-1) and estimate ancestry composition via IBS and EM admixture",
@@ -2491,7 +2536,12 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run prs --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "gwas",
+        "polygenic-risk-scores",
+        "genomics",
+        "bioinformatics"
+      ],
       "trigger_keywords": [
         "polygenic risk",
         "PRS",
@@ -3533,7 +3583,12 @@
       "has_demo": true,
       "demo_command": "python clawbio.py run pathway-enricher --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "pathway-enrichment",
+        "bioinformatics",
+        "transcriptomics",
+        "genomics"
+      ],
       "trigger_keywords": [],
       "chaining_partners": [],
       "license": "MIT",
@@ -3609,7 +3664,12 @@
         "biopython>=1.80",
         "matplotlib>=3.5"
       ],
-      "tags": [],
+      "tags": [
+        "phylogenetics",
+        "bioinformatics",
+        "genomics",
+        "workflows"
+      ],
       "trigger_keywords": [
         "phylogeny",
         "phylogenetic tree",
@@ -3844,7 +3904,12 @@
       "has_demo": true,
       "demo_command": "python skills/proteomics-de/proteomics_de.py --demo",
       "dependencies": [],
-      "tags": [],
+      "tags": [
+        "proteomics",
+        "differential-expression",
+        "bioinformatics",
+        "quality-control"
+      ],
       "trigger_keywords": [
         "Differential expression analysis of proteomics data from MaxQuant or DIA-NN output"
       ],
