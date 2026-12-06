@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 113,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -2441,6 +2441,53 @@
       "license": "MIT",
       "model_license": "",
       "data_license": ""
+    },
+    {
+      "name": "gwas-gene-prioritizer",
+      "cli_alias": "gwas-gene-prioritizer",
+      "description": "Rank protein-coding genes within 1 Mb of a GWAS lead variant by colocalisation with tissue eQTLs (computed by coloc-abf-region-run), an LD check between GWAS and eQTL leads, and optional differential-expression direction, using tier rules fixed in advance; always reports the nearest gene as a baseline. Reads the region-fetch skills' outputs; ships type 2 diabetes islet case studies on public data.",
+      "version": "0.2.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run gwas-gene-prioritizer --demo",
+      "dependencies": [
+        "python>=3.12",
+        "numpy>=1.26",
+        "pandas>=2.0",
+        "matplotlib>=3.8",
+        "pyyaml>=6.0"
+      ],
+      "tags": [
+        "gwas",
+        "gene-prioritisation",
+        "eqtl",
+        "colocalisation",
+        "type-2-diabetes",
+        "pancreatic-islet"
+      ],
+      "trigger_keywords": [
+        "which gene is causal at this GWAS locus",
+        "gene prioritisation",
+        "effector gene",
+        "candidate gene ranking",
+        "nearest gene versus eQTL colocalisation",
+        "islet eQTL type 2 diabetes locus"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": "Downloaded at run time, not bundled: GWAS Catalog GCST90018926 summary statistics (CC0-1.0); eQTL Catalogue r7 datasets QTD000574, QTD000554, QTD000296 (CC-BY-4.0, cite Kerimov 2021 and the original studies); Ensembl REST gene annotation and 1000 Genomes LD (EMBL-EBI terms of use). Bundled demo data is synthetic (no licence restrictions)."
     },
     {
       "name": "gwas-lookup",

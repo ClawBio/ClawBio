@@ -54,3 +54,6 @@ PR-AUDITS/
 
 # Local issue tracker (mattpocock-skills)
 .scratch/
+
+# Local demo outputs (docs/t2d-gene-prioritisation.md)
+demo_out/

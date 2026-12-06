@@ -344,6 +344,14 @@ SKILLS = {
         "allowed_extra_flags": set(),
         "accepts_genotypes": False,
     },
+    "gwas-gene-prioritizer": {
+        "script": SKILLS_DIR / "gwas-gene-prioritizer" / "gwas_gene_prioritizer.py",
+        "extra_path_flags": {"--data-dir"},
+        "demo_args": ["--demo"],
+        "description": "Rank candidate genes at a GWAS locus by eQTL colocalisation (coloc-abf-region-run), LD and DE direction (tiered, pre-specified rules)",
+        "allowed_extra_flags": {"--data-dir"},
+        "accepts_genotypes": False,
+    },
     "seqtk-downsample": {
         "script": SKILLS_DIR / "seqtk-downsample" / "seqtk_downsample.py",
         "demo_args": ["--demo"],
