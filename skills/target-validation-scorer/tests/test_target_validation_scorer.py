@@ -22,6 +22,9 @@ from target_validation_scorer import (
     DEMO_DATA,
 )
 
+from inline_snapshot import snapshot
+from clawbio.common import demo_runner
+
 
 # ---------------------------------------------------------------------------
 # score_disease_association
@@ -316,3 +319,147 @@ class TestGenerateReport:
         out = tmp_path / "new_dir"
         path = generate_report(result, out)
         assert path.exists()
+
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    assert demo_runner.demo_outputs("target-validation-scorer", tmp_path) == snapshot({'report.md': """\
+# Target Validation Report
+
+**Target**: TGFBR1
+**Disease**: idiopathic pulmonary fibrosis
+**Generated**: <TIMESTAMP>
+
+## Scoring summary
+
+| Metric | Value |
+|--------|-------|
+| Raw score | 91 / 100 |
+| Safety penalty | -17 |
+| **Adjusted score** | **74** |
+| **Decision** | **CONDITIONAL_GO** |
+
+## Sub-scores
+
+| Dimension | Score | Confidence | Source |
+|-----------|-------|------------|--------|
+| Disease Association | 20 / 20 | high | Open Targets |
+| Druggability | 16 / 20 | high | ChEMBL + UniProt |
+| Chemical Matter | 15 / 20 | high | ChEMBL |
+| Clinical Precedent | 20 / 20 | high | ChEMBL + ClinicalTrials.gov |
+| Structural Data | 20 / 20 | high | PDB + AlphaFold |
+
+## Safety flags
+
+- **TGF-beta systemic pathway involvement** (penalty: -17, tier: T1)
+  - Evidence: TGF-beta signaling regulates immune homeostasis, wound healing, and tumor suppression. Complete pathway inhibition in preclinical models caused cardiac valve lesions and immune dysregulation.
+  - Mitigation: Selective ALK5 inhibition over ALK4/ALK7. Controlled exposure via intermittent dosing. Safety-first compound design prioritizing selectivity.
+- **Tumor promotion concern** (penalty: 0, tier: T2)
+  - Evidence: TGF-beta has dual role: tumor suppressor in early stages, tumor promoter in late stages. Long-term ALK5 inhibition has theoretical cancer risk, but no confirmed clinical signal to date.
+  - Mitigation: Monitor for neoplasia in long-term studies. Consider indication-specific benefit-risk.
+
+## Rationale
+
+Strong evidence in: disease association, druggability, chemical matter, clinical precedent, structural data. Safety concerns: TGF-beta systemic pathway involvement. Decision: CONDITIONAL_GO for idiopathic pulmonary fibrosis. Required mitigation: Selective ALK5 inhibition over ALK4/ALK7. Controlled exposure via intermittent dosing. Safety-first compound design prioritizing selectivity.
+
+---
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*\
+""", 'validation_report.json': """\
+{
+  "target": "TGFBR1",
+  "disease": "idiopathic pulmonary fibrosis",
+  "raw_score": 91,
+  "safety_penalty": -17,
+  "adjusted_score": 74,
+  "decision": "CONDITIONAL_GO",
+  "decision_meaning": "Proceed with explicit risk mitigation plan",
+  "sub_scores": {
+    "disease_association": {
+      "score": 20,
+      "confidence": "high",
+      "source": "Open Targets",
+      "detail": "Strong genetic and literature evidence linking TGFBR1 to IPF pathogenesis via TGF-beta-driven fibroblast activation and extracellular matrix deposition."
+    },
+    "druggability": {
+      "score": 16,
+      "confidence": "high",
+      "source": "ChEMBL + UniProt",
+      "detail": "Serine/threonine kinase receptor. Well-established kinase target class with extensive medicinal chemistry precedent."
+    },
+    "chemical_matter": {
+      "score": 15,
+      "confidence": "high",
+      "source": "ChEMBL",
+      "detail": "Substantial chemical matter exists. Multiple chemotypes with sub-100nM potency. Hinge binder motifs well characterized."
+    },
+    "clinical_precedent": {
+      "score": 20,
+      "confidence": "high",
+      "source": "ChEMBL + ClinicalTrials.gov",
+      "detail": "Multiple ALK5 inhibitors have reached Phase II-III. Galunisertib tested in IPF (Phase II). Vactosertib in clinical trials for fibrotic diseases."
+    },
+    "structural_data": {
+      "score": 20,
+      "confidence": "high",
+      "source": "PDB + AlphaFold",
+      "detail": "Multiple co-crystal structures available (e.g. PDB 1VJY). Hinge region well resolved. Suitable for structure-based drug design."
+    }
+  },
+  "safety_flags": [
+    {
+      "risk": "TGF-beta systemic pathway involvement",
+      "penalty": -17,
+      "tier": "T1",
+      "evidence": "TGF-beta signaling regulates immune homeostasis, wound healing, and tumor suppression. Complete pathway inhibition in preclinical models caused cardiac valve lesions and immune dysregulation.",
+      "mitigation": "Selective ALK5 inhibition over ALK4/ALK7. Controlled exposure via intermittent dosing. Safety-first compound design prioritizing selectivity."
+    },
+    {
+      "risk": "Tumor promotion concern",
+      "penalty": 0,
+      "tier": "T2",
+      "evidence": "TGF-beta has dual role: tumor suppressor in early stages, tumor promoter in late stages. Long-term ALK5 inhibition has theoretical cancer risk, but no confirmed clinical signal to date.",
+      "mitigation": "Monitor for neoplasia in long-term studies. Consider indication-specific benefit-risk."
+    }
+  ],
+  "evidence": [
+    {
+      "type": "disease_association",
+      "source": "Open Targets",
+      "detail": "Strong genetic and literature evidence linking TGFBR1 to IPF pathogenesis via TGF-beta-driven fibroblast activation and extracellular matrix deposition.",
+      "tier": "T1",
+      "confidence": "high"
+    },
+    {
+      "type": "druggability",
+      "source": "ChEMBL + UniProt",
+      "detail": "Serine/threonine kinase receptor. Well-established kinase target class with extensive medicinal chemistry precedent.",
+      "tier": "T1",
+      "confidence": "high"
+    },
+    {
+      "type": "chemical_matter",
+      "source": "ChEMBL",
+      "detail": "Substantial chemical matter exists. Multiple chemotypes with sub-100nM potency. Hinge binder motifs well characterized.",
+      "tier": "T1",
+      "confidence": "high"
+    },
+    {
+      "type": "clinical_precedent",
+      "source": "ChEMBL + ClinicalTrials.gov",
+      "detail": "Multiple ALK5 inhibitors have reached Phase II-III. Galunisertib tested in IPF (Phase II). Vactosertib in clinical trials for fibrotic diseases.",
+      "tier": "T1",
+      "confidence": "high"
+    },
+    {
+      "type": "structural_data",
+      "source": "PDB + AlphaFold",
+      "detail": "Multiple co-crystal structures available (e.g. PDB 1VJY). Hinge region well resolved. Suitable for structure-based drug design.",
+      "tier": "T1",
+      "confidence": "high"
+    }
+  ],
+  "rationale": "Strong evidence in: disease association, druggability, chemical matter, clinical precedent, structural data. Safety concerns: TGF-beta systemic pathway involvement. Decision: CONDITIONAL_GO for idiopathic pulmonary fibrosis. Required mitigation: Selective ALK5 inhibition over ALK4/ALK7. Controlled exposure via intermittent dosing. Safety-first compound design prioritizing selectivity.",
+  "retrieved_at": "<TIMESTAMP>"
+}\
+"""})
