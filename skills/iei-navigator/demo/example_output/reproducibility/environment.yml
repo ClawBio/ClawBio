@@ -1,0 +1,7 @@
+name: clawbio-iei-navigator
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python>=3.9.6
+# standard library only

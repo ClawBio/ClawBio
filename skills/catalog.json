@@ -2641,6 +2641,52 @@
       "data_license": ""
     },
     {
+      "name": "iei-navigator",
+      "cli_alias": null,
+      "description": "Triage of suspected inborn errors of immunity (primary immunodeficiency) in children from clinical signs, a blood count and immunoglobulins, with optional VCF ranking: urgency, suspected IUIS category, cheapest next tests, gene panel and live-vaccine alerts. Detects runs of homozygosity in the VCF, gives sourced care while results are pending, and checks a returned genetic result against inheritance and phenotype to plan follow-up. Reports in English, French and Arabic.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "tested",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": false,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python skills/iei-navigator/iei_navigator.py --demo",
+      "dependencies": [
+        "python>=3.9"
+      ],
+      "tags": [
+        "rare-disease",
+        "paediatrics",
+        "inborn-errors-of-immunity",
+        "primary-immunodeficiency",
+        "SCID",
+        "health-equity"
+      ],
+      "trigger_keywords": [
+        "primary immunodeficiency",
+        "inborn error of immunity",
+        "SCID",
+        "recurrent infections child",
+        "BCG complication",
+        "low lymphocytes infant",
+        "HLH",
+        "periodic fever",
+        "recurrent meningococcal"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
       "name": "igv-validator",
       "cli_alias": "igv-validator",
       "description": "Read-level validation of variant calls from any VCF, tumor/normal or tumor-only: counts read support in the BAMs (SNVs, indels, SV breakpoints), compares it with the caller's reported counts, flags artifact patterns, takes one IGV screenshot per variant and writes a report.",

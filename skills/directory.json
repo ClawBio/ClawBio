@@ -1424,6 +1424,32 @@
       ]
     },
     {
+      "name": "iei-navigator",
+      "slug": "iei-navigator",
+      "license": "MIT",
+      "description": "Triage of suspected inborn errors of immunity (primary immunodeficiency) in children from clinical signs, a blood count and immunoglobulins, with optional VCF ranking: urgency, suspected IUIS category, cheapest next tests, gene panel and live-vaccine alerts. Detects runs of homozygosity in the VCF, gives sourced care while results are pending, and checks a returned genetic result against inheritance and phenotype to plan follow-up. Reports in English, French and Arabic.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "primary immunodeficiency",
+        "inborn error of immunity",
+        "SCID",
+        "recurrent infections child",
+        "BCG complication",
+        "low lymphocytes infant",
+        "HLH",
+        "periodic fever",
+        "recurrent meningococcal"
+      ],
+      "tags": [
+        "rare-disease",
+        "paediatrics",
+        "inborn-errors-of-immunity",
+        "primary-immunodeficiency",
+        "SCID",
+        "health-equity"
+      ]
+    },
+    {
       "name": "igv-validator",
       "slug": "igv-validator",
       "license": "MIT",

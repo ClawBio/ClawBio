@@ -1,0 +1,20 @@
+care_id,category,condition,text,source_id,evidence
+general_samples,scid_cid;syndromic_cid;antibody;phagocyte;msmd;innate;complement,,"Before giving immunoglobulin or a blood transfusion, take blood for immunoglobulins, vaccine antibodies and lymphocyte tests: both treatments make these results hard to read for weeks to months.",AAAAI_IVIG,practice principle
+general_infections,scid_cid;syndromic_cid;antibody;phagocyte;msmd;innate;complement,,"Treat infections early: take cultures first, start antibiotics promptly, and expect to need longer courses than usual.",IEI_INFECTIONS_2025,review
+general_family,all,,"Offer genetic counselling and check brothers and sisters, who may have the same condition before any symptoms.",HEURISTIC,heuristic
+scid_isolation,scid_cid,t_cell,"Protect from infection while tests are pending: a single room or care at home, strict hand hygiene, no contact with sick people.",SCID_SUPPORT,review
+scid_pjp_ig,scid_cid,t_cell,"Start Pneumocystis prophylaxis (co-trimoxazole) and immunoglobulin replacement, after the samples above are taken.",SCID_SUPPORT,review
+scid_antifungal,scid_cid,t_cell,Many centres add antifungal prophylaxis (fluconazole).,SCID_SUPPORT,review
+scid_bcg,scid_cid,t_cell;bcg,"BCG was given: discuss early treatment with two or more anti-mycobacterial drugs with the specialist, even if the child has no symptoms.",BCG_SCID_2022;IEI_INFECTIONS_2025,case series
+scid_cmv,scid_cid,t_cell,"Check the mother's CMV status. If it is positive or unknown, specialists advise formula feeds instead of breast milk until the child is assessed.",IEI_INFECTIONS_2025;IDUK_SCID,review
+scid_hla,scid_cid,t_cell,"Ask the transplant centre about HLA typing of the child and family early, so a donor can be found quickly.",HEURISTIC,heuristic
+antibody_igrt,antibody,,"If antibody deficiency is confirmed, immunoglobulin replacement is the main treatment.",AAAAI_IVIG,practice principle
+antibody_bridge,antibody,,"Until immunoglobulin starts, antibiotic prophylaxis can be discussed as a bridge.",HEURISTIC,heuristic
+phagocyte_cgd,phagocyte,,If chronic granulomatous disease is confirmed (NBT or DHR test): co-trimoxazole and itraconazole prophylaxis; some centres add interferon-gamma.,CGD_GENEREVIEWS,review
+phagocyte_gcsf,phagocyte,,"If neutropenia is severe and persistent: G-CSF, started by a haematologist.",SCN_2017,review
+msmd_treat,msmd,,Treat the mycobacterial infection with a multi-drug regimen. Interferon-gamma helps some subtypes and is a specialist decision.,MSMD_2024,review
+hlh_treat,dysregulation,hlh,"Suspected HLH: HLH-directed treatment (dexamethasone and etoposide, HLH-94/2004 protocol) is started by a specialist centre. Look for and treat a trigger such as EBV.",HLH2004,guideline
+innate_asplenia,innate,asplenia,"Absent spleen: daily penicillin prophylaxis, especially under 5 years, and a written fever plan.",CPS_ASPLENIA,guideline
+complement_fever,complement,,Give the family a written fever plan: any fever needs urgent assessment and antibiotics. Antibiotic prophylaxis is decided case by case.,PCH_COMPLEMENT,guideline
+fmf_colchicine,autoinflammatory,periodic_fever,"If attacks fit familial Mediterranean fever, colchicine can start on the clinical diagnosis, before the gene result.",EULAR_FMF2016,guideline
+bmf_blood,bone_marrow_failure,,"If a transplant may be needed: use only irradiated, leukodepleted blood, give only the transfusions that are needed, and do not use family members as blood donors.",GENEREVIEWS_FA,review
