@@ -232,6 +232,8 @@ def test_page_has_the_runs_table_timeline_and_inspect_tabs():
     assert 'data-level="2"' in page and 'data-level="3"' in page
     assert 'data-level="0"' not in page and 'data-level="1"' not in page
     assert 'id="follow"' in page
+    # newest-first toggle: the step running now is listed at the top (default on)
+    assert 'id="newest"' in page and 'aria-pressed="true" title="Show the newest step first' in page
     assert "none (standard library only)" in page
     assert "navigator.clipboard" in page
     # Theme: dark by default, light via the header toggle, both as token sets on :root

@@ -32,6 +32,8 @@ def _run(tmp_path, code, *, env=None, traceparent=TRACEPARENT, name="skill.py"):
     base = dict(os.environ if env is None else env)
     base.pop("TRACEPARENT", None)
     base["CLAWBIO_AUDIT_LOG"] = str(log)
+    # The test "skill" lives in tmp_path, outside the checkout: name it as a place whose scripts get steps.
+    base.setdefault("CLAWBIO_OBSERVE_STEP_ROOTS", str(tmp_path))
     if traceparent:
         base["TRACEPARENT"] = traceparent
     full_env = probe.instrumented_env(base) if env is None or "PYTHONPATH" not in env else base
@@ -442,3 +444,41 @@ def test_an_atomic_write_reports_the_final_file_name(tmp_path):
     """)
     assert proc.returncode == 0, proc.stderr
     assert json.loads(_steps(finished)[0]["clawbio.step.outputs"]) == ["commands.sh"]
+
+
+def test_automatic_steps_only_for_scripts_inside_the_checkout(tmp_path, monkeypatch):
+    """A tool's own Python script (Bracken's est_abundance.py, run once per sample) is not a ClawBio
+    skill: tracing its functions gave about 22,500 step rows for a 12-sample microbiome-pipeline run
+    (observed 6 Dec 2026), which slowed the run and made the live page rebuild thousands of rows a second.
+    Such a script keeps its `python <script>` span; only the automatic steps are left out."""
+    from clawbio.observe import probe
+
+    inside = probe._CHECKOUT / "skills" / "pharmgx-reporter" / "pharmgx_reporter.py"
+    outside = tmp_path / "libexec" / "est_abundance.py"
+    outside.parent.mkdir()
+    outside.write_text("print('x')\n")
+    assert probe._steps_wanted(str(inside)) is True
+    assert probe._steps_wanted(str(outside)) is False
+    assert probe._steps_wanted("-c") is False
+    monkeypatch.setenv("CLAWBIO_OBSERVE_STEPS", "0")
+    assert probe._steps_wanted(str(inside)) is False
+
+
+def test_a_script_outside_the_checkout_keeps_its_span_but_gets_no_steps(tmp_path):
+    env = dict(os.environ, CLAWBIO_OBSERVE_STEP_ROOTS="")
+    env.pop("PYTHONPATH", None)
+    code = """
+        def work():
+            return 1
+        def main():
+            work()
+        main()
+    """
+    full = probe.instrumented_env({**env, "TRACEPARENT": TRACEPARENT, "CLAWBIO_AUDIT_LOG": str(tmp_path / "logs" / "audit.jsonl")})
+    script = tmp_path / "est_abundance.py"
+    script.write_text(textwrap.dedent(code))
+    proc = subprocess.run([sys.executable, str(script)], env=full, capture_output=True, text=True, cwd=tmp_path, timeout=60)
+    assert proc.returncode == 0
+    finished = _records(tmp_path / "logs" / "audit.jsonl")
+    assert any(r["event"] == "python est_abundance.py" for r in finished)
+    assert not any(str(r.get("event", "")).startswith("step") for r in finished)

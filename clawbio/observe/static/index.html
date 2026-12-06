@@ -213,6 +213,7 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
       <button type="button" data-level="3" title="Plus times, process, packages and files on every row (key: d)">Detailed</button>
     </div>
     <div class="group"><button type="button" id="follow" aria-pressed="true" title="Jump to the newest run as it appears (key: f)">follow</button></div>
+    <div class="group"><button type="button" id="newest" aria-pressed="true" title="Show the newest step first, so the step running now is at the top (key: n)">newest first</button></div>
     <div class="group"><button type="button" id="theme" title="Switch between dark and light">light</button></div>
   </div>
 </header>
@@ -269,8 +270,10 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
   var state = {
     snapshot: { generated_at: 0, runs: [] }, selectedTrace: null, selectedNode: null,
     level: 2, follow: true, collapsed: {}, live: false, tab: "overview",
-    sortKey: "start", sortDir: "desc", query: "", failedOnly: false, runsCollapsed: false
+    sortKey: "start", sortDir: "desc", query: "", failedOnly: false, runsCollapsed: false,
+    newestFirst: true
   };
+  try { state.newestFirst = window.localStorage.getItem("clawbio.observe.order") !== "oldest"; } catch (e) { /* ignore */ }
   try { state.runsCollapsed = window.localStorage.getItem("clawbio.observe.runs") === "collapsed"; } catch (e) { /* ignore */ }
   try {
     var saved = window.localStorage.getItem("clawbio.observe.level");
@@ -599,6 +602,21 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
     if (anyLink) card.appendChild(links);
     box.appendChild(card);
   }
+  // Rows in tree order. With "newest first", the children of every row are listed latest first, so the
+  // step running now sits directly under its parents at the top and finished steps move down.
+  function orderedNodes(run) {
+    if (!state.newestFirst) return run.nodes;
+    var known = {}, kids = {}, roots = [], pos = {}, out = [];
+    run.nodes.forEach(function (n, i) { known[n.id] = true; pos[n.id] = i; });
+    run.nodes.forEach(function (n) { if (n.parent && known[n.parent]) (kids[n.parent] = kids[n.parent] || []).push(n); else roots.push(n); });
+    var latest = function (a, b) {
+      var sa = (a.start === null || a.start === undefined) ? Infinity : a.start, sb = (b.start === null || b.start === undefined) ? Infinity : b.start;
+      return sb === sa ? pos[b.id] - pos[a.id] : (sb > sa ? 1 : -1);
+    };
+    var walk = function (n) { out.push(n); (kids[n.id] || []).sort(latest).forEach(walk); };
+    roots.sort(latest).forEach(walk);
+    return out;
+  }
   function renderTimeline(run) {
     var labels = document.getElementById("labels"), bars = document.getElementById("bars"), axis = document.getElementById("axis");
     clear(labels); clear(bars); clear(axis);
@@ -622,7 +640,7 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
     var slowest = null;
     run.nodes.forEach(function (n) { if (n.kind === "step" && n.end !== null) { var w = realWork(n); if (w !== null && (slowest === null || w > realWork(slowest))) slowest = n; } });
     var depthOf = {}, hidden = {}, shown = 0;
-    run.nodes.forEach(function (n) {
+    orderedNodes(run).forEach(function (n) {
       var parentDepth = n.parent && depthOf[n.parent] !== undefined ? depthOf[n.parent] : -1;
       var parentHidden = n.parent ? !!hidden[n.parent] : false;
       if (!visible(n)) { depthOf[n.id] = parentDepth; hidden[n.id] = parentHidden; return; }
@@ -702,7 +720,16 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
     });
     if (!shown) { var none = el("div", "none", "No steps recorded for this run yet."); labels.appendChild(none); }
   }
-  function renderDetail() { var run = findRun(state.selectedTrace); renderRunCard(run); renderTimeline(run); }
+  function renderDetail() {
+    // The card and the timeline are rebuilt from scratch on every update. Hold the section's height while
+    // that happens and put the scroll position back, so the page does not jump or flicker during a run.
+    var run = findRun(state.selectedTrace), tl = document.getElementById("timeline"), box = tl.parentNode;
+    var x = window.scrollX, y = window.scrollY, held = box.offsetHeight;
+    if (held) box.style.minHeight = held + "px";
+    renderRunCard(run); renderTimeline(run);
+    box.style.minHeight = "";
+    if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
+  }
 
   // ---- inspect panel with tabs ----
   function children(run, n) { return run.nodes.filter(function (c) { return c.parent === n.id; }); }
@@ -831,6 +858,14 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
     var btn = ev.target && ev.target.closest ? ev.target.closest("button[data-level]") : null;
     if (btn) setLevel(Number(btn.getAttribute("data-level")));
   });
+  function syncNewest() { var b = document.getElementById("newest"); b.setAttribute("aria-pressed", state.newestFirst ? "true" : "false"); b.textContent = state.newestFirst ? "newest first" : "oldest first"; }
+  function toggleNewest() {
+    state.newestFirst = !state.newestFirst;
+    try { window.localStorage.setItem("clawbio.observe.order", state.newestFirst ? "newest" : "oldest"); } catch (e) { /* ignore */ }
+    syncNewest(); renderDetail();
+  }
+  document.getElementById("newest").addEventListener("click", toggleNewest);
+  syncNewest();
   function toggleFollow() { state.follow = !state.follow; syncFollow(); if (state.follow) applyFollow(); renderAll(); }
   document.getElementById("follow").addEventListener("click", toggleFollow);
   document.addEventListener("keydown", function (ev) {
@@ -838,6 +873,7 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
     if (ev.key === "s") setLevel(2);
     if (ev.key === "d") setLevel(3);
     if (ev.key === "f") toggleFollow();
+    if (ev.key === "n") toggleNewest();
     if (ev.key === "r") setRunsCollapsed(!state.runsCollapsed);
   });
   function applyFollow() {
@@ -860,7 +896,7 @@ mark { background: var(--mark-bg); color: var(--mark-fg); padding: 0 1px; border
     renderAll();
   }
   function anythingRunning() { return state.snapshot.runs.some(function (r) { return r.status === "running"; }); }
-  window.setInterval(function () { if (state.live && anythingRunning()) { renderRuns(); renderDetail(); } }, 1000);
+  window.setInterval(function () { if (state.live && anythingRunning() && !document.hidden) { renderRuns(); renderDetail(); } }, 1000);
 
   if (window.__CLAWBIO_TRACE__) {
     state.live = false;

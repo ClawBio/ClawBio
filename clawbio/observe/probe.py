@@ -56,6 +56,27 @@ def _script_path() -> str:
         return path.name
 
 
+def _steps_wanted(script: str) -> bool:
+    """Automatic steps are for ClawBio's own scripts: a ``.py`` file inside this checkout, or inside a
+    folder named in CLAWBIO_OBSERVE_STEP_ROOTS (os.pathsep-separated). A tool's own Python script
+    (Bracken's est_abundance.py) keeps its ``python <script>`` span but gets no steps: tracing it gave
+    thousands of rows per sample and slowed the run."""
+    if os.environ.get("CLAWBIO_OBSERVE_STEPS", "").strip() == "0" or not script.endswith(".py"):
+        return False
+    try:
+        path = Path(script).resolve()
+    except OSError:
+        return False
+    roots = [_CHECKOUT] + [Path(r) for r in os.environ.get("CLAWBIO_OBSERVE_STEP_ROOTS", "").split(os.pathsep) if r]
+    for root in roots:
+        try:
+            path.relative_to(Path(root).resolve())
+            return True
+        except (ValueError, OSError):
+            continue
+    return False
+
+
 def install() -> None:
     """Start the ``python <script>`` span and patch Popen. No-op without a valid TRACEPARENT."""
     if not _enabled() or _state or not os.environ.get("TRACEPARENT"):
@@ -103,7 +124,7 @@ def install() -> None:
     audit._TRACER.set(tracer)  # an explicit tool_call in the skill nests under this span
     _patch_popen()
     _patch_exit()
-    if os.environ.get("CLAWBIO_OBSERVE_STEPS", "").strip() != "0" and sys.argv and sys.argv[0].endswith(".py"):
+    if sys.argv and _steps_wanted(sys.argv[0]):
         try:
             global _IGNORED_FILE_ROOTS
             _IGNORED_FILE_ROOTS = _ignored_file_roots()
