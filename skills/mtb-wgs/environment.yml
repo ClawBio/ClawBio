@@ -1,0 +1,11 @@
+name: mtb-wgs
+channels: [conda-forge, bioconda]
+dependencies:
+  - python>=3.10
+  - tb-profiler
+  - fastp
+  - kraken2
+  - samtools
+  - bcftools
+  - snp-dists
+  - pytest
