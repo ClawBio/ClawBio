@@ -478,6 +478,16 @@ SKILLS = {
         "summary_default": True,
         "accepts_genotypes": True,
     },
+    "carml-fit-check": {
+        "script": SKILLS_DIR / "carml-fit-check" / "carml_fit_check.py",
+        "demo_args": ["--demo"],
+        "no_input_required": True,
+        "description": "Screen and rank published polygenic scores for a target population from allele frequencies",
+        "allowed_extra_flags": {
+            "--population-af", "--reference-pop", "--target-pop", "--bim", "--multipliers",
+            "--rare-maf", "--min-pop-n", "--fetch-metadata",
+        },
+    },
     "prs-abstain": {
         "script": SKILLS_DIR / "prs-abstain" / "prs_abstain.py",
         "demo_args": ["--demo"],
