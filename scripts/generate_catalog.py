@@ -493,8 +493,8 @@ def main() -> None:
                 + ('<span class="license">Licence: ' + escape(str(skill["license"])) + '</span>' if skill["license"] else '<span class="license">Licence not specified</span>')
                 + '<span class="description">' + escape(str(skill["description"])) + '</span>'
                 + ('<span class="keywords">' + badges + '</span>' if badges else '') + '</div>'
-                + '<div class="detail"><a aria-label="Documentation for ' + name + '" href="https://github.com/ClawBio/ClawBio/blob/main/skills/'
-                + escape(skill["slug"], quote=True) + '/SKILL.md">Documentation ↗</a></div></article>'
+                + '<div class="detail"><a aria-label="Source for ' + name + '" href="https://github.com/ClawBio/ClawBio/blob/main/skills/'
+                + escape(skill["slug"], quote=True) + '/SKILL.md">Source ↗</a></div></article>'
             )
         page = page_path.read_text(encoding="utf-8")
         page = replace_directory_entries(page, "\n".join(rows))
