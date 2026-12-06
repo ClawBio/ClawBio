@@ -333,7 +333,8 @@ CHAINING: dict[str, list[str]] = {
     "phylogenetics-builder": ["profile-report"],
     "deepspot-m": ["marker-dominance-mapper", "diff-visualizer"],
     # As each SKILL.md's "Chaining partners" / "Chaining Partners" section lists them.
-    "microbiome-read-profiler": ["claw-metagenomics"],
+    "microbiome-read-profiler": ["microbiome-cohort-stats", "claw-metagenomics"],
+    "microbiome-cohort-stats": ["microbiome-read-profiler", "claw-metagenomics"],
 }
 
 
