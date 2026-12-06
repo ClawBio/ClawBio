@@ -1357,6 +1357,13 @@ SKILLS = {
         "extra_path_flags": {"--reference", "--columns"},
         "accepts_genotypes": False,
     },
+    "cardiomyopathy": {
+        "script": SKILLS_DIR / "cardiomyopathy-gene-check" / "cardiomyopathy_gene_check.py",
+        "demo_args": ["--demo"],
+        "description": "Cardiomyopathy gene check — ACMG SF v3.3 ARVC/HCM/DCM genes, tiered P/LP reportable / review / not reportable",
+        "allowed_extra_flags": {"--sample"},
+        "accepts_genotypes": False,
+    },
 }
 
 
