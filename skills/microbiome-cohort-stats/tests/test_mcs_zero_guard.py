@@ -439,10 +439,16 @@ def test_called_clr_shift_marks_a_median_at_the_zero_floor(analyse, tmp_path):
     assert "zero-floor value" in da
 
 
-def test_limitations_always_state_classified_reads_only_and_unrarefied_da(demo_out):
-    lim = section(report(demo_out()), "Limitations")
-    assert "classified reads only" in lim
-    assert "unrarefied counts" in lim and "deeper samples" in lim
+def test_standing_classified_reads_and_unrarefied_da_limits_live_in_skill_md_not_the_demo_report(demo_out):
+    """Team decision 5 Dec 2026: limits that hold on every run are documented in SKILL.md, not printed
+    in each report. The demo has no profiling record, so neither is triggered."""
+    md, h = report(demo_out()), (demo_out() / "report.html").read_text()
+    skill = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text()
+    for s in ("Results describe classified reads only. A group with a lower classified share has less complete "
+              "profiles.",
+              "Differential abundance uses unrarefied counts, so deeper samples detect more low-count species."):
+        assert s not in md and s not in h
+        assert s in skill
 
 
 # --------------------------------------------------------------------------- pairing, cohort note, scope
@@ -463,14 +469,21 @@ def test_cohort_note_is_printed_verbatim_and_recorded(analyse, demo_copy):
     assert result(out)["data"]["cohort_note"] == note
 
 
-SCOPE = ("results apply to this cohort only", "strain sharing", "No health claim about any participant")
+SCOPE = ("Results apply to this cohort only and do not transfer to other populations.",
+         "No health claim about any participant follows from any species or diversity difference.")
 
 
-def test_real_unlabelled_input_gets_the_scope_lines(analyse, tmp_path):
+def test_standing_scope_lines_live_in_skill_md_and_transmission_needs_pairing(analyse, tmp_path):
+    """Team decision 5 Dec 2026: the scope lines hold on every real run, so they are in SKILL.md, not in the
+    report. The transmission line stays in the report only when pair_id links compared samples."""
     rc, out = analyse(*write_cohort(tmp_path, zero_heavy_table(), label=False), "--compare", "M,I")
-    lim = section(report(out), "Limitations")
+    text = report(out)
+    skill = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text()
     for s in SCOPE:
-        assert s.lower() in lim.lower(), s
+        assert s not in text and s in skill
+    assert "strain sharing" not in text.split("## Not assessed", 1)[0]
+    rc, out = analyse(PAIRED / "bracken", PAIRED / "sample_sheet.csv", name="paired")
+    assert "strain sharing" in section(report(out), "Limitations")
 
 
 def test_synthetic_input_does_not_get_the_real_data_scope_lines(demo_out):

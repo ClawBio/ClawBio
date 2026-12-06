@@ -283,6 +283,36 @@ Failure limit not yet set. Until it is, a placeholder rule (proposed default) fl
 |---|---|---|---|
 | NC1 | yes | 4,000 classified reads vs median passing-sample depth 122,959 (3.3%) | Cutibacterium acnes (69.3%); Enterobacter cloacae (1.6%); Streptococcus salivarius (1.5%) |
 
+## Taxonomic composition
+
+Species-level relative abundance in the 17 passing samples. Controls and excluded samples are left out. A sample's bar shows each species' Bracken new_est_reads as a percent of the sample's summed new_est_reads, on unrarefied counts. The 10 species with the highest mean share across all passing samples have their own colour. The other 14 are summed as Other species. 10 is a display choice, not a scientific threshold. A group bar is the mean of its samples' percentages (mean of proportions, not pooled reads).
+
+Below the minimum group size, described only and hatched in the group figure: C (n=2).
+
+- Descriptive only. No statistical test is applied to this figure.
+- Percentages are shares of reads classified to species, after removal of the Homo sapiens row. Unclassified reads are not shown.
+- A species' share can rise because another falls. Shares are relative, not absolute amounts.
+
+| Species | All passing samples (n=17) | A (n=7) | B (n=8) | C (n=2, below minimum group size) |
+|---|---|---|---|---|
+| Bifidobacterium breve | 12.8% | 5.3% | 21.4% | 4.6% |
+| Veillonella parvula | 11.5% | 6.5% | 17.1% | 6.6% |
+| Lacticaseibacillus rhamnosus | 10.0% | 13.5% | 6.7% | 10.9% |
+| Cutibacterium acnes | 7.7% | 9.0% | 6.5% | 7.4% |
+| Klebsiella pneumoniae | 6.6% | 6.3% | 6.9% | 6.3% |
+| Bacteroides thetaiotaomicron | 5.3% | 6.4% | 4.9% | 3.0% |
+| Blautia obeum | 4.6% | 5.6% | 3.9% | 3.9% |
+| Escherichia coli | 4.4% | 7.4% | 1.2% | 6.2% |
+| Bifidobacterium longum | 4.2% | 4.4% | 2.8% | 9.3% |
+| Enterococcus faecalis | 3.5% | 3.9% | 1.6% | 9.4% |
+| Other species | 29.5% | 31.6% | 26.9% | 32.4% |
+
+![Species-level composition per sample, grouped by group. Species beyond the top 10 (a display choice) are summed as Other species.](figures/composition_by_sample.png)
+
+![Species-level composition per group: the mean of the per-sample percentages, not pooled reads. A hatched bar marks a group below the minimum group size.](figures/composition_by_group.png)
+
+Every species per sample: tables/composition_relative_abundance.csv. Group means: tables/composition_group_mean.csv.
+
 ## Alpha diversity (rarefied to 80,643 reads, one draw, seed 42; Gini-Simpson = 1 − Σp²)
 
 Rarefaction depth = the smallest depth over all 17 passing samples, including groups left out of the tests.
@@ -331,6 +361,8 @@ All tested species with observed counts, p, q and status: tables/differential_ab
 - Differential abundance zero guard: team rule from the first real run, 5 Dec 2026 (proposed default). Rule and this run's k in Defaults awaiting sign-off. A called species never observed in the other group is labelled presence/absence
 - Classified-share coverage warning: group medians 10 or more percentage points apart (proposed default). Needs --profiler-record
 - Negative-control failure limit: not yet set. Placeholder rule (proposed default): any classified reads, a prompt to look
+- Taxonomic composition: descriptive, no test. Per-sample percentages on unrarefied counts; group bar = mean of per-sample percentages. Top 10 species shown is a display choice, not a threshold
+- Limits that apply to every run of this method are listed in the skill's SKILL.md.
 
 ## Defaults awaiting sign-off
 
@@ -352,22 +384,7 @@ These are working defaults chosen by the team, not published thresholds, pending
 ## Limitations
 
 - Some classified reads in a negative control are normal, so the placeholder rule will flag almost every real control. A flag is a prompt to look, not a pass/fail judgement.
-- Results describe classified reads only. A group with a lower classified share has less complete profiles.
-- Differential abundance uses unrarefied counts, so deeper samples detect more low-count species. Low-count calls in the deeper or better-classified group are the most exposed.
-- Sparse table. An absent group gets a zero-floor CLR value ranked by its other zeros, so the zero guard abstains on species seen in few samples. See Defaults awaiting sign-off.
-- Presence/absence calls report detection only. The gap between CLR medians is not an effect size.
-- Independence was checked only through subject_id. Samples with different subject_ids are assumed independent.
-- No covariate or batch adjustment. Results are associations only.
-- Database coverage. Taxa absent from the reference are invisible, and capped Kraken2 indexes such as Standard-8 trade some sensitivity and accuracy for size.
-- Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle Eastern) microbiomes. This is a team statement, no source yet.
-- Alpha diversity uses a single rarefaction draw, which adds sampling noise (rarefying: Weiss et al. 2017; caveats: McMurdie & Holmes 2014).
-- The 50,000 gate is adapted from Ferretti et al. 2018, who gated post-QC reads. Here it counts summed Bracken new_est_reads, a different quantity.
-- PERMDISP abstention (p < 0.05) is a conservative team rule, not a published one (basis: Anderson & Walsh 2013). With small groups, a non-significant PERMDISP does not show equal spread.
-- PERMDISP blocks only the PERMANOVA verdict. Alpha-diversity and CLR results can still differ because of a spread difference alone.
-- Differential abundance uses one simplified CLR (pseudocount 0.5), not ALDEx2. CLR values are relative to each sample's geometric mean, not absolute abundances.
-- The minimum group size and the negative-control placeholder rule are proposed defaults. No negative-control failure limit is set yet. See Defaults awaiting sign-off.
 - Sample sheet label: SYNTHETIC test data, not from any person. Communities are illustrative, and no finding applies to real people.
-- No health claim follows from any species or diversity difference.
 
 ## Not assessed
 
@@ -425,7 +442,8 @@ These are working defaults chosen by the team, not published thresholds, pending
     "analyses_not_assessed": 0,
     "comparisons_with_ignored_pairing": 0,
     "permdisp_negative_radicand": 0,
-    "defaults_awaiting_signoff": 9
+    "defaults_awaiting_signoff": 9,
+    "composition_species_shown": 10
   },
   "data": {
     "input_type": "bracken",
@@ -1409,7 +1427,93 @@ These are working defaults chosen by the team, not published thresholds, pending
         "basis": "MaAsLin2 default min_prevalence = 0.1"
       }
     ],
-    "profiling_record": null
+    "profiling_record": null,
+    "composition": {
+      "status": "described (no statistical test)",
+      "top_n": 10,
+      "top_n_basis": "display choice, not a scientific threshold",
+      "species_shown": [
+        "Bifidobacterium breve",
+        "Veillonella parvula",
+        "Lacticaseibacillus rhamnosus",
+        "Cutibacterium acnes",
+        "Klebsiella pneumoniae",
+        "Bacteroides thetaiotaomicron",
+        "Blautia obeum",
+        "Escherichia coli",
+        "Bifidobacterium longum",
+        "Enterococcus faecalis"
+      ],
+      "other_species_included": true,
+      "n_species": 24,
+      "n_samples": 17,
+      "n_by_group": {
+        "A": 7,
+        "B": 8,
+        "C": 2
+      },
+      "groups_below_min_group_size": [
+        "C"
+      ],
+      "group_mean_percent": {
+        "A": {
+          "Bifidobacterium breve": 5.268361,
+          "Veillonella parvula": 6.462799,
+          "Lacticaseibacillus rhamnosus": 13.530323,
+          "Cutibacterium acnes": 9.043459,
+          "Klebsiella pneumoniae": 6.330132,
+          "Bacteroides thetaiotaomicron": 6.42389,
+          "Blautia obeum": 5.611666,
+          "Escherichia coli": 7.439408,
+          "Bifidobacterium longum": 4.396421,
+          "Enterococcus faecalis": 3.873071,
+          "Other species": 31.62047
+        },
+        "B": {
+          "Bifidobacterium breve": 21.384072,
+          "Veillonella parvula": 17.12799,
+          "Lacticaseibacillus rhamnosus": 6.706978,
+          "Cutibacterium acnes": 6.501052,
+          "Klebsiella pneumoniae": 6.918445,
+          "Bacteroides thetaiotaomicron": 4.945603,
+          "Blautia obeum": 3.862673,
+          "Escherichia coli": 1.231541,
+          "Bifidobacterium longum": 2.822933,
+          "Enterococcus faecalis": 1.632311,
+          "Other species": 26.866402
+        },
+        "C": {
+          "Bifidobacterium breve": 4.573515,
+          "Veillonella parvula": 6.616204,
+          "Lacticaseibacillus rhamnosus": 10.903091,
+          "Cutibacterium acnes": 7.385548,
+          "Klebsiella pneumoniae": 6.27505,
+          "Bacteroides thetaiotaomicron": 2.982782,
+          "Blautia obeum": 3.893455,
+          "Escherichia coli": 6.232764,
+          "Bifidobacterium longum": 9.337484,
+          "Enterococcus faecalis": 9.395011,
+          "Other species": 32.405097
+        }
+      },
+      "mean_percent_all_samples": {
+        "Bifidobacterium breve": 12.770478,
+        "Veillonella parvula": 11.49976,
+        "Lacticaseibacillus rhamnosus": 10.010251,
+        "Cutibacterium acnes": 7.651984,
+        "Klebsiella pneumoniae": 6.600505,
+        "Bacteroides thetaiotaomicron": 5.32339,
+        "Blautia obeum": 4.586468,
+        "Escherichia coli": 4.376101,
+        "Bifidobacterium longum": 4.237257,
+        "Enterococcus faecalis": 3.468236,
+        "Other species": 29.475571
+      },
+      "denominator": "each species' Bracken new_est_reads / the sample's summed new_est_reads over species rows, in percent, on unrarefied counts, after removal of the Homo sapiens row",
+      "group_mean_method": "mean of the per-sample percentages (not pooled reads)",
+      "samples_dropped_no_reads": [],
+      "homo_sapiens_rows_removed": 0
+    }
   }
 }\
 """, 'tables/alpha_diversity.csv': """\
@@ -1438,6 +1542,450 @@ global,A;B,,7.719824027,0.002,0.3730024014,0.681,0,evidence that group centroids
 group,n_samples,n_species,zero_cells,zero_share
 A,7,24,0,0
 B,8,24,1,0.005208333333
+""", 'tables/composition_group_mean.csv': """\
+group,n,species,mean_relative_abundance_percent
+A,7,Bifidobacterium breve,5.268360714
+A,7,Veillonella parvula,6.462798842
+A,7,Lacticaseibacillus rhamnosus,13.53032338
+A,7,Cutibacterium acnes,9.043458519
+A,7,Klebsiella pneumoniae,6.330131854
+A,7,Bacteroides thetaiotaomicron,6.423890395
+A,7,Blautia obeum,5.611665825
+A,7,Escherichia coli,7.439408193
+A,7,Bifidobacterium longum,4.396420878
+A,7,Enterococcus faecalis,3.873070987
+A,7,Other species,31.62047042
+B,8,Bifidobacterium breve,21.38407216
+B,8,Veillonella parvula,17.12798954
+B,8,Lacticaseibacillus rhamnosus,6.706977947
+B,8,Cutibacterium acnes,6.501052445
+B,8,Klebsiella pneumoniae,6.918444604
+B,8,Bacteroides thetaiotaomicron,4.945603486
+B,8,Blautia obeum,3.862672966
+B,8,Escherichia coli,1.231540962
+B,8,Bifidobacterium longum,2.822932511
+B,8,Enterococcus faecalis,1.632311149
+B,8,Other species,26.86640223
+C,2,Bifidobacterium breve,4.573515226
+C,2,Veillonella parvula,6.616203514
+C,2,Lacticaseibacillus rhamnosus,10.90309135
+C,2,Cutibacterium acnes,7.385547653
+C,2,Klebsiella pneumoniae,6.275050402
+C,2,Bacteroides thetaiotaomicron,2.982781906
+C,2,Blautia obeum,3.893454568
+C,2,Escherichia coli,6.232764208
+C,2,Bifidobacterium longum,9.337483658
+C,2,Enterococcus faecalis,9.395010854
+C,2,Other species,32.40509666
+""", 'tables/composition_relative_abundance.csv': """\
+sample_id,group,species,relative_abundance_percent,shown_in_figure
+A01,A,Clostridium perfringens,10.90311553,False
+A01,A,Bacteroides thetaiotaomicron,8.384546746,True
+A01,A,Lacticaseibacillus rhamnosus,7.871155852,True
+A01,A,Veillonella parvula,7.568902462,True
+A01,A,Escherichia coli,6.57856703,True
+A01,A,Bifidobacterium breve,6.463572497,True
+A01,A,Cutibacterium acnes,6.216617024,True
+A01,A,Klebsiella pneumoniae,5.842727695,True
+A01,A,Enterococcus faecalis,5.487061544,True
+A01,A,Parabacteroides distasonis,5.385263105,False
+A01,A,Bifidobacterium longum,4.871243826,True
+A01,A,Streptococcus salivarius,4.287473765,False
+A01,A,Collinsella aerofaciens,3.831894331,False
+A01,A,Blautia obeum,3.375686511,True
+A01,A,Citrobacter freundii,3.171461247,False
+A01,A,Akkermansia muciniphila,2.446932851,False
+A01,A,Bifidobacterium bifidum,1.884527894,False
+A01,A,Phocaeicola vulgatus,1.506868253,False
+A01,A,Bacteroides fragilis,1.439002627,False
+A01,A,Eggerthella lenta,1.039977881,False
+A01,A,Enterobacter cloacae,0.7320690219,False
+A01,A,Mediterraneibacter gnavus,0.3908557353,False
+A01,A,Faecalibacterium prausnitzii,0.2827734419,False
+A01,A,Staphylococcus epidermidis,0.03770312559,False
+A02,A,Escherichia coli,11.799424,True
+A02,A,Bacteroides thetaiotaomicron,9.571222858,True
+A02,A,Klebsiella pneumoniae,9.254803138,True
+A02,A,Lacticaseibacillus rhamnosus,9.229224298,True
+A02,A,Bifidobacterium breve,7.873545796,True
+A02,A,Bifidobacterium longum,7.408389859,True
+A02,A,Bifidobacterium bifidum,7.177232938,False
+A02,A,Parabacteroides distasonis,5.909659328,False
+A02,A,Cutibacterium acnes,5.177346622,True
+A02,A,Clostridium perfringens,4.285876691,False
+A02,A,Collinsella aerofaciens,3.9287203,False
+A02,A,Mediterraneibacter gnavus,3.170828754,False
+A02,A,Phocaeicola vulgatus,2.874303687,False
+A02,A,Blautia obeum,2.757777862,True
+A02,A,Veillonella parvula,2.665883512,True
+A02,A,Enterococcus faecalis,2.574936527,True
+A02,A,Faecalibacterium prausnitzii,1.685361325,False
+A02,A,Streptococcus salivarius,0.7910493008,False
+A02,A,Akkermansia muciniphila,0.7181022396,False
+A02,A,Citrobacter freundii,0.5418924552,False
+A02,A,Eggerthella lenta,0.3609458486,False
+A02,A,Bacteroides fragilis,0.1932623442,False
+A02,A,Enterobacter cloacae,0.03410511956,False
+A02,A,Staphylococcus epidermidis,0.01610519535,False
+A03,A,Lacticaseibacillus rhamnosus,18.41848838,True
+A03,A,Cutibacterium acnes,10.59425968,True
+A03,A,Klebsiella pneumoniae,9.236124645,True
+A03,A,Bifidobacterium longum,5.90093208,True
+A03,A,Citrobacter freundii,5.695296592,False
+A03,A,Escherichia coli,4.96818026,True
+A03,A,Streptococcus salivarius,4.730960237,False
+A03,A,Bacteroides thetaiotaomicron,4.700719724,True
+A03,A,Akkermansia muciniphila,4.552877217,False
+A03,A,Clostridium perfringens,4.480971997,False
+A03,A,Blautia obeum,3.764607848,True
+A03,A,Enterobacter cloacae,3.691358605,False
+A03,A,Veillonella parvula,3.691358605,True
+A03,A,Phocaeicola vulgatus,3.384921408,False
+A03,A,Parabacteroides distasonis,2.345319777,False
+A03,A,Bifidobacterium breve,2.315751275,True
+A03,A,Enterococcus faecalis,1.944128972,True
+A03,A,Collinsella aerofaciens,1.366199171,False
+A03,A,Bacteroides fragilis,1.100754669,False
+A03,A,Bifidobacterium bifidum,0.8467343606,False
+A03,A,Faecalibacterium prausnitzii,0.756012822,False
+A03,A,Mediterraneibacter gnavus,0.6404268616,False
+A03,A,Eggerthella lenta,0.4462155678,False
+A03,A,Staphylococcus epidermidis,0.4273992487,False
+A04,A,Lacticaseibacillus rhamnosus,24.15074519,True
+A04,A,Blautia obeum,11.47134134,True
+A04,A,Cutibacterium acnes,6.694898562,True
+A04,A,Escherichia coli,6.426367277,True
+A04,A,Veillonella parvula,5.492088504,True
+A04,A,Bifidobacterium bifidum,5.184820432,False
+A04,A,Akkermansia muciniphila,4.866390913,False
+A04,A,Bacteroides thetaiotaomicron,4.452104261,True
+A04,A,Mediterraneibacter gnavus,4.324075898,False
+A04,A,Citrobacter freundii,3.580854836,False
+A04,A,Bifidobacterium longum,3.447574027,True
+A04,A,Clostridium perfringens,3.022782483,False
+A04,A,Bifidobacterium breve,2.797583875,True
+A04,A,Parabacteroides distasonis,2.420720898,False
+A04,A,Klebsiella pneumoniae,2.381327556,True
+A04,A,Phocaeicola vulgatus,1.940778675,False
+A04,A,Enterococcus faecalis,1.864618213,True
+A04,A,Collinsella aerofaciens,1.819972425,False
+A04,A,Enterobacter cloacae,1.476593789,False
+A04,A,Streptococcus salivarius,0.8023110761,False
+A04,A,Eggerthella lenta,0.7734226249,False
+A04,A,Bacteroides fragilis,0.3007025146,False
+A04,A,Faecalibacterium prausnitzii,0.286258289,False
+A04,A,Staphylococcus epidermidis,0.02166633839,False
+A05,A,Lacticaseibacillus rhamnosus,16.57056409,True
+A05,A,Cutibacterium acnes,14.73903501,True
+A05,A,Escherichia coli,12.56897685,True
+A05,A,Veillonella parvula,12.24284811,True
+A05,A,Blautia obeum,6.396091415,True
+A05,A,Bifidobacterium breve,6.04888211,True
+A05,A,Streptococcus salivarius,4.311595551,False
+A05,A,Bacteroides thetaiotaomicron,3.841622955,True
+A05,A,Klebsiella pneumoniae,3.622137073,True
+A05,A,Mediterraneibacter gnavus,3.211686073,False
+A05,A,Parabacteroides distasonis,2.4738663,False
+A05,A,Akkermansia muciniphila,2.364743375,False
+A05,A,Enterococcus faecalis,2.248180251,True
+A05,A,Bifidobacterium longum,2.099376263,True
+A05,A,Citrobacter freundii,1.631883734,False
+A05,A,Staphylococcus epidermidis,1.461999182,False
+A05,A,Eggerthella lenta,1.352876257,False
+A05,A,Phocaeicola vulgatus,1.119750009,False
+A05,A,Bifidobacterium bifidum,0.9002641271,False
+A05,A,Clostridium perfringens,0.2579269124,False
+A05,A,Collinsella aerofaciens,0.2046054834,False
+A05,A,Faecalibacterium prausnitzii,0.1475639547,False
+A05,A,Enterobacter cloacae,0.1029227583,False
+A05,A,Bacteroides fragilis,0.08060216014,False
+A06,A,Veillonella parvula,10.55880494,True
+A06,A,Enterococcus faecalis,9.619902464,True
+A06,A,Lacticaseibacillus rhamnosus,8.469564654,True
+A06,A,Mediterraneibacter gnavus,7.964874192,False
+A06,A,Bifidobacterium bifidum,7.669188769,False
+A06,A,Bifidobacterium breve,6.886635019,True
+A06,A,Klebsiella pneumoniae,5.165988885,True
+A06,A,Blautia obeum,5.144926362,True
+A06,A,Bacteroides thetaiotaomicron,4.931060741,True
+A06,A,Escherichia coli,4.917289091,True
+A06,A,Collinsella aerofaciens,4.421509697,False
+A06,A,Cutibacterium acnes,4.394776494,True
+A06,A,Bifidobacterium longum,3.840670112,True
+A06,A,Phocaeicola vulgatus,3.242008393,False
+A06,A,Streptococcus salivarius,2.999789375,False
+A06,A,Clostridium perfringens,2.761620842,False
+A06,A,Bacteroides fragilis,1.794364965,False
+A06,A,Akkermansia muciniphila,1.284813921,False
+A06,A,Parabacteroides distasonis,1.18355179,False
+A06,A,Enterobacter cloacae,1.141426743,False
+A06,A,Citrobacter freundii,1.109022861,False
+A06,A,Staphylococcus epidermidis,0.4649957065,False
+A06,A,Eggerthella lenta,0.02592310559,False
+A06,A,Faecalibacterium prausnitzii,0.007290873447,False
+A08,A,Cutibacterium acnes,15.48727625,True
+A08,A,Lacticaseibacillus rhamnosus,10.00252117,True
+A08,A,Bacteroides thetaiotaomicron,9.085955481,True
+A08,A,Klebsiella pneumoniae,8.807813987,True
+A08,A,Blautia obeum,6.371229434,True
+A08,A,Escherichia coli,4.817052839,True
+A08,A,Staphylococcus epidermidis,4.748737384,False
+A08,A,Bifidobacterium breve,4.492554429,True
+A08,A,Bifidobacterium bifidum,4.387641409,False
+A08,A,Streptococcus salivarius,4.245317545,False
+A08,A,Enterococcus faecalis,3.372668938,True
+A08,A,Bifidobacterium longum,3.206759977,True
+A08,A,Citrobacter freundii,3.166096016,False
+A08,A,Veillonella parvula,3.019705756,True
+A08,A,Collinsella aerofaciens,2.736684586,False
+A08,A,Bacteroides fragilis,2.379655007,False
+A08,A,Clostridium perfringens,2.186907831,False
+A08,A,Phocaeicola vulgatus,1.881114843,False
+A08,A,Mediterraneibacter gnavus,1.859969583,False
+A08,A,Eggerthella lenta,1.848583674,False
+A08,A,Parabacteroides distasonis,1.01497247,False
+A08,A,Faecalibacterium prausnitzii,0.3846810726,False
+A08,A,Akkermansia muciniphila,0.3529631828,False
+A08,A,Enterobacter cloacae,0.1431371433,False
+B01,B,Bifidobacterium breve,27.72000269,True
+B01,B,Veillonella parvula,14.45851954,True
+B01,B,Cutibacterium acnes,9.973623198,True
+B01,B,Bacteroides thetaiotaomicron,7.718994657,True
+B01,B,Lacticaseibacillus rhamnosus,6.174187695,True
+B01,B,Phocaeicola vulgatus,5.166157051,False
+B01,B,Streptococcus salivarius,4.860387756,False
+B01,B,Klebsiella pneumoniae,3.753234098,True
+B01,B,Bifidobacterium bifidum,2.915728638,False
+B01,B,Blautia obeum,2.736803199,True
+B01,B,Clostridium perfringens,2.669601156,False
+B01,B,Enterococcus faecalis,2.154665502,True
+B01,B,Parabacteroides distasonis,1.90853802,False
+B01,B,Collinsella aerofaciens,1.728772555,False
+B01,B,Enterobacter cloacae,1.575047881,False
+B01,B,Bifidobacterium longum,1.441483821,True
+B01,B,Bacteroides fragilis,1.155875139,False
+B01,B,Citrobacter freundii,0.4586539431,False
+B01,B,Mediterraneibacter gnavus,0.4250529216,False
+B01,B,Eggerthella lenta,0.4132925641,False
+B01,B,Escherichia coli,0.3074493465,True
+B01,B,Staphylococcus epidermidis,0.2142065119,False
+B01,B,Faecalibacterium prausnitzii,0.05628171096,False
+B01,B,Akkermansia muciniphila,0.01344040859,False
+B02,B,Veillonella parvula,22.22395058,True
+B02,B,Bifidobacterium breve,18.98735584,True
+B02,B,Lacticaseibacillus rhamnosus,9.562009733,True
+B02,B,Klebsiella pneumoniae,8.182040399,True
+B02,B,Mediterraneibacter gnavus,6.226528299,False
+B02,B,Citrobacter freundii,5.898757805,False
+B02,B,Bifidobacterium bifidum,5.632097065,False
+B02,B,Faecalibacterium prausnitzii,4.763227484,False
+B02,B,Cutibacterium acnes,3.094375681,True
+B02,B,Clostridium perfringens,2.838825804,False
+B02,B,Blautia obeum,2.792160174,True
+B02,B,Streptococcus salivarius,2.723272816,False
+B02,B,Akkermansia muciniphila,1.757738717,False
+B02,B,Enterococcus faecalis,1.202195507,True
+B02,B,Phocaeicola vulgatus,0.7255394325,False
+B02,B,Collinsella aerofaciens,0.7088731362,False
+B02,B,Bifidobacterium longum,0.6544299016,True
+B02,B,Enterobacter cloacae,0.6122086176,False
+B02,B,Bacteroides thetaiotaomicron,0.5510988645,True
+B02,B,Parabacteroides distasonis,0.5144330126,False
+B02,B,Bacteroides fragilis,0.2966600742,False
+B02,B,Escherichia coli,0.03666585187,True
+B02,B,Eggerthella lenta,0.009999777783,False
+B02,B,Staphylococcus epidermidis,0.005555432102,False
+B03,B,Bifidobacterium breve,14.68220556,True
+B03,B,Cutibacterium acnes,12.95729428,True
+B03,B,Phocaeicola vulgatus,10.46907829,False
+B03,B,Blautia obeum,7.760526916,True
+B03,B,Veillonella parvula,5.852265126,True
+B03,B,Faecalibacterium prausnitzii,5.727933018,False
+B03,B,Bifidobacterium longum,5.322673298,True
+B03,B,Lacticaseibacillus rhamnosus,4.373657331,True
+B03,B,Bifidobacterium bifidum,4.270571849,False
+B03,B,Staphylococcus epidermidis,4.124206202,False
+B03,B,Citrobacter freundii,3.913313765,False
+B03,B,Klebsiella pneumoniae,3.51356243,True
+B03,B,Clostridium perfringens,3.043775919,False
+B03,B,Streptococcus salivarius,2.959576327,False
+B03,B,Akkermansia muciniphila,2.637729287,False
+B03,B,Mediterraneibacter gnavus,2.534643804,False
+B03,B,Enterococcus faecalis,2.053840524,True
+B03,B,Bacteroides fragilis,1.420376301,False
+B03,B,Bacteroides thetaiotaomicron,1.0033129,True
+B03,B,Parabacteroides distasonis,0.6499893767,False
+B03,B,Eggerthella lenta,0.4044728083,False
+B03,B,Enterobacter cloacae,0.280927612,False
+B03,B,Escherichia coli,0.04091942807,True
+B03,B,Collinsella aerofaciens,0.003147648313,False
+B04,B,Bifidobacterium breve,24.91091031,True
+B04,B,Veillonella parvula,20.04435177,True
+B04,B,Klebsiella pneumoniae,7.917121769,True
+B04,B,Eggerthella lenta,5.504253136,False
+B04,B,Blautia obeum,4.730855371,True
+B04,B,Bacteroides thetaiotaomicron,4.586325974,True
+B04,B,Lacticaseibacillus rhamnosus,4.53778175,True
+B04,B,Akkermansia muciniphila,4.177009896,False
+B04,B,Citrobacter freundii,4.140601728,False
+B04,B,Escherichia coli,3.917739604,True
+B04,B,Bifidobacterium longum,2.931409217,True
+B04,B,Cutibacterium acnes,2.624697978,True
+B04,B,Streptococcus salivarius,1.547898807,False
+B04,B,Faecalibacterium prausnitzii,1.389026799,False
+B04,B,Mediterraneibacter gnavus,1.309590794,False
+B04,B,Parabacteroides distasonis,1.275389181,False
+B04,B,Clostridium perfringens,1.001776277,False
+B04,B,Bacteroides fragilis,0.9907434989,False
+B04,B,Bifidobacterium bifidum,0.8693829367,False
+B04,B,Enterococcus faecalis,0.7866370988,True
+B04,B,Phocaeicola vulgatus,0.5726011982,False
+B04,B,Staphylococcus epidermidis,0.1908670661,False
+B04,B,Enterobacter cloacae,0.03530489083,False
+B04,B,Collinsella aerofaciens,0.007722944869,False
+B05,B,Bifidobacterium breve,25.18404808,True
+B05,B,Veillonella parvula,24.11732044,True
+B05,B,Akkermansia muciniphila,6.776627364,False
+B05,B,Klebsiella pneumoniae,6.371623608,True
+B05,B,Lacticaseibacillus rhamnosus,6.173694353,True
+B05,B,Bacteroides thetaiotaomicron,5.41594539,True
+B05,B,Citrobacter freundii,4.16174021,False
+B05,B,Cutibacterium acnes,3.513080968,True
+B05,B,Clostridium perfringens,3.367410262,False
+B05,B,Streptococcus salivarius,2.787340366,False
+B05,B,Bifidobacterium longum,1.766992194,True
+B05,B,Enterobacter cloacae,1.712120717,False
+B05,B,Blautia obeum,1.669007414,True
+B05,B,Phocaeicola vulgatus,1.501780057,False
+B05,B,Escherichia coli,1.111800634,True
+B05,B,Bacteroides fragilis,0.9974850573,False
+B05,B,Eggerthella lenta,0.9106052193,False
+B05,B,Bifidobacterium bifidum,0.9079922919,False
+B05,B,Mediterraneibacter gnavus,0.6303687494,False
+B05,B,Faecalibacterium prausnitzii,0.3285756279,False
+B05,B,Enterococcus faecalis,0.2155665153,True
+B05,B,Collinsella aerofaciens,0.1678805892,False
+B05,B,Parabacteroides distasonis,0.1215011268,False
+B05,B,Staphylococcus epidermidis,0.08949276546,False
+B06,B,Veillonella parvula,17.66387277,True
+B06,B,Bifidobacterium breve,15.59638943,True
+B06,B,Cutibacterium acnes,11.63765313,True
+B06,B,Klebsiella pneumoniae,7.984096282,True
+B06,B,Bifidobacterium longum,6.574969554,True
+B06,B,Blautia obeum,6.393724479,True
+B06,B,Lacticaseibacillus rhamnosus,6.036249015,True
+B06,B,Streptococcus salivarius,5.112114048,False
+B06,B,Escherichia coli,3.690092413,True
+B06,B,Enterobacter cloacae,3.434343434,False
+B06,B,Citrobacter freundii,2.990901927,False
+B06,B,Phocaeicola vulgatus,2.110466366,False
+B06,B,Bacteroides thetaiotaomicron,1.768751343,True
+B06,B,Mediterraneibacter gnavus,1.395515438,False
+B06,B,Bifidobacterium bifidum,1.246507629,False
+B06,B,Bacteroides fragilis,1.052367648,False
+B06,B,Staphylococcus epidermidis,0.9699835232,False
+B06,B,Clostridium perfringens,0.9255677341,False
+B06,B,Collinsella aerofaciens,0.9241349667,False
+B06,B,Faecalibacterium prausnitzii,0.7779926929,False
+B06,B,Akkermansia muciniphila,0.6691023712,False
+B06,B,Parabacteroides distasonis,0.4649330181,False
+B06,B,Enterococcus faecalis,0.3324020345,True
+B06,B,Eggerthella lenta,0.2478687585,False
+B07,B,Bifidobacterium breve,20.30791646,True
+B07,B,Veillonella parvula,13.9057795,True
+B07,B,Bacteroides thetaiotaomicron,12.36522584,True
+B07,B,Klebsiella pneumoniae,8.935405537,True
+B07,B,Lacticaseibacillus rhamnosus,7.28703254,True
+B07,B,Cutibacterium acnes,6.362311802,True
+B07,B,Collinsella aerofaciens,3.829043225,False
+B07,B,Enterococcus faecalis,3.297717339,True
+B07,B,Blautia obeum,3.086935406,True
+B07,B,Citrobacter freundii,2.900437105,False
+B07,B,Bifidobacterium longum,2.812044682,True
+B07,B,Mediterraneibacter gnavus,2.584749879,False
+B07,B,Bifidobacterium bifidum,2.581835843,False
+B07,B,Parabacteroides distasonis,2.269062652,False
+B07,B,Clostridium perfringens,2.04759592,False
+B07,B,Akkermansia muciniphila,1.644487615,False
+B07,B,Faecalibacterium prausnitzii,1.10053424,False
+B07,B,Streptococcus salivarius,0.8227294803,False
+B07,B,Escherichia coli,0.6818844099,True
+B07,B,Bacteroides fragilis,0.5964060223,False
+B07,B,Phocaeicola vulgatus,0.468188441,False
+B07,B,Staphylococcus epidermidis,0.09227780476,False
+B07,B,Enterobacter cloacae,0.02039825158,False
+B08,B,Bifidobacterium breve,23.68374894,True
+B08,B,Veillonella parvula,18.75785658,True
+B08,B,Lacticaseibacillus rhamnosus,9.511211156,True
+B08,B,Klebsiella pneumoniae,8.69047271,True
+B08,B,Bacteroides thetaiotaomicron,6.155172918,True
+B08,B,Clostridium perfringens,5.651621013,False
+B08,B,Faecalibacterium prausnitzii,3.361884994,False
+B08,B,Bifidobacterium bifidum,3.266875201,False
+B08,B,Enterococcus faecalis,3.015464671,True
+B08,B,Eggerthella lenta,2.739205426,False
+B08,B,Streptococcus salivarius,2.627386208,False
+B08,B,Akkermansia muciniphila,1.897272488,False
+B08,B,Cutibacterium acnes,1.845382524,True
+B08,B,Blautia obeum,1.731370772,True
+B08,B,Citrobacter freundii,1.55012132,False
+B08,B,Mediterraneibacter gnavus,1.404683252,False
+B08,B,Bacteroides fragilis,1.176659748,False
+B08,B,Bifidobacterium longum,1.079457421,True
+B08,B,Collinsella aerofaciens,0.7564241237,False
+B08,B,Phocaeicola vulgatus,0.5810214284,False
+B08,B,Enterobacter cloacae,0.3529979244,False
+B08,B,Parabacteroides distasonis,0.07089192271,False
+B08,B,Escherichia coli,0.06577601076,True
+B08,B,Staphylococcus epidermidis,0.02704124887,False
+C01,C,Cutibacterium acnes,9.203285284,True
+C01,C,Enterococcus faecalis,8.727783597,True
+C01,C,Escherichia coli,7.9563403,True
+C01,C,Collinsella aerofaciens,7.176584036,False
+C01,C,Lacticaseibacillus rhamnosus,6.690275492,True
+C01,C,Klebsiella pneumoniae,6.455849835,True
+C01,C,Bifidobacterium longum,6.234724924,True
+C01,C,Streptococcus salivarius,5.830714749,False
+C01,C,Veillonella parvula,5.374332884,True
+C01,C,Clostridium perfringens,5.179809467,False
+C01,C,Phocaeicola vulgatus,4.442449332,False
+C01,C,Bifidobacterium breve,4.399221906,True
+C01,C,Mediterraneibacter gnavus,4.156483283,False
+C01,C,Bifidobacterium bifidum,3.329343109,False
+C01,C,Eggerthella lenta,2.826408632,False
+C01,C,Blautia obeum,2.487239596,True
+C01,C,Bacteroides thetaiotaomicron,2.357557318,True
+C01,C,Parabacteroides distasonis,1.890368597,False
+C01,C,Faecalibacterium prausnitzii,1.689194806,False
+C01,C,Bacteroides fragilis,1.432324139,False
+C01,C,Citrobacter freundii,0.9219079921,False
+C01,C,Enterobacter cloacae,0.6633747319,False
+C01,C,Staphylococcus epidermidis,0.4513940845,False
+C01,C,Akkermansia muciniphila,0.1230319052,False
+C02,C,Lacticaseibacillus rhamnosus,15.11590721,True
+C02,C,Bifidobacterium longum,12.44024239,True
+C02,C,Enterococcus faecalis,10.06223811,True
+C02,C,Veillonella parvula,7.858074145,True
+C02,C,Klebsiella pneumoniae,6.09425097,True
+C02,C,Cutibacterium acnes,5.567810022,True
+C02,C,Blautia obeum,5.299669539,True
+C02,C,Bifidobacterium breve,4.747808546,True
+C02,C,Escherichia coli,4.509188117,True
+C02,C,Phocaeicola vulgatus,4.49442809,False
+C02,C,Akkermansia muciniphila,3.665406598,False
+C02,C,Bacteroides thetaiotaomicron,3.608006494,True
+C02,C,Clostridium perfringens,3.127485629,False
+C02,C,Streptococcus salivarius,2.460004428,False
+C02,C,Collinsella aerofaciens,2.276324097,False
+C02,C,Faecalibacterium prausnitzii,1.728563111,False
+C02,C,Bifidobacterium bifidum,1.704783069,False
+C02,C,Citrobacter freundii,1.568662824,False
+C02,C,Parabacteroides distasonis,0.8929816074,False
+C02,C,Mediterraneibacter gnavus,0.8782215808,False
+C02,C,Enterobacter cloacae,0.8405015129,False
+C02,C,Bacteroides fragilis,0.6461611631,False
+C02,C,Staphylococcus epidermidis,0.2255004059,False
+C02,C,Eggerthella lenta,0.187780338,False
 """, 'tables/differential_abundance.csv': """\
 species,prevalence,n_observed_A,n_observed_B,median_clr_A,median_clr_B,test,method,continuity_correction,p_value,q_value,status,significant,direction,result
 Bifidobacterium breve,1,7,8,0.9226395395,2.70425716,Wilcoxon rank-sum,exact,False,0.0003108003108,0.007459207459,called_clr_shift,True,higher CLR in B (relative to the sample geometric mean),higher CLR in B (relative to the sample geometric mean); not an absolute abundance change

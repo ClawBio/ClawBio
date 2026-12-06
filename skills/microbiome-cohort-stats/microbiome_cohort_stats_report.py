@@ -215,80 +215,53 @@ def coverage_warnings(res: dict) -> list[str]:
     return w
 
 
-def scope_lines(res: dict, is_demo: bool) -> list[str]:
-    """Scope lines for real (unlabelled, non-demo) input."""
-    if is_demo or res.get("sheet_label"):
-        return []
-    return ["Results apply to this cohort only and do not transfer to other populations.",
-            "Species-level profiles cannot show transmission or strain sharing between related people. A species "
-            "shared within a family is not evidence of transmission.",
-            "No health claim about any participant follows from any species or diversity difference."]
-
-
-def _zero_guard_applies(res: dict) -> bool:
-    da = res["da"]
-    return bool(da.get("abstained_zero_guard") or da.get("n_called_presence_absence"))
+TRANSMISSION_TEXT = ("Species-level profiles cannot show transmission or strain sharing between related people. A "
+                     "species shared within a family is not evidence of transmission.")
+UNRAREFIED_DA_TEXT = ("Differential abundance uses unrarefied counts, so deeper samples detect more low-count species. "
+                      "Low-count calls in the deeper or better-classified group are the most exposed.")
+ZERO_GUARD_TEXT = ("Sparse table. An absent group gets a zero-floor CLR value ranked by its other zeros, so the zero "
+                   f"guard abstains on species seen in few samples. See {DEFAULTS_TITLE}.")
+PRESENCE_ABSENCE_TEXT = "Presence/absence calls report detection only. The gap between CLR medians is not an effect size."
+PERMDISP_TEXTS = ("PERMDISP abstention (p < {p:g}) is a conservative team rule, not a published one (basis: Anderson & "
+                  "Walsh 2013). With small groups, a non-significant PERMDISP does not show equal spread.",
+                  "PERMDISP blocks only the PERMANOVA verdict. Alpha-diversity and CLR results can still differ "
+                  "because of a spread difference alone.")
+# Method limits that hold on every run are documented once in SKILL.md ("Method limits (apply to every run)"),
+# not printed in each report (team decision, 5 Dec 2026). The report's Methods section points there.
+METHOD_LIMITS_POINTER = "Limits that apply to every run of this method are listed in the skill's SKILL.md."
 
 
 def limitations(res: dict, is_demo: bool, db_name: str | None = None) -> list[str]:
-    """One caveat per bullet. Caveats driven by this run's data come first, then the standing ones."""
+    """Only the limitations this run's data triggered, one caveat per bullet. Empty when none applies
+    (the report then has no Limitations section)."""
     prm = res["params"]
-    first: list[str] = []
-    rest: list[str] = []
+    lim: list[str] = []
     if res["pairing"]:
-        first.append(f"Pairing ignored. {PAIRING_TEXT}")
+        lim.append(f"Pairing ignored. {PAIRING_TEXT}")
+        lim.append(TRANSMISSION_TEXT)
     if res.get("classified_share_ranges"):
-        first.append(f"{CLASSIFIED_ONLY_TEXT} See Classified share in the header.")
-    else:
-        rest.append(CLASSIFIED_ONLY_TEXT)
-    if res["kind"] == "bracken":
-        (first if res.get("coverage_differs") else rest).append(
-            "Differential abundance uses unrarefied counts, so deeper samples detect more low-count species. "
-            "Low-count calls in the deeper or better-classified group are the most exposed.")
-        zero = [("Sparse table. An absent group gets a zero-floor CLR value ranked by its other zeros, so the zero "
-                 f"guard abstains on species seen in few samples. See {DEFAULTS_TITLE}."),
-                "Presence/absence calls report detection only. The gap between CLR medians is not an effect size."]
-        (first if _zero_guard_applies(res) else rest).extend(zero)
+        lim.append(f"{CLASSIFIED_ONLY_TEXT} See Classified share in the header.")
+    if res["da"].get("status") == "tested" and res.get("coverage_differs"):
+        lim.append(UNRAREFIED_DA_TEXT)
+    if res["da"].get("abstained_zero_guard"):
+        lim.append(ZERO_GUARD_TEXT)
+    if res["da"].get("n_called_presence_absence"):
+        lim.append(PRESENCE_ABSENCE_TEXT)
     if len(res["tested"]) > 2:
-        first.append("Kruskal-Wallis p-values use scipy's chi-square approximation, which is rough at about 5 "
-                     "per group.")
-    if res["has_subject"]:
-        rest.append("Independence was checked only through subject_id. Samples with different subject_ids are "
-                    "assumed independent.")
-    else:
-        first.append("Samples assumed independent. There is no subject_id column, so repeated samples of one "
-                     "person could not be checked.")
-    rest.append("No covariate or batch adjustment. Results are associations only.")
-    rest.append("Database coverage. Taxa absent from the reference are invisible, and capped Kraken2 indexes such "
-                "as Standard-8 trade some sensitivity and accuracy for size."
-                + (f" Database recorded for this run: {db_name}." if db_name else ""))
-    rest.append("Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle "
-                "Eastern) microbiomes. This is a team statement, no source yet.")
-    if res["kind"] == "bracken":
-        rest.append("Alpha diversity uses a single rarefaction draw, which adds sampling noise (rarefying: Weiss "
-                    "et al. 2017; caveats: McMurdie & Holmes 2014).")
-        rest.append(f"The {prm['min_reads']:,} gate is adapted from Ferretti et al. 2018, who gated post-QC reads. "
-                    "Here it counts summed Bracken new_est_reads, a different quantity.")
-    permdisp = [f"PERMDISP abstention (p < {prm['permdisp_abstain_p']:g}) is a conservative team rule, not a "
-                "published one (basis: Anderson & Walsh 2013). With small groups, a non-significant PERMDISP does "
-                "not show equal spread.",
-                "PERMDISP blocks only the PERMANOVA verdict. Alpha-diversity and CLR results can still differ "
-                "because of a spread difference alone."]
-    spread_fired = res["alpha"].get("dispersion_differs") or res["da"].get("dispersion_differs")
-    (first if spread_fired else rest).extend(permdisp)
-    rest.append(f"Differential abundance uses one simplified CLR (pseudocount {prm['clr_pseudocount']:g}), not "
-                "ALDEx2. CLR values are relative to each sample's geometric mean, not absolute abundances.")
-    rest.append(f"The minimum group size and the negative-control placeholder rule are {PROPOSED}s. No "
-                f"negative-control failure limit is set yet. See {DEFAULTS_TITLE}.")
-    (first if res["controls"] else rest).append(NC_PLACEHOLDER_NOTE)
-    lim = first + rest
+        lim.append("Kruskal-Wallis p-values use scipy's chi-square approximation, which is rough at about 5 "
+                   "per group.")
+    if not res["has_subject"]:
+        lim.append("Samples assumed independent. There is no subject_id column, so repeated samples of one "
+                   "person could not be checked.")
+    if res["alpha"].get("dispersion_differs") or res["da"].get("dispersion_differs"):
+        lim += [PERMDISP_TEXTS[0].format(p=prm["permdisp_abstain_p"]), PERMDISP_TEXTS[1]]
+    if any(r["sample_type"] == "negative_control" for r in res["records"]):
+        lim.append(NC_PLACEHOLDER_NOTE)
     if res.get("sheet_label"):
         lim.append(f"Sample sheet label: {res['sheet_label']}. Communities are illustrative, and no finding "
                    "applies to real people.")
     elif is_demo:
         lim.append("Demo communities are SYNTHETIC and illustrative. No finding applies to real people.")
-    scope = scope_lines(res, is_demo)
-    lim += scope or ["No health claim follows from any species or diversity difference."]
     return lim
 
 
@@ -352,6 +325,12 @@ def write_tables(out: Path, res: dict, data: dict) -> list[Path]:
                        "zero_cells": da["zero_cells_by_group"][g], "zero_share": da["zero_share_by_group"][g]}
                       for g in da["groups"]]).to_csv(tdir / "clr_zero_share.csv", index=False, float_format="%.10g")
         written.append(tdir / "clr_zero_share.csv")
+    comp = res.get("composition", {})
+    if comp.get("status") == "described":
+        long, gm = _composition_module().composition_tables(comp)
+        long.to_csv(tdir / "composition_relative_abundance.csv", index=False, float_format="%.10g")
+        gm.to_csv(tdir / "composition_group_mean.csv", index=False, float_format="%.10g")
+        written += [tdir / "composition_relative_abundance.csv", tdir / "composition_group_mean.csv"]
     return written
 
 
@@ -387,99 +366,291 @@ def da_figure_note(res: dict) -> str | None:
     return None
 
 
+def _style():
+    import importlib.util
+    import sys
+
+    name = "microbiome_cohort_stats_figstyle"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / f"{name}.py")
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+    return sys.modules[name]
+
+
+def _composition_module():
+    import sys
+
+    return sys.modules["microbiome_cohort_stats_composition"]  # loaded by microbiome_cohort_stats.py
+
+
 def write_figures(out: Path, res: dict) -> list[Path]:
     import matplotlib
     matplotlib.use("Agg")
 
-    # names are data, never mathtext: a '$' in a group, sample or species name must not be parsed
-    with matplotlib.rc_context({"text.parse_math": False}):
-        return _draw_figures(out, res)
-
-
-def _draw_figures(out: Path, res: dict) -> list[Path]:
-    import matplotlib.pyplot as plt
-    from matplotlib.patches import Patch
-
+    style = _style()
     fdir = out / "figures"
     fdir.mkdir(parents=True, exist_ok=True)
-    written = []
-    meta = {"Software": None}
-    groups = sorted(res["groups"])
-    colours = {g: plt.cm.tab10(i % 10) for i, g in enumerate(groups)}
+    # names are data, never mathtext: a '$' in a group, sample or species name must not be parsed
+    with matplotlib.rc_context(style.RC):
+        figs = build_figures(res)
+        return [style.save(fig, fdir / name) for name, fig in figs.items()]
 
+
+def build_figures(res: dict) -> dict:
+    """{file name: matplotlib Figure} for this run, in the order they are written. Presentation only."""
+    import matplotlib
+
+    style = _style()
+    with matplotlib.rc_context(style.RC):
+        figs = {}
+        t = res["alpha_table"]
+        if t is not None and len(t):
+            figs["alpha_by_group.png"] = _alpha_figure(res, style)
+        if res["coords"] is not None and not pcoa_not_drawn(res):
+            figs["pcoa.png"] = _pcoa_figure(res, style)
+        drawn, rest = da_figure_rows(res) if res["da"].get("status") == "tested" else ([], 0)
+        if drawn:
+            figs["differential_abundance.png"] = _da_figure(res, style, drawn, rest)
+        comp = res.get("composition", {})
+        if comp.get("status") == "described":
+            cm = _composition_module()
+            figs["composition_by_sample.png"] = cm.figure_by_sample(comp, style)
+            figs["composition_by_group.png"] = cm.figure_by_group(comp, style)
+        return figs
+
+
+def _group_tick(res: dict, g: str, n: int) -> str:
+    return f"{g}\n(n={n})" if res["groups"][g]["status"] == "tested" else f"{g}\n(n={n}, not tested)"
+
+
+def _alpha_figure(res: dict, style):
     t = res["alpha_table"]
-    if t is not None and len(t):
-        fig, axes = plt.subplots(1, 3, figsize=(11, 3.8))
-        present = [g for g in groups if (t["group"] == g).any()]
-        for ax, (m, label) in zip(axes, [("shannon", "Shannon (ln)"), ("gini_simpson", "Gini-Simpson"),
-                                         ("observed_species", "Observed species")]):
-            vals = [t.loc[t["group"] == g, m].to_numpy(dtype=float) for g in present]
-            ax.boxplot(vals, showfliers=False)
-            for i, v in enumerate(vals, start=1):
-                ax.scatter(np.full(len(v), i), v, s=12, color=colours[present[i - 1]], zorder=3)
-            ax.set_xticks(range(1, len(present) + 1))
-            ax.set_xticklabels([g if res["groups"][g]["status"] == "tested" else f"{g}\n(not tested)"
-                                for g in present])
-            ax.set_title(label, fontsize=10)
-        fig.suptitle(f"Alpha diversity, rarefied to {res['alpha']['rarefaction_depth']:,} reads "
-                     f"(seed {res['params']['seed']})",
-                     fontsize=10)
-        fig.tight_layout()
-        fig.savefig(fdir / "alpha_by_group.png", dpi=120, metadata=meta)
-        plt.close(fig)
-        written.append(fdir / "alpha_by_group.png")
+    colours = style.group_colours(res["groups"])
+    present = [g for g in sorted(res["groups"]) if (t["group"] == g).any()]
+    width = max(9.0, 3.0 + 3 * (0.9 + 0.55 * len(present)))
+    fig, body = style.new_figure(width, 3.6, "Alpha diversity by group",
+                                 f"Rarefied to {res['alpha']['rarefaction_depth']:,} reads "
+                                 f"(one draw, seed {res['params']['seed']}); box = median and quartiles, "
+                                 "points = samples")
+    axes = body.subplots(1, 3)
+    rng = np.random.default_rng(res["params"]["seed"])  # fixed jitter: identical PNG bytes between runs
+    for ax, (m, label) in zip(axes, [("shannon", "Shannon (ln)"), ("gini_simpson", "Gini-Simpson"),
+                                     ("observed_species", "Observed species")]):
+        vals = [t.loc[t["group"] == g, m].to_numpy(dtype=float) for g in present]
+        bp = ax.boxplot(vals, showfliers=False, widths=0.55, patch_artist=True,
+                        medianprops={"color": style.TEXT_COLOUR, "linewidth": 1.4},
+                        whiskerprops={"color": "#7b8794"}, capprops={"color": "#7b8794"})
+        for box, g in zip(bp["boxes"], present):
+            box.set_facecolor(colours[g] + "33")
+            box.set_edgecolor(colours[g])
+        for i, (g, v) in enumerate(zip(present, vals), start=1):
+            sc = ax.scatter(i + rng.uniform(-0.13, 0.13, len(v)), v, s=22, color=colours[g], edgecolor="white",
+                            linewidth=0.6, zorder=3)
+            sc.set_gid(f"group:{g}")
+        ax.set_xticks(range(1, len(present) + 1))
+        ax.set_xticklabels([_group_tick(res, g, len(v)) for g, v in zip(present, vals)])
+        ax.set_title(label, fontsize=style.LABEL_SIZE, loc="left", color=style.TEXT_COLOUR)
+        style.clean_axes(ax, grid_y=True)
+    return fig
 
-    if res["coords"] is not None and not pcoa_not_drawn(res):
-        coords = res["coords"]
-        pc = res["beta"]["pcoa"]["percent_explained_axes_1_2"]
-        x = coords[:, 0]
-        y = coords[:, 1] if coords.shape[1] > 1 else np.zeros(len(x))
-        labels = [next(r["group"] for r in res["records"] if r["sample_id"] == s) for s in res["beta_ids"]]
-        fig, ax = plt.subplots(figsize=(5.5, 4.5))
-        for g in sorted(set(labels)):
-            idx = [i for i, lab in enumerate(labels) if lab == g]
-            ax.scatter(x[idx], y[idx], label=g, color=colours[g], s=30)
-        ax.set_xlabel(f"PCo1 ({pc[0]:.1f}% of positive eigenvalues)" if pc else "PCo1")
-        ax.set_ylabel(f"PCo2 ({pc[1]:.1f}% of positive eigenvalues)" if len(pc) > 1 else "PCo2")
-        ax.set_title("PCoA of Bray-Curtis distances", fontsize=10)
-        ax.legend(title="group", fontsize=8)
-        fig.tight_layout()
-        fig.savefig(fdir / "pcoa.png", dpi=120, metadata=meta)
-        plt.close(fig)
-        written.append(fdir / "pcoa.png")
+
+def _pcoa_figure(res: dict, style):
+    coords = res["coords"]
+    pc = res["beta"]["pcoa"]["percent_explained_axes_1_2"]
+    x = coords[:, 0]
+    y = coords[:, 1] if coords.shape[1] > 1 else np.zeros(len(x))
+    group_of = {r["sample_id"]: r["group"] for r in res["records"]}
+    labels = [group_of[s] for s in res["beta_ids"]]
+    colours = style.group_colours(res["groups"])
+    fig, body = style.new_figure(6.6, 4.8, "PCoA of Bray-Curtis distances",
+                                 f"{len(labels)} compared samples; axes show % of positive eigenvalues")
+    ax = body.subplots()
+    ax.axhline(0, color=style.ZERO_LINE_COLOUR, linewidth=0.8, zorder=0)
+    ax.axvline(0, color=style.ZERO_LINE_COLOUR, linewidth=0.8, zorder=0)
+    for g in sorted(set(labels)):
+        idx = [i for i, lab in enumerate(labels) if lab == g]
+        sc = ax.scatter(x[idx], y[idx], label=f"{g} (n={len(idx)})", color=colours[g], s=60, edgecolor="white",
+                        linewidth=0.9, zorder=3)
+        sc.set_gid(f"group:{g}")
+    if len(labels) <= 20:
+        ax.set_aspect("equal", adjustable="datalim")
+        _place_point_labels(fig, ax, list(res["beta_ids"]), x, y, style)
+    ax.set_xlabel(f"PCo1 ({pc[0]:.1f}% of positive eigenvalues)" if pc else "PCo1")
+    ax.set_ylabel(f"PCo2 ({pc[1]:.1f}% of positive eigenvalues)" if len(pc) > 1 else "PCo2")
+    ax.set_aspect("equal", adjustable="datalim")
+    style.clean_axes(ax)
+    body.legend(loc="outside right upper", frameon=False, title="Group", alignment="left")
+    return fig
+
+
+# Label positions tried in turn (offset in points, alignment); the first that overlaps no placed label and no
+# other marker is used. Deterministic: points are visited in sample_id order.
+_LABEL_SLOTS = ((5, 4, "left", "bottom"), (5, -4, "left", "top"), (-5, 4, "right", "bottom"),
+                (-5, -4, "right", "top"), (0, 7, "center", "bottom"), (0, -7, "center", "top"))
+
+
+def _place_point_labels(fig, ax, ids: list[str], x, y, style, marker_pt: float = 4.5) -> None:
+    fig.canvas.draw()  # settle the layout so display coordinates are final enough to test overlaps
+    r = fig.canvas.get_renderer()
+    pts = ax.transData.transform(np.column_stack([x, y]))
+    rad = marker_pt * fig.dpi / 72
+    placed = []
+
+    def hits_marker(bb, i):
+        for j, (px, py) in enumerate(pts):
+            if j == i:
+                continue
+            cx, cy = min(max(px, bb.x0), bb.x1), min(max(py, bb.y0), bb.y1)
+            if (cx - px) ** 2 + (cy - py) ** 2 < rad ** 2:
+                return True
+        return False
+
+    for i in sorted(range(len(ids)), key=lambda k: ids[k]):
+        chosen = None
+        for dx, dy, ha, va in _LABEL_SLOTS:
+            t = ax.annotate(ids[i], (x[i], y[i]), xytext=(dx, dy), textcoords="offset points", ha=ha, va=va,
+                            fontsize=6.5, color=style.SUBTLE_COLOUR)
+            bb = t.get_window_extent(r)
+            if not any(bb.overlaps(o) for o in placed) and not hits_marker(bb, i):
+                chosen = (t, bb)
+                break
+            t.remove()
+        if chosen is None:  # every slot taken: first slot, accepted overlap
+            dx, dy, ha, va = _LABEL_SLOTS[0]
+            t = ax.annotate(ids[i], (x[i], y[i]), xytext=(dx, dy), textcoords="offset points", ha=ha, va=va,
+                            fontsize=6.5, color=style.SUBTLE_COLOUR)
+            chosen = (t, t.get_window_extent(r))
+        placed.append(chosen[1])
+
+
+def _da_figure(res: dict, style, drawn: list[dict], rest: int):
+    from matplotlib.patches import Patch
 
     da = res["da"]
-    drawn, rest = da_figure_rows(res) if da.get("status") == "tested" else ([], 0)
-    if drawn:
-        a, b = da["groups"]
-        rows = sorted(drawn, key=lambda r: (r[f"median_clr_{b}"] - r[f"median_clr_{a}"], r["species"]))
-        diff = [r[f"median_clr_{b}"] - r[f"median_clr_{a}"] for r in rows]
-        height = max(3.0, 0.24 * len(rows) + 2.3)
-        fig, ax = plt.subplots(figsize=(7, height))
-        red = "#c0392b"
-        for status, style in (("called_clr_shift", {"color": red}),
-                              ("called_presence_absence", {"color": "#ffffff", "edgecolor": red, "hatch": "///"})):
-            idx = [i for i, r in enumerate(rows) if r["status"] == status]
-            if idx:
-                ax.barh(idx, [diff[i] for i in idx], height=0.7, linewidth=0.8, **style)
-        ax.set_yticks(range(len(rows)))
-        ax.set_yticklabels([r["species"] for r in rows], fontsize=7)
-        ax.set_ylim(-0.6, len(rows) - 0.4)
-        ax.axvline(0, color="black", linewidth=0.8)
-        ax.set_xlabel(f"median CLR {b} minus median CLR {a}", fontsize=8)
-        fig.legend(handles=[Patch(color=red, label="called: CLR shift (observed in both groups)"),
-                            Patch(facecolor="#ffffff", edgecolor=red, hatch="///",
-                                  label="called: presence/absence (bar is a zero-floor value, not an effect size)")],
-                   fontsize=7, loc="lower center", bbox_to_anchor=(0.5, 0.005), frameon=False)
-        title = f"Called species (q < {res['params']['q_threshold']:g}), {a} vs {b}"
-        if rest:
-            title += f"\n{len(drawn)} with the smallest q drawn; {rest} more called species not drawn"
-        ax.set_title(title, fontsize=9)
-        fig.tight_layout(rect=(0, 0.5 / height, 1, 1))  # room for the legend under the x axis
-        fig.savefig(fdir / "differential_abundance.png", dpi=120, metadata=meta)
-        plt.close(fig)
-        written.append(fdir / "differential_abundance.png")
-    return written
+    a, b = da["groups"]
+    colours = style.group_colours(res["groups"])
+    rows = sorted(drawn, key=lambda r: (r[f"median_clr_{b}"] - r[f"median_clr_{a}"], r["species"]))
+    diff = [r[f"median_clr_{b}"] - r[f"median_clr_{a}"] for r in rows]
+    height = max(2.6, 0.24 * len(rows) + 1.6)
+    sub = f"{a} vs {b}; bar = median CLR {b} minus median CLR {a}; colour = group with the higher CLR"
+    if rest:
+        sub += f"; {len(drawn)} with the smallest q drawn, {rest} more called species not drawn"
+    fig, body = style.new_figure(7.4, height, f"Called species (q < {res['params']['q_threshold']:g})", sub)
+    ax = body.subplots()
+    for i, (r, d) in enumerate(zip(rows, diff)):
+        g = r["higher_in"]
+        if r["status"] == "called_presence_absence":
+            bar = ax.barh(i, d, height=0.7, color="white", edgecolor=colours[g], hatch="///", linewidth=0.9)
+        else:
+            bar = ax.barh(i, d, height=0.7, color=colours[g], edgecolor="white", linewidth=0.6)
+        bar.patches[0].set_gid(f"group:{g}" if r["status"] != "called_presence_absence" else None)
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r["species"] for r in rows], fontsize=7.5, fontstyle="italic")
+    ax.set_ylim(-0.6, len(rows) - 0.4)
+    ax.axvline(0, color=style.TEXT_COLOUR, linewidth=0.8)
+    ax.set_xlabel(f"median CLR {b} minus median CLR {a}")
+    style.clean_axes(ax)
+    handles = [Patch(color=colours[g], label=f"higher CLR in {g}") for g in (a, b)]
+    if any(r["status"] == "called_presence_absence" for r in rows):
+        handles.append(Patch(facecolor="white", edgecolor="#52606d", hatch="///",
+                             label="presence/absence call\n(zero-floor value,\nnot an effect size)"))
+    body.legend(handles=handles, loc="outside right upper", frameon=False, alignment="left")
+    return fig
+
+
+# --------------------------------------------------------------------------- taxonomic composition text
+
+COMP_TITLE = "Taxonomic composition"
+COMP_DESCRIPTIVE = "Descriptive only. No statistical test is applied to this figure."
+COMP_DENOMINATOR = {
+    "bracken": ("Percentages are shares of reads classified to species, after removal of the Homo sapiens row. "
+                "Unclassified reads are not shown."),
+    "metaphlan": ("Percentages are MetaPhlAn relative abundances, renormalised to 100% over species rows. They "
+                  "are not read shares."),
+}
+COMP_RELATIVE = "A species' share can rise because another falls. Shares are relative, not absolute amounts."
+COMP_COVERAGE = ("Classified share differs between groups, so the bars cover different fractions of each group's "
+                 "reads. See Classified share in the header.")
+
+
+def composition_caveats(res: dict) -> list[str]:
+    comp = res["composition"]
+    out = [COMP_DESCRIPTIVE, COMP_DENOMINATOR.get(comp["kind"], COMP_DENOMINATOR["bracken"]), COMP_RELATIVE]
+    if res.get("coverage_differs"):
+        out.append(COMP_COVERAGE)
+    return out
+
+
+def composition_intro(res: dict) -> list[str]:
+    comp = res["composition"]
+    n, top, k = len(comp["per_sample"]), comp["top_n"], len(comp["species_shown"])
+    how = ("A sample's bar shows each species' Bracken new_est_reads as a percent of the sample's summed "
+           "new_est_reads, on unrarefied counts." if comp["kind"] == "bracken" else
+           "A sample's bar shows its MetaPhlAn species values, renormalised to 100% over species rows.")
+    if comp["other_included"]:
+        shown = (f"The {top} species with the highest mean share across all passing samples have their own "
+                 f"colour. The other {comp['n_species'] - k} are summed as Other species. {top} is a display "
+                 "choice, not a scientific threshold.")
+    else:
+        shown = (f"All {k} species have their own colour (no more than {top}, the display choice), so there is "
+                 "no Other species bar.")
+    lines = [f"Species-level relative abundance in the {n} passing samples. Controls and excluded samples are "
+             f"left out. {how} {shown} A group bar is the mean of its samples' percentages (mean of proportions, "
+             "not pooled reads)."]
+    small = [g for g, v in comp["group_means"].items() if v["below_min"]]
+    if small:
+        lines.append("Below the minimum group size, described only and hatched in the group figure: "
+                     + ", ".join(f"{g} (n={comp['group_means'][g]['n']})" for g in small) + ".")
+    if comp["host_rows_removed"]:
+        lines.append(f"A Homo sapiens row was removed in {comp['host_rows_removed']} sample(s) before the "
+                     "percentages were computed.")
+    if comp["dropped_no_reads"]:
+        lines.append("Left out, no species reads: " + ", ".join(comp["dropped_no_reads"]) + ".")
+    return lines
+
+
+def composition_table(res: dict) -> tuple[list[str], list[list[str]]]:
+    """Shown species (and Other) by mean percent: all passing samples, then each group."""
+    comp = res["composition"]
+    gm = comp["group_means"]
+
+    def head(g):
+        v = gm[g]
+        return f"{g} (n={v['n']}, below minimum group size)" if v["below_min"] else f"{g} (n={v['n']})"
+
+    headers = ["Species", f"All passing samples (n={len(comp['per_sample'])})"] + [head(g) for g in gm]
+    def pct(v: float) -> str:  # present but below the display precision is not shown as absent
+        return "<0.1%" if 0 < v < 0.05 else f"{v:.1f}%"
+
+    rows = [[sp, pct(comp["mean_all"][sp])] + [pct(gm[g]["percent"][sp]) for g in gm]
+            for sp in comp["shown_matrix"].columns]
+    return headers, rows
+
+
+COMP_FIG_CAPTIONS = {
+    "composition_by_sample.png": "Species-level composition per sample, grouped by group. Species beyond the top "
+                                 "{top} (a display choice) are summed as Other species.",
+    "composition_by_group.png": "Species-level composition per group: the mean of the per-sample percentages, not "
+                                "pooled reads. A hatched bar marks a group below the minimum group size.",
+}
+
+
+def composition_markdown(res: dict) -> list[str]:
+    comp = res["composition"]
+    L = ["", f"## {COMP_TITLE}", ""]
+    if comp.get("status") != "described":
+        return L + [f"Taxonomic composition: {comp['status']}."]
+    for line in composition_intro(res):
+        L += [line, ""]
+    L += [f"- {c}" for c in composition_caveats(res)] + [""]
+    L += _md_table(*composition_table(res)) + [""]
+    for name, cap in COMP_FIG_CAPTIONS.items():
+        L += [f"![{cap.format(top=comp['top_n'])}](figures/{name})", ""]
+    L.append("Every species per sample: tables/composition_relative_abundance.csv. Group means: "
+             "tables/composition_group_mean.csv.")
+    return L
 
 
 # --------------------------------------------------------------------------- report.md
@@ -699,7 +870,11 @@ def methods_items(res: dict) -> list[str]:
             f"Classified-share coverage warning: group medians {prm['coverage_gap_pp']:g} or more percentage points "
             f"apart ({PROPOSED}). Needs --profiler-record",
             f"Negative-control failure limit: not yet set. Placeholder rule ({PROPOSED}): any classified reads, a "
-            "prompt to look"]
+            "prompt to look",
+            f"Taxonomic composition: descriptive, no test. Per-sample percentages on unrarefied counts; group bar "
+            f"= mean of per-sample percentages. Top {res.get('composition', {}).get('top_n', 10)} species shown "
+            "is a display choice, not a threshold",
+            METHOD_LIMITS_POINTER]
 
 
 def defaults_groups(res: dict) -> tuple[list[dict], list[dict]]:
@@ -751,6 +926,8 @@ def render_markdown(res: dict, summary: dict, items: dict, warns: list[str], is_
         L += _md_table(["Control", "Flagged", "Reads", "Top species"],
                        [[nc["sample_id"], "yes" if not nc["passed"] else "no", nc_reads_text(res, nc),
                          nc["top_species"]] for nc in res["controls"]])
+
+    L += composition_markdown(res)
 
     # alpha
     a = res["alpha"]
@@ -829,7 +1006,9 @@ def render_markdown(res: dict, summary: dict, items: dict, warns: list[str], is_
 
     L += ["", "## Methods and settings", ""] + [f"- {x}" for x in methods_items(res)]
     L += [""] + defaults_markdown(res)
-    L += ["", "## Limitations", ""] + [f"- {x}" for x in limitations(res, is_demo, db_name)]
+    lim = limitations(res, is_demo, db_name)
+    if lim:
+        L += ["", "## Limitations", ""] + [f"- {x}" for x in lim]
     L += ["", "## Not assessed", ""] + [f"- {x}" for x in not_assessed(res, summary)]
     return "\n".join(L) + "\n" + generate_report_footer()
 
@@ -843,7 +1022,8 @@ def render_markdown(res: dict, summary: dict, items: dict, warns: list[str], is_
 # that feed report.md and result.json.
 
 PAGE_MIN_ROWS = 10  # tables with more rows than this are paginated client-side
-HTML_SECTIONS = [("overview", "Overview"), ("sample-qc", "Sample QC"), ("alpha", "Alpha"), ("beta", "Beta"),
+HTML_SECTIONS = [("overview", "Overview"), ("sample-qc", "Sample QC"), ("composition", "Composition"),
+                 ("alpha", "Alpha"), ("beta", "Beta"),
                  ("differential-abundance", "Differential abundance"), ("methods", "Methods"),
                  ("defaults", "Sign-off"), ("limitations", "Limitations"), ("not-assessed", "Not assessed"),
                  ("reproducibility", "Reproducibility")]
@@ -1203,9 +1383,10 @@ def _section(sid: str, title: str, body: str) -> str:
     return f'<section class="mcs-sec" id="{sid}"><h2>{_e(title)}</h2>{body}</section>'
 
 
-def html_nav() -> str:
+def html_nav(skip: tuple[str, ...] = ()) -> str:
     return ('<nav class="mcs-nav" aria-label="Report sections">'
-            + "".join(f'<a href="#{sid}">{_e(lab)}</a>' for sid, lab in HTML_SECTIONS) + "</nav>")
+            + "".join(f'<a href="#{sid}">{_e(lab)}</a>' for sid, lab in HTML_SECTIONS if sid not in skip)
+            + "</nav>")
 
 
 def html_band(items: dict) -> str:
@@ -1305,6 +1486,24 @@ def _html_sample_qc(res: dict, summary: dict) -> str:
                             [[nc["sample_id"], _Raw(_badge("flagged") if not nc["passed"] else _badge("not flagged")),
                               nc_reads_text(res, nc), nc["top_species"]] for nc in res["controls"]]))
     return _section("sample-qc", "Sample QC", "".join(parts))
+
+
+def _html_composition(res: dict, figs: dict[str, Path]) -> str:
+    comp = res["composition"]
+    if comp.get("status") != "described":
+        return _section("composition", COMP_TITLE, f"<p>Taxonomic composition: {_status_html(comp['status'])}</p>")
+    parts = [_p_html(x) for x in composition_intro(res)]
+    parts.append('<div class="mcs-callout">' + _badge("caveat") + "<ul>"
+                 + "".join(f"<li>{_rich(c)}</li>" for c in composition_caveats(res)) + "</ul></div>")
+    headers, rows = composition_table(res)
+    parts.append(_table("t-comp", headers, rows, num_cols=tuple(range(1, len(headers)))))
+    for name, cap in COMP_FIG_CAPTIONS.items():
+        if name in figs:
+            parts.append(_figure(figs[name], cap.format(top=comp["top_n"])))
+    parts.append('<p>Every species per sample: <a href="tables/composition_relative_abundance.csv">'
+                 'tables/composition_relative_abundance.csv</a>. Group means: '
+                 '<a href="tables/composition_group_mean.csv">tables/composition_group_mean.csv</a>.</p>')
+    return _section("composition", COMP_TITLE, "".join(parts))
 
 
 def _html_alpha(res: dict, figs: dict[str, Path]) -> str:
@@ -1441,19 +1640,21 @@ def render_html(res: dict, summary: dict, items: dict, warns: list[str], is_demo
     b = HtmlReportBuilder(TITLE, f"{SKILL_NAME} v{version}", extra_css=_HTML_CSS)
     b.add_header_block(TITLE, f"{SKILL_NAME} v{version} · {now}")
     b.add_raw_html(html_band(items))
-    b.add_raw_html(html_nav())
+    b.add_raw_html(html_nav(() if limitations(res, is_demo, db_name) else ("limitations",)))
     b.add_disclaimer()
     b.add_raw_html(_html_overview(res, summary, items, warns))
     b.add_raw_html(_html_sample_qc(res, summary))
+    b.add_raw_html(_html_composition(res, figs))
     b.add_raw_html(_html_alpha(res, figs))
     b.add_raw_html(_html_beta(res, summary, figs))
     b.add_raw_html(_html_da(res, figs))
     b.add_raw_html(_section("methods", "Methods and settings",
                             "<ul>" + "".join(f"<li>{_rich(x)}</li>" for x in methods_items(res)) + "</ul>"))
     b.add_raw_html(_html_defaults(res))
-    b.add_raw_html(_section("limitations", "Limitations",
-                            "<ul>" + "".join(f"<li>{_rich(x)}</li>" for x in limitations(res, is_demo, db_name))
-                            + "</ul>"))
+    lim = limitations(res, is_demo, db_name)
+    if lim:
+        b.add_raw_html(_section("limitations", "Limitations",
+                                "<ul>" + "".join(f"<li>{_rich(x)}</li>" for x in lim) + "</ul>"))
     b.add_raw_html(_section("not-assessed", "Not assessed",
                             '<div class="mcs-na">' + _badged_list(
                                 not_assessed(res, summary),

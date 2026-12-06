@@ -377,7 +377,8 @@ def test_report_carries_no_number_from_another_run(mrp, fake_tools, fake_db, pai
     _run(mrp, "--input", paired_dir, "--kraken2-db", fake_db, "--output", out)
     md = (out / "report.md").read_text()
     assert "7.14" not in md and "SRR38402476" not in md
-    assert "not taken from run metadata" in md
+    # standing statement (holds for every run): kept in SKILL.md, not repeated in each report
+    assert "not taken from run metadata" not in md and "not taken from run metadata" in _skill_method_limits()
 
 
 def test_datasets_list_kmer_distrib_only_where_bracken_ran(mrp, tools, fake_tools, fake_db, paired_dir, tmp_path,
@@ -413,9 +414,14 @@ def test_homo_sapiens_wording_and_limits(mrp, fake_tools, fake_db, paired_dir, t
         assert "Homo sapiens reads (Kraken2 estimate)" in text, name
         assert "Host reads (measured)" not in text and "host reads (measured)" not in text, name
     md = (out / "report.md").read_text()
-    assert "subset of human" in md                 # (a) capped database
-    assert "Gihawi et al. 2023" in md              # (b) human reads assigned to microbial taxa
-    assert "not an alignment-based" in md          # (c) not a host-removal measure
+    # (a) capped database, (b) human reads assigned to microbial taxa, (c) not a host-removal measure: these hold
+    # for every run, so they live in SKILL.md "Method limits (apply to every run)", not in the report (5 Dec 2026)
+    limits = _skill_method_limits()
+    for phrase in ("keeps only a subset of human minimizers", "Gihawi et al. 2023",
+                   "is not an alignment-based host measure"):
+        for name in ("report.md", "report.html"):
+            assert phrase not in (out / name).read_text(), (phrase, name)
+        assert phrase in limits, phrase
     assert "Homo sapiens reads (Bracken new_est_reads" in md and "Kraken2 clade count" in md
 
 
@@ -424,10 +430,12 @@ def test_confidence_caveat_and_species_taxa(mrp, fake_tools, fake_db, paired_dir
     out = tmp_path / "o"
     _run(mrp, "--input", paired_dir, "--kraken2-db", fake_db, "--output", out)
     md = (out / "report.md").read_text()
-    assert "upper bound that includes misassigned reads" in md
-    assert "species with few reads are the most likely false positives" in md
-    assert "Wright et al. 2023" in md and "No published threshold exists for this database" in md
-    assert "Bracken -t 10 removed 0 of 3 species-level taxa in S1" in md
+    limits = "\n".join(_limitation_bullets(md))
+    assert "upper bound that includes misassigned reads" in limits            # confidence 0 and Kraken2 ran
+    assert "species with few reads are the most likely false positives" in limits
+    assert "Wright et al. 2023" not in md and "No published threshold exists for this database" not in md
+    assert "Wright et al. 2023" in _skill_method_limits()
+    assert "Bracken -t 10 removed" not in md  # Bracken kept 3 of 3: nothing removed, nothing to state
     (row,) = _result(out)["data"]["samples"]
     assert (row["species_taxa_kraken2"], row["species_taxa_bracken"]) == (3, 3)
 
@@ -478,7 +486,9 @@ def test_classified_share_per_group(mrp, fake_tools, fake_db, tmp_path):
     assert groups["mother"] == {"n": 1, "min": 80.0, "max": 80.0, "median": 80.0}
     assert groups["infant"]["n"] == 1
     md = (out / "report.md").read_text()
-    assert "Unequal database coverage between groups can create or hide differences" in md
+    assert "Unequal database coverage between groups can create or hide differences" in md  # group section note
+    # both groups have the same median (80.0): the Limitations bullet is not triggered
+    assert not [b for b in _limitation_bullets(md) if "Unequal database coverage" in b]
 
 
 def test_previous_result_listing_is_recorded(mrp, fake_tools, fake_db, paired_dir, tmp_path):
@@ -548,6 +558,18 @@ SIGNOFF_INTRO = ("These are working defaults chosen by the team, not published t
 def _md_section(md: str, title: str) -> str:
     body = md.split(f"## {title}\n", 1)[1]
     return body.split("\n## ", 1)[0]
+
+
+def _limitation_bullets(md: str) -> list[str]:
+    """Bullets of report.md's Limitations section; [] when the section is absent (nothing triggered)."""
+    if "\n## Limitations\n" not in md:
+        return []
+    return [ln[2:] for ln in _md_section(md, "Limitations").splitlines() if ln.startswith("- ")]
+
+
+def _skill_method_limits() -> str:
+    from mrp_test_helpers import SKILL_DIR
+    return _md_section((SKILL_DIR / "SKILL.md").read_text(), "Method limits (apply to every run)")
 
 
 def _binned_run(mrp, tmp_path, *extra) -> Path:
@@ -625,6 +647,7 @@ def test_skill_md_and_code_keep_todo_markers():
 # ----------------------------------------------------------------- plain report prose (5 Dec 2026)
 
 NO_AI = "No AI model is used at run time"
+SKILL_MD_POINTER = "Limits that apply to every run of this method are listed in the skill's SKILL.md."
 
 
 def test_demo_limitations_are_short_and_the_no_ai_line_is_in_both_reports(mrp, tmp_path, monkeypatch):
@@ -633,18 +656,177 @@ def test_demo_limitations_are_short_and_the_no_ai_line_is_in_both_reports(mrp, t
     out = tmp_path / "demo"
     assert _run(mrp, "--demo", "--output", out) == 0
     md = (out / "report.md").read_text()
-    bullets = [ln[2:] for ln in _md_section(md, "Limitations").splitlines() if ln.startswith("- ")]
-    assert len(bullets) >= 10
-    for b in bullets:
-        assert len(b.split()) <= 40, b
+    html = (out / "report.html").read_text()
+    # no tool ran on the demo (no database): no limitation is triggered, so no Limitations heading at all
+    assert "## Limitations" not in md and "<h2>Limitations</h2>" not in html
     assert NO_AI in _md_section(md, "Methods")
-    assert NO_AI in (out / "report.html").read_text()
+    assert NO_AI in html
+    assert SKILL_MD_POINTER in _md_section(md, "Methods")
+    assert SKILL_MD_POINTER.replace("'", "&#x27;") in html
 
 
 def test_profiled_run_limitations_are_short(mrp, fake_tools_fastp, fake_db, paired_dir, tmp_path):
     out = tmp_path / "o"
     assert _run(mrp, "--input", paired_dir, "--kraken2-db", fake_db, "--output", out) == 0
     md = (out / "report.md").read_text()
-    assert "fastp ran with its own defaults" in md  # the fastp branch of the Limitations
-    for b in [ln[2:] for ln in _md_section(md, "Limitations").splitlines() if ln.startswith("- ")]:
+    bullets = _limitation_bullets(md)
+    assert any("fastp ran with its own defaults" in b for b in bullets)  # the fastp branch of the Limitations
+    assert bullets
+    for b in bullets:
         assert len(b.split()) <= 40, b
+
+
+# ----------------------------------------------------------------- run-triggered Limitations only (5 Dec 2026)
+# Team instruction "remove statically typed limitations": report Limitations list only what this run's data or
+# settings triggered; statements true of every run live in SKILL.md "Method limits (apply to every run)".
+
+STANDING = [
+    "A high classified share does not mean the reads were classified correctly.",
+    "Higher thresholds raise precision but sharply lower the classified share on capped databases "
+    "(Wright et al. 2023). No published threshold exists for this database.",
+    "Database coverage. A capped Kraken2 database such as Standard-8 loses sensitivity, and taxa absent from the "
+    "reference are invisible.",
+    "Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle Eastern) "
+    "microbiomes. This is a team statement, no source yet.",
+    "Not deduplicated. Duplicate reads in a metagenome can be real abundance.",
+    "Some human reads stay unclassified. A capped database keeps only a subset of human minimizers.",
+    "Human reads can be assigned to microbial taxa whose reference genomes contain human contamination "
+    "(Gihawi et al. 2023).",
+    "Homo sapiens reads (Kraken2 estimate) is not an alignment-based host measure. It is estimated from this "
+    "run's reads, not taken from run metadata.",
+    "Hostile host-read removal not run. Host reads stay in the FASTQ, and only the Homo sapiens row is dropped "
+    "from bracken/.",
+    "Kraken2 confidence, Bracken threshold, read-length rule and both warn-only read QC gates are proposed "
+    "defaults. See Defaults awaiting sign-off.",
+    "No unclassified-share limit is set. No sample is excluded for a low classified share.",
+    "Paired counts are fragments (read pairs). Single-end counts are reads.",
+    "The classified share still includes misassigned reads, and species with few reads are the most likely "
+    "false positives.",
+]
+
+
+def test_standing_statements_are_in_skill_md_not_in_reports(mrp, fake_tools_fastp, fake_db, tmp_path):
+    reads = tmp_path / "reads"
+    reads.mkdir()
+    a, b = pair_records(10)
+    for sid in ("M1", "I1"):
+        write_fastq(reads / f"{sid}_R1.fastq", a)
+        write_fastq(reads / f"{sid}_R2.fastq", b)
+    sheet = tmp_path / "sheet.csv"
+    sheet.write_text("sample_id,group,sample_type\nM1,mother,sample\nI1,infant,sample\n")
+    out = tmp_path / "o"
+    assert _run(mrp, "--input", reads, "--kraken2-db", fake_db, "--output", out, "--metadata", sheet,
+                "--subsample-note", "first 10 pairs") == 0
+    md, html = (out / "report.md").read_text(), (out / "report.html").read_text()
+    limits = _skill_method_limits()
+    for sentence in STANDING:
+        assert sentence not in md and sentence not in html, sentence
+        assert sentence in limits, sentence
+    bullets = _limitation_bullets(md)
+    assert not [b for b in bullets if b.startswith("Subsampling:")]  # already in the header
+    assert "**Subsampling**: first 10 pairs" in md
+    assert SKILL_MD_POINTER in _md_section(md, "Methods")
+    assert len((SKILL_DIR_PATH() / "SKILL.md").read_text().splitlines()) < 500
+
+
+def SKILL_DIR_PATH():
+    from mrp_test_helpers import SKILL_DIR
+    return SKILL_DIR
+
+
+def _rec(sid="S1", **kw) -> dict:
+    r = {"sample_id": sid, "status": "profiled", "read_qc": "fastp", "total_fragments": 1000,
+         "species_taxa_kraken2": 10, "species_taxa_bracken": 10, "quality_scores": "varied",
+         "quality_placeholder": False, "reason_code": None}
+    r.update(kw)
+    return r
+
+
+def _res(records=None, groups=None, confidence=0.0, read_qc_status="run", polyg="x: enabled in 0 sample(s), "
+         "not enabled in 1") -> dict:
+    return {"params": {"confidence": confidence, "bracken_threshold": 10, "subsampling": "not stated"},
+            "records": [_rec()] if records is None else records, "read_qc_status": read_qc_status,
+            "classified_pct_by_group": groups or {}, "polyg_summary": polyg}
+
+
+def _has(res, mrp, text) -> bool:
+    return any(text in b for b in mrp.report.limitations(res))
+
+
+def test_confidence_bullets_only_when_kraken2_ran_and_by_value(mrp):
+    assert _has(_res(confidence=0.0), mrp, "Kraken2 confidence 0 (Kraken2's default")
+    assert _has(_res(confidence=0.0), mrp, "upper bound that includes misassigned reads")
+    user = _res(confidence=0.05)
+    assert _has(user, mrp, "Kraken2 confidence 0.05, set by the user")
+    assert not _has(user, mrp, "Kraken2 confidence 0 (") and not _has(user, mrp, "upper bound")
+    nothing_classified = _res(records=[_rec(total_fragments=None, species_taxa_kraken2=None,
+                                            species_taxa_bracken=None, read_qc="planned (not run)")])
+    assert not _has(nothing_classified, mrp, "Kraken2 confidence")
+
+
+def test_bracken_threshold_bullet_only_when_it_removed_taxa(mrp):
+    assert not _has(_res(), mrp, "Bracken -t 10 removed")
+    one = _res(records=[_rec(species_taxa_kraken2=647, species_taxa_bracken=113)])
+    assert _has(one, mrp, "Bracken -t 10 removed 534 of 647 species-level taxa in S1.")
+    every = _res(records=[_rec("A", species_taxa_kraken2=5, species_taxa_bracken=3),
+                          _rec("B", species_taxa_kraken2=9, species_taxa_bracken=4)])
+    assert _has(every, mrp, "Bracken -t 10 removed species-level taxa in every sample.")
+    some = _res(records=[_rec("A", species_taxa_kraken2=5, species_taxa_bracken=3), _rec("B")])
+    assert _has(some, mrp, "Bracken -t 10 removed species-level taxa in 1 of 2 samples.")
+
+
+def test_group_coverage_bullet_only_when_group_medians_differ(mrp):
+    text = "Unequal database coverage between groups"
+    differ = {"infant": {"n": 6, "min": 72.0, "max": 87.0, "median": 84.62},
+              "mother": {"n": 6, "min": 42.0, "max": 73.0, "median": 47.30}}
+    same = {"infant": {"n": 1, "min": 80.0, "max": 80.0, "median": 80.0},
+            "mother": {"n": 1, "min": 80.0, "max": 80.0, "median": 80.0}}
+    assert _has(_res(groups=differ), mrp, text)
+    assert not _has(_res(groups=same), mrp, text)
+    assert not _has(_res(groups={"infant": differ["infant"]}), mrp, text)
+    assert not _has(_res(), mrp, text)
+
+
+def test_quality_bullets_only_when_detected_in_fastp_samples(mrp):
+    assert not _has(_res(), mrp, "placeholders") and not _has(_res(), mrp, "binned")
+    ph = _res(records=[_rec(quality_scores="placeholder", quality_placeholder=True)])
+    assert _has(ph, mrp, "Where quality scores are placeholders, fastp's quality filter is not meaningful.")
+    binned = _res(records=[_rec(quality_scores="binned (3 characters: , : F)")])
+    assert _has(binned, mrp, "Quality scores are binned in 1 sample(s).")
+    assert _has(binned, mrp, "bin-to-Q mapping is unverified")
+
+
+def test_fastp_bullets_only_when_fastp_ran_on_a_sample(mrp):
+    ran = _res()
+    for text in ("fastp ran with its own defaults", "polyG trimming enabled in 0 sample(s), not enabled in 1",
+                 "The Homo sapiens estimate is computed after fastp"):
+        assert _has(ran, mrp, text), text
+    no_fastp = _res(records=[_rec(read_qc="not run: --skip-fastp")], read_qc_status="not run: --skip-fastp",
+                    polyg="fastp not run")
+    for text in ("fastp ran with its own defaults", "polyG", "computed after fastp"):
+        assert not _has(no_fastp, mrp, text), text
+    assert _has(no_fastp, mrp, "Adapters and low-quality bases were not trimmed before classification.")
+    planned_nothing_ran = _res(records=[_rec(read_qc="planned (not run)", status="excluded", total_fragments=None,
+                                             species_taxa_kraken2=None, species_taxa_bracken=None)])
+    assert mrp.report.limitations(planned_nothing_ran) == []
+
+
+def test_truncated_gzip_only_sample_header_states_what_happened(mrp, fake_tools_fastp, fake_db, tmp_path):
+    """Seen 5 Dec 2026: one truncated gzip, 0 profiled, yet the header said 'completed' and 'fastp run'."""
+    reads = tmp_path / "reads"
+    reads.mkdir()
+    a, _ = pair_records(2000)
+    full = write_fastq(tmp_path / "full.fastq.gz", a)
+    (reads / "T1.fastq.gz").write_bytes(full.read_bytes()[: full.stat().st_size // 2])
+    out = tmp_path / "o"
+    _run(mrp, "--input", reads, "--kraken2-db", fake_db, "--output", out)
+    res = _result(out)
+    assert res["status"] == "completed" and res["summary"]["samples_profiled"] == 0  # result.json unchanged
+    assert res["data"]["samples"][0]["reason_code"] == "truncated_gzip"
+    md, html = (out / "report.md").read_text(), (out / "report.html").read_text()
+    assert "**Status**: completed, no sample profiled  " in md
+    assert "**Read QC (fastp)**: fastp not run on any sample" in md
+    assert "fastp run with fastp's own defaults" not in md and "fastp run with fastp&#x27;s own defaults" not in html
+    assert "completed, no sample profiled" in html and "fastp not run on any sample" in html
+    assert "## Limitations" not in md and "<h2>Limitations</h2>" not in html
+    assert "DATA QUALITY WARNING" in md and "T1 excluded" in md

@@ -121,6 +121,11 @@ Other options: `--confidence` (Kraken2, default 0.0), `--bracken-threshold` (def
 `--output` replaces only the files the earlier run recorded; anything else there makes the skill
 refuse (exit 2) rather than delete it. `--check` needs a new or check-only folder.
 
+The report's Limitations section lists only what this run's data or settings triggered (for
+example confidence 0, taxa removed by Bracken `-t`, binned qualities, fastp's defaults) and is left
+out when nothing was. Limits that hold for every run are in the skill's SKILL.md, section
+"Method limits (apply to every run)".
+
 Exit codes: 0 = completed, `--demo` or `--check`; 1 = the run could not run or profiled no
 sample (a report is still written); 2 = bad command line, bad sample sheet, input not found or an
 unsafe `--output`.
@@ -143,6 +148,7 @@ share, the tool and database versions and these settings to the cohort report.
 | Word | Meaning |
 |---|---|
 | `completed` | run-level: the tools ran (some samples may still be excluded) |
+| `completed, no sample profiled` | report header only (`result.json` `status` stays `completed`): every sample was excluded; the Read QC line then says fastp was not run on any sample |
 | `not run: …` | run-level: a required tool or the database is missing; planned commands listed |
 | `check only: not run` | run-level: `--check` was given |
 | `profiled` | sample classified; its Bracken table is in `bracken/` |

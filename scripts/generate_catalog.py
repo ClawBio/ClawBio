@@ -332,6 +332,10 @@ CHAINING: dict[str, list[str]] = {
     "analyze-fasta": ["struct-predictor", "variant-annotation", "pubmed-summariser"],
     "phylogenetics-builder": ["profile-report"],
     "deepspot-m": ["marker-dominance-mapper", "diff-visualizer"],
+    # As each SKILL.md's "Chaining partners" / "Chaining Partners" section lists them.
+    "microbiome-read-profiler": ["microbiome-cohort-stats", "claw-metagenomics"],
+    "microbiome-cohort-stats": ["microbiome-read-profiler", "claw-metagenomics"],
+    "microbiome-pipeline": ["microbiome-read-profiler", "microbiome-cohort-stats"],
 }
 
 

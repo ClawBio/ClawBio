@@ -60,6 +60,7 @@ def _load_sibling(module_name: str, file_name: str):
 
 
 _methods = _load_sibling("microbiome_cohort_stats_methods", "microbiome_cohort_stats_methods.py")
+_composition = _load_sibling("microbiome_cohort_stats_composition", "microbiome_cohort_stats_composition.py")
 
 # Public maths API (re-exported; see tests/test_mcs_known_answers.py).
 shannon = _methods.shannon
@@ -753,6 +754,15 @@ def analyse(input_path: Path, sheet_path: Path, compare: list[str] | None = None
 
     blocked = design_reason if design_abstain else few_groups_reason
 
+    # taxonomic composition (descriptive; passing samples only, controls and gated samples left out)
+    if passed:
+        res["composition"] = _composition.compute_composition(
+            profiles.loc[passed], {s: by_id[s]["group"] for s in passed},
+            group_order=sorted(groups), below_min={g for g, v in groups.items() if v["status"] != "tested"},
+            kind=kind)
+    else:
+        res["composition"] = {"status": "not assessed: no sample passed the gates"}
+
     # alpha diversity
     rare = None
     if kind == "metaphlan":
@@ -899,6 +909,7 @@ def build_summary(res: dict) -> dict:
                                                     else bool(res["coverage_differs"])),
         **res["counts"],
         "defaults_awaiting_signoff": len(res["defaults_awaiting_signoff"]),
+        "composition_species_shown": len(res["composition"].get("species_shown", [])),
     }
 
 
@@ -936,6 +947,7 @@ def build_data(res: dict) -> dict:
            "coverage_gap_pp_rule": f">= {COVERAGE_GAP_PP:g} percentage points between group medians "
                                    "(TODO(science-lead))",
            "passing_samples_without_share": res["record_samples_missing"]},
+        "composition": _composition.composition_data(res["composition"]),
     }
 
 

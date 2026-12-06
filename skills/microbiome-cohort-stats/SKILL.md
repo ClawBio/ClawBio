@@ -156,10 +156,11 @@ You are **Microbiome Cohort Stats**, a specialised ClawBio agent for microbiome 
 1. **Input check**: reads per-sample Bracken files or a merged MetaPhlAn table, matches them to the sample sheet, lists samples present in only one of the two
 2. **QC gates**: excludes samples below the read-depth gate with a reason; turns a flagged negative control into a batch-level warning (never an automatic exclusion)
 3. **Design check**: abstains when any `subject_id` occurs more than once among the samples compared (same person, repeated design); runs with a DATA QUALITY WARNING when a `pair_id` links related people across compared groups
-4. **Alpha diversity** (Bracken only): Shannon, Gini-Simpson and observed species at an equal rarefied depth, with a group test per metric
-5. **Beta diversity**: Bray-Curtis distances, PCoA, global PERMANOVA with a PERMDISP check, pairwise tests only when the global test allows
-6. **Differential abundance** (Bracken only, exactly two groups): simplified CLR + Wilcoxon rank-sum + Benjamini-Hochberg per species, then a zero guard (abstain when the difference rests on zeros) and a presence/absence label
-7. **Abstention**: under-sized groups, unequal dispersion, no within-group variation, paired designs and unsupported input paths give "insufficient evidence" or "not assessed"
+4. **Taxonomic composition** (descriptive, no test): stacked bars of species-level relative abundance per sample and per group (top 10 species, the rest as Other species)
+5. **Alpha diversity** (Bracken only): Shannon, Gini-Simpson and observed species at an equal rarefied depth, with a group test per metric
+6. **Beta diversity**: Bray-Curtis distances, PCoA, global PERMANOVA with a PERMDISP check, pairwise tests only when the global test allows
+7. **Differential abundance** (Bracken only, exactly two groups): simplified CLR + Wilcoxon rank-sum + Benjamini-Hochberg per species, then a zero guard (abstain when the difference rests on zeros) and a presence/absence label
+8. **Abstention**: under-sized groups, unequal dispersion, no within-group variation, paired designs and unsupported input paths give "insufficient evidence" or "not assessed"
 
 ## Scope
 
@@ -194,13 +195,14 @@ When the user asks to compare microbiome samples between groups:
 4. **Read-depth gate** (prescriptive): exclude with reason "reads < 50,000" and reason code `below_read_depth_gate` (gated quantity: Bracken summed `new_est_reads`; MetaPhlAn `read_count` if given, else "read-depth gate not applied").
 5. **Group size gate** (prescriptive): a group with fewer passing samples than the minimum (5, `TODO(science-lead)`) is marked "insufficient evidence" and left out of all tests.
 6. **Design gate** (prescriptive): if any `subject_id` (same person) occurs more than once among the samples in a comparison (same group or different groups), that comparison is "insufficient evidence: paired/repeated design not supported in v0.1". Never auto-keep one sample per subject. If a `pair_id` (related people) links samples in different groups of a comparison, the comparison **runs** with unpaired tests and gets a DATA QUALITY WARNING + Limitations line (pairing ignored, not independent, unpaired p-values approximate and probably too small) and is counted in `result.json` (team rule, proposed default).
-7. **Alpha diversity** (prescriptive; Bracken only): rarefy to the smallest depth over **all** passing samples, including groups left out of the tests (always ≥ 50,000 because of step 4), one draw, seed 42; compute Shannon (ln), Gini-Simpson (1 − Σp²), observed species. Test each metric with Wilcoxon rank-sum (2 groups) or Kruskal-Wallis (> 2 groups; scipy chi-square approximation, rough at about 5 per group, stated in the report); BH across the three metrics. A tested group whose median observed richness equals the number of species in the table gets a "ceiling, uninformative" note. MetaPhlAn → "not assessed".
-8. **Beta diversity** (prescriptive): Bray-Curtis on rarefied Bracken counts as proportions (MetaPhlAn: proportions); PCoA; global PERMANOVA and PERMDISP over the groups that passed the size gate (999 permutations each, seed 42; PERMDISP settings in the Methodology table, stated in the report). If PERMDISP p < 0.05 → "insufficient evidence" (team rule). If there is no within-group variation (PERMANOVA/PERMDISP undefined) → "insufficient evidence: no within-group variation", counted in `result.json`; alpha and DA still run. Pairwise tests only if the global PERMANOVA is significant and the global PERMDISP passes; **each pairwise test runs its own PERMANOVA and its own PERMDISP and abstains on its own when its PERMDISP p < 0.05**; BH across pairs.
-9. **Differential abundance** (prescriptive; Bracken only; exactly two groups, chosen with `--compare A,B` when the sheet has more): CLR on unrarefied counts over the species seen in at least one compared sample (pseudocount 0.5; proposed default pending science-lead sign-off) → prevalence filter → Wilcoxon rank-sum per species → BH over **all** tested species, q < 0.05 → **zero guard**: a species is called only if observed (count > 0) in ≥ k = max(min group size, ceil(n_higher / 2)) samples of the group called higher, else "insufficient evidence: difference rests on zeros (observed in x/n <group>)" (team rule, k `TODO(science-lead)`). A called species observed in 0/n of the other group is labelled "detected in x/n <A> vs 0/n <B>: presence/absence difference" and its median CLR gap is marked as not an effect size. `tables/differential_abundance.csv` adds `n_observed_<A>`, `n_observed_<B>`, `status`, `result`; an abstained row's `direction` is "none (abstained)". A median CLR from a group observed in ≤ half its samples is marked † (zero-floor value), in called CLR-shift rows too. The figure draws called species only (CLR shift solid, presence/absence hatched; at most 40, smallest q; the rest counted in the report); no call → no figure, and the report says so. The share of zero cells per group is reported. Otherwise "not assessed" (MetaPhlAn) or "insufficient evidence" (no two-group choice, group gate, design gate).
-10. **Spread caveat** (prescriptive): when PERMDISP p < 0.05 for the compared groups, alpha and DA results are still reported, each with a caveat (spread alone can move alpha and CLR; Wilcoxon compares whole distributions) and `dispersion_differs: true` in `result.json`; when ≥ 2 called species all shift one way, a note says this often reflects the CLR geometric-mean reference. With a profiling record, median classified shares ≥ 10 percentage points apart between compared groups (`TODO(science-lead)`) give a warning that database coverage differs between groups, so sizes of differences are biased and only directions should be read (the gap decides only whether this warning appears; the ranges are always printed). Identical compositions (every distance 0) → no PCoA figure, and the report says why.
-11. **Generate** (prescriptive): `figures/`, `tables/`, `result.json` (`write_result_json`), `report.md`, `report.html` (`HtmlReportBuilder` + `write_html_report`), with Limitations and Not assessed always filled; Limitations always say results describe classified reads only and DA uses unrarefied counts (deeper samples detect more low-count species); for real (unlabelled) input they add: this cohort only, no transmission or strain sharing from species profiles, no health claim about any participant.
-12. **Reproducibility** (prescriptive): write `reproducibility/` last (`write_portable_commands_sh`, `write_environment_yml`, `write_checksums` over every output file).
-13. **Explain** (flexible): the agent summarises `report.md` in plain language, repeats every warning, abstention and limitation, and points to `report.html`. It adds no number, species or interpretation that is not in the outputs.
+7. **Taxonomic composition** (prescriptive; descriptive only, no test): passing samples only, controls excluded. Per sample, species % = `new_est_reads` / summed `new_est_reads` × 100 on **unrarefied** counts after removing a `Homo sapiens` row (MetaPhlAn: the table's values renormalised to 100% over species rows). The top 10 species by mean % across passing samples (ties by name) get their own colour, the rest are summed as "Other species"; 10 is a **display choice**, not a threshold. Group bar = mean of per-sample % (mean of proportions, not pooled reads); a group below the minimum size is drawn hatched, labelled "below minimum group size". Fixed caveats in the report; the classified-share caveat only when the profiling record shows the coverage gap.
+8. **Alpha diversity** (prescriptive; Bracken only): rarefy to the smallest depth over **all** passing samples, including groups left out of the tests (always ≥ 50,000 because of step 4), one draw, seed 42; compute Shannon (ln), Gini-Simpson (1 − Σp²), observed species. Test each metric with Wilcoxon rank-sum (2 groups) or Kruskal-Wallis (> 2 groups; scipy chi-square approximation, rough at about 5 per group, stated in the report); BH across the three metrics. A tested group whose median observed richness equals the number of species in the table gets a "ceiling, uninformative" note. MetaPhlAn → "not assessed".
+9. **Beta diversity** (prescriptive): Bray-Curtis on rarefied Bracken counts as proportions (MetaPhlAn: proportions); PCoA; global PERMANOVA and PERMDISP over the groups that passed the size gate (999 permutations each, seed 42; PERMDISP settings in the Methodology table, stated in the report). If PERMDISP p < 0.05 → "insufficient evidence" (team rule). If there is no within-group variation (PERMANOVA/PERMDISP undefined) → "insufficient evidence: no within-group variation", counted in `result.json`; alpha and DA still run. Pairwise tests only if the global PERMANOVA is significant and the global PERMDISP passes; **each pairwise test runs its own PERMANOVA and its own PERMDISP and abstains on its own when its PERMDISP p < 0.05**; BH across pairs.
+10. **Differential abundance** (prescriptive; Bracken only; exactly two groups, chosen with `--compare A,B` when the sheet has more): CLR on unrarefied counts over the species seen in at least one compared sample (pseudocount 0.5; proposed default pending science-lead sign-off) → prevalence filter → Wilcoxon rank-sum per species → BH over **all** tested species, q < 0.05 → **zero guard**: a species is called only if observed (count > 0) in ≥ k = max(min group size, ceil(n_higher / 2)) samples of the group called higher, else "insufficient evidence: difference rests on zeros (observed in x/n <group>)" (team rule, k `TODO(science-lead)`). A called species observed in 0/n of the other group is labelled "detected in x/n <A> vs 0/n <B>: presence/absence difference" and its median CLR gap is marked as not an effect size. `tables/differential_abundance.csv` adds `n_observed_<A>`, `n_observed_<B>`, `status`, `result`; an abstained row's `direction` is "none (abstained)". A median CLR from a group observed in ≤ half its samples is marked † (zero-floor value), in called CLR-shift rows too. The figure draws called species only (CLR shift solid, presence/absence hatched; at most 40, smallest q; the rest counted in the report); no call → no figure, and the report says so. The share of zero cells per group is reported. Otherwise "not assessed" (MetaPhlAn) or "insufficient evidence" (no two-group choice, group gate, design gate).
+11. **Spread caveat** (prescriptive): when PERMDISP p < 0.05 for the compared groups, alpha and DA results are still reported, each with a caveat (spread alone can move alpha and CLR; Wilcoxon compares whole distributions) and `dispersion_differs: true` in `result.json`; when ≥ 2 called species all shift one way, a note says this often reflects the CLR geometric-mean reference. With a profiling record, median classified shares ≥ 10 percentage points apart between compared groups (`TODO(science-lead)`) give a warning that database coverage differs between groups, so sizes of differences are biased and only directions should be read (the gap decides only whether this warning appears; the ranges are always printed). Identical compositions (every distance 0) → no PCoA figure, and the report says why.
+12. **Generate** (prescriptive): `figures/`, `tables/`, `result.json` (`write_result_json`), `report.md`, `report.html` (`HtmlReportBuilder` + `write_html_report`), with Not assessed always filled. Limitations list only what this run triggered (pairing, classified share, zero guard, presence/absence, > 2 groups, no `subject_id`, PERMDISP fired, negative control, synthetic label); no section when none applies. Limits true of every run are in Method limits below, not in the report.
+13. **Reproducibility** (prescriptive): write `reproducibility/` last (`write_portable_commands_sh`, `write_environment_yml`, `write_checksums` over every output file).
+14. **Explain** (flexible): the agent summarises `report.md` in plain language, repeats every warning, abstention and limitation, and points to `report.html`. It adds no number, species or interpretation that is not in the outputs.
 
 ## CLI Reference
 
@@ -229,8 +231,6 @@ uv run python clawbio.py run microbiome-stats --demo --output <dir>
 ## Demo
 
 Run it with the demo mode command in CLI Reference. The script **computes** every number from the demo files (see Example Output). All synthetic data is written by `microbiome_cohort_stats_make_demo.py --write` (without `--write` it only prints help) with fixed seeds (Dirichlet-multinomial read counts around a per-group community) and saved in the skill folder. Starting communities are labelled **illustrative** unless the science lead gives a source; no real person's data is used.
-
-**Synthetic label** (build note): `parse_bracken_output` does not skip `#` lines, so the label `# SYNTHETIC test data, not from any person` is **never a line inside a Bracken file**. It goes in the first line of the sample sheet (a `#` comment the sheet reader skips) and in a `README.md` beside the Bracken files. The MetaPhlAn fixture keeps `#mpa_v...` as its first line; its label is in the README.
 
 Planted answers are split over two runnable cohorts and test fixtures, because a planted dispersion difference would make the global PERMDISP abstain and hide the location difference (the rule working correctly). Each planted answer must be recoverable under the skill's own rules. The demo `README.md` and the demo report header list which planted answers the cohort contains and name the second cohort for the rest.
 
@@ -290,10 +290,7 @@ Sources are those named in the agreed spec and are **pending science-lead verifi
 ## Example Queries
 
 - "Do the gut microbiomes of my two groups of unrelated infants differ in these Bracken tables?"
-- "Which species differ between vaginally born and C-section infants?" (one sample per infant)
-- "Which of my samples are good enough to analyse, and did my negative control pass?"
-- "Compare Shannon diversity between my groups"
-- "Run PERMANOVA on my MetaPhlAn profiles by delivery mode"
+- "Show species composition per sample as stacked bars for mothers and infants"
 
 ## Example Output
 
@@ -319,13 +316,14 @@ Excerpt of the `--demo` `report.md` (computed by the script from `demo/`; trimme
 > - Negative control NC1 flagged by the placeholder rule (proposed default), no failure limit set yet. It has 4,000 classified reads vs median passing-sample depth 122,959 (3.3%). Top species: Cutibacterium acnes (69.3%); Enterobacter cloacae (1.6%); Streptococcus salivarius (1.5%). Batch-level warning only. No samples were excluded because of it
 > - Group "C" has 2 passing samples (< 5): insufficient evidence, left out of all tests
 
-## Sample QC (excerpt: 3 of 19 rows)
+## Taxonomic composition (excerpt: 3 of 11 rows; figures/composition_by_sample.png, composition_by_group.png)
 
-| Sample | Group | Type | Status | Gated depth | Reason |
-|---|---|---|---|---|---|
-| A05 | A | sample | passed | 80,643 | - |
-| A07 | A | sample | excluded | 30,000 | reads < 50,000 (summed new_est_reads = 30,000) |
-| NC1 | control | negative_control | control | 4,000 | negative_control: kept out of all statistics |
+- Descriptive only. No statistical test is applied to this figure.
+
+| Species | All passing samples (n=17) | A (n=7) | B (n=8) | C (n=2, below minimum group size) |
+|---|---|---|---|---|
+| Bifidobacterium breve | 12.8% | 5.3% | 21.4% | 4.6% |
+| Other species | 29.5% | 31.6% | 26.9% | 32.4% |
 
 ## Alpha diversity (rarefied to 80,643 reads, one draw, seed 42; Gini-Simpson = 1 − Σp²)
 
@@ -355,27 +353,9 @@ PERMDISP: distance to the spatial median, vegan betadisper defaults. Negative-ei
 | Veillonella parvula | 100% | 7/7 | 8/8 | 0.903 | 2.370 | Wilcoxon (exact) | 0.001 | 0.015 | higher CLR in B (relative to the sample geometric mean); not an absolute abundance change |
 | Escherichia coli | 100% | 7/7 | 8/8 | 0.940 | -1.167 | Wilcoxon (exact) | 0.002 | 0.017 | higher CLR in A (relative to the sample geometric mean); not an absolute abundance change |
 
-A real-data row looks like this (Ferretti 2018 slice, 5 Dec 2026, mother vs infant): `| Bifidobacterium bifidum | 42% | 0/6 | 5/6 | -2.155 † | 9.415 † | … | detected in 5/6 infant vs 0/6 mother: presence/absence difference; … |`, and a species seen in 2/6 infants and 0/6 mothers reads "insufficient evidence: difference rests on zeros (observed in 2/6 infant)".
-
-## Defaults awaiting sign-off (excerpt: 2 of 9 items)
-
-These are working defaults chosen by the team, not published thresholds, pending review by a domain expert.
-
-- **Minimum group size**: 5 passing samples per group
-
-### Defaults with a stated basis
-
-- **Read-depth gate**: 50,000 summed Bracken new_est_reads; basis: adapted from Ferretti et al. 2018 (their cut was on post-QC reads, a different quantity)
-
 ## Limitations (excerpt)
 
-- Database coverage. Taxa absent from the reference are invisible, and capped Kraken2 indexes such as Standard-8 trade some sensitivity and accuracy for size.
-- Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle Eastern) microbiomes. This is a team statement, no source yet.
-
-Second cohort (`examples/unequal_spread/`), Differential abundance section excerpt:
-
-> **Spread caveat**: Groups differ in spread (PERMDISP p = 0.001). Alpha-diversity and CLR differences can arise from a difference in spread alone, such as more dominance and more zeros in one group. They do not show that the typical species proportions differ. When the shapes differ, the Wilcoxon rank-sum test compares whole distributions, not medians.
-All significant species shift in the same direction. In CLR space this often reflects a change in the geometric-mean reference (zeros + pseudocount 0.5), not a change in these species.
+- Sample sheet label: SYNTHETIC test data, not from any person. Communities are illustrative, and no finding applies to real people.
 
 ## Disclaimer
 
@@ -392,21 +372,25 @@ output_directory/
 ├── figures/
 │   ├── alpha_by_group.png     # Alpha diversity by group (Bracken only)
 │   ├── pcoa.png               # PCoA of Bray-Curtis distances (not drawn when every distance is 0)
-│   └── differential_abundance.png  # called species only, at most 40 (none called: not drawn)
+│   ├── differential_abundance.png  # called species only, at most 40 (none called: not drawn)
+│   ├── composition_by_sample.png   # stacked bars, one per passing sample, top 10 species + Other
+│   └── composition_by_group.png    # stacked bars, mean of per-sample % per group
 ├── tables/
 │   ├── sample_qc.csv          # Every sample: status (passed / excluded / control), reason, classified share
 │   ├── alpha_diversity.csv    # Per-sample alpha metrics
 │   ├── beta_tests.csv         # PERMANOVA + PERMDISP per test (global, pairwise), with verdict
 │   ├── pcoa_coordinates.csv   # PCo1/PCo2 per compared sample, with group
 │   ├── differential_abundance.csv  # Per species: n_observed per group, CLR medians, method, p, q, status, result
-│   └── clr_zero_share.csv     # Per group: zero cells in the CLR input (before the pseudocount)
+│   ├── clr_zero_share.csv     # Per group: zero cells in the CLR input (before the pseudocount)
+│   ├── composition_relative_abundance.csv  # sample_id, group, species, relative_abundance_percent, shown_in_figure (every species > 0)
+│   └── composition_group_mean.csv          # group, n, species, mean_relative_abundance_percent (shown species + Other)
 └── reproducibility/
     ├── commands.sh            # write_portable_commands_sh (replays from any directory)
     ├── environment.yml        # write_environment_yml
     └── checksums.sha256       # SHA-256 of every output file, relative to output_directory
 ```
 
-`result.json` `summary` holds flat counts, including abstentions: samples passed, samples excluded by reason code, controls, negative controls flagged (`negative_controls_flagged`; placeholder rule, not a pass/fail), negative controls provided (yes/no), samples in only one input, comparisons tested, comparisons "insufficient evidence" (by reason: group size, dispersion, no within-group variation, paired design), comparisons run with ignored pairing (`pair_id`), analyses "not assessed", species tested, `species_q_below_threshold`, `species_significant` (called only) = `species_called_clr_shift` + `species_called_presence_absence`, `species_insufficient_evidence_zero_guard`, `profiling_record_provided`, `classified_share_differs_between_groups` (`null` without a record), PERMDISP distances set to 0 (negative radicand). `data.alpha` and `data.differential_abundance` carry `dispersion_differs` and `permdisp_p`; DA also carries `zero_share_by_group`. `data.profiling_record` holds the record's file name, tools, parameters, missing keys and classified share by group; `data.cohort_note` the note; `data.defaults_awaiting_signoff` lists every working default not yet signed off (`name`, `value` used in this run, `basis` or `null`), counted in `summary.defaults_awaiting_signoff`. `datasets` lists the profiler database name + version (or "database not stated") plus every dataset in the profiling record. No output contains an absolute input path (file names only), except `reproducibility/commands.sh`.
+`result.json` `summary` holds flat counts, including abstentions: samples passed, samples excluded by reason code, controls, negative controls flagged (`negative_controls_flagged`; placeholder rule, not a pass/fail), negative controls provided (yes/no), samples in only one input, comparisons tested, comparisons "insufficient evidence" (by reason: group size, dispersion, no within-group variation, paired design), comparisons run with ignored pairing (`pair_id`), analyses "not assessed", species tested, `species_q_below_threshold`, `species_significant` (called only) = `species_called_clr_shift` + `species_called_presence_absence`, `species_insufficient_evidence_zero_guard`, `profiling_record_provided`, `classified_share_differs_between_groups` (`null` without a record), PERMDISP distances set to 0 (negative radicand). `data.alpha` and `data.differential_abundance` carry `dispersion_differs` and `permdisp_p`; DA also carries `zero_share_by_group`. `data.profiling_record` holds the record's file name, tools, parameters, missing keys and classified share by group; `data.cohort_note` the note; `data.composition` the shown species in order, group means, N and the denominator (`summary.composition_species_shown`); `data.defaults_awaiting_signoff` lists every working default not yet signed off (`name`, `value` used in this run, `basis` or `null`), counted in `summary.defaults_awaiting_signoff`. `datasets` lists the profiler database name + version (or "database not stated") plus every dataset in the profiling record. No output contains an absolute input path (file names only), except `reproducibility/commands.sh`.
 
 ## Dependencies
 
@@ -443,9 +427,25 @@ output_directory/
 - **Disclaimer**: every report includes the ClawBio medical disclaimer: *"ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."*
 - **Audit trail**: the reproducibility bundle records the exact command, environment and checksums of every output
 - **No hallucinated science**: thresholds trace to the sources in the Methodology table, are labelled team rules / proposed defaults, or are marked `TODO(science-lead)`
-- **Limitations always reported**: database coverage (Kraken2 indexes capped in size, e.g. the Standard-8 build, trade some sensitivity and accuracy for size; capped builds are listed on the Kraken2 index page, benlangmead.github.io/aws-indexes/k2; missing taxa are invisible; infant, maternal/vaginal and non-Western, including Middle Eastern, microbiomes are under-represented in reference genomes); contaminants not assessed; independence assumed, no covariate or batch adjustment, associations only; classified reads only; real input: this cohort only, no transmission claim; synthetic demo communities are illustrative
+- **Limitations**: the report lists those this run triggered; the limits of every run are in Method limits below (capped Kraken2 builds: benlangmead.github.io/aws-indexes/k2)
 - **No health claims**: no species or diversity difference is reported as good, bad, protective or harmful
 - **Synthetic demo only**: no real person's data is shipped
+
+## Method limits (apply to every run)
+
+Not printed in each report (the report's Methods points here). The agent repeats them when explaining results:
+- Results describe classified reads only. A group with a lower classified share has less complete profiles.
+- Differential abundance uses unrarefied counts, so deeper samples detect more low-count species. Low-count calls in the deeper or better-classified group are the most exposed.
+- No covariate or batch adjustment. Results are associations only.
+- Database coverage. Taxa absent from the reference are invisible, and capped Kraken2 indexes such as Standard-8 trade some sensitivity and accuracy for size.
+- Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle Eastern) microbiomes. This is a team statement, no source yet.
+- Alpha diversity uses a single rarefaction draw, which adds sampling noise (rarefying: Weiss et al. 2017; caveats: McMurdie & Holmes 2014).
+- The 50,000 gate is adapted from Ferretti et al. 2018, who gated post-QC reads. Here it counts summed Bracken new_est_reads, a different quantity.
+- Differential abundance uses one simplified CLR (pseudocount 0.5), not ALDEx2. CLR values are relative to each sample's geometric mean, not absolute abundances.
+- The minimum group size and the negative-control placeholder rule are proposed defaults. No negative-control failure limit is set yet. See Defaults awaiting sign-off.
+- Independence was checked only through subject_id. Samples with different subject_ids are assumed independent.
+- Results apply to this cohort only and do not transfer to other populations.
+- No health claim about any participant follows from any species or diversity difference. (Demo wording: No health claim follows from any species or diversity difference.)
 
 ## Agent Boundary
 

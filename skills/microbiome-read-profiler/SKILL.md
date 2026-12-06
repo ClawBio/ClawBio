@@ -283,7 +283,7 @@ Real run, 5 Dec 2026 (public SRA run SRR38402476, Standard-8, confidence 0, fast
 
 ```
 output_directory/
-├── report.md                  # Header, DATA QUALITY WARNING, read QC, classification, gates, Methods, Limitations, Not assessed, disclaimer
+├── report.md                  # Header, DATA QUALITY WARNING, read QC, classification, gates, Methods, Limitations (only if triggered), Not assessed, disclaimer
 ├── report.html                # HtmlReportBuilder: cards, alert box, tables, disclaimer
 ├── result.json                # write_result_json: summary counts, per-sample record, datasets
 ├── tables/
@@ -300,6 +300,28 @@ output_directory/
 ```
 
 `result.json` `summary`: samples found / profiled / excluded / not run, one `excluded_<reason>` count per reason, `read_qc_status`, `samples_read_qc_fastp`, `quality_placeholder_samples`, `host_warning_samples`, `low_reads_warning_samples`, sheet mismatches, medians. `data.samples[]` (keys read by `microbiome-cohort-stats --profiler-record`: `sample_id`, `total_fragments`, `classified_pct`, `unclassified_pct`, `host_pct`, `status`) also holds `read_qc`, `fragments_before_qc`, `fragments_after_qc`, `fragments_passing_qc_pct`, `mean_length_before_qc`, `mean_length_after_qc`, `read_length_after_qc`, `quality_placeholder`, `deduplicated`, `polyg_trimming`, `fastp_json`, `kmer_distrib`, `reads_shorter_than_kmer_distrib_pct`, `species_taxa_kraken2`, `species_taxa_bracken`, `bracken_reads_after_host_removal`, `low_reads_warning`, `confidence`, `database`, `database_version`, `subsampling`. `total_fragments` = fragments Kraken2 saw, i.e. pairs **after** fastp when it ran (microbiome-cohort-stats reads it as reads in); the raw count is `fragments_before_qc`. `quality_characters` / `quality_scores` = distinct quality characters and their label. `host_reads_measured` (kept for compatibility) = `host_reads_kraken2_estimate`; with `host_pct` = Homo sapiens reads (Kraken2 estimate); `bracken_host_reads_removed` = Homo sapiens reads (Bracken new_est_reads). `data` also has `read_qc` (status, version, settings with labels), `qc_gates`, `classified_pct_by_group`, `run_files`, `leftover_temp_folders`. `datasets`: the database and only the kmer_distrib files Bracken was called with.
+
+## Method limits (apply to every run)
+
+The report's `## Limitations` lists only what the run's data or settings triggered, and is omitted when nothing was (team decision, 5 Dec 2026). These statements hold for every run, so they are kept here instead; the report's Methods ends with "Limits that apply to every run of this method are listed in the skill's SKILL.md."
+
+- A high classified share does not mean the reads were classified correctly.
+- The classified share still includes misassigned reads, and species with few reads are the most likely false positives.
+- Higher thresholds raise precision but sharply lower the classified share on capped databases (Wright et al. 2023). No published threshold exists for this database.
+- Database coverage. A capped Kraken2 database such as Standard-8 loses sensitivity, and taxa absent from the reference are invisible.
+- Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle Eastern) microbiomes. This is a team statement, no source yet.
+- Not deduplicated. Duplicate reads in a metagenome can be real abundance.
+- Some human reads stay unclassified. A capped database keeps only a subset of human minimizers.
+- Human reads can be assigned to microbial taxa whose reference genomes contain human contamination (Gihawi et al. 2023).
+- Homo sapiens reads (Kraken2 estimate) is not an alignment-based host measure. It is estimated from this run's reads, not taken from run metadata.
+- Hostile host-read removal not run. Host reads stay in the FASTQ, and only the Homo sapiens row is dropped from bracken/.
+- Kraken2 confidence, Bracken threshold, read-length rule and both warn-only read QC gates are proposed defaults. See Defaults awaiting sign-off.
+- No unclassified-share limit is set. No sample is excluded for a low classified share.
+- Paired counts are fragments (read pairs). Single-end counts are reads.
+
+Stated in the report header instead of Limitations: subsampling (`**Subsampling**`), and Hostile not run / not deduplicated (`**Processing not run**`).
+
+Run-triggered Limitations bullets and their conditions: read QC not run (fastp skipped or missing, and Kraken2 ran); Kraken2 confidence 0 with the upper-bound caveat, or a user-set confidence (Kraken2 ran on a sample); Bracken `-t` removed taxa (only when it removed any); unequal database coverage (two or more sheet groups whose median classified shares differ); binned or placeholder quality scores (detected in a sample fastp ran on); fastp defaults, polyG counts of this run, and the Homo sapiens estimate after fastp (fastp completed on a sample).
 
 ## Dependencies
 

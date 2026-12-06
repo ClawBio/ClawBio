@@ -5,6 +5,7 @@ only, never absolute paths; reproducibility/commands.sh is the exception (replay
 """
 from __future__ import annotations
 
+import math
 import shlex
 import shutil
 import sys
@@ -97,6 +98,23 @@ def quality_label(chars: str | None) -> str:
     return "varied"
 
 
+def status_text(res: dict, summary: dict) -> str:
+    """Run status for people: 'completed' alone would hide that no sample was profiled (result.json keeps
+    res['status'] unchanged)."""
+    if res["status"] == "completed" and summary["samples_profiled"] == 0:
+        return "completed, no sample profiled"
+    return res["status"]
+
+
+def read_qc_line(res: dict) -> str:
+    """What read QC did in this run: the planned status, unless fastp was planned but completed on no sample."""
+    if res["read_qc_status"] == "run" and not any(r.get("read_qc") == "fastp" for r in res["records"]):
+        if any(r.get("reason_code") == "fastp_failed" for r in res["records"]):
+            return "fastp did not complete on any sample (see exclusion reasons)"
+        return "fastp not run on any sample: no sample passed the input checks"
+    return read_qc_text(res["read_qc_status"])
+
+
 def read_qc_text(status: str) -> str:
     if status == "run":
         return "fastp run with fastp's own defaults (see Read QC settings)"
@@ -122,7 +140,7 @@ def header_items(res: dict, summary: dict, checksum: str, is_demo: bool, version
     items = {
         "Date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
         "Skill": f"{SKILL_NAME} {version or 'unknown'}",
-        "Status": res["status"],
+        "Status": status_text(res, summary),
         "Input": f"{res['input_label']}/ ({res['n_files']} FASTQ file(s))" if res["input_is_dir"]
                  else f"{res['records'][0]['files'][0] if res['records'] else ''} (1 FASTQ file)",
         "Input SHA-256": checksum,
@@ -130,7 +148,7 @@ def header_items(res: dict, summary: dict, checksum: str, is_demo: bool, version
         "Subsampling": p["subsampling"],
         "Kraken2 database": db_text,
         "Tools": " · ".join(_tool_line(res["tools"], t) for t in ("kraken2", "bracken", "fastp")),
-        "Read QC (fastp)": read_qc_text(res["read_qc_status"]),
+        "Read QC (fastp)": read_qc_line(res),
         "Kraken2 confidence": f"{p['confidence']} ({'Kraken2 default; ' if p['confidence'] == 0 else ''}{PROPOSED})",
         "Bracken": f"level {p['bracken_level']}, threshold -t {p['bracken_threshold']} ({PROPOSED}); read length "
                    + (f"{p['read_length']} (requested)" if p["read_length"] else
@@ -238,6 +256,8 @@ def class_notes(res: dict) -> list[str]:
 
 GROUP_NOTE = ("Unequal database coverage between groups can create or hide differences in diversity and "
               "composition. Compare groups with this in mind.")
+# Last line of Methods: limits true of every run are not repeated in each report (team decision, 5 Dec 2026).
+SKILL_MD_POINTER = "Limits that apply to every run of this method are listed in the skill's SKILL.md."
 # Stated once in Methods (report.md and report.html) and in SKILL.md.
 NO_AI_LINE = ("No AI model is used at run time. Every sentence in this report is fixed text in the skill's code; "
               "every number is computed from the input files.")
@@ -265,32 +285,48 @@ def next_step(res: dict, summary: dict, out_label: str) -> str | None:
             f"--profiler-record {out_label}/result.json --output out/microbiome-cohort-stats")
 
 
+def _classified(res: dict) -> list[dict]:
+    """Samples Kraken2 reported on in this run."""
+    return [r for r in res["records"] if r.get("total_fragments") is not None]
+
+
+def _fastp_ran(res: dict) -> list[dict]:
+    """Samples fastp completed on in this run."""
+    return [r for r in res["records"] if r.get("read_qc") == "fastp"]
+
+
 def confidence_caveats(res: dict) -> list[str]:
-    """Kraken2 confidence and Bracken threshold caveats, one point per bullet."""
+    """Kraken2 confidence and Bracken threshold caveats, only for what this run triggered."""
+    if not _classified(res):
+        return []
     p = res["params"]
     t = p["bracken_threshold"]
     if p["confidence"] == 0:
-        conf = [f"Kraken2 confidence 0 (Kraken2's default; {PROPOSED}). No minimum share of a read's k-mers has to "
-                "support the assigned taxon.",
-                "The classified share is an upper bound that includes misassigned reads, and species with few "
-                "reads are the most likely false positives."]
+        out = [f"Kraken2 confidence 0 (Kraken2's default; {PROPOSED}). No minimum share of a read's k-mers has to "
+               "support the assigned taxon.",
+               "The classified share is an upper bound that includes misassigned reads, and species with few "
+               "reads are the most likely false positives."]
     else:
-        conf = [f"Kraken2 confidence {p['confidence']}, set by the user (the {PROPOSED} is 0).",
-                "The classified share still includes misassigned reads, and species with few reads are the most "
-                "likely false positives."]
+        out = [f"Kraken2 confidence {p['confidence']}, set by the user (the {PROPOSED} is 0)."]
     ran = [r for r in res["records"] if r["species_taxa_kraken2"] is not None and r["species_taxa_bracken"] is not None]
-    if len(ran) == 1:
+    removed = [r for r in ran if r["species_taxa_kraken2"] > r["species_taxa_bracken"]]
+    if len(ran) == 1 and removed:
         r = ran[0]
-        effect = (f"Bracken -t {t} removed {r['species_taxa_kraken2'] - r['species_taxa_bracken']} of "
-                  f"{r['species_taxa_kraken2']} species-level taxa in {r['sample_id']}.")
-    elif ran:
-        effect = (f"Bracken -t {t} removed species-level taxa in every sample. The Classification table shows the "
-                  "counts before and after.")
-    else:
-        effect = f"Bracken -t {t} ran on no sample, so its effect is not measured here."
-    return conf + ["A high classified share does not mean the reads were classified correctly.", effect,
-                   "Higher thresholds raise precision but sharply lower the classified share on capped databases "
-                   "(Wright et al. 2023). No published threshold exists for this database."]
+        out.append(f"Bracken -t {t} removed {r['species_taxa_kraken2'] - r['species_taxa_bracken']} of "
+                   f"{r['species_taxa_kraken2']} species-level taxa in {r['sample_id']}.")
+    elif removed:
+        where = "every sample" if len(removed) == len(ran) else f"{len(removed)} of {len(ran)} samples"
+        out.append(f"Bracken -t {t} removed species-level taxa in {where}. The Classification table shows the "
+                   "counts before and after.")
+    return out
+
+
+def groups_differ(res: dict) -> bool:
+    """At least two sample-sheet groups with a finite median classified share, and those medians not all equal.
+    A group with no median (None) or a NaN/infinite one is ignored: it cannot show a difference."""
+    finite = [m for v in res["classified_pct_by_group"].values()
+              if isinstance(m := v.get("median"), (int, float)) and math.isfinite(m)]
+    return len(finite) >= 2 and len(set(finite)) > 1
 
 
 def _polyg_counts(res: dict) -> str:
@@ -301,50 +337,33 @@ def _polyg_counts(res: dict) -> str:
 
 
 def limitations(res: dict) -> list[str]:
-    """One caveat per bullet. Caveats driven by this run's data come first, then the standing ones."""
-    p = res["params"]
-    first: list[str] = []
-    rest: list[str] = []
-    if res["read_qc_status"] != "run":
+    """One caveat per bullet, only those this run's data or settings triggered. Statements that hold for every
+    run are in SKILL.md "Method limits (apply to every run)"; [] means the report has no Limitations section."""
+    out: list[str] = []
+    classified = _classified(res)
+    if classified and res["read_qc_status"] != "run":
         text = read_qc_text(res["read_qc_status"])
-        first.append(f"{text[0].upper()}{text[1:]}. Adapters and low-quality bases were not trimmed before "
-                     "classification.")
-    first += confidence_caveats(res)
-    if res["classified_pct_by_group"]:
-        first.append("Unequal database coverage between groups can create or hide differences. See Classified "
-                     "share by group.")
-    first.append("Database coverage. A capped Kraken2 database such as Standard-8 loses sensitivity, and taxa "
-                 "absent from the reference are invisible.")
-    first.append("Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle "
-                 "Eastern) microbiomes. This is a team statement, no source yet.")
-    if res["read_qc_status"] == "run":
-        n_binned = sum(str(r.get("quality_scores") or "").startswith("binned") for r in res["records"])
+        out.append(f"{text[0].upper()}{text[1:]}. Adapters and low-quality bases were not trimmed before "
+                   "classification.")
+    out += confidence_caveats(res)
+    if groups_differ(res):
+        out.append("Unequal database coverage between groups can create or hide differences. See Classified "
+                   "share by group.")
+    qc = _fastp_ran(res)
+    if qc:
+        n_binned = sum(str(r.get("quality_scores") or "").startswith("binned") for r in qc)
         if n_binned:
-            first.append(f"Quality scores are binned in {n_binned} sample(s). fastp's quality filter (-q 15, -u 40) "
-                         "is coarse on binned scores.")
-            first.append(f"The bin-to-Q mapping is unverified, and the binned cut-off is a {PROPOSED}.")
-        placeholder = any(r.get("quality_placeholder") for r in res["records"])
-        (first if placeholder else rest).append(
-            "Where quality scores are placeholders, fastp's quality filter is not meaningful.")
-        rest += [f"fastp ran with its own defaults. Its minimum read length of 15 (fastp default, {PROPOSED}) is "
-                 "below the k-mer length of standard Kraken2 builds.",
-                 "Not deduplicated. Duplicate reads in a metagenome can be real abundance.",
-                 f"polyG trimming {_polyg_counts(res)}. fastp's rule is in Read QC settings."]
-    rest += ["Some human reads stay unclassified. A capped database keeps only a subset of human minimizers.",
-             "Human reads can be assigned to microbial taxa whose reference genomes contain human contamination "
-             "(Gihawi et al. 2023).",
-             f"{HS_KRAKEN} is not an alignment-based host measure. It is estimated from this run's reads, not taken "
-             "from run metadata."]
-    if res["read_qc_status"] == "run":
-        rest.append("The Homo sapiens estimate is computed after fastp and depends on read QC.")
-    rest += ["Hostile host-read removal not run. Host reads stay in the FASTQ, and only the Homo sapiens row is "
-             "dropped from bracken/.",
-             f"Kraken2 confidence, Bracken threshold, read-length rule and both warn-only read QC gates are "
-             f"{PROPOSED}s. See {DEFAULTS_TITLE}.",
-             "No unclassified-share limit is set. No sample is excluded for a low classified share.",
-             f"Subsampling: {p['subsampling']}.",
-             "Paired counts are fragments (read pairs). Single-end counts are reads."]
-    return first + rest
+            out.append(f"Quality scores are binned in {n_binned} sample(s). fastp's quality filter (-q 15, -u 40) "
+                       "is coarse on binned scores.")
+            out.append(f"The bin-to-Q mapping is unverified, and the binned cut-off is a {PROPOSED}.")
+        if any(r.get("quality_placeholder") for r in qc):
+            out.append("Where quality scores are placeholders, fastp's quality filter is not meaningful.")
+        out += [f"fastp ran with its own defaults. Its minimum read length of 15 (fastp default, {PROPOSED}) is "
+                "below the k-mer length of standard Kraken2 builds.",
+                f"polyG trimming {_polyg_counts(res)}. fastp's rule is in Read QC settings."]
+        if any(r.get("total_fragments") is not None for r in qc):
+            out.append("The Homo sapiens estimate is computed after fastp and depends on read QC.")
+    return out
 
 
 NOT_ASSESSED = [
@@ -384,7 +403,7 @@ def render_markdown(res: dict, summary: dict, data: dict, items: dict, warns: li
     L.append("")
     if warns:
         L += ["> **DATA QUALITY WARNING**"] + [f"> - {w}" for w in warns] + [""]
-    L += ["## Read QC (fastp)", "", f"Status: {read_qc_text(res['read_qc_status'])}. Not deduplicated.", ""]
+    L += ["## Read QC (fastp)", "", f"Status: {read_qc_line(res)}. Not deduplicated.", ""]
     L += _md_table(QC_HEADERS, qc_rows(res)) + [""]
     L += ["Pairs are read pairs (reads for single-end). fastp keeps a pair only when both mates pass. The Bracken "
           "kmer_distrib is chosen from the read lengths after trimming when fastp ran.", ""]
@@ -410,9 +429,11 @@ def render_markdown(res: dict, summary: dict, data: dict, items: dict, warns: li
     L += ["## Next step", ""]
     nxt = next_step(res, summary, out_label)
     L += [f"```bash\n{nxt}\n```" if nxt else "Not available: no Bracken table was written.", ""]
-    L += ["## Methods", "", f"- {NO_AI_LINE}", ""]
+    L += ["## Methods", "", f"- {NO_AI_LINE}", f"- {SKILL_MD_POINTER}", ""]
     L += defaults_markdown(data) + [""]
-    L += ["## Limitations", ""] + [f"- {x}" for x in limitations(res)] + [""]
+    lims = limitations(res)
+    if lims:
+        L += ["## Limitations", ""] + [f"- {x}" for x in lims] + [""]
     L += ["## Not assessed", ""] + [f"- {x}" for x in NOT_ASSESSED] + [""]
     L += ["## Disclaimer", "", f"*{DISCLAIMER}*", ""]
     return "\n".join(L)
@@ -421,7 +442,7 @@ def render_markdown(res: dict, summary: dict, data: dict, items: dict, warns: li
 def render_html(res: dict, summary: dict, data: dict, items: dict, warns: list[str], version: str,
                 out_label: str) -> str:
     b = HtmlReportBuilder(TITLE, f"{SKILL_NAME} v{version}")
-    b.add_header_block(TITLE, f"Status: {res['status']}")
+    b.add_header_block(TITLE, f"Status: {status_text(res, summary)}")
     b.add_metadata(items)
 
     def level(n: int, bad: str) -> str:
@@ -441,7 +462,7 @@ def render_html(res: dict, summary: dict, data: dict, items: dict, warns: list[s
     if warns:
         b.add_alert_box("caution", "DATA QUALITY WARNING", " | ".join(warns))
     b.add_section("Read QC (fastp)")
-    b.add_paragraph(f"Status: {read_qc_text(res['read_qc_status'])}. Not deduplicated.")
+    b.add_paragraph(f"Status: {read_qc_line(res)}. Not deduplicated.")
     b.add_table(QC_HEADERS, qc_rows(res))
     if data["read_qc"]["settings"]:
         b.add_section("Read QC settings", level=3)
@@ -464,12 +485,15 @@ def render_html(res: dict, summary: dict, data: dict, items: dict, warns: list[s
     b.add_paragraph(next_step(res, summary, out_label) or "Not available: no Bracken table was written.")
     b.add_section("Methods")
     b.add_paragraph(NO_AI_LINE)
+    b.add_paragraph(SKILL_MD_POINTER)
     b.add_section(DEFAULTS_TITLE)
     b.add_paragraph(DEFAULTS_INTRO)
     b.add_table(DEFAULTS_HEADERS, defaults_rows(data))
-    b.add_section("Limitations")
-    for x in limitations(res):
-        b.add_paragraph(x)
+    lims = limitations(res)
+    if lims:
+        b.add_section("Limitations")
+        for x in lims:
+            b.add_paragraph(x)
     b.add_section("Not assessed")
     for x in NOT_ASSESSED:
         b.add_paragraph(x)
@@ -510,7 +534,7 @@ def write_repro_bundle(out: Path, args, input_path: Path, sheet_path: Path | Non
     cli += ["--output", ReproPath(out, anchor="output_dir")]
     db_info = res["database"]
     preflight = ["# " + "; ".join(_tool_line(res["tools"], t) for t in ("kraken2", "bracken", "fastp")),
-                 f"# Read QC: {read_qc_text(res['read_qc_status'])}",
+                 f"# Read QC: {read_qc_line(res)}",
                  f"# Kraken2 database: {db_info['name'] or 'not given'} (version {db_info['version']}; "
                  f"inspect.txt SHA-256 {db_info['inspect_sha256'] or 'not present'})"]
     commands = write_portable_commands_sh(out, ReproCommand(
@@ -560,10 +584,10 @@ def write_outputs(*, out: Path, res: dict, summary: dict, data: dict, datasets, 
 def print_summary(res: dict, summary: dict, written: list[Path], out: Path) -> None:
     print("ClawBio Microbiome Read Profiler")
     print("================================")
-    print(f"Status: {res['status']}")
+    print(f"Status: {status_text(res, summary)}")
     print(f"Database: {res['database']['name'] or 'not given'} (version {res['database']['version']}) · "
           + " · ".join(_tool_line(res["tools"], t) for t in ("kraken2", "bracken", "fastp")))
-    print(f"Read QC: {read_qc_text(res['read_qc_status'])}. Not deduplicated.")
+    print(f"Read QC: {read_qc_line(res)}. Not deduplicated.")
     print(f"Confidence {res['params']['confidence']} · Bracken -t {res['params']['bracken_threshold']} "
           f"({PROPOSED}) · subsampling: {res['params']['subsampling']}")
     print(f"Samples: {summary['samples_found']} found, {summary['samples_profiled']} profiled, "

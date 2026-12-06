@@ -376,6 +376,19 @@ SKILLS = {
         "allowed_extra_flags_without_values": {"--skip-fastp", "--check"},
         "accepts_genotypes": False,
     },
+    "microbiome-pipeline": {
+        "script": SKILLS_DIR / "microbiome-pipeline" / "microbiome_pipeline.py",
+        "demo_args": ["--demo"],
+        "description": "Shotgun FASTQ to cohort comparison in one command: runs read-profiler, then microbiome-stats on its species tables, and reports both stages",
+        "default_timeout_seconds": 7200,
+        "extra_path_flags": {"--metadata", "--kraken2-db"},
+        "allowed_extra_flags": {
+            "--metadata", "--kraken2-db", "--compare", "--cohort-note", "--threads", "--confidence",
+            "--read-length", "--bracken-threshold", "--skip-fastp", "--subsample-note", "--check",
+        },
+        "allowed_extra_flags_without_values": {"--skip-fastp", "--check"},
+        "accepts_genotypes": False,
+    },
     "spatial": {
         "script": SKILLS_DIR / "spatial-transcriptomics" / "spatial_transcriptomics.py",
         "demo_args": ["--demo"],
