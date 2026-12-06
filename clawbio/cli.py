@@ -428,6 +428,17 @@ SKILLS = {
         },
         "accepts_genotypes": False,
     },
+    "scrna-annotate": {
+        "script": SKILLS_DIR / "scrna-annotate" / "scrna_annotate.py",
+        "demo_args": ["--demo"],
+        "description": "scRNA Annotate (per-cell CellTypist labels, cluster majority, curated label map, annotated h5ad export)",
+        "allowed_extra_flags": {
+            "--use-rep", "--n-neighbors", "--leiden-resolution", "--random-state",
+            "--n-top-hvg", "--n-pcs", "--min-genes", "--min-cells", "--max-mt-pct",
+            "--backend", "--annotation-model", "--label-map", "--author-labels-key",
+        },
+        "accepts_genotypes": False,
+    },
     "scrna-embedding-audit": {
         "script": SKILLS_DIR / "scrna-embedding-audit" / "scrna_embedding_audit.py",
         "demo_args": ["--demo"],
