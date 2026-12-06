@@ -69,7 +69,7 @@ metadata:
       description: Runs of homozygosity found in the VCF (only with --vcf)
   dependencies:
     python: ">=3.9"
-    packages: []
+    packages: null
   demo_data:
     - path: demo/synthetic_scid_infant.yaml
       description: Synthetic 5-month-old with a SCID picture, labs and a synthetic VCF

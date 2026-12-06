@@ -308,7 +308,7 @@ class Handler(BaseHTTPRequestHandler):
         if m and (self.runs / m.group(1) / m.group(2)).exists():
             ctype = "application/json" if m.group(2).endswith("json") else "text/html; charset=utf-8"
             return self.send((self.runs / m.group(1) / m.group(2)).read_bytes(), ctype)
-        self.send(b"Not found", "text/plain", 404)
+        return self.send(b"Not found", "text/plain", 404)
 
     def do_POST(self):
         if urlparse(self.path).path != "/triage":
@@ -335,7 +335,7 @@ class Handler(BaseHTTPRequestHandler):
                 vcf.write_bytes(upload[1])
             elif demo in nav.DEMOS and nav.DEMOS[demo][2]:
                 vcf = nav.DEMO / nav.DEMOS[demo][2]
-            res = nav.run(patient, labs, vcf, folder, ["iei_navigator.py", "--input", "patient.yaml"]
+            nav.run(patient, labs, vcf, folder, ["iei_navigator.py", "--input", "patient.yaml"]
                           + (["--labs", "labs.csv"] if labs else []) + (["--vcf", vcf.name] if vcf else [])
                           + (["--genetic-result", gres.name] if gres else [])
                           + ["--lang", "fr,ar", "--output", "."], ("fr", "ar"), gres)
@@ -344,6 +344,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(303)
         self.send_header("Location", f"/run/{stamp}")
         self.end_headers()
+        return None
 
 
 def make_server(port: int, runs: Path) -> ThreadingHTTPServer:
@@ -366,7 +367,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        pass
+        pass  # Ctrl+C is the normal way to stop the form
     return 0
 
 

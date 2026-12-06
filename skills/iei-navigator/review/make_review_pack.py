@@ -77,15 +77,15 @@ CODE_RULES = [
 ]
 
 QUESTIONS = [
-    "Children over 2 years use the adult lymphocytopenia cut-off (1.0 x10^9/L). Should there be an age-specific cut-off "
-    "for 2 to 5 years?",
-    "IgG, IgA and IgM cut-offs come from a Brazilian cohort (Piza 2026). Are they acceptable for African "
-    "children, or does your lab use other ranges?",
+    ("Children over 2 years use the adult lymphocytopenia cut-off (1.0 x10^9/L). Should there be an age-specific cut-off "
+     "for 2 to 5 years?"),
+    ("IgG, IgA and IgM cut-offs come from a Brazilian cohort (Piza 2026). Are they acceptable for African "
+     "children, or does your lab use other ranges?"),
     "IgA has no cut-off from 1 to 11 months, because low IgA is normal at that age. Do you agree?",
     "Is 'strong' at 6 points and 'possible' at 3 points the right balance between missed cases and over-referral?",
     "Should HLH be URGENT on the clinical picture alone, before any lab result?",
-    "Are the live-vaccine alerts (from CDC Table 8-1 and WHO BCG 2018) consistent with your national schedule, "
-    "for example where BCG and OPV are given at birth?",
+    ("Are the live-vaccine alerts (from CDC Table 8-1 and WHO BCG 2018) consistent with your national schedule, "
+     "for example where BCG and OPV are given at birth?"),
     "Are the next tests realistic and correctly ordered by cost in your setting? Which ones are not available?",
     "Is any common presentation in your patients missing from the 42 features?",
 ]

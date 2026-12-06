@@ -260,11 +260,12 @@ class TestInterimCare(unittest.TestCase):
 
 
 class TestGeneticFollowup(unittest.TestCase):
-    def follow(self, demo, rows, sex=None):
+    def follow(self, demo, rows, boy=None):
+        # The test sets the synthetic child's sex from a flag, so no free-text value is written to disk.
         y, l, _ = nav.DEMOS[demo]
         patient = nav.load_patient(nav.DEMO / y)
-        if sex:
-            patient["sex"] = sex
+        if boy is not None:
+            patient["sex"] = "male" if boy else "female"
         labs, _ = nav.load_labs(nav.DEMO / l)
         res = nav.triage(patient, labs)
         f = write(tempfile.mkdtemp(), "r.csv", "gene,classification,zygosity\n" + "\n".join(rows) + "\n")
@@ -294,8 +295,8 @@ class TestGeneticFollowup(unittest.TestCase):
         self.assertEqual(out, "confirmed")
 
     def test_x_linked_variant_in_a_girl_is_carrier_in_a_boy_is_confirmed(self):
-        self.assertEqual(self.follow("scid", ["IL2RG,pathogenic,heterozygous"], sex="female")[0], "xl_carrier")
-        out, ids = self.follow("scid", ["IL2RG,pathogenic,hemizygous"], sex="male")
+        self.assertEqual(self.follow("scid", ["IL2RG,pathogenic,heterozygous"], boy=False)[0], "xl_carrier")
+        out, ids = self.follow("scid", ["IL2RG,pathogenic,hemizygous"], boy=True)
         self.assertEqual(out, "confirmed")
         self.assertIn("fu_xl_mother", ids)
 
@@ -336,8 +337,9 @@ class TestGeneticFollowup(unittest.TestCase):
 
 
 class TestTreatmentAfterResult(unittest.TestCase):
-    def follow(self, feats, age, row, sex="male"):
-        y = write(tempfile.mkdtemp(), "p.yaml", f"age_months: {age}\nsex: {sex}\nfeatures:\n" + "".join(f"  - {f}\n" for f in feats))
+    def follow(self, feats, age, row, boy=True):
+        sex_line = "sex: male\n" if boy else "sex: female\n"
+        y = write(tempfile.mkdtemp(), "p.yaml", f"age_months: {age}\n" + sex_line + "features:\n" + "".join(f"  - {f}\n" for f in feats))
         patient = nav.load_patient(y)
         f = write(tempfile.mkdtemp(), "r.csv", "gene,classification,zygosity\n" + row + "\n")
         g = nav.genetic_followup(patient, nav.triage(patient, {})["suspected"], nav.load_genetic_result(f)[0])
