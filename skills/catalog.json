@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 112,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -3704,6 +3704,49 @@
       "license": "Apache-2.0",
       "model_license": "",
       "data_license": ""
+    },
+    {
+      "name": "prescription-checker",
+      "cli_alias": "rxcheck",
+      "description": "Flags a new prescription that interacts with a patient's current medicines (drug-drug, DDInter severities), worsens one of their conditions (drug-condition, cited Beers/FDA/AHA rules) or matches a recorded allergy.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run rxcheck --demo",
+      "dependencies": [
+        "python>=3.10"
+      ],
+      "tags": [
+        "drug-drug-interactions",
+        "drug-disease-interactions",
+        "prescribing-safety",
+        "polypharmacy",
+        "DDInter"
+      ],
+      "trigger_keywords": [
+        "drug-drug interaction",
+        "drug interaction check",
+        "is it safe to prescribe",
+        "contraindicated with",
+        "drug-disease interaction",
+        "polypharmacy check",
+        "prescription safety"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": "DDInter data CC BY-NC-SA 4.0 (credit DDInter; non-commercial use only). The full DDInter (234,981 drug pairs) is bundled in data/ddinter_interactions.csv.gz. Curated rule tables are original and cite their sources."
     },
     {
       "name": "pride-fetch",
