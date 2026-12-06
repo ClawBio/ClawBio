@@ -1,0 +1,17 @@
+{
+  "build": "GRCh37",
+  "samples": [["toy-a", "TOY", "TOY"], ["toy-b", "TOY", "TOY"], ["toy-c", "TOY", "TOY"]],
+  "variants": [
+    {"id": "toy1", "chr": "1", "pos": 10, "ref": "C", "alt": "T", "effect": "T", "other": "C", "weight": 0.5, "dosages": "012"},
+    {"id": "toy2", "chr": "1", "pos": 20, "ref": "A", "alt": "G", "effect": "A", "other": "G", "weight": -0.25, "dosages": "210"}
+  ],
+  "target": {
+    "build": "GRCh37",
+    "population": "Fictional target",
+    "source": {"type": "synthetic"},
+    "ascertainment": "Invented for the offline software demo",
+    "variants": [
+      {"id": "toy1", "chr": "1", "pos": 10, "effect": "C", "other": "T", "frequency": 0.25}
+    ]
+  }
+}

@@ -2163,6 +2163,25 @@
       ]
     },
     {
+      "name": "prs-adapt",
+      "slug": "prs-adapt",
+      "license": "MIT",
+      "description": "Assess PRS transferability, estimate target allele-frequency score shifts and evaluate local outcome calibration on a holdout.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "PRS adaptation",
+        "PRS recalibration",
+        "Qatar diabetes",
+        "polygenic score transferability"
+      ],
+      "tags": [
+        "polygenic-risk-score",
+        "transferability",
+        "calibration",
+        "population-genetics"
+      ]
+    },
+    {
       "name": "prs-applicability-gate",
       "slug": "prs-applicability-gate",
       "license": "MIT",
