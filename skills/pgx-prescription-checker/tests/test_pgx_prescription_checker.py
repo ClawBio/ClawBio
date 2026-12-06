@@ -1,8 +1,8 @@
 """Tests for pgx-prescription-checker.
 
 Scenarios S1-S13 come from the hackathon team's PGx-DDI CDS prototype. Their expected
-results were re-derived from the checked sources: DDInter grades (bundled subset), FDA
-inhibitor strengths (omeprazole is weak for CYP2C19) and CPIC text. Drug-gene evidence comes from
+results were re-derived for a drug-gene check only (drug-drug is prescription-checker's
+job): FDA inhibitor strengths (omeprazole is weak for CYP2C19) and CPIC text. Drug-gene evidence comes from
 the bundled CPIC and DGIdb snapshot; fetch tests use fake responses. All patients are synthetic.
 """
 
@@ -40,31 +40,38 @@ def top(draft, meds, genes=None, ind=()):
     return out["findings"][0] if out["findings"] else None
 
 
+# (id, drug, current medicines, genotype, indications, verdict, top finding as (kind, tier, effective) or None)
 SCENARIOS = [
-    ("S1", "omeprazole", ["clopidogrel"], {}, (), "warning", None, None),
-    ("S2", "omeprazole", ["clopidogrel"], result("CYP2C19", "NM"), (), "warning", None, None),
-    ("S3", "omeprazole", ["clopidogrel"], result("CYP2C19", "IM"), (), "warning", None, None),
-    ("S4", "omeprazole", ["clopidogrel"], result("CYP2C19", "PM"), ("ACS_PCI",), "warning", None, None),
-    ("S5", "clopidogrel", ["omeprazole"], result("CYP2C19", None, "*1/*2"), ("ACS_PCI",), "warning", "known", "IM"),
-    ("S6", "pantoprazole", ["clopidogrel"], result("CYP2C19", "PM"), (), "info", None, None),
+    ("S1", "omeprazole", ["clopidogrel"], {}, (), "GENOTYPE NEEDED", None),
+    ("S2", "omeprazole", ["clopidogrel"], result("CYP2C19", "NM"), (), "FLAGGED (INFO)",
+     ("cpic", "info", "Normal Metabolizer")),
+    ("S3", "omeprazole", ["clopidogrel"], result("CYP2C19", "IM"), (), "FLAGGED (INFO)",
+     ("cpic", "info", "Intermediate Metabolizer")),
+    ("S4", "omeprazole", ["clopidogrel"], result("CYP2C19", "PM"), ("ACS_PCI",), "FLAGGED (INFO)",
+     ("cpic", "info", "Poor Metabolizer")),
+    ("S5", "clopidogrel", ["omeprazole"], result("CYP2C19", None, "*1/*2"), ("ACS_PCI",), "FLAGGED (WARNING)",
+     ("drug-gene", "warning", "IM")),
+    ("S6", "pantoprazole", ["clopidogrel"], result("CYP2C19", "PM"), (), "FLAGGED (INFO)",
+     ("cpic", "info", "Poor Metabolizer")),
     ("S7", "omeprazole", ["clopidogrel"], result("CYP2C19", structured=False, reason="free text"), (),
-     "warning", None, None),
-    ("S8", "paroxetine", ["codeine"], {}, (), "critical", "unknown", "PM"),
-    ("S9", "sertraline", ["codeine"], result("CYP2D6", "PM"), (), "info", None, None),
-    ("S10", "fluoxetine", ["codeine"], {}, (), "critical", "unknown", "PM"),
-    ("S11", "rifampin", ["tacrolimus"], {}, (), "warning", "not_applicable", None),
-    ("S12", "Prilosec 20 mg", ["Plavix 75 mg"], result("CYP2C19", "PM"), (), "warning", None, None),
-    ("S13", "zzzdrug", ["clopidogrel"], {}, (), None, None, None),
+     "GENOTYPE NEEDED", None),
+    ("S8", "paroxetine", ["codeine"], {}, (), "FLAGGED (CRITICAL)", ("drug-drug-gene", "critical", "PM")),
+    ("S9", "sertraline", ["codeine"], result("CYP2D6", "PM"), (), "GENOTYPE NEEDED", None),
+    ("S10", "fluoxetine", ["codeine"], {}, (), "FLAGGED (CRITICAL)", ("drug-drug-gene", "critical", "PM")),
+    ("S11", "rifampin", ["tacrolimus"], {}, (), "FLAGGED (INFO)", ("drug-drug-gene", "info", None)),
+    ("S12", "Prilosec 20 mg", ["Plavix 75 mg"], result("CYP2C19", "PM"), (), "FLAGGED (INFO)",
+     ("cpic", "info", "Poor Metabolizer")),
+    ("S13", "zzzdrug", ["clopidogrel"], {}, (), "UNKNOWN DRUG", None),
 ]
 
 
-@pytest.mark.parametrize("name,draft,meds,genes,ind,tier,state,eff", SCENARIOS, ids=[s[0] for s in SCENARIOS])
-def test_prototype_scenarios(name, draft, meds, genes, ind, tier, state, eff):
-    f = top(draft, meds, genes, ind)
-    if tier is None:
-        assert f is None
-        return
-    assert (f.tier, f.state, f.effective) == (tier, state, eff)
+@pytest.mark.parametrize("name,draft,meds,genes,ind,verdict,first", SCENARIOS, ids=[s[0] for s in SCENARIOS])
+def test_prototype_scenarios(name, draft, meds, genes, ind, verdict, first):
+    out = pgx.evaluate(patient(meds, genes, ind), draft)
+    assert pgx.verdict(out) == verdict
+    f = out["findings"][0] if out["findings"] else None
+    assert ((f.kind, f.tier, f.effective) if f else None) == first
+    assert all(f.kind != "drug-drug" for f in out["findings"])
 
 
 def test_unrecognized_drug_is_reported_not_cleared():
@@ -75,21 +82,24 @@ def test_unrecognized_drug_is_reported_not_cleared():
 
 # ---- drug-gene with no interacting medicine (the doctor's drug against the genotype alone)
 
-@pytest.mark.parametrize("phenotype,tier", [("PM", "critical"), ("IM", "warning"), ("NM", None), ("RM", None),
-                                            ("UM", None)])
-def test_clopidogrel_alone_follows_cpic(phenotype, tier):
-    """CPIC clopidogrel/CYP2C19 (Lee et al. 2022), ACS/PCI: avoid in PM and IM (both Strong)."""
+@pytest.mark.parametrize("phenotype,kind,tier", [("PM", "drug-gene", "critical"), ("IM", "drug-gene", "warning"),
+                                                 ("NM", "cpic", "info"), ("RM", "cpic", "info"),
+                                                 ("UM", "cpic", "info")])
+def test_clopidogrel_alone_follows_cpic(phenotype, kind, tier):
+    """CPIC clopidogrel/CYP2C19 (Lee et al. 2022), ACS/PCI: avoid in PM and IM (both Strong). Other phenotypes get
+    CPIC's own text at info level."""
     f = top("clopidogrel", [], result("CYP2C19", phenotype), ["ACS_PCI"])
-    assert (f.tier if f else None) == tier
-    if f:
-        assert f.kind == "drug-gene" and "prasugrel" in f.advice
+    assert (f.kind, f.tier) == (kind, tier) and f.advice.startswith("CPIC (")
+    if kind == "drug-gene":
+        assert "prasugrel" in f.advice
 
 
-@pytest.mark.parametrize("phenotype,tier", [("PM", "critical"), ("UM", "critical"), ("IM", "info"), ("NM", None)])
-def test_codeine_alone_follows_cpic(phenotype, tier):
+@pytest.mark.parametrize("phenotype,kind,tier", [("PM", "drug-gene", "critical"), ("UM", "drug-gene", "critical"),
+                                                 ("IM", "drug-gene", "info"), ("NM", "cpic", "info")])
+def test_codeine_alone_follows_cpic(phenotype, kind, tier):
     """CPIC opioids/CYP2D6 (Crews et al. 2021): avoid codeine in PM and UM; labelled dose in IM."""
     f = top("codeine", [], result("CYP2D6", phenotype))
-    assert (f.tier if f else None) == tier
+    assert (f.kind, f.tier) == (kind, tier)
 
 
 def test_codeine_um_warns_of_toxicity_not_lack_of_effect():
@@ -97,8 +107,10 @@ def test_codeine_um_warns_of_toxicity_not_lack_of_effect():
     assert f.direction == "increased" and "toxicity" in f.advice
 
 
-def test_no_genotype_and_no_interacting_drug_gives_no_flag():
-    assert top("clopidogrel", [], {}) is None
+def test_no_genotype_asks_for_one_instead_of_clearing_the_drug():
+    out = pgx.evaluate(patient([]), "clopidogrel")
+    assert out["findings"] == [] and pgx.verdict(out) == "GENOTYPE NEEDED"
+    assert out["cpic_genes"][0]["gene"] == "CYP2C19" and out["cpic_genes"][0]["status"] == "no CYP2C19 result"
 
 
 def test_phenotype_words_are_read():
@@ -124,20 +136,15 @@ def test_direct_finding_not_duplicated_when_pair_finding_exists():
 def test_strong_inhibitor_on_list_phenoconverts_direct_finding():
     """A CYP2D6 NM on bupropion (strong CYP2D6 inhibitor, FDA table) behaves as a PM for codeine."""
     f = top("codeine", ["bupropion"], result("CYP2D6", "NM"))
-    assert f.tier == "critical" and f.effective == "PM" and not f.inferred
-    assert f.ddi == {"level": "Major", "ids": ["DDInter252", "DDInter429"]}
+    assert (f.kind, f.tier, f.effective) == ("drug-drug-gene", "critical", "PM")
 
 
-def test_no_ddinter_record_caps_at_warning():
-    out = pgx.evaluate(patient(["bupropion"], result("CYP2D6", "NM")), "codeine", ddi=pgx.DDInter({}, []))
-    assert out["findings"][0].tier == "warning" and out["findings"][0].inferred
-    assert out["no_record"] == ["bupropion"]
-
-
-def test_drug_outside_kb_is_checked_against_ddinter():
-    out = pgx.evaluate(patient(["Atorvastatin 80 mg", "ibuprofen"]), "clopidogrel")
-    assert [(f.kind, f.ddi["level"]) for f in out["findings"]] == [("drug-drug", "Moderate")]
-    assert out["unrecognized"] == ["ibuprofen"]
+def test_no_drug_drug_check():
+    """Drug-drug interactions are prescription-checker's job: no DDInter, no drug-drug findings."""
+    assert not hasattr(pgx, "DDInter") and not hasattr(pgx, "fetch_ddinter")
+    out = pgx.evaluate(patient(["Atorvastatin 80 mg", "ibuprofen"], result("CYP2C19", "IM")), "clopidogrel")
+    assert all(f.substrate == "clopidogrel" for f in out["findings"])
+    assert out["unrecognized"] == ["ibuprofen"]  # not a CPIC or knowledge-base drug, so not read offline
 
 
 def test_omeprazole_is_weak_for_cyp2c19_in_the_fda_table():
@@ -170,17 +177,12 @@ def test_carbamazepine_hla_b1502_positive_is_critical():
 
 def test_alternatives_need_indication():
     no_ind = pgx.evaluate(patient(["omeprazole"], result("CYP2C19", "PM")), "clopidogrel")
-    acs = pgx.evaluate(patient(["omeprazole"], result("CYP2C19", "PM"), ["ACS_PCI"]), "clopidogrel")
+    acs = pgx.evaluate(patient(["omeprazole"], result("CYP2C19", "PM"), ["ACS_PCI"]), "clopidogrel", draft_id="req-1")
     labels = lambda out: " ".join(s["label"] for c in out["cards"] for s in c["suggestions"])  # noqa: E731
     assert "prasugrel" not in labels(no_ind)
-    assert "Replace with prasugrel" in labels(acs) and "Review omeprazole: consider pantoprazole" in labels(acs)
-
-
-def test_swap_to_pantoprazole_is_actionable():
-    out = pgx.evaluate(patient(["clopidogrel"], result("CYP2C19", "IM")), "omeprazole", draft_id="req-1")
-    swap = out["cards"][0]["suggestions"][0]
+    assert "Replace with prasugrel" in labels(acs) and "pantoprazole" not in labels(acs)
+    swap = acs["cards"][0]["suggestions"][0]
     assert [a["type"] for a in swap["actions"]] == ["delete", "create"]
-    assert swap["actions"][1]["resource"]["medicationCodeableConcept"]["coding"][0]["display"] == "pantoprazole"
 
 
 def test_cards_are_deterministic_and_short():
@@ -201,12 +203,12 @@ def test_main_rejects_missing_prescription(tmp_path):
     assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--output", str(tmp_path / "o")]) == 2
 
 
-def test_no_fetch_run_warns_about_the_subset(tmp_path):
+def test_no_fetch_run_warns_about_the_snapshot(tmp_path):
     out = tmp_path / "o"
     assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "codeine", "--no-fetch",
                      "--output", str(out)]) == 0
     report = (out / "report.md").read_text(encoding="utf-8")
-    assert "bundled DDInter subset" in report and "not live CPIC and DGIdb" in report
+    assert "not live CPIC and DGIdb" in report and "prescription-checker" in report
 
 
 class _FakeResponse:
@@ -221,25 +223,6 @@ class _FakeResponse:
 
     def read(self):
         return self.body
-
-
-def test_fetch_ddinter_downloads_missing_files_only(tmp_path):
-    asked = []
-
-    def opener(request, timeout):
-        asked.append(request.full_url)
-        return _FakeResponse(b"DDInterID_A,Drug_A,DDInterID_B,Drug_B,Level")
-
-    (tmp_path / "code_A.csv").write_text("DDInterID_A,Drug_A,DDInterID_B,Drug_B,Level", encoding="utf-8")
-    files = pgx.fetch_ddinter(tmp_path, opener=opener)
-    assert [f.name for f in files] == [f"code_{c}.csv" for c in pgx.DDINTER_CODES]
-    assert len(asked) == 13 and all(u.startswith("https://ddinter.scbdd.com/") for u in asked)
-
-
-def test_fetch_ddinter_rejects_a_page_that_is_not_the_csv(tmp_path):
-    with pytest.raises(ValueError, match="expected CSV"):
-        pgx.fetch_ddinter(tmp_path, opener=lambda request, timeout: _FakeResponse(b"<html>error</html>"))
-    assert not list(tmp_path.glob("code_*.csv"))
 
 
 # ---- live drug-gene evidence (CPIC, DGIdb)
@@ -276,10 +259,48 @@ def test_snapshot_advice_matches_cpic_for_hla_b():
     assert f.tier == "critical" and f.advice == "CPIC (Strong): Abacavir is not recommended"
 
 
-def test_unruled_cpic_pairs_are_listed_not_alerted():
-    out = pgx.evaluate(patient(["atorvastatin"]), "codeine")
+def test_unruled_cpic_pairs_of_other_medicines_are_listed_not_alerted():
+    out = pgx.evaluate(patient(["atorvastatin"], result("SLCO1B1", "Poor Function")), "codeine")
     assert {"drug": "atorvastatin", "gene": "SLCO1B1"}.items() <= out["cpic_other"][0].items()
     assert all(f.gene != "SLCO1B1" for f in out["findings"])
+
+
+def test_generic_cpic_match_quotes_cpic_at_info_level():
+    """A CPIC level A or B pair with no hand-checked rule: CPIC's text for the patient's phenotype, at info."""
+    rec = {"phenotypes": {"GENEX": "Poor Function"}, "lookupkey": {}, "classification": "Moderate",
+           "population": "general", "drugrecommendation": "CPIC TEXT FOR POOR FUNCTION"}
+    other = dict(rec, phenotypes={"GENEX": "Normal Function"}, drugrecommendation="NOT THIS ONE")
+    ev = _evidence({"newdrug": {"pairs": {"GENEX": {"cpiclevel": "B", "guidelinename": "G", "guidelineurl": "u"}},
+                                "recommendations": [rec, other]}})
+    out = pgx.evaluate(patient([], result("GENEX", "Poor Function (inferred)")), "Newdrug 10 mg", evidence=ev)
+    assert out["draft"] == "newdrug" and out["rule_status"] == "cpic"
+    [f] = out["findings"]
+    assert (f.kind, f.tier, f.gene, f.effective) == ("cpic", "info", "GENEX", "Poor Function")
+    assert f.advice == "CPIC (Moderate): CPIC TEXT FOR POOR FUNCTION" and f.source == ("CPIC: G, level B", "u")
+    assert out["cards"][0]["suggestions"] == []  # the skill adds nothing of its own
+
+
+def test_generic_cpic_match_needs_every_gene_of_the_row():
+    rec = {"phenotypes": {"GENEX": "Poor Function", "GENEY": "Normal Metabolizer"}, "lookupkey": {},
+           "classification": "Strong", "population": "general", "drugrecommendation": "TWO-GENE TEXT"}
+    ev = _evidence({"newdrug": {"pairs": {g: {"cpiclevel": "A"} for g in ("GENEX", "GENEY")},
+                                "recommendations": [rec]}})
+    out = pgx.evaluate(patient([], result("GENEX", "Poor Function")), "newdrug", evidence=ev)
+    assert out["findings"] == [] and pgx.verdict(out) == "GENOTYPE NEEDED"
+    both = {**result("GENEX", "Poor Function"), **result("GENEY", "NM")}
+    out = pgx.evaluate(patient([], both), "newdrug", evidence=ev)
+    assert [f.gene for f in out["findings"]] == ["GENEX", "GENEY"]
+
+
+def test_cpic_snapshot_without_the_drug_is_said(tmp_path, capsys, monkeypatch):
+    snap = pgx.snapshot_evidence()
+    monkeypatch.setattr(pgx, "snapshot_evidence", lambda: pgx.Evidence(
+        {k: v for k, v in snap.cpic.items() if k != "codeine"}, snap.dgidb, snap.label, snap.captured))
+    out = tmp_path / "o"
+    assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "codeine", "--no-fetch",
+                     "--output", str(out)]) == 0
+    assert "The bundled CPIC snapshot does not cover codeine" in capsys.readouterr().out
+    assert "does not cover codeine, so CPIC was not checked" in (out / "report.md").read_text(encoding="utf-8")
 
 
 def test_fetch_cpic_sends_drug_names_only():
@@ -321,28 +342,16 @@ def test_dgidb_errors_are_raised():
 
 def test_main_queries_live_sources_by_default(tmp_path, monkeypatch):
     called = []
-    monkeypatch.setattr(pgx, "fetch_ddinter", lambda folder: [])
-    monkeypatch.setattr(pgx, "ddinter_files", lambda folder: [])
-    subset = pgx.demo_ddinter()
-    monkeypatch.setattr(pgx.DDInter, "load", staticmethod(lambda files: subset))
     monkeypatch.setattr(pgx, "fetch_evidence", lambda drugs: called.append(sorted(drugs)) or pgx.snapshot_evidence())
     assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "codeine",
                      "--output", str(tmp_path / "o")]) == 0
     assert called == [["atorvastatin", "codeine", "omeprazole"]]  # drug names only
 
 
-def _stub_ddinter(monkeypatch):
-    monkeypatch.setattr(pgx, "fetch_ddinter", lambda folder: [])
-    monkeypatch.setattr(pgx, "ddinter_files", lambda folder: [])
-    subset = pgx.demo_ddinter()
-    monkeypatch.setattr(pgx.DDInter, "load", staticmethod(lambda files: subset))
-
-
 def _no_network(monkeypatch):
     def down(*args, **kwargs):
         raise OSError("no network")
 
-    monkeypatch.setattr(pgx, "fetch_ddinter", down)
     monkeypatch.setattr(pgx, "fetch_evidence", down)
     monkeypatch.setattr(pgx.urllib.request, "urlopen", down)
 
@@ -351,7 +360,6 @@ def test_main_falls_back_to_the_snapshot_when_cpic_cannot_be_reached(tmp_path, m
     def down(drugs):
         raise OSError("no network")
 
-    _stub_ddinter(monkeypatch)
     monkeypatch.setattr(pgx, "fetch_evidence", down)
     out = tmp_path / "o"
     assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "codeine",
@@ -367,16 +375,14 @@ def test_main_falls_back_to_the_snapshot_when_cpic_cannot_be_reached(tmp_path, m
 
 def test_main_runs_with_no_network_at_all(tmp_path, monkeypatch, capsys):
     _no_network(monkeypatch)
-    monkeypatch.setenv("CLAWBIO_DDINTER_DIR", str(tmp_path / "cache"))
-    monkeypatch.setattr(pgx, "DDINTER_CACHE", tmp_path / "cache")
     out = tmp_path / "o"
     assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "clopidogrel",
                      "--output", str(out)]) == 0
     shown = capsys.readouterr().out
-    assert "Could not download DDInter (no network)" in shown and "Could not reach CPIC or DGIdb" in shown
+    assert "Could not reach CPIC or DGIdb" in shown
     summary = json.loads((out / "result.json").read_text(encoding="utf-8"))["summary"]
     assert summary["verdict"].startswith("FLAGGED")
-    assert len(summary["warnings"]) == 2
+    assert len(summary["warnings"]) == 1
 
 
 def test_did_you_mean_lists_close_names_and_is_never_the_reading(monkeypatch):
@@ -409,8 +415,8 @@ def test_real_drug_without_a_rule_is_said_plainly():
     assert out["draft"] == "liraglutide" and out["rule_status"] == "none"
     assert pgx.verdict(out) == "NO PGX RULE"
     kb = pgx.load_kb()
-    report = pgx.render_report(patient(["clopidogrel"]), "liraglutide", out, kb, pgx.demo_ddinter(), "x")
-    assert "real drug name but this skill has no drug-gene rule for it, so no genotype check was done" in report
+    report = pgx.render_report(patient(["clopidogrel"]), "liraglutide", out, kb)
+    assert "this skill has no drug-gene rule for it, so no genotype check was done" in report
     assert "not a statement that the drug is safe" in report and "RxNav" in report
 
 
@@ -433,7 +439,6 @@ def test_rxnav_lookup_sends_the_drug_name_only():
 
 def test_main_asks_rxnav_only_for_names_it_cannot_read(tmp_path, monkeypatch):
     asked = []
-    _stub_ddinter(monkeypatch)
     monkeypatch.setattr(pgx, "fetch_evidence", lambda drugs: pgx.snapshot_evidence())
     monkeypatch.setattr(pgx, "rxnav_knows", lambda name: asked.append(name) or name == "liraglutide")
     out = tmp_path / "o"
@@ -450,9 +455,96 @@ def test_main_asks_rxnav_only_for_names_it_cannot_read(tmp_path, monkeypatch):
 def test_rifampin_is_checked_only_as_an_inducer_and_says_so():
     out = pgx.evaluate(patient(["tacrolimus"]), "rifampin")
     assert out["rule_status"] == "modulator"
-    report = pgx.render_report(patient(["tacrolimus"]), "rifampin", out, pgx.load_kb(), pgx.demo_ddinter(), "x")
+    report = pgx.render_report(patient(["tacrolimus"]), "rifampin", out, pgx.load_kb())
     assert "no drug-gene rule of its own" in report and "CYP2C19, CYP3A" in report
     assert "not a statement that the drug is safe" in report
+
+
+# ---- genotype files (pharmgx-reporter)
+
+PHARMGX_DEMO = SKILL_DIR.parent / "pharmgx-reporter" / "demo_patient.txt"
+
+
+def test_genotype_file_is_called_by_pharmgx_reporter():
+    pgx_entries = pgx.profiles_to_pgx(pgx.genotype_profiles(PHARMGX_DEMO))
+    assert pgx_entries["CYP2C9"] == {"diplotype": "*1/*2", "phenotype": "Intermediate Metabolizer",
+                                     "source": "pharmgx-reporter"}
+    # The demo file has both *2 and *17 SNPs: pharmgx-reporter calls it indeterminate, and so does this skill.
+    assert pgx_entries["CYP2C19"]["structured"] is False
+    assert pgx_entries["CYP2C19"]["reason"].startswith("pharmgx-reporter: Indeterminate (phase ambiguity")
+
+
+def test_not_tested_is_unknown_and_indeterminate_is_unusable():
+    entries = pgx.profiles_to_pgx({"CYP2D6": {"diplotype": "NOT_TESTED", "phenotype": "Indeterminate (not genotyped)"},
+                                   "TPMT": {"diplotype": "*1/*1 (2/3 SNPs tested)",
+                                            "phenotype": "Indeterminate (incomplete coverage: 2/3 SNPs tested)"},
+                                   "CYP2C19": {"diplotype": "*2/*2", "phenotype": "Poor Metabolizer"}})
+    assert "CYP2D6" not in entries
+    assert entries["TPMT"]["structured"] is False and "incomplete coverage" in entries["TPMT"]["reason"]
+    p = patient([], entries)
+    assert pgx.genotype_state(p, "CYP2C19", pgx.load_kb())[:2] == ("known", "PM")
+    assert pgx.genotype_state(p, "TPMT", pgx.load_kb())[0] == "unusable"
+
+
+class _FakeReporter:
+    GENE_DEFS = {"CYP2C19": {}, "UGT1A1": {}}
+
+    def __init__(self, build):
+        self.build = build
+
+    def parse_file(self, path):
+        return "23andme", 3, {"rs4244285": {"genotype": "AA"}}, self.build
+
+    def call_diplotype(self, gene, snps):
+        return "*2/*2"
+
+    def call_phenotype(self, gene, diplotype):
+        return "Poor Metabolizer"
+
+
+def test_genotype_file_post_processing_matches_pharmgx_reporter():
+    calls = pgx.genotype_profiles("x.txt", _FakeReporter("GRCh37"))
+    assert calls["CYP2C19"]["phenotype"] == "Poor Metabolizer"
+    assert calls["UGT1A1"]["phenotype"] == "Indeterminate (rs8175347 not tested)"
+    unknown = pgx.genotype_profiles("x.txt", _FakeReporter("unknown_build"))
+    assert {c["phenotype"] for c in unknown.values()} == {"Indeterminate (unrecognised reference genome)"}
+
+
+def test_genotype_file_wins_over_the_patient_json_and_says_so():
+    p = patient([], {**result("CYP2C19", None, "*1/*2"), **result("CYP2D6", "NM")})
+    warnings = pgx.merge_genotypes(p, {"CYP2C19": {"diplotype": "*2/*2", "phenotype": "Poor Metabolizer",
+                                                   "source": "pharmgx-reporter"},
+                                       "CYP2D6": {"diplotype": "*1/*1", "phenotype": "Normal Metabolizer",
+                                                  "source": "pharmgx-reporter"}})
+    assert p.pgx["CYP2C19"]["phenotype"] == "Poor Metabolizer"
+    assert len(warnings) == 1 and warnings[0].startswith("CYP2C19: the patient JSON says *1/*2")
+
+
+def test_main_with_only_a_genotype_file(tmp_path, capsys):
+    out = tmp_path / "o"
+    assert pgx.main(["--genotypes", str(PHARMGX_DEMO), "--prescribe", "clopidogrel", "--no-fetch",
+                     "--output", str(out)]) == 0
+    shown = capsys.readouterr().out
+    assert "Verdict: GENOTYPE NEEDED" in shown and "phase ambiguity" in shown
+    summary = json.loads((out / "result.json").read_text(encoding="utf-8"))["summary"]
+    assert summary["genotype_source"] == ["pharmgx-reporter"]
+    assert "--genotypes" in (out / "reproducibility" / "commands.sh").read_text(encoding="utf-8")
+
+
+def test_main_with_a_genotype_file_flags_clopidogrel_for_a_poor_metabolizer(tmp_path, capsys):
+    """A CYP2C19 *2/*2 call from a 23andMe file goes through the clopidogrel rule."""
+    rows = ["# rsid\tchromosome\tposition\tgenotype", "rs4244285\t10\t96541616\tAA",
+            "rs4986893\t10\t96540410\tGG", "rs12248560\t10\t96521657\tCC"]
+    raw = tmp_path / "genome.txt"
+    raw.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    assert pgx.main(["--genotypes", str(raw), "--prescribe", "Plavix 75 mg", "--no-fetch",
+                     "--output", str(tmp_path / "o")]) == 0
+    shown = capsys.readouterr().out
+    assert "Verdict: FLAGGED (CRITICAL)" in shown and "CYP2C19 PM" in shown
+
+
+def test_main_needs_a_genotype_file_or_patient(tmp_path):
+    assert pgx.main(["--prescribe", "codeine", "--output", str(tmp_path / "o")]) == 2
 
 
 # ---- properties
@@ -499,7 +591,7 @@ def test_demo_output_matches_snapshot(tmp_path):
       "indicator": "warning",
       "detail": "**Mechanism:** the CYP2C19 enzyme activates clopidogrel. Expected effect: decreased active drug.\\n\\n**Genotype:** CYP2C19 baseline phenotype IM; effective phenotype with current medicines IM.\\n\\n- omeprazole: weak CYP2C19 modulator in the FDA table, not counted\\n\\n- Phenoconversion here is this skill's rule of thumb, not a guideline rule: a strong inhibitor in the FDA table makes the patient a functional poor metabolizer, a moderate one moves the phenotype one step, and weak ones are not counted.\\n\\n**Recommendation:** CPIC (Strong, CVI ACS PCI): Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.\\n\\n**Guideline:** [CPIC: CYP2C19 and Clopidogrel, level A](https://www.clinpgx.org/guideline/PA166251443)\\n\\n**DGIdb cross-check:** DGIdb lists clopidogrel and CYP2C19 (sources: DTC, Drug Repurposing Hub, FDA).\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0; drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)._",
       "source": {
-        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, CPIC, DGIdb, DDInter)",
+        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, CPIC, DGIdb)",
         "url": "https://cpicpgx.org/"
       },
       "suggestions": [
@@ -585,71 +677,6 @@ def test_demo_output_matches_snapshot(tmp_path):
         }
       ],
       "selectionBehavior": "at-most-one"
-    },
-    {
-      "uuid": "4a85e06e-35fa-53b9-a865-9d0033e67cde",
-      "summary": "Clopidogrel + Omeprazole: DDInter interaction, graded Major",
-      "indicator": "warning",
-      "detail": "**Drug-drug:** [DDInter Major (DDInter413 + DDInter1340)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0; drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)._",
-      "source": {
-        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, CPIC, DGIdb, DDInter)",
-        "url": "https://cpicpgx.org/"
-      },
-      "suggestions": [
-        {
-          "label": "Review omeprazole: consider pantoprazole (FDA Plavix (clopidogrel) label, section 7: pantoprazole had less effect on clopidogrel's antiplatelet activity than omeprazole)",
-          "actions": []
-        }
-      ],
-      "overrideReasons": [
-        {
-          "code": "benefit-outweighs",
-          "display": "Benefit outweighs risk"
-        },
-        {
-          "code": "no-alternative",
-          "display": "No suitable alternative"
-        },
-        {
-          "code": "monitoring-planned",
-          "display": "Monitoring or genotyping planned"
-        },
-        {
-          "code": "already-reviewed",
-          "display": "Interaction already reviewed"
-        }
-      ],
-      "selectionBehavior": "at-most-one"
-    },
-    {
-      "uuid": "dd58d9ab-abac-51d1-9d43-1cbe383e666e",
-      "summary": "Clopidogrel + Atorvastatin: DDInter interaction, graded Moderate",
-      "indicator": "info",
-      "detail": "**Drug-drug:** [DDInter Moderate (DDInter133 + DDInter413)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0; drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)._",
-      "source": {
-        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, CPIC, DGIdb, DDInter)",
-        "url": "https://cpicpgx.org/"
-      },
-      "suggestions": [],
-      "overrideReasons": [
-        {
-          "code": "benefit-outweighs",
-          "display": "Benefit outweighs risk"
-        },
-        {
-          "code": "no-alternative",
-          "display": "No suitable alternative"
-        },
-        {
-          "code": "monitoring-planned",
-          "display": "Monitoring or genotyping planned"
-        },
-        {
-          "code": "already-reviewed",
-          "display": "Interaction already reviewed"
-        }
-      ],
-      "selectionBehavior": "at-most-one"
     }
   ]
 }
@@ -689,28 +716,9 @@ Suggestions:
 - Replace with prasugrel (CPIC: if no contraindication)
 - Replace with ticagrelor (CPIC: if no contraindication)
 
-### WARNING: Clopidogrel + Omeprazole: DDInter interaction, graded Major
-
-Type: drug-drug
-
-**Drug-drug:** [DDInter Major (DDInter413 + DDInter1340)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.
-
-_Advisory only. Knowledge base pgx-kb-0.2.0; drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)._
-
-Suggestions:
-- Review omeprazole: consider pantoprazole (FDA Plavix (clopidogrel) label, section 7: pantoprazole had less effect on clopidogrel's antiplatelet activity than omeprazole)
-
-### INFO: Clopidogrel + Atorvastatin: DDInter interaction, graded Moderate
-
-Type: drug-drug
-
-**Drug-drug:** [DDInter Moderate (DDInter133 + DDInter413)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.
-
-_Advisory only. Knowledge base pgx-kb-0.2.0; drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)._
-
 ## CPIC pairs with no rule in this skill
 
-CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06) lists these level A or B pairs for the medicines above. This skill has no rule for them, so they raise no alert; check the guideline against the patient's results.
+CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06) lists these level A or B pairs for the current medicines. They are not the drug being prescribed, so they raise no alert; check the guideline against the patient's results.
 
 - omeprazole and CYP2C19: CPIC level A, [CYP2C19 and Proton Pump Inhibitors](https://www.clinpgx.org/guideline/PA166251441)
 - atorvastatin and SLCO1B1: CPIC level A, [SLCO1B1, ABCG2, CYP2C9, and Statins](https://www.clinpgx.org/guideline/PA166264281)
@@ -718,10 +726,11 @@ CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06) lists these
 ## Data used
 
 - Knowledge base pgx-kb-0.2.0 (checked 2026-12-06): 17 drugs, 3 drug-gene roles, 2 HLA allele rules
-- Drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06). A genotype alert needs CPIC (api.cpicpgx.org) to list the pair at level A or B, and its recommendation text is CPIC's, word for word. DGIdb (dgidb.org) is shown as a cross-check and raises no alert. Only drug names are sent.
+- Drug-gene evidence: CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06). A genotype alert needs CPIC (api.cpicpgx.org) to list the pair at level A or B, and all recommendation text is CPIC's, word for word. A CPIC match with no hand-checked rule behind it is shown at info level. DGIdb (dgidb.org) is shown as a cross-check and raises no alert. Only drug names are sent.
 - HLA screening: FDA Ziagen and Tegretol labels
 - Inhibitor and inducer strengths: [FDA Drug Development and Drug Interactions: Table of Substrates, Inhibitors and Inducers](https://www.fda.gov/drugs/drug-interactions-labeling/healthcare-professionals-fdas-examples-drugs-interact-cyp-enzymes-and-transporter-systems)
-- Drug-drug grades: DDInter subset bundled with the skill (captured 2026-12-05): 1 file(s), 126 drug pairs; [DDInter](https://ddinter.scbdd.com/), CC BY-NC-SA 4.0. DDInter Major is shown as warning, Moderate and ungraded as info; Minor is not shown.
+- Genotype calls from a 23andMe or AncestryDNA file are made by the pharmgx-reporter skill on this machine; nothing is sent anywhere.
+- Drug-drug interactions are not checked here. Use prescription-checker (ClawBio PR #1087).
 
 ---
 
@@ -739,11 +748,6 @@ CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06) lists these
       "version": "2026-12-06"
     },
     {
-      "namespace": "https://ddinter.scbdd.com",
-      "name": "ddinter-download (pgx subset)",
-      "version": "2026-12-05"
-    },
-    {
       "namespace": "https://dgidb.org/api/graphql",
       "name": "dgidb-graphql (snapshot)",
       "version": "2026-12-06"
@@ -757,14 +761,18 @@ CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06) lists these
   "summary": {
     "verdict": "FLAGGED (WARNING)",
     "prescribed": "clopidogrel",
-    "n_findings": 3,
+    "n_findings": 1,
     "top_tier": "warning",
     "unrecognized": [],
     "did_you_mean": [],
     "drug_gene_rule": true,
     "drug_gene_rule_status": "rule",
     "drug_name_recognised_by": null,
-    "no_ddinter_record": [],
+    "genotype_source": [
+      "patient record"
+    ],
+    "cpic_snapshot_missing_drug": false,
+    "cpic_genes_without_recommendation": [],
     "drug_gene_evidence": "CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)",
     "cpic_unconfirmed": [],
     "cpic_pairs_without_rule": [
@@ -798,8 +806,6 @@ CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06) lists these
         "role": "activation",
         "effect": null,
         "strength": null,
-        "ddi": null,
-        "inferred": false,
         "actionable": true,
         "state": "known",
         "state_reason": null,
@@ -817,70 +823,6 @@ CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06) lists these
           "CPIC: CYP2C19 and Clopidogrel, level A",
           "https://www.clinpgx.org/guideline/PA166251443"
         ]
-      },
-      {
-        "kind": "drug-drug",
-        "pair": [
-          "clopidogrel",
-          "omeprazole"
-        ],
-        "substrate": null,
-        "modulator": null,
-        "gene": null,
-        "role": null,
-        "effect": null,
-        "strength": null,
-        "ddi": {
-          "level": "Major",
-          "ids": [
-            "DDInter413",
-            "DDInter1340"
-          ]
-        },
-        "inferred": false,
-        "actionable": false,
-        "state": null,
-        "state_reason": null,
-        "baseline": null,
-        "effective": null,
-        "forced": false,
-        "direction": null,
-        "tier": "warning",
-        "notes": [],
-        "advice": null,
-        "source": null
-      },
-      {
-        "kind": "drug-drug",
-        "pair": [
-          "clopidogrel",
-          "atorvastatin"
-        ],
-        "substrate": null,
-        "modulator": null,
-        "gene": null,
-        "role": null,
-        "effect": null,
-        "strength": null,
-        "ddi": {
-          "level": "Moderate",
-          "ids": [
-            "DDInter133",
-            "DDInter413"
-          ]
-        },
-        "inferred": false,
-        "actionable": false,
-        "state": null,
-        "state_reason": null,
-        "baseline": null,
-        "effective": null,
-        "forced": false,
-        "direction": null,
-        "tier": "info",
-        "notes": [],
-        "advice": null,
-        "source": null
       }
     ]
   }

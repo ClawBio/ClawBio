@@ -1933,7 +1933,7 @@
       "name": "pgx-prescription-checker",
       "slug": "pgx-prescription-checker",
       "license": "MIT",
-      "description": "Checks a drug the doctor is about to prescribe against the patient's stored pharmacogenomic results and current medicines: drug-gene (clopidogrel in a CYP2C19 poor metabolizer, abacavir with HLA-B*57:01) and drug-drug-gene (omeprazole turning a CYP2C19 intermediate metabolizer into a poor one). Drug-gene links and CPIC recommendation text are checked live against CPIC's API, with DGIdb as a cross-check. Returns tiered findings and CDS Hooks cards.",
+      "description": "Drug-gene check at prescribing. Takes the drug the doctor is about to prescribe and the patient's genotypes (a raw genotype file called locally with pharmgx-reporter, or stored results in a patient JSON) and checks the pair against CPIC: the level A or B gene pairs for the drug and CPIC's recommendation text for the patient's phenotype. Hand-checked rules add tiers for clopidogrel, codeine, HLA-B and phenoconversion (a current medicine that blocks the same enzyme). Drug-drug interactions are left to prescription-checker. Returns tiered findings and CDS Hooks cards.",
       "version": "0.1.0",
       "trigger_keywords": [
         "drug-gene interaction",
