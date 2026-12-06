@@ -1979,6 +1979,7 @@ def _run_skill(
         cmd.extend(filtered)
 
     settings_dir = None
+    run_kwargs: dict = {}
     if sandbox:
         srt = shutil.which("srt")
         if not srt:
@@ -1998,6 +1999,10 @@ def _run_skill(
         settings.write_text(json.dumps(_srt_settings(out_dir)), encoding="utf-8")
         # --debug is what names the blocked hosts; _split_srt_debug takes its lines back out.
         cmd = [srt, "--debug", "--settings", str(settings), "--", *cmd]
+        # numba caches beside the library's source (.venv), which srt keeps read-only.
+        env = {**os.environ}
+        env.setdefault("NUMBA_CACHE_DIR", str(Path(tempfile.gettempdir()) / "clawbio_cache" / "numba"))
+        run_kwargs["env"] = env
 
     # Run subprocess
     t0 = time.time()
@@ -2008,6 +2013,7 @@ def _run_skill(
             text=True,
             timeout=timeout,
             cwd=str(script_path.parent),
+            **run_kwargs,
         )
         duration = round(time.time() - t0, 2)
     except subprocess.TimeoutExpired:
