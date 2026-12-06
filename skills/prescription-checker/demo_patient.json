@@ -1,0 +1,26 @@
+{
+  "patient_id": "DEMO-RX-001",
+  "note": "Synthetic patient based on a fictional training case. Not a real person.",
+  "age_years": 85,
+  "sex": "female",
+  "pregnant": false,
+  "conditions": [
+    "Congestive heart failure",
+    "Atrial fibrillation",
+    "Chronic kidney disease stage 3a",
+    "Hypertension",
+    "Osteoporosis"
+  ],
+  "allergies": [
+    {"substance": "Penicillin", "reaction": "rash"}
+  ],
+  "current_medications": [
+    {"name": "Apixaban 2.5 mg", "frequency": "twice daily"},
+    {"name": "Furosemide 40 mg", "frequency": "once daily"},
+    {"name": "Lisinopril 10 mg", "frequency": "once daily"},
+    {"name": "Digoxin 62.5 micrograms", "frequency": "once daily"},
+    {"name": "Metoprolol succinate XL 47.5 mg", "frequency": "once daily"},
+    {"name": "Alendronic acid 70 mg", "frequency": "once weekly"}
+  ],
+  "recent_labs": {"egfr": 48, "potassium": 4.4}
+}
