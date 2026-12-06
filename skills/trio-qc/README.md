@@ -2,7 +2,7 @@
 
 Validate rare disease trio samples (proband + mother + father) using [Somalier](https://github.com/brentp/somalier) for relatedness, sex inference, and sample identity verification.
 
-> **[View Interactive Wiki](wiki.html)** - Comprehensive guide with scenarios, visualizations, and examples.
+> **[View Interactive Wiki](https://drmaly.github.io/ClawBio/trio-qc-wiki.html)** - Comprehensive guide with scenarios, visualizations, and examples.
 
 ## Quick Start
 
