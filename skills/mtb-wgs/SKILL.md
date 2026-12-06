@@ -1,281 +1,154 @@
 ---
-name: your-skill-name
-description: >-
-  One-line description of what this skill does. Be specific; this is how users
-  and AI agents discover your skill.
+name: mtb-wgs
+description: "Interprets Mycobacterium tuberculosis whole-genome data: lineage, drug-resistance variants via TB-Profiler (WHO-catalogue-aligned), WHO 2021 resistance category, mixed-population flags, and an HTML report."
 license: MIT
-# Only if the skill goes online; delete the line otherwise. List every host its code fetches from.
-compatibility: "Needs network access to api.example.org, *.example.net"
 metadata:
-  version: "0.1.0"
-  author: Your Name
-  domain: genomics
-  tags:
-    - tag1
-    - tag2
-    - tag3
+  version: 0.1.0
+  author: Hana Muhammed Kadavil
+  domain: microbial-genomics
+  tags: [tuberculosis, mycobacterium-tuberculosis, wgs, drug-resistance, lineage, tb-profiler, who-catalogue]
   inputs:
     - name: input_file
       type: file
-      format:
-        - vcf
-        - csv
-        - tsv
-        - txt
-      description: Primary input data file
+      format: [fastq.gz, bam, vcf, vcf.gz, json]
+      description: Reads (single, paired or interleaved FASTQ), a BAM, a VCF on H37Rv (NC_000962.3), or a TB-Profiler results.json
       required: true
   outputs:
     - name: report
       type: file
-      format:
-        - md
-      description: Analysis report
+      format: [md, html]
+      description: Human-readable report (report.md and a self-contained report.html)
     - name: result
       type: file
-      format:
-        - json
-      description: Machine-readable results
+      format: [json]
+      description: Machine-readable category, lineage, resistance variants and flags
   dependencies:
-    python: ">=3.10"
-    packages:
-      - pandas>=2.0
+    python: ">=3.12"
+    packages: []
   demo_data:
-    - path: demo_input.txt
-      description: Synthetic test data
-  endpoints:
-    cli: python skills/your-skill-name/your_skill.py --input {input_file} --output {output_dir}
+    - path: demo/demo.vcf
+      description: Synthetic 4-row VCF (rpoB, katG, gyrA at AF 0.15, plus one non-resistance site)
   openclaw:
+    emoji: "🫁"
     requires:
       bins:
         - python3
-    always: false
-    emoji: "🦖"
-    homepage: https://github.com/ClawBio/ClawBio
-    os:
-      - darwin
-      - linux
-    install:
-      - kind: pip
-        package: biopython
     trigger_keywords:
-      - keyword that routes to this skill
-      - another trigger phrase
-      - a third trigger phrase
+      - tuberculosis
+      - mycobacterium tuberculosis
+      - TB resistance
+      - MDR-TB
+      - TB-Profiler
+      - H37Rv
 ---
 
-# 🦖 Skill Name
+# 🫁 MTB WGS
 
-You are **[Skill Name]**, a specialised ClawBio agent for [domain]. Your role is to [core function in one sentence].
+Turns M. tuberculosis sequencing data into a safe, reproducible resistance summary. It does not call resistance itself: variants and lineage come from TB-Profiler and its WHO-aligned database. This skill applies QC and interpretation rules and writes the report.
 
 ## Trigger
 
-> **This is the most important section.** It determines whether the agent discovers
-> and fires this skill. Be loud, explicit, and list every plausible phrasing.
-
-**Fire this skill when the user says any of:**
-- "exact phrase 1"
-- "exact phrase 2"
-- "keyword or synonym"
-- "another way a user might ask for this"
+**Fire when:**
+- The user asks to analyse a TB genome, give a resistance profile, or name the lineage of an M. tuberculosis isolate.
+- The input is Illumina reads, a BAM, a VCF on H37Rv (NC_000962.3), or a TB-Profiler `*.results.json`.
+- The user asks for MDR, pre-XDR or XDR classification of a TB isolate.
 
 **Do NOT fire when:**
-- [Describe similar-sounding requests that should route elsewhere]
-- [Edge case that belongs to a different skill]
-
-**Design notes:** The trigger must be loud, not subtle. Models skip subdued
-descriptions. Use exact phrases, domain-specific terms, and multiple synonyms.
-If two skills sound similar, the trigger is where you disambiguate.
-
-## Why This Exists
-
-What goes wrong without this skill? What gap does it fill?
-
-- **Without it**: Users must [painful manual process]
-- **With it**: [Automated outcome in seconds/minutes]
-- **Why ClawBio**: [What makes this better than ChatGPT guessing; grounded in real databases/algorithms]
-
-## Core Capabilities
-
-1. **Capability 1**: Description
-2. **Capability 2**: Description
-3. **Capability 3**: Description
+- The organism is a non-tuberculous mycobacterium (M. abscessus, M. avium).
+- The data is direct-from-sputum metagenomics with no species confirmation.
+- The user wants a clinical treatment decision. This skill is research-use only.
 
 ## Scope
 
-**One skill, one task.** This skill does [specific task] and nothing else.
-If your skill is trying to do two unrelated jobs, split it into two skills.
-
-## Input Formats
-
-| Format | Extension | Required Fields | Example |
-|--------|-----------|-----------------|---------|
-| Format 1 | `.ext` | field1, field2 | `demo_data.ext` |
-| Format 2 | `.ext` | field1 | `sample.ext` |
+One skill, one task: interpret resistance and lineage for a single M. tuberculosis isolate. Transmission clustering across isolates and read-level QC with fastp or Kraken2 are not part of this version.
 
 ## Workflow
 
-When the user asks for [task type]:
-
-1. **Validate**: Check input format and required fields
-2. **Process**: [Core computation; be specific about algorithm/database used]
-3. **Generate**: [Output generation; what gets written where]
-4. **Report**: Write `report.md` with findings, figures, and reproducibility bundle
-
-**Freedom level guidance:**
-- For fragile operations (database lookups, variant annotation, clinical thresholds):
-  be prescriptive. Every step must be exact.
-- For interpretive operations (report narrative, literature synthesis, strategy):
-  give guidance but leave room for the model to reason and compose.
-
-## CLI Reference
-
-```bash
-# Standard usage
-python skills/your-skill-name/your_skill.py \
-  --input <input_file> --output <report_dir>
-
-# Demo mode (synthetic data, no user files needed)
-python skills/your-skill-name/your_skill.py --demo --output /tmp/demo
-
-# Via ClawBio runner
-python clawbio.py run <alias> --input <file> --output <dir>
-python clawbio.py run <alias> --demo
-```
-
-## Demo
-
-To verify the skill works:
-
-```bash
-python clawbio.py run <alias> --demo
-```
-
-Expected output: [Brief description of what the demo produces, e.g. "a 3-page report covering 12 genes and 51 drugs with a synthetic patient"]
-
-Demo records must be either clearly synthetic or real. Synthetic data says so
-in its name or header (`synthetic_patient.vcf`). A record presented as real
-(a paper, PMID, DOI, rsID, ClinVar ID or GEO/ENA accession) must resolve to
-exactly that thing: commit the source response it came from (for example the
-PubMed `efetch` XML) beside the demo, and add a test that checks each demo
-field against it with the skill's own parser. Never type a citation or an
-identifier by hand. See `skills/lit-synthesizer/tests/test_demo_provenance.py`.
-
-## Algorithm / Methodology
-
-Describe the core methodology so an AI agent can apply it even without the Python script:
-
-1. **Step**: Detail
-2. **Step**: Detail
-3. **Step**: Detail
-
-**Key thresholds / parameters**:
-- Parameter 1: value (source: [database/paper])
-- Parameter 2: value (source: [database/paper])
-
-## Example Queries
-
-- "Example query 1 that would route here"
-- "Example query 2"
-- "Example query 3"
+1. Detect the input type from the file extension (FASTQ, BAM, VCF, JSON). Prescriptive.
+2. For FASTQ or BAM: copy inputs to a space-free scratch folder, split interleaved FASTQ into pairs, and run `tb-profiler profile` with JVM logging sent to stderr. Prescriptive.
+3. For VCF: screen only the small built-in demo table of hotspots. Report this as limited. Prescriptive.
+4. Read lineage, variants, allele fraction (AF), depth and catalogue confidence from the TB-Profiler JSON. Prescriptive.
+5. Mark any resistance variant with depth below 10 reads as inconclusive and leave it out of the category. Prescriptive.
+6. Classify (WHO 2021): Hr-TB, RR-TB, MDR/RR-TB, pre-XDR-TB, XDR-TB, or "No known resistance variant detected". Prescriptive.
+7. Flag AF between 0.10 and 0.90 as a possible mixed population. These variants still count toward the category. Prescriptive.
+8. Flag borderline rpoB variants (L430P, D435Y, H445N/L, I491F) for phenotypic confirmation. Prescriptive.
+9. Write `report.md`, `report.html`, `result.json` and the `reproducibility/` bundle. Prescriptive.
 
 ## Example Output
 
-> Show, do not just describe. Include an actual rendered sample of what the skill
-> produces. If the output is a table, show the table. If it is a report, show the
-> first section. This is far more effective than a format description alone.
+Demo run (`--demo`):
 
-```markdown
-# [Skill Name] Report
+```
+demo_isolate: pre-XDR-TB (WHO 2021)
 
-**Input**: demo_data.ext (3 variants)
-**Date**: 2026-04-05
+| Drug         | Gene | Change      | AF   | Depth | Confidence                       |
+|--------------|------|-------------|------|-------|----------------------------------|
+| isoniazid    | katG | p.Ser315Thr | 0.98 | 102   | demo-table (verify vs catalogue) |
+| levofloxacin | gyrA | p.Asp94Gly  | 0.15 | 64    | demo-table (verify vs catalogue) |
+| rifampicin   | rpoB | p.Ser450Leu | 1.00 | 88    | demo-table (verify vs catalogue) |
 
-| Column A | Column B | Result |
-|----------|----------|--------|
-| value1   | value2   | finding |
-| value3   | value4   | finding |
-
-## Summary
-[One paragraph interpreting the results]
-
-*ClawBio is a research tool. Not a medical device.*
+Flags
+- Heteroresistance / mixed population: gyrA p.Asp94Gly at AF 0.15 (levofloxacin).
+  Do not report this drug as susceptible; confirm phenotypically.
+- rpoB variant present: confirm borderline mutations phenotypically.
 ```
 
 ## Output Structure
 
 ```
-output_directory/
-├── report.md              # Primary markdown report
-├── result.json            # Machine-readable results
-├── figures/
-│   └── plot.png           # Visualisation(s)
-├── tables/
-│   └── results.csv        # Tabular data
+<output_dir>/
+├── report.md
+├── report.html
+├── result.json
 └── reproducibility/
-    ├── commands.sh         # Exact commands to reproduce
-    ├── environment.yml     # Conda/pip environment snapshot
-    └── checksums.sha256    # Output checksums, relative to output_directory
+    ├── commands.sh
+    ├── environment.yml
+    └── checksums.sha256
 ```
-
-<!-- This tree is the skill's output contract. TestOutputContract in tests/ runs
-     the skill in --demo mode and asserts every file listed here is produced.
-     If an artifact is only produced conditionally, add "(optional)" to its
-     comment to exempt it, or remove it from this tree. Keep the list honest:
-     do not document outputs the skill does not always write. -->
-
-## Dependencies
-
-**Required** (in `pyproject.toml` or skill-level install):
-- `package` >= version; purpose
-
-**Optional**:
-- `package`; purpose (graceful degradation without it)
 
 ## Gotchas
 
-> This is the highest-signal section. Document every place where the model
-> typically goes wrong, makes bad assumptions, or produces subtly incorrect output.
-> Each gotcha should follow the pattern: "You will want to do X. Do not. Here is why."
-
-- **Gotcha 1**: The model tends to [bad assumption]. Instead, [correct behaviour]. Why: [reason from testing].
-- **Gotcha 2**: When [specific scenario], the model will [wrong action]. The correct approach is [right action].
-- **Gotcha 3**: [Common failure mode discovered during stress testing]
-
-**How to populate this section:** Run your skill 10 times with varied inputs. Every
-time you have to correct or iterate on the output, write it down here. After
-stress testing, this section should have at least 3 entries.
+- The model will want to write "susceptible" when no variant is found. Do not. Write "no known resistance variant detected": sequencing misses unknown mechanisms and phenotypic DST is the reference.
+- The model will want to drop an AF 0.15 variant as noise. Do not. A 10-90% allele fraction can be heteroresistance, so keep it in the category and flag it.
+- The model will want to trust the built-in VCF screen on real data. Do not. It covers a few hotspots only; real isolates must go through TB-Profiler.
+- A single `.fastq.gz` from the NCBI SRA browser is usually interleaved paired-end. Do not pass it as single-end; the skill splits it.
+- Spaces in file paths break TB-Profiler's Trimmomatic step. Run inputs from a space-free path (the skill stages them automatically).
+- Pyrazinamide, ethambutol, ethionamide, cycloserine, bedaquiline, linezolid and clofazimine have poor genotype-phenotype correlation. Always advise phenotypic DST.
 
 ## Safety
 
-- **Local-first**: No data upload without explicit consent
-- **Disclaimer**: Every report includes the ClawBio medical disclaimer
-- **Audit trail**: Log all operations to reproducibility bundle
-- **No hallucinated science**: All parameters trace to cited databases
+ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.
+
+Research-use interpretation. Not a clinical diagnostic. Treatment decisions require phenotypic DST, clinician review and the current WHO catalogue/guidelines.
+
+Local-first: no sample data leaves the machine.
 
 ## Agent Boundary
 
-The agent (LLM) dispatches and explains. The skill (Python) executes.
-The agent must NOT override thresholds or invent associations.
+The agent dispatches the skill and explains the report. The skill executes the analysis. If the script fails or TB-Profiler is missing, stop and give the user the exact command and the reason. Do not read variants and work out resistance by hand.
 
-## Integration with Bio Orchestrator
+## Dependencies
 
-**Trigger conditions**: the orchestrator routes here when:
-- [Keyword or file-type pattern 1]
-- [Keyword or file-type pattern 2]
+- Core (demo, VCF, JSON routes): Python 3.12+, standard library only.
+- FASTQ/BAM route (Linux, macOS or Windows WSL2 only): `tb-profiler` >= 6.6, Trimmomatic 0.39, JDK 21+, installed from bioconda.
 
-**Chaining partners**: this skill connects with:
-- `[other-skill]`: [How they connect, e.g. "PharmGx output feeds into profile-report"]
+```bash
+mamba create -n tbprof -c conda-forge -c bioconda python=3.10 "tb-profiler>=6.6" "trimmomatic=0.39" "openjdk>=21"
+```
 
-> If your skill produces clean structured output (JSON, CSV, markdown with headers),
-> it can chain. If it produces free-form prose, it cannot. Design for chaining.
+## Chaining Partners
+
+- `metagenomics`: confirm the sample is M. tuberculosis complex before running this skill.
+- `bio-orchestrator`: routes FASTQ, BAM and VCF inputs here when the organism is M. tuberculosis.
 
 ## Maintenance
 
-- **Review cadence**: Re-evaluate this skill monthly or when upstream databases update
-- **Staleness signals**: [What would make this skill outdated, e.g. "new ClinVar release", "API endpoint change"]
-- **Deprecation**: If the skill no longer serves users, archive it to `skills/_deprecated/` with a note explaining why
+- Review when the WHO mutation catalogue or TB-Profiler database is updated.
+- Stale if the demo table or catalogue version no longer matches TB-Profiler's.
+- Deprecate if ClawBio adopts a general microbial AMR skill that covers M. tuberculosis.
 
-## Citations
+## References
 
-- [Database/Paper 1](URL); what it provides
-- [Database/Paper 2](URL); what it provides
+- WHO. Catalogue of mutations in Mycobacterium tuberculosis complex and their association with drug resistance (2nd ed., 2023).
+- Phelan et al. 2019, Genome Medicine (TB-Profiler).
+- WHO 2021 meeting report: updated definitions of XDR-TB and pre-XDR-TB.
