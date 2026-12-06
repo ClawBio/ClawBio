@@ -344,6 +344,13 @@ SKILLS = {
         "allowed_extra_flags": set(),
         "accepts_genotypes": False,
     },
+    "genome-build-check": {
+        "script": SKILLS_DIR / "genome-build-check" / "genome_build_check.py",
+        "demo_args": ["--demo"],
+        "description": "Which build is a human VCF on (GRCh37/GRCh38)? Evidence-based, refuses to guess",
+        "allowed_extra_flags": set(),
+        "accepts_genotypes": False,
+    },
     "seqtk-downsample": {
         "script": SKILLS_DIR / "seqtk-downsample" / "seqtk_downsample.py",
         "demo_args": ["--demo"],
