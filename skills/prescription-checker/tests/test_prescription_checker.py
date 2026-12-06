@@ -121,6 +121,15 @@ def test_unread_name_suggests_the_closest_names_but_does_not_use_them():
     assert lexicon.resolve("qqqzzzxxxk")[0].suggestions == ()
 
 
+def test_rxnorm_brand_names_are_read_and_each_has_an_rxcui():
+    _, rules = bundled()
+    assert [n.drug for n in rules.lexicon.resolve("Plavix 75 mg")] == ["clopidogrel"]
+    assert sorted(n.drug for n in rules.lexicon.resolve("Percocet")) == ["acetaminophen", "oxycodone"]
+    with (rx.DATA_DIR / "brand_names_rxnorm.csv").open() as handle:
+        rows = list(csv.DictReader(handle))
+    assert rows and all(row["rxcui"].isdigit() for row in rows)
+
+
 def test_unknown_drug_report_asks_the_prescriber_to_confirm():
     ddi, rules = bundled()
     result = rx.check(patient(current_medications=["apixaban"]), ["clopidogrl xyz"], ddi, rules)
@@ -619,7 +628,7 @@ None: every pair checked has a DDInter record.
 ## Data used
 
 - DDInter demo subset (captured 2026-12-05): 1 file, 3,734 drug pairs; [DDInter](https://ddinter.scbdd.com/), CC BY-NC-SA 4.0
-- Rule tables in skills/prescription-checker/data/ (checked 2026-12-06): 30 drug-condition rules, 5 class rules, 4 allergy groups, 69 names in synonyms.csv
+- Rule tables in skills/prescription-checker/data/ (checked 2026-12-06): 30 drug-condition rules, 5 class rules, 4 allergy groups, 158 names in synonyms.csv
 
 ---
 
@@ -634,6 +643,11 @@ None: every pair checked has a DDInter record.
     {
       "namespace": "clawbio",
       "name": "skills/prescription-checker/data/allergy_groups.csv",
+      "version": "2026-12-06"
+    },
+    {
+      "namespace": "clawbio",
+      "name": "skills/prescription-checker/data/brand_names_rxnorm.csv",
       "version": "2026-12-06"
     },
     {

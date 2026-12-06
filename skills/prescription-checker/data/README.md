@@ -22,8 +22,13 @@ Written for this skill. Each row cites its source in `source_name` and `source_u
 | File | Rows | What it holds |
 |---|---|---|
 | `synonyms.csv` | brand and alias names | Brand or other name to DDInter generic name; combinations joined with ` + ` |
+| `brand_names_rxnorm.csv` | 89 | Common brand names to DDInter generic names, each with its RxNorm concept ID (`rxcui`); see below |
 | `class_interaction_rules.csv` | 5 | Drug-drug warnings for whole drug classes, used where DDInter has no graded record or a milder one |
 | `drug_condition_rules.csv` | 30 | Drug-condition rules with a condition pattern, age limits, level and source |
 | `allergy_groups.csv` | 4 | Allergy text pattern to the drugs it rules out |
+
+### brand_names_rxnorm.csv
+
+Built on 2026-12-06 from the RxNorm API (RxNav, U.S. National Library of Medicine, https://lhncbc.nlm.nih.gov/RxNav/). For each brand name, `rxcui.json?name=<brand>` gave the concept ID and `rxcui/<id>/related.json?tty=IN` gave its ingredients. A brand was kept only when RxNorm returned ingredients and every ingredient is a drug name in the full DDInter download. Skipped: Microzide, Amaryl, Zofran, Desyrel, Vicodin, Imdur, Cordarone and Toradol (no current RxNorm concept), and Valtrex (valacyclovir is not in DDInter). Names already in `synonyms.csv` take precedence.
 
 Drug lists are separated by `;`. Condition and allergy patterns are Python regular expressions matched against lowercased text with brackets removed.

@@ -48,7 +48,7 @@ DATA_DIR = SKILL_DIR / "data"
 DEMO_PATIENT = SKILL_DIR / "demo_patient.json"
 DEMO_SUBSET = DATA_DIR / "ddinter_demo_subset.csv"
 DEMO_PRESCRIPTION = "ibuprofen"
-RULE_FILES = ("synonyms.csv", "class_interaction_rules.csv", "drug_condition_rules.csv", "allergy_groups.csv")
+RULE_FILES = ("synonyms.csv", "brand_names_rxnorm.csv", "class_interaction_rules.csv", "drug_condition_rules.csv", "allergy_groups.csv")
 DDINTER_CAPTURED = "2026-12-05"  # date the bundled subset was cut from the DDInter download
 RULES_CHECKED = "2026-12-06"  # date the rule tables and their sources were last checked
 DDINTER_URL = "https://ddinter.scbdd.com/"
@@ -356,6 +356,8 @@ def load_rules(ddi: DDInter, data_dir: Path = DATA_DIR) -> Rules:
         row["name"].lower(): tuple(d.strip().lower() for d in row["drug"].split("+") if d.strip())
         for row in _read_csv(data_dir / "synonyms.csv")
     }
+    for row in _read_csv(data_dir / "brand_names_rxnorm.csv"):  # checked against RxNorm, see data/README.md
+        synonyms.setdefault(row["name"].lower(), tuple(d.strip().lower() for d in row["drug"].split("+") if d.strip()))
 
     def drugs(text: str) -> frozenset:
         out: set[str] = set()
