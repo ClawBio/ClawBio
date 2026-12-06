@@ -1950,6 +1950,29 @@
       ]
     },
     {
+      "name": "pgx-prescription-checker",
+      "slug": "pgx-prescription-checker",
+      "license": "MIT",
+      "description": "Drug-gene check at prescribing. Takes the drug the doctor is about to prescribe and the patient's genotypes (a raw genotype file called locally with pharmgx-reporter, or stored results in a patient JSON) and checks the pair against CPIC: the level A or B gene pairs for the drug and CPIC's recommendation text for the patient's phenotype. Hand-checked rules add tiers for clopidogrel, codeine, HLA-B and phenoconversion (a current medicine that blocks the same enzyme). Drug-drug interactions are left to prescription-checker. Returns tiered findings and CDS Hooks cards.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "drug-gene interaction",
+        "pharmacogenomic prescription check",
+        "phenoconversion",
+        "is this drug safe for their genotype",
+        "CYP2C19 clopidogrel",
+        "HLA-B abacavir"
+      ],
+      "tags": [
+        "pharmacogenomics",
+        "drug-gene-interactions",
+        "phenoconversion",
+        "prescribing-safety",
+        "CDS-Hooks",
+        "CPIC"
+      ]
+    },
+    {
       "name": "pharmgx-reporter",
       "slug": "pharmgx-reporter",
       "license": "MIT",

@@ -1,0 +1,4193 @@
+{
+ "captured": "2026-12-06",
+ "cpic": {
+  "abacavir": {
+   "pairs": {
+    "HLA-B": {
+     "cpiclevel": "A",
+     "guidelinename": "HLA-B and Abacavir",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251444",
+     "pgxtesting": "Testing Required"
+    }
+   },
+   "recommendations": [
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Abacavir is not recommended",
+     "lookupkey": {
+      "HLA-B": "*57:01 positive"
+     },
+     "phenotypes": {},
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use abacavir per standard dosing guidelines",
+     "lookupkey": {
+      "HLA-B": "*57:01 negative"
+     },
+     "phenotypes": {},
+     "population": "general"
+    }
+   ]
+  },
+  "atorvastatin": {
+   "pairs": {
+    "APOE": {
+     "cpiclevel": "D",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "CETP": {
+     "cpiclevel": "D",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "COQ2": {
+     "cpiclevel": "D",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "CYP3A4": {
+     "cpiclevel": "C",
+     "guidelinename": "SLCO1B1, ABCG2, CYP2C9, and Statins",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166264281",
+     "pgxtesting": null
+    },
+    "CYP3A5": {
+     "cpiclevel": "C",
+     "guidelinename": "SLCO1B1, ABCG2, CYP2C9, and Statins",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166264281",
+     "pgxtesting": null
+    },
+    "HMGCR": {
+     "cpiclevel": "C",
+     "guidelinename": "SLCO1B1, ABCG2, CYP2C9, and Statins",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166264281",
+     "pgxtesting": null
+    },
+    "KIF6": {
+     "cpiclevel": "D",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "LDLR": {
+     "cpiclevel": "D",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "LPA": {
+     "cpiclevel": "D",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "SLCO1B1": {
+     "cpiclevel": "A",
+     "guidelinename": "SLCO1B1, ABCG2, CYP2C9, and Statins",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166264281",
+     "pgxtesting": null
+    }
+   },
+   "recommendations": [
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Prescribe ≤20mg as a starting dose and adjust doses of atorvastatin based on disease-specific guidelines. If dose >20mg is needed for desired efficacy, consider rosuvastatin or combination therapy (i.e., atorvastatin plus non-statin guideline directed medical therapy) (PMID: 30423391).",
+     "lookupkey": {
+      "SLCO1B1": "Poor Function"
+     },
+     "phenotypes": {
+      "SLCO1B1": "Poor Function"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Prescribe ≤40mg as a starting dose and adjust doses of atorvastatin based on disease-specific guidelines. Prescriber should be aware of possible increased risk for myopathy especially for 40mg dose. If dose >40mg needed for desired efficacy, consider combination therapy (i.e., atorvastatin plus non-statin guideline directed medical therapy) (PMID: 30423391).",
+     "lookupkey": {
+      "SLCO1B1": "Decreased Function"
+     },
+     "phenotypes": {
+      "SLCO1B1": "Decreased Function"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Prescribe ≤40mg as a starting dose and adjust doses of atorvastatin based on disease-specific guidelines. Prescriber should be aware of possible increased risk for myopathy especially for 40mg dose. If dose >40mg needed for desired efficacy, consider combination therapy (i.e., atorvastatin plus non-statin guideline directed medical therapy) (PMID: 30423391).",
+     "lookupkey": {
+      "SLCO1B1": "Possible Decreased Function"
+     },
+     "phenotypes": {
+      "SLCO1B1": "Possible Decreased Function"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "SLCO1B1": "Indeterminate"
+     },
+     "phenotypes": {
+      "SLCO1B1": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Prescribe desired starting dose and adjust doses based on disease-specific guidelines.",
+     "lookupkey": {
+      "SLCO1B1": "Increased Function"
+     },
+     "phenotypes": {
+      "SLCO1B1": "Increased Function"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Prescribe desired starting dose and adjust doses based on disease-specific guidelines.",
+     "lookupkey": {
+      "SLCO1B1": "Normal Function"
+     },
+     "phenotypes": {
+      "SLCO1B1": "Normal Function"
+     },
+     "population": "general"
+    }
+   ]
+  },
+  "bupropion": {
+   "pairs": {
+    "CYP2B6": {
+     "cpiclevel": "B/C",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    }
+   },
+   "recommendations": []
+  },
+  "carbamazepine": {
+   "pairs": {
+    "EPHX1": {
+     "cpiclevel": "D",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "HLA-A": {
+     "cpiclevel": "A",
+     "guidelinename": "HLA-A, HLA-B and Carbamazepine and Oxcarbazepine",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251448",
+     "pgxtesting": "Actionable PGx"
+    },
+    "HLA-B": {
+     "cpiclevel": "A",
+     "guidelinename": "HLA-A, HLA-B and Carbamazepine and Oxcarbazepine",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251448",
+     "pgxtesting": "Testing Required"
+    },
+    "SCN1A": {
+     "cpiclevel": "B",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    }
+   },
+   "recommendations": [
+    {
+     "classification": "Optional",
+     "drugrecommendation": "If patient is carbamazepine-naïve and alternative agents are not available, consider the use of carbamazepine with increased frequency of clinical monitoring. Discontinue therapy at first evidence of a cutaneous adverse reaction.",
+     "lookupkey": {
+      "HLA-A": "*31:01 positive",
+      "HLA-B": "*15:02 negative"
+     },
+     "phenotypes": {},
+     "population": "CBZ-no alternatives"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "If patient is carbamazepine-naïve and alternative agents are not available, consider the use of carbamazepine with increased frequency of clinical monitoring. Discontinue therapy at first evidence of a cutaneous adverse reaction.",
+     "lookupkey": {
+      "HLA-A": "*31:01 positive",
+      "HLA-B": "No Result"
+     },
+     "phenotypes": {},
+     "population": "CBZ-no alternatives"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "The latency period for cutaneous adverse drug reactions is variable depending on phenotype; however, all usually occur within three months of regular dosing. Therefore, if the patient has previously used carbamazepine consistently for longer than three months without incidence of cutaneous adverse reactions, cautiously consider use of carbamazepine.",
+     "lookupkey": {
+      "HLA-A": "*31:01 positive",
+      "HLA-B": "*15:02 negative"
+     },
+     "phenotypes": {},
+     "population": "CBZ use >3mos "
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "The latency period for cutaneous adverse drug reactions is variable depending on phenotype; however, all usually occur within three months of regular dosing. Therefore, if the patient has previously used carbamazepine consistently for longer than three months without incidence of cutaneous adverse reactions, cautiously consider use of carbamazepine.",
+     "lookupkey": {
+      "HLA-A": "*31:01 positive",
+      "HLA-B": "No Result"
+     },
+     "phenotypes": {},
+     "population": "CBZ use >3mos "
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "The latency period for drug-induced SJS/TEN is short with continuous dosing and adherence to therapy (~4-28 days), and cases usually occur within three months of dosing; therefore, if the patient has previously used carbamazepine consistently for longer than three months without incidence of cutaneous adverse reactions, cautiously consider use of carbamazepine in the future.",
+     "lookupkey": {
+      "HLA-A": "*31:01 negative",
+      "HLA-B": "*15:02 positive"
+     },
+     "phenotypes": {},
+     "population": "CBZ use >3mos "
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "The latency period for drug-induced SJS/TEN is short with continuous dosing and adherence to therapy (~4-28 days), and cases usually occur within three months of dosing; therefore, if the patient has previously used carbamazepine consistently for longer than three months without incidence of cutaneous adverse reactions, cautiously consider use of carbamazepine in the future.",
+     "lookupkey": {
+      "HLA-A": "*31:01 positive",
+      "HLA-B": "*15:02 positive"
+     },
+     "phenotypes": {},
+     "population": "CBZ use >3mos "
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "The latency period for drug-induced SJS/TEN is short with continuous dosing and adherence to therapy (~4-28 days), and cases usually occur within three months of dosing; therefore, if the patient has previously used carbamazepine consistently for longer than three months without incidence of cutaneous adverse reactions, cautiously consider use of carbamazepine in the future.",
+     "lookupkey": {
+      "HLA-A": "No Result",
+      "HLA-B": "*15:02 positive"
+     },
+     "phenotypes": {},
+     "population": "CBZ use >3mos "
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If patient is carbamazepine-naïve and alternative agents are available, do not use carbamazepine.",
+     "lookupkey": {
+      "HLA-A": "*31:01 positive",
+      "HLA-B": "*15:02 negative"
+     },
+     "phenotypes": {},
+     "population": "CBZ naive"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If patient is carbamazepine-naïve and alternative agents are available, do not use carbamazepine.",
+     "lookupkey": {
+      "HLA-A": "*31:01 positive",
+      "HLA-B": "No Result"
+     },
+     "phenotypes": {},
+     "population": "CBZ naive"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If patient is carbamazepine-naïve, do not use carbamazepine.",
+     "lookupkey": {
+      "HLA-A": "*31:01 negative",
+      "HLA-B": "*15:02 positive"
+     },
+     "phenotypes": {},
+     "population": "CBZ naive"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If patient is carbamazepine-naïve, do not use carbamazepine.",
+     "lookupkey": {
+      "HLA-A": "*31:01 negative",
+      "HLA-B": "*15:02 positive"
+     },
+     "phenotypes": {},
+     "population": "CBZ-no alternatives"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If patient is carbamazepine-naïve, do not use carbamazepine.",
+     "lookupkey": {
+      "HLA-A": "*31:01 positive",
+      "HLA-B": "*15:02 positive"
+     },
+     "phenotypes": {},
+     "population": "CBZ naive"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If patient is carbamazepine-naïve, do not use carbamazepine.",
+     "lookupkey": {
+      "HLA-A": "*31:01 positive",
+      "HLA-B": "*15:02 positive"
+     },
+     "phenotypes": {},
+     "population": "CBZ-no alternatives"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If patient is carbamazepine-naïve, do not use carbamazepine.",
+     "lookupkey": {
+      "HLA-A": "No Result",
+      "HLA-B": "*15:02 positive"
+     },
+     "phenotypes": {},
+     "population": "CBZ naive"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If patient is carbamazepine-naïve, do not use carbamazepine.",
+     "lookupkey": {
+      "HLA-A": "No Result",
+      "HLA-B": "*15:02 positive"
+     },
+     "phenotypes": {},
+     "population": "CBZ-no alternatives"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use carbamazepine per standard dosing guidelines.",
+     "lookupkey": {
+      "HLA-A": "*31:01 negative",
+      "HLA-B": "*15:02 negative"
+     },
+     "phenotypes": {},
+     "population": "CBZ naive"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use carbamazepine per standard dosing guidelines.",
+     "lookupkey": {
+      "HLA-A": "*31:01 negative",
+      "HLA-B": "*15:02 negative"
+     },
+     "phenotypes": {},
+     "population": "CBZ use >3mos "
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use carbamazepine per standard dosing guidelines.",
+     "lookupkey": {
+      "HLA-A": "*31:01 negative",
+      "HLA-B": "*15:02 negative"
+     },
+     "phenotypes": {},
+     "population": "CBZ-no alternatives"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use carbamazepine per standard dosing guidelines.",
+     "lookupkey": {
+      "HLA-A": "*31:01 negative",
+      "HLA-B": "No Result"
+     },
+     "phenotypes": {},
+     "population": "CBZ naive"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use carbamazepine per standard dosing guidelines.",
+     "lookupkey": {
+      "HLA-A": "*31:01 negative",
+      "HLA-B": "No Result"
+     },
+     "phenotypes": {},
+     "population": "CBZ use >3mos "
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use carbamazepine per standard dosing guidelines.",
+     "lookupkey": {
+      "HLA-A": "*31:01 negative",
+      "HLA-B": "No Result"
+     },
+     "phenotypes": {},
+     "population": "CBZ-no alternatives"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use carbamazepine per standard dosing guidelines.",
+     "lookupkey": {
+      "HLA-A": "No Result",
+      "HLA-B": "*15:02 negative"
+     },
+     "phenotypes": {},
+     "population": "CBZ naive"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use carbamazepine per standard dosing guidelines.",
+     "lookupkey": {
+      "HLA-A": "No Result",
+      "HLA-B": "*15:02 negative"
+     },
+     "phenotypes": {},
+     "population": "CBZ use >3mos "
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use carbamazepine per standard dosing guidelines.",
+     "lookupkey": {
+      "HLA-A": "No Result",
+      "HLA-B": "*15:02 negative"
+     },
+     "phenotypes": {},
+     "population": "CBZ-no alternatives"
+    }
+   ]
+  },
+  "clopidogrel": {
+   "pairs": {
+    "CES1": {
+     "cpiclevel": "C",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "CYP2C19": {
+     "cpiclevel": "A",
+     "guidelinename": "CYP2C19 and Clopidogrel",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251443",
+     "pgxtesting": "Actionable PGx"
+    }
+   },
+   "recommendations": [
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Avoid clopidogrel if possible. Consider an alternative P2Y12 inhibitor at standard dose if clinically indicated and no contraindication.",
+     "lookupkey": {
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "NVI"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Avoid clopidogrel if possible. Consider an alternative P2Y12 inhibitor at standard dose if clinically indicated and no contraindication.",
+     "lookupkey": {
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "NVI"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Avoid clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.",
+     "lookupkey": {
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "CVI non-ACS non-PCI"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Avoid clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.",
+     "lookupkey": {
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "CVI non-ACS non-PCI"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Consider an alternative P2Y12 inhibitor at standard dose if clinically indicated and no contraindication.",
+     "lookupkey": {
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "NVI"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Consider an alternative P2Y12 inhibitor at standard dose if clinically indicated and no contraindication.",
+     "lookupkey": {
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "NVI"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "CVI ACS PCI "
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "CVI non-ACS non-PCI"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "NVI"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "CVI non-ACS non-PCI"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "CVI non-ACS non-PCI"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "CVI non-ACS non-PCI"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "NVI"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "CVI non-ACS non-PCI"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "NVI"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.",
+     "lookupkey": {
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "CVI ACS PCI "
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.",
+     "lookupkey": {
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "CVI ACS PCI "
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.",
+     "lookupkey": {
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "CVI ACS PCI "
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid standard dose clopidogrel (75 mg) if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.",
+     "lookupkey": {
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "CVI ACS PCI "
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If considering clopidogrel, use at standard dose (75 mg/day)",
+     "lookupkey": {
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "CVI ACS PCI "
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If considering clopidogrel, use at standard dose (75 mg/day)",
+     "lookupkey": {
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "CVI non-ACS non-PCI"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If considering clopidogrel, use at standard dose (75 mg/day)",
+     "lookupkey": {
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "NVI"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If considering clopidogrel, use at standard dose (75 mg/day)",
+     "lookupkey": {
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "CVI ACS PCI "
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "If considering clopidogrel, use at standard dose (75 mg/day)",
+     "lookupkey": {
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "CVI ACS PCI "
+    }
+   ]
+  },
+  "codeine": {
+   "pairs": {
+    "COMT": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, OPRM1, COMT, and Opioids",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251454",
+     "pgxtesting": null
+    },
+    "CYP2D6": {
+     "cpiclevel": "A",
+     "guidelinename": "CYP2D6, OPRM1, COMT, and Opioids",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251454",
+     "pgxtesting": "Actionable PGx"
+    },
+    "OPRM1": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, OPRM1, COMT, and Opioids",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251454",
+     "pgxtesting": null
+    }
+   },
+   "recommendations": [
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Use codeine label recommended age- or weight-specific dosing. If no response and opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "0.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Use codeine label recommended age- or weight-specific dosing. If no response and opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "0.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Use codeine label recommended age- or weight-specific dosing. If no response and opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "0.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Use codeine label recommended age- or weight-specific dosing. If no response and opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "1.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2D6": "n/a"
+     },
+     "phenotypes": {
+      "CYP2D6": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of possibility of diminished analgesia. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "0.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "2.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "2.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "3.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "4.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "≥3.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "≥3.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "≥3.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "≥3.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "≥4.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "≥5.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Avoid codeine use because of potential for serious toxicity. If opioid use is warranted, consider a non-tramadol opioid.",
+     "lookupkey": {
+      "CYP2D6": "≥6.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use codeine label recommended age- or weight-specific dosing.",
+     "lookupkey": {
+      "CYP2D6": "1.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use codeine label recommended age- or weight-specific dosing.",
+     "lookupkey": {
+      "CYP2D6": "1.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use codeine label recommended age- or weight-specific dosing.",
+     "lookupkey": {
+      "CYP2D6": "1.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use codeine label recommended age- or weight-specific dosing.",
+     "lookupkey": {
+      "CYP2D6": "2.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Use codeine label recommended age- or weight-specific dosing.",
+     "lookupkey": {
+      "CYP2D6": "2.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    }
+   ]
+  },
+  "esomeprazole": {
+   "pairs": {
+    "CYP2C19": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2C19 and Proton Pump Inhibitors",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251441",
+     "pgxtesting": "No Clinical PGx"
+    }
+   },
+   "recommendations": []
+  },
+  "fluoxetine": {
+   "pairs": {
+    "CYP2C19": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    },
+    "CYP2D6": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": "Actionable PGx"
+    },
+    "FKBP5": {
+     "cpiclevel": "D",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "GRIK4": {
+     "cpiclevel": "C",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "HTR2A": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    },
+    "SLC6A4": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    }
+   },
+   "recommendations": []
+  },
+  "fluvoxamine": {
+   "pairs": {
+    "CYP2C19": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    },
+    "CYP2D6": {
+     "cpiclevel": "B",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": "Actionable PGx"
+    },
+    "HTR2A": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    },
+    "SLC6A4": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    }
+   },
+   "recommendations": [
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2D6": "0.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2D6": "0.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2D6": "0.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2D6": "1.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation due to lack of evidence",
+     "lookupkey": {
+      "CYP2D6": "2.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation due to lack of evidence",
+     "lookupkey": {
+      "CYP2D6": "2.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation due to lack of evidence",
+     "lookupkey": {
+      "CYP2D6": "3.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation due to lack of evidence",
+     "lookupkey": {
+      "CYP2D6": "4.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation due to lack of evidence",
+     "lookupkey": {
+      "CYP2D6": "≥3.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation due to lack of evidence",
+     "lookupkey": {
+      "CYP2D6": "≥3.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation due to lack of evidence",
+     "lookupkey": {
+      "CYP2D6": "≥3.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation due to lack of evidence",
+     "lookupkey": {
+      "CYP2D6": "≥3.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation due to lack of evidence",
+     "lookupkey": {
+      "CYP2D6": "≥4.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation due to lack of evidence",
+     "lookupkey": {
+      "CYP2D6": "≥5.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation due to lack of evidence",
+     "lookupkey": {
+      "CYP2D6": "≥6.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2D6": "n/a"
+     },
+     "phenotypes": {
+      "CYP2D6": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a 25-50% lower starting dose and slower titration schedule as compared to normal metabolizers or consider a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "0.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2D6": "1.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2D6": "1.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2D6": "1.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2D6": "2.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2D6": "2.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    }
+   ]
+  },
+  "morphine": {
+   "pairs": {
+    "COMT": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, OPRM1, COMT, and Opioids",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251454",
+     "pgxtesting": null
+    },
+    "OPRM1": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, OPRM1, COMT, and Opioids",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251454",
+     "pgxtesting": null
+    }
+   },
+   "recommendations": []
+  },
+  "omeprazole": {
+   "pairs": {
+    "CYP2C19": {
+     "cpiclevel": "A",
+     "guidelinename": "CYP2C19 and Proton Pump Inhibitors",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251441",
+     "pgxtesting": "Informative PGx"
+    }
+   },
+   "recommendations": [
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate standard starting daily dose. Consider increasing dose by 50-100% for the treatment of H. pylori infection and erosive esophagitis. Daily dose may be given in divided doses.\nMonitor for efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate standard starting daily dose. Consider increasing dose by 50-100% for the treatment of H. pylori infection and erosive esophagitis. Daily dose may be given in divided doses.\nMonitor for efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate standard starting daily dose. For chronic therapy (>12 weeks) and efficacy achieved, consider 50% reduction in daily dose and monitor for continued efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate standard starting daily dose. For chronic therapy (>12 weeks) and efficacy achieved, consider 50% reduction in daily dose and monitor for continued efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Increase starting daily dose by 100%. Daily dose may be given in divided doses. Monitor for efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate standard starting daily dose. For chronic therapy (>12 weeks) and efficacy achieved, consider 50% reduction in daily dose and monitor for continued efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate standard starting daily dose. For chronic therapy (>12 weeks) and efficacy achieved, consider 50% reduction in daily dose and monitor for continued efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "general"
+    }
+   ]
+  },
+  "pantoprazole": {
+   "pairs": {
+    "CYP2C19": {
+     "cpiclevel": "A",
+     "guidelinename": "CYP2C19 and Proton Pump Inhibitors",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251441",
+     "pgxtesting": "Actionable PGx"
+    }
+   },
+   "recommendations": [
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate standard starting daily dose. Consider increasing dose by 50-100% for the treatment of H. pylori infection and erosive esophagitis. Daily dose may be given in divided doses.\nMonitor for efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate standard starting daily dose. Consider increasing dose by 50-100% for the treatment of H. pylori infection and erosive esophagitis. Daily dose may be given in divided doses.\nMonitor for efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate standard starting daily dose. For chronic therapy (>12 weeks) and efficacy achieved, consider 50% reduction in daily dose and monitor for continued efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate standard starting daily dose. For chronic therapy (>12 weeks) and efficacy achieved, consider 50% reduction in daily dose and monitor for continued efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Increase starting daily dose by 100%. Daily dose may be given in divided doses. Monitor for efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate standard starting daily dose. For chronic therapy (>12 weeks) and efficacy achieved, consider 50% reduction in daily dose and monitor for continued efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate standard starting daily dose. For chronic therapy (>12 weeks) and efficacy achieved, consider 50% reduction in daily dose and monitor for continued efficacy.",
+     "lookupkey": {
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "general"
+    }
+   ]
+  },
+  "paroxetine": {
+   "pairs": {
+    "CYP2C19": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    },
+    "CYP2D6": {
+     "cpiclevel": "A",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    },
+    "FKBP5": {
+     "cpiclevel": "D",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "GRIK4": {
+     "cpiclevel": "C",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "HTR1A": {
+     "cpiclevel": "D",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "HTR2A": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    },
+    "SLC6A4": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    }
+   },
+   "recommendations": [
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Consider a 50% reduction in recommended starting dose, slower titration schedule, and a 50% lower maintenance dose as compared to normal metabolizers.",
+     "lookupkey": {
+      "CYP2D6": "0.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Select alternative drug not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "2.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Select alternative drug not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "2.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Select alternative drug not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "3.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Select alternative drug not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "4.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Select alternative drug not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "≥3.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Select alternative drug not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "≥3.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Select alternative drug not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "≥3.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Select alternative drug not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "≥3.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Select alternative drug not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "≥4.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Select alternative drug not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "≥5.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Select alternative drug not predominantly metabolized by CYP2D6.",
+     "lookupkey": {
+      "CYP2D6": "≥6.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2D6": "n/a"
+     },
+     "phenotypes": {
+      "CYP2D6": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose and slower titration schedule as compared to normal metabolizers.",
+     "lookupkey": {
+      "CYP2D6": "0.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose and slower titration schedule as compared to normal metabolizers.",
+     "lookupkey": {
+      "CYP2D6": "0.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose and slower titration schedule as compared to normal metabolizers.",
+     "lookupkey": {
+      "CYP2D6": "0.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose and slower titration schedule as compared to normal metabolizers.",
+     "lookupkey": {
+      "CYP2D6": "1.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose",
+     "lookupkey": {
+      "CYP2D6": "1.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose",
+     "lookupkey": {
+      "CYP2D6": "1.5"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose",
+     "lookupkey": {
+      "CYP2D6": "1.75"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose",
+     "lookupkey": {
+      "CYP2D6": "2.0"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose",
+     "lookupkey": {
+      "CYP2D6": "2.25"
+     },
+     "phenotypes": {
+      "CYP2D6": "Normal Metabolizer"
+     },
+     "population": "general"
+    }
+   ]
+  },
+  "prasugrel": {
+   "pairs": {},
+   "recommendations": []
+  },
+  "rifampin": {
+   "pairs": {},
+   "recommendations": []
+  },
+  "sertraline": {
+   "pairs": {
+    "CYP2B6": {
+     "cpiclevel": "B",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    },
+    "CYP2C19": {
+     "cpiclevel": "A",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    },
+    "CYP2D6": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    },
+    "GRIK4": {
+     "cpiclevel": "C",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "HTR2A": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    },
+    "SLC6A4": {
+     "cpiclevel": "C",
+     "guidelinename": "CYP2D6, CYP2C19, CYP2B6, SLC6A4, HTR2A and Serotonin Reuptake Inhibitor Antidepressants",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251452",
+     "pgxtesting": null
+    }
+   },
+   "recommendations": [
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. Consider a slower titration schedule and lower maintenance dose than CYP2C19 normal metabolizers.",
+     "lookupkey": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. Consider a slower titration schedule and lower maintenance dose than normal metabolizers.",
+     "lookupkey": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. Consider a slower titration schedule and lower maintenance dose.",
+     "lookupkey": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. Consider a slower titration schedule and lower maintenance dose.",
+     "lookupkey": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. Consider a slower titration schedule and lower maintenance dose.",
+     "lookupkey": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. Consider a slower titration schedule and lower maintenance dose.",
+     "lookupkey": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. Consider a slower titration schedule and lower maintenance dose.",
+     "lookupkey": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. Consider a slower titration schedule and lower maintenance dose.",
+     "lookupkey": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "No Result"
+     },
+     "phenotypes": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "No Result"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Moderate",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "No Result"
+     },
+     "phenotypes": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "No Result"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 25% reduction of standard maintenance dose as CYP2B6 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2B6.",
+     "lookupkey": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 25% reduction of standard maintenance dose as compared to CYP2B6 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2B6.",
+     "lookupkey": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "No Result"
+     },
+     "phenotypes": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "No Result"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 25% reduction of standard maintenance dose as compared to CYP2B6 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2B6.",
+     "lookupkey": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2B6 normal metabolizers",
+     "lookupkey": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2B6 normal metabolizers",
+     "lookupkey": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Consider a lower starting dose, slower titration schedule and 50% reduction of standard maintenance dose as compared to CYP2C19 normal metabolizers or select a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19.",
+     "lookupkey": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. Consider a slower titration schedule and lower maintenance dose than CYP2B6 normal metabolizers.",
+     "lookupkey": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "No Result"
+     },
+     "phenotypes": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "No Result"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. Consider a slower titration schedule and lower maintenance dose than normal metabolizers.",
+     "lookupkey": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. Consider a slower titration schedule and lower maintenance dose than normal metabolizers.",
+     "lookupkey": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Intermediate Metabolizer",
+      "CYP2C19": "Likely Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. If patient does not adequately respond to recommended maintenance dosing, consider titrating to a higher\nmaintenance dose or switching to a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19 or CYP2B6.",
+     "lookupkey": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. If patient does not adequately respond to recommended maintenance dosing, consider titrating to a higher\nmaintenance dose or switching to a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19 or CYP2B6.",
+     "lookupkey": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. If patient does not adequately respond to recommended maintenance dosing, consider titrating to a higher\nmaintenance dose or switching to a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19 or CYP2B6.",
+     "lookupkey": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate therapy with recommended starting dose. If patient does not adequately respond to recommended maintenance dosing, consider titrating to a higher\nmaintenance dose or switching to a clinically appropriate alternative antidepressant not predominantly metabolized by CYP2C19 or CYP2B6.",
+     "lookupkey": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Ultrarapid Metabolizer",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Select an alternative antidepressant not primarily metabolized by CYP2C19 or CYP2B6.",
+     "lookupkey": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Likely Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Optional",
+     "drugrecommendation": "Select an alternative antidepressant not primarily metabolized by CYP2C19 or CYP2B6.",
+     "lookupkey": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Poor Metabolizer",
+      "CYP2C19": "Poor Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose",
+     "lookupkey": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Indeterminate",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "No Result",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "No Result"
+     },
+     "phenotypes": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "No Result"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Rapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "phenotypes": {
+      "CYP2B6": "Normal Metabolizer",
+      "CYP2C19": "Ultrarapid Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with recommended starting dose.",
+     "lookupkey": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "No Result"
+     },
+     "phenotypes": {
+      "CYP2B6": "Rapid Metabolizer",
+      "CYP2C19": "No Result"
+     },
+     "population": "general"
+    }
+   ]
+  },
+  "tacrolimus": {
+   "pairs": {
+    "CYP3A4": {
+     "cpiclevel": "C",
+     "guidelinename": null,
+     "guidelineurl": null,
+     "pgxtesting": null
+    },
+    "CYP3A5": {
+     "cpiclevel": "A",
+     "guidelinename": "CYP3A5 and Tacrolimus",
+     "guidelineurl": "https://www.clinpgx.org/guideline/PA166251451",
+     "pgxtesting": null
+    }
+   },
+   "recommendations": [
+    {
+     "classification": "No Recommendation",
+     "drugrecommendation": "No recommendation",
+     "lookupkey": {
+      "CYP3A5": "Indeterminate"
+     },
+     "phenotypes": {
+      "CYP3A5": "Indeterminate"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Increase starting dose 1.5 to 2 times recommended starting dose. Total starting dose should not exceed 0.3 mg/kg/day. Use therapeutic drug monitoring to guide dose adjustments.",
+     "lookupkey": {
+      "CYP3A5": "Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP3A5": "Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Increase starting dose 1.5 to 2 times recommended starting dose. Total starting dose should not exceed 0.3 mg/kg/day. Use therapeutic drug monitoring to guide dose adjustments.",
+     "lookupkey": {
+      "CYP3A5": "Normal Metabolizer"
+     },
+     "phenotypes": {
+      "CYP3A5": "Normal Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Increase starting dose 1.5 to 2 times recommended starting dose. Total starting dose should not exceed 0.3 mg/kg/day. Use therapeutic drug monitoring to guide dose adjustments.",
+     "lookupkey": {
+      "CYP3A5": "Possible Intermediate Metabolizer"
+     },
+     "phenotypes": {
+      "CYP3A5": "Possible Intermediate Metabolizer"
+     },
+     "population": "general"
+    },
+    {
+     "classification": "Strong",
+     "drugrecommendation": "Initiate therapy with standard recommended dose. Use therapeutic drug monitoring to guide dose adjustments.",
+     "lookupkey": {
+      "CYP3A5": "Poor Metabolizer"
+     },
+     "phenotypes": {
+      "CYP3A5": "Poor Metabolizer"
+     },
+     "population": "general"
+    }
+   ]
+  },
+  "ticagrelor": {
+   "pairs": {},
+   "recommendations": []
+  }
+ },
+ "dgidb": {
+  "abacavir": {
+   "ABCC1": [
+    "DTC"
+   ],
+   "ABCC2": [
+    "DTC"
+   ],
+   "ABCC3": [
+    "DTC"
+   ],
+   "ADH1A": [
+    "ClinPGx"
+   ],
+   "ADK": [
+    "ClinPGx"
+   ],
+   "ERVW-4": [
+    "ChEMBL"
+   ],
+   "HLA-B": [
+    "ClinPGx",
+    "FDA"
+   ],
+   "HLA-DQB1": [
+    "ClinPGx"
+   ],
+   "HLA-DRB1": [
+    "ClinPGx"
+   ],
+   "LST1": [
+    "ClinPGx"
+   ],
+   "LTA": [
+    "ClinPGx"
+   ],
+   "LTB": [
+    "ClinPGx"
+   ]
+  },
+  "atorvastatin": {
+   "ABCA1": [
+    "ClinPGx"
+   ],
+   "ABCB1": [
+    "NCI"
+   ],
+   "ACE": [
+    "ClinPGx"
+   ],
+   "AGTR1": [
+    "ClinPGx",
+    "NCI"
+   ],
+   "AHR": [
+    "Drug Repurposing Hub"
+   ],
+   "APOA5": [
+    "ClinPGx"
+   ],
+   "APOB": [
+    "NCI"
+   ],
+   "BDKRB2": [
+    "ClinPGx"
+   ],
+   "BGLAP": [
+    "NCI"
+   ],
+   "CACNA1S": [
+    "ClinPGx"
+   ],
+   "CBR1": [
+    "PRISM"
+   ],
+   "CD40LG": [
+    "NCI"
+   ],
+   "CLMN": [
+    "ClinPGx"
+   ],
+   "CXCL10": [
+    "NCI"
+   ],
+   "CYP2C19": [
+    "ClinPGx"
+   ],
+   "CYP3A4": [
+    "ClinPGx",
+    "NCI"
+   ],
+   "CYP3A5": [
+    "Drug Repurposing Hub"
+   ],
+   "CYP3A7": [
+    "ClinPGx"
+   ],
+   "DEFB1": [
+    "PRISM"
+   ],
+   "DPP4": [
+    "Drug Repurposing Hub"
+   ],
+   "DRD3": [
+    "ClinPGx"
+   ],
+   "FAS": [
+    "NCI"
+   ],
+   "FASLG": [
+    "Drug Repurposing Hub"
+   ],
+   "FBN3": [
+    "PRISM"
+   ],
+   "FGF2": [
+    "NCI"
+   ],
+   "GCLC": [
+    "PRISM"
+   ],
+   "GLTPD2": [
+    "PRISM"
+   ],
+   "HLA-DRB1": [
+    "ClinPGx"
+   ],
+   "HMGCR": [
+    "ChEMBL",
+    "ClinPGx",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology",
+    "TEND",
+    "TTD",
+    "TdgClinicalTrial"
+   ],
+   "HSPD1": [
+    "NCI"
+   ],
+   "IFNL3": [
+    "ClinPGx"
+   ],
+   "IFNL4": [
+    "ClinPGx"
+   ],
+   "IL2RA": [
+    "NCI"
+   ],
+   "INPP5K": [
+    "PRISM"
+   ],
+   "ITGAM": [
+    "NCI"
+   ],
+   "KRTCAP3": [
+    "PRISM"
+   ],
+   "LEPR": [
+    "ClinPGx"
+   ],
+   "LIPC": [
+    "NCI"
+   ],
+   "LPA": [
+    "ClinPGx"
+   ],
+   "LPL": [
+    "ClinPGx"
+   ],
+   "LPP": [
+    "ClinPGx"
+   ],
+   "MAPK10": [
+    "NCI"
+   ],
+   "MIR4746": [
+    "PRISM"
+   ],
+   "MTHFR": [
+    "ClinPGx"
+   ],
+   "MYLIP": [
+    "ClinPGx"
+   ],
+   "NDE1": [
+    "PRISM"
+   ],
+   "NFE2L2": [
+    "DTC"
+   ],
+   "NOS1": [
+    "NCI"
+   ],
+   "NOS3": [
+    "ClinPGx"
+   ],
+   "PAFAH1B1": [
+    "PRISM"
+   ],
+   "PIK3CG": [
+    "NCI"
+   ],
+   "PLAT": [
+    "NCI"
+   ],
+   "POR": [
+    "ClinPGx"
+   ],
+   "PPARD": [
+    "NCI"
+   ],
+   "PRDM16": [
+    "ClinPGx"
+   ],
+   "RYR1": [
+    "ClinPGx"
+   ],
+   "SLCO1B1": [
+    "ClinPGx",
+    "NCI"
+   ],
+   "SOAT1": [
+    "NCI"
+   ],
+   "SPNS3": [
+    "PRISM"
+   ],
+   "TFPI": [
+    "NCI"
+   ],
+   "TGM2": [
+    "NCI"
+   ],
+   "TNF": [
+    "ClinPGx"
+   ],
+   "UBIAD1": [
+    "PRISM"
+   ],
+   "UGT1A": [
+    "ClinPGx"
+   ],
+   "UGT1A1": [
+    "ClinPGx"
+   ],
+   "UGT1A10": [
+    "ClinPGx"
+   ],
+   "UGT1A3": [
+    "ClinPGx"
+   ],
+   "UGT1A4": [
+    "ClinPGx"
+   ],
+   "UGT1A5": [
+    "ClinPGx"
+   ],
+   "UGT1A6": [
+    "ClinPGx"
+   ],
+   "UGT1A7": [
+    "ClinPGx"
+   ],
+   "UGT1A9": [
+    "ClinPGx"
+   ]
+  },
+  "bupropion": {
+   "ACE": [
+    "ClinPGx"
+   ],
+   "APOE": [
+    "ClinPGx"
+   ],
+   "COMT": [
+    "ClinPGx"
+   ],
+   "CYP2B6": [
+    "Drug Repurposing Hub"
+   ],
+   "DBH": [
+    "ClinPGx"
+   ],
+   "DRD1": [
+    "ClinPGx"
+   ],
+   "EPB41": [
+    "ClinPGx"
+   ],
+   "FKBP5": [
+    "ClinPGx"
+   ],
+   "GALR1": [
+    "ClinPGx"
+   ],
+   "JUN": [
+    "DTC"
+   ],
+   "PRL": [
+    "NCI"
+   ],
+   "SACM1L": [
+    "ClinPGx"
+   ],
+   "SLC18A2": [
+    "ClinPGx"
+   ],
+   "SLC6A2": [
+    "ChEMBL",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology",
+    "TEND",
+    "TTD",
+    "TdgClinicalTrial"
+   ],
+   "SLC6A3": [
+    "ChEMBL",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology",
+    "TEND",
+    "TdgClinicalTrial"
+   ],
+   "SLC6A4": [
+    "TTD"
+   ]
+  },
+  "carbamazepine": {
+   "ABCB1": [
+    "Drug Repurposing Hub"
+   ],
+   "ALK": [
+    "ClinPGx"
+   ],
+   "AR": [
+    "DTC"
+   ],
+   "BAG6": [
+    "ClinPGx"
+   ],
+   "BGLAP": [
+    "NCI"
+   ],
+   "CYCSP5": [
+    "ClinPGx"
+   ],
+   "CYP1A1": [
+    "ClinPGx"
+   ],
+   "CYP1A2": [
+    "DTC",
+    "Drug Repurposing Hub"
+   ],
+   "CYP2B6": [
+    "NCI"
+   ],
+   "CYP2C19": [
+    "DTC"
+   ],
+   "CYP2C8": [
+    "ClinPGx"
+   ],
+   "CYP2C9": [
+    "DTC"
+   ],
+   "CYP2D6": [
+    "DTC"
+   ],
+   "CYP3A4": [
+    "DTC",
+    "Drug Repurposing Hub"
+   ],
+   "CYP3A5": [
+    "NCI"
+   ],
+   "FZD8": [
+    "GuideToPharmacology"
+   ],
+   "GGT1": [
+    "NCI"
+   ],
+   "HLA-A": [
+    "FDA"
+   ],
+   "HLA-B": [
+    "FDA",
+    "NCI"
+   ],
+   "HLA-DQA1": [
+    "ClinPGx"
+   ],
+   "HLA-DQB1": [
+    "ClinPGx"
+   ],
+   "HLA-DRB1": [
+    "ClinPGx"
+   ],
+   "HSPA1A": [
+    "ClinPGx"
+   ],
+   "HSPA1L": [
+    "ClinPGx"
+   ],
+   "LTA": [
+    "ClinPGx"
+   ],
+   "MICA": [
+    "ClinPGx"
+   ],
+   "MLN": [
+    "ClinPGx"
+   ],
+   "NR1I3": [
+    "ClinPGx"
+   ],
+   "NR3C1": [
+    "DTC"
+   ],
+   "POLR1HASP": [
+    "ClinPGx"
+   ],
+   "POU5F1": [
+    "ClinPGx"
+   ],
+   "PRL": [
+    "NCI"
+   ],
+   "PRRC2A": [
+    "ClinPGx"
+   ],
+   "PSORS1C1": [
+    "ClinPGx"
+   ],
+   "PSORS1C3": [
+    "ClinPGx"
+   ],
+   "RALBP1": [
+    "ClinPGx"
+   ],
+   "SCN10A": [
+    "ChEMBL",
+    "Drug Repurposing Hub"
+   ],
+   "SCN11A": [
+    "ChEMBL",
+    "Drug Repurposing Hub"
+   ],
+   "SCN1A": [
+    "ChEMBL",
+    "Drug Repurposing Hub"
+   ],
+   "SCN2A": [
+    "ChEMBL",
+    "Drug Repurposing Hub"
+   ],
+   "SCN3A": [
+    "ChEMBL",
+    "Drug Repurposing Hub"
+   ],
+   "SCN4A": [
+    "ChEMBL",
+    "Drug Repurposing Hub"
+   ],
+   "SCN5A": [
+    "ChEMBL",
+    "Drug Repurposing Hub",
+    "TEND",
+    "TdgClinicalTrial"
+   ],
+   "SCN7A": [
+    "ChEMBL",
+    "Drug Repurposing Hub"
+   ],
+   "SCN8A": [
+    "ChEMBL",
+    "Drug Repurposing Hub"
+   ],
+   "SCN9A": [
+    "ChEMBL",
+    "Drug Repurposing Hub"
+   ],
+   "TNF": [
+    "ClinPGx",
+    "NCI"
+   ],
+   "TNFRSF1B": [
+    "NCI"
+   ],
+   "XK": [
+    "TTD"
+   ]
+  },
+  "clopidogrel": {
+   "ABCA1": [
+    "ClinPGx"
+   ],
+   "AGAP3": [
+    "ClinPGx"
+   ],
+   "APBB1IP": [
+    "ClinPGx"
+   ],
+   "ATP10A": [
+    "ClinPGx"
+   ],
+   "B4GALT2": [
+    "ClinPGx"
+   ],
+   "CD80": [
+    "ClinPGx"
+   ],
+   "CDH13": [
+    "ClinPGx"
+   ],
+   "CDH15": [
+    "ClinPGx"
+   ],
+   "CES1P1": [
+    "ClinPGx"
+   ],
+   "CYP1A2": [
+    "DTC"
+   ],
+   "CYP2B6": [
+    "DTC",
+    "Drug Repurposing Hub"
+   ],
+   "CYP2C18": [
+    "ClinPGx"
+   ],
+   "CYP2C19": [
+    "DTC",
+    "Drug Repurposing Hub",
+    "FDA"
+   ],
+   "CYP2C9": [
+    "DTC"
+   ],
+   "CYP2D6": [
+    "DTC"
+   ],
+   "CYP3A4": [
+    "DTC"
+   ],
+   "CYP3A5": [
+    "DTC",
+    "Drug Repurposing Hub"
+   ],
+   "ECHS1": [
+    "ClinPGx"
+   ],
+   "EFR3A": [
+    "ClinPGx"
+   ],
+   "F13A1": [
+    "ClinPGx"
+   ],
+   "F2R": [
+    "ClinPGx"
+   ],
+   "FMO3": [
+    "ClinPGx"
+   ],
+   "HEMK2": [
+    "ClinPGx"
+   ],
+   "JMJD8": [
+    "ClinPGx"
+   ],
+   "KRTAP10-4": [
+    "ClinPGx"
+   ],
+   "MIR6076": [
+    "ClinPGx"
+   ],
+   "MYOM2": [
+    "ClinPGx"
+   ],
+   "NECAB1": [
+    "ClinPGx"
+   ],
+   "NOC3L": [
+    "ClinPGx"
+   ],
+   "P2RY12": [
+    "ChEMBL",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology",
+    "TEND",
+    "TTD",
+    "TdgClinicalTrial"
+   ],
+   "POR": [
+    "ClinPGx"
+   ],
+   "PTGS1": [
+    "ClinPGx"
+   ],
+   "SLC14A2": [
+    "ClinPGx"
+   ],
+   "THSD7A": [
+    "ClinPGx"
+   ],
+   "TSPEAR": [
+    "ClinPGx"
+   ],
+   "UGT2B7": [
+    "ClinPGx"
+   ],
+   "WDR24": [
+    "ClinPGx"
+   ],
+   "ZDHHC3": [
+    "ClinPGx"
+   ],
+   "ZNF335": [
+    "ClinPGx"
+   ]
+  },
+  "codeine": {
+   "ABCB1": [
+    "DTC"
+   ],
+   "AR": [
+    "DTC"
+   ],
+   "COMT": [
+    "ClinPGx"
+   ],
+   "CYP1B1": [
+    "ClinPGx"
+   ],
+   "CYP2D6": [
+    "FDA"
+   ],
+   "OPRD1": [
+    "ChEMBL",
+    "TEND",
+    "TTD",
+    "TdgClinicalTrial"
+   ],
+   "OPRK1": [
+    "ChEMBL",
+    "TEND",
+    "TdgClinicalTrial"
+   ],
+   "OPRM1": [
+    "ChEMBL",
+    "GuideToPharmacology",
+    "TEND",
+    "TdgClinicalTrial"
+   ],
+   "SEPTIN3": [
+    "ClinPGx"
+   ],
+   "WBP2NL": [
+    "ClinPGx"
+   ]
+  },
+  "esomeprazole": {
+   "ABCB1": [
+    "ClinPGx"
+   ],
+   "ATP4A": [
+    "ChEMBL",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology",
+    "TEND",
+    "TdgClinicalTrial"
+   ],
+   "ATP4B": [
+    "ChEMBL"
+   ],
+   "CYP2C19": [
+    "Drug Repurposing Hub",
+    "FDA"
+   ],
+   "CYP3A4": [
+    "Drug Repurposing Hub"
+   ],
+   "STAT6": [
+    "ClinPGx"
+   ]
+  },
+  "fluoxetine": {
+   "AANAT": [
+    "NCI"
+   ],
+   "ACE": [
+    "ClinPGx"
+   ],
+   "ANO1": [
+    "Drug Repurposing Hub",
+    "GuideToPharmacology"
+   ],
+   "AR": [
+    "DTC"
+   ],
+   "ATXN2": [
+    "DTC"
+   ],
+   "BDNF": [
+    "ClinPGx"
+   ],
+   "CRHR1": [
+    "ClinPGx"
+   ],
+   "CYP1A2": [
+    "DTC"
+   ],
+   "CYP2C19": [
+    "Drug Repurposing Hub"
+   ],
+   "CYP2D6": [
+    "ClinPGx",
+    "DTC",
+    "FDA"
+   ],
+   "CYP3A4": [
+    "DTC"
+   ],
+   "DRD1": [
+    "DTC"
+   ],
+   "FAIM2": [
+    "ClinPGx"
+   ],
+   "GSK3B": [
+    "ClinPGx"
+   ],
+   "HTR1B": [
+    "ClinPGx"
+   ],
+   "HTR2A": [
+    "TdgClinicalTrial"
+   ],
+   "HTR2B": [
+    "Drug Repurposing Hub",
+    "GuideToPharmacology"
+   ],
+   "HTR4": [
+    "NCI"
+   ],
+   "HTR7": [
+    "ClinPGx"
+   ],
+   "IGF2": [
+    "NCI"
+   ],
+   "KCNH2": [
+    "DTC"
+   ],
+   "NOS2": [
+    "NCI"
+   ],
+   "PPARD": [
+    "DTC"
+   ],
+   "PPP1R1B": [
+    "NCI"
+   ],
+   "REEP5": [
+    "ClinPGx"
+   ],
+   "SCN10A": [
+    "Drug Repurposing Hub"
+   ],
+   "SCN11A": [
+    "Drug Repurposing Hub"
+   ],
+   "SCN1A": [
+    "Drug Repurposing Hub"
+   ],
+   "SCN2A": [
+    "Drug Repurposing Hub"
+   ],
+   "SCN3A": [
+    "Drug Repurposing Hub"
+   ],
+   "SCN5A": [
+    "Drug Repurposing Hub"
+   ],
+   "SCN7A": [
+    "Drug Repurposing Hub"
+   ],
+   "SCN8A": [
+    "Drug Repurposing Hub"
+   ],
+   "SCN9A": [
+    "Drug Repurposing Hub"
+   ],
+   "SERPINE1": [
+    "ClinPGx"
+   ],
+   "SLC29A4": [
+    "GuideToPharmacology"
+   ],
+   "SLC6A4": [
+    "ChEMBL",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology",
+    "NCI",
+    "TEND",
+    "TTD",
+    "TdgClinicalTrial"
+   ],
+   "SLCO1B1": [
+    "ClinPGx"
+   ],
+   "SLITRK5": [
+    "ClinPGx"
+   ],
+   "SRP19": [
+    "ClinPGx"
+   ]
+  },
+  "fluvoxamine": {
+   "ABCB1": [
+    "ClinPGx"
+   ],
+   "BDNF": [
+    "ClinPGx"
+   ],
+   "COMT": [
+    "ClinPGx"
+   ],
+   "CYP1A2": [
+    "ClinPGx"
+   ],
+   "CYP2C19": [
+    "DTC",
+    "Drug Repurposing Hub"
+   ],
+   "CYP2C9": [
+    "DTC"
+   ],
+   "CYP2D6": [
+    "FDA"
+   ],
+   "CYP3A4": [
+    "DTC"
+   ],
+   "FAIM2": [
+    "ClinPGx"
+   ],
+   "FGF2": [
+    "ClinPGx"
+   ],
+   "HTR1A": [
+    "ClinPGx"
+   ],
+   "HTR1B": [
+    "ClinPGx"
+   ],
+   "MDGA2": [
+    "ClinPGx"
+   ],
+   "SIGMAR1": [
+    "GuideToPharmacology"
+   ],
+   "SLC6A4": [
+    "ChEMBL",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology",
+    "TEND",
+    "TTD",
+    "TdgClinicalTrial"
+   ],
+   "SLITRK5": [
+    "ClinPGx"
+   ]
+  },
+  "morphine": {
+   "ABCC3": [
+    "ClinPGx"
+   ],
+   "CCKBR": [
+    "NCI"
+   ],
+   "CCR2": [
+    "NCI"
+   ],
+   "DRD2": [
+    "NCI"
+   ],
+   "F2R": [
+    "NCI"
+   ],
+   "GCG": [
+    "NCI"
+   ],
+   "GRIN1": [
+    "NCI"
+   ],
+   "GRM1": [
+    "NCI"
+   ],
+   "HMOX2": [
+    "NCI"
+   ],
+   "ITGAM": [
+    "NCI"
+   ],
+   "LPAR2": [
+    "NCI"
+   ],
+   "MAPK14": [
+    "NCI"
+   ],
+   "NR4A1": [
+    "NCI"
+   ],
+   "OPN4": [
+    "TTD"
+   ],
+   "OPRM1": [
+    "ChEMBL"
+   ],
+   "PDYN": [
+    "NCI"
+   ],
+   "PER1": [
+    "NCI"
+   ],
+   "SYP": [
+    "NCI"
+   ],
+   "TBXA2R": [
+    "NCI"
+   ]
+  },
+  "omeprazole": {
+   "ABCB1": [
+    "ClinPGx",
+    "PRISM"
+   ],
+   "ADAMTSL4-AS1": [
+    "DTC"
+   ],
+   "AHR": [
+    "ClinPGx"
+   ],
+   "ATP4A": [
+    "ChEMBL",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology",
+    "TEND",
+    "TdgClinicalTrial"
+   ],
+   "ATP4B": [
+    "ChEMBL"
+   ],
+   "BAZ2B": [
+    "DTC"
+   ],
+   "CBX1": [
+    "DTC"
+   ],
+   "CLCN2": [
+    "Drug Repurposing Hub",
+    "GuideToPharmacology"
+   ],
+   "CSF2": [
+    "NCI"
+   ],
+   "CXCL8": [
+    "NCI"
+   ],
+   "CYP1A2": [
+    "DTC",
+    "Drug Repurposing Hub"
+   ],
+   "CYP2C19": [
+    "DTC",
+    "Drug Repurposing Hub",
+    "FDA"
+   ],
+   "CYP2C9": [
+    "DTC"
+   ],
+   "CYP2D6": [
+    "DTC"
+   ],
+   "CYP3A": [
+    "NCI"
+   ],
+   "CYP3A4": [
+    "DTC"
+   ],
+   "EHMT2": [
+    "DTC"
+   ],
+   "G6PD": [
+    "NCI"
+   ],
+   "GSTP1": [
+    "NCI"
+   ],
+   "HDC": [
+    "NCI"
+   ],
+   "HEXB": [
+    "NCI"
+   ],
+   "HPGD": [
+    "DTC"
+   ],
+   "HSPB1": [
+    "DTC"
+   ],
+   "KDM4A": [
+    "DTC"
+   ],
+   "KDM4E": [
+    "DTC"
+   ],
+   "MAPT": [
+    "DTC"
+   ],
+   "NFE2L2": [
+    "DTC"
+   ],
+   "PLK1": [
+    "DTC"
+   ],
+   "SLC22A6": [
+    "ClinPGx"
+   ],
+   "SLC22A8": [
+    "ClinPGx"
+   ],
+   "TAC1": [
+    "NCI"
+   ],
+   "TNF": [
+    "NCI"
+   ],
+   "VDR": [
+    "ClinPGx",
+    "DTC"
+   ],
+   "VIP": [
+    "NCI"
+   ]
+  },
+  "pantoprazole": {
+   "ATP4A": [
+    "ChEMBL",
+    "Drug Repurposing Hub",
+    "TEND",
+    "TdgClinicalTrial"
+   ],
+   "ATP4B": [
+    "ChEMBL"
+   ],
+   "CYP2C19": [
+    "Drug Repurposing Hub",
+    "FDA"
+   ],
+   "CYP3A4": [
+    "Drug Repurposing Hub"
+   ],
+   "DDAH1": [
+    "Drug Repurposing Hub"
+   ],
+   "GCG": [
+    "NCI"
+   ],
+   "MAPT": [
+    "DTC"
+   ],
+   "NFE2L2": [
+    "DTC"
+   ],
+   "SLC22A6": [
+    "ClinPGx"
+   ],
+   "SLC22A8": [
+    "ClinPGx"
+   ],
+   "VDR": [
+    "DTC"
+   ]
+  },
+  "paroxetine": {
+   "ADM": [
+    "ClinPGx"
+   ],
+   "AR": [
+    "DTC"
+   ],
+   "ATXN2": [
+    "DTC"
+   ],
+   "CHRM1": [
+    "Drug Repurposing Hub"
+   ],
+   "CHRM2": [
+    "Drug Repurposing Hub"
+   ],
+   "CHRM3": [
+    "Drug Repurposing Hub"
+   ],
+   "CHRM4": [
+    "Drug Repurposing Hub"
+   ],
+   "CHRM5": [
+    "Drug Repurposing Hub"
+   ],
+   "COMT": [
+    "ClinPGx"
+   ],
+   "CYP2D6": [
+    "FDA"
+   ],
+   "DRD3": [
+    "ClinPGx"
+   ],
+   "EHMT2": [
+    "DTC"
+   ],
+   "FAIM2": [
+    "ClinPGx"
+   ],
+   "GDNF": [
+    "ClinPGx"
+   ],
+   "HTR1B": [
+    "ClinPGx"
+   ],
+   "HTR2A": [
+    "Drug Repurposing Hub"
+   ],
+   "HTR7": [
+    "ClinPGx"
+   ],
+   "MDGA2": [
+    "ClinPGx"
+   ],
+   "MTOR": [
+    "DTC"
+   ],
+   "P2RX4": [
+    "GuideToPharmacology"
+   ],
+   "REEP5": [
+    "ClinPGx"
+   ],
+   "RPP30": [
+    "ClinPGx"
+   ],
+   "SLC6A2": [
+    "Drug Repurposing Hub"
+   ],
+   "SLC6A4": [
+    "ChEMBL",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology",
+    "TEND",
+    "TTD",
+    "TdgClinicalTrial"
+   ],
+   "SLITRK5": [
+    "ClinPGx"
+   ],
+   "SRP19": [
+    "ClinPGx"
+   ]
+  },
+  "prasugrel": {
+   "ABCA1": [
+    "ClinPGx"
+   ],
+   "CYP2B6": [
+    "Drug Repurposing Hub",
+    "FDA"
+   ],
+   "CYP2C19": [
+    "Drug Repurposing Hub",
+    "FDA"
+   ],
+   "CYP2C9": [
+    "FDA"
+   ],
+   "CYP3A5": [
+    "Drug Repurposing Hub",
+    "FDA"
+   ],
+   "NTRK1": [
+    "ClinPGx"
+   ],
+   "P2RY12": [
+    "ChEMBL",
+    "ClinPGx",
+    "Drug Repurposing Hub",
+    "TEND",
+    "TTD",
+    "TdgClinicalTrial"
+   ],
+   "ZNF335": [
+    "ClinPGx"
+   ]
+  },
+  "rifampin": {
+   "ABCB1": [
+    "ClinPGx",
+    "Drug Repurposing Hub"
+   ],
+   "AGBL4": [
+    "ClinPGx"
+   ],
+   "AR": [
+    "DTC"
+   ],
+   "BRAF": [
+    "CKB-CORE"
+   ],
+   "CUX2": [
+    "ClinPGx"
+   ],
+   "CYP1A2": [
+    "DTC"
+   ],
+   "CYP1B1": [
+    "NCI"
+   ],
+   "CYP27B1": [
+    "ClinPGx"
+   ],
+   "CYP2B6": [
+    "ClinPGx",
+    "Drug Repurposing Hub"
+   ],
+   "CYP2C19": [
+    "DTC",
+    "Drug Repurposing Hub"
+   ],
+   "CYP2C8": [
+    "Drug Repurposing Hub",
+    "NCI"
+   ],
+   "CYP2C9": [
+    "DTC"
+   ],
+   "CYP2D6": [
+    "DTC"
+   ],
+   "CYP3A4": [
+    "ClinPGx",
+    "DTC",
+    "Drug Repurposing Hub"
+   ],
+   "CYP3A5": [
+    "DTC",
+    "Drug Repurposing Hub"
+   ],
+   "DUX1": [
+    "ClinPGx"
+   ],
+   "GRIK1-AS2": [
+    "ClinPGx"
+   ],
+   "HLA-A": [
+    "ClinPGx"
+   ],
+   "HLA-DPB1": [
+    "ClinPGx"
+   ],
+   "MAFK": [
+    "ClinPGx"
+   ],
+   "NOS2": [
+    "ClinPGx"
+   ],
+   "NR1I2": [
+    "ClinPGx",
+    "DTC",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology"
+   ],
+   "RAB34": [
+    "PRISM"
+   ],
+   "RIPOR2": [
+    "ClinPGx"
+   ],
+   "SLCO1A2": [
+    "Drug Repurposing Hub",
+    "GuideToPharmacology"
+   ],
+   "SLCO1B1": [
+    "Drug Repurposing Hub",
+    "GuideToPharmacology"
+   ],
+   "SLCO1B3": [
+    "Drug Repurposing Hub",
+    "GuideToPharmacology"
+   ],
+   "TNF": [
+    "ClinPGx"
+   ],
+   "VDR": [
+    "ClinPGx"
+   ],
+   "XPO1": [
+    "ClinPGx"
+   ]
+  },
+  "sertraline": {
+   "AR": [
+    "DTC"
+   ],
+   "ATXN2": [
+    "DTC"
+   ],
+   "CDK1": [
+    "DTC"
+   ],
+   "CFL1": [
+    "DTC"
+   ],
+   "CYP2C18": [
+    "ClinPGx"
+   ],
+   "CYP2C19": [
+    "Drug Repurposing Hub"
+   ],
+   "CYP3A4": [
+    "DTC"
+   ],
+   "DRD1": [
+    "DTC"
+   ],
+   "DRD3": [
+    "ClinPGx"
+   ],
+   "FAIM2": [
+    "ClinPGx"
+   ],
+   "HTR1A": [
+    "ClinPGx"
+   ],
+   "HTR1B": [
+    "ClinPGx"
+   ],
+   "IDH1": [
+    "DTC"
+   ],
+   "JUN": [
+    "DTC"
+   ],
+   "KCNH2": [
+    "DTC"
+   ],
+   "P3H3": [
+    "ClinPGx"
+   ],
+   "REEP5": [
+    "ClinPGx"
+   ],
+   "SLC6A3": [
+    "Drug Repurposing Hub",
+    "TdgClinicalTrial"
+   ],
+   "SLC6A4": [
+    "ChEMBL",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology",
+    "TEND",
+    "TTD",
+    "TdgClinicalTrial"
+   ],
+   "SLITRK5": [
+    "ClinPGx"
+   ],
+   "SRP19": [
+    "ClinPGx"
+   ],
+   "TH": [
+    "NCI"
+   ],
+   "TP53": [
+    "DTC"
+   ]
+  },
+  "tacrolimus": {
+   "FKBP1A": [
+    "ChEMBL"
+   ]
+  },
+  "ticagrelor": {
+   "ABCB1": [
+    "ClinPGx"
+   ],
+   "CYP2C19": [
+    "FDA"
+   ],
+   "CYP3A43": [
+    "ClinPGx"
+   ],
+   "CYP3A5": [
+    "Drug Repurposing Hub"
+   ],
+   "CYP4F2": [
+    "ClinPGx"
+   ],
+   "NUP153": [
+    "ClinPGx"
+   ],
+   "P2RY12": [
+    "ChEMBL",
+    "ClinPGx",
+    "Drug Repurposing Hub",
+    "GuideToPharmacology",
+    "TTD",
+    "TdgClinicalTrial"
+   ],
+   "PEAR1": [
+    "ClinPGx"
+   ],
+   "SLC29A1": [
+    "GuideToPharmacology"
+   ],
+   "SVEP1": [
+    "ClinPGx"
+   ]
+  }
+ },
+ "note": "CPIC API (pair_view, recommendation_view) and DGIdb GraphQL results for the knowledge-base drugs and atorvastatin, saved by fetch_evidence(). Used only by --demo and --no-fetch.",
+ "sources": {
+  "cpic": "https://api.cpicpgx.org/v1",
+  "dgidb": "https://dgidb.org/api/graphql"
+ }
+}
