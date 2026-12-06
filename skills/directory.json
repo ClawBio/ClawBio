@@ -1646,6 +1646,35 @@
       ]
     },
     {
+      "name": "microbiome-read-profiler",
+      "slug": "microbiome-read-profiler",
+      "license": "MIT",
+      "description": "Turn raw shotgun metagenomic FASTQ files (paired, interleaved or single-end) into one Kraken2 + Bracken species table per sample, after fastp read QC, with a read summary (pairs before/after QC, classified share, Homo sapiens reads as a Kraken2 estimate), exclusions with reasons, tool and database versions, ready for microbiome-cohort-stats.",
+      "version": "0.2.0",
+      "trigger_keywords": [
+        "which species are in my shotgun metagenomic reads",
+        "profile the microbiome in these fastq files",
+        "run kraken2 and bracken on my reads",
+        "clean my metagenomic reads with fastp and classify them",
+        "turn my metagenomic fastq into bracken species tables",
+        "how many of my microbiome reads are human",
+        "what share of my metagenomic reads were classified",
+        "kraken2 bracken taxonomic profiling of shotgun fastq",
+        "reads to species table for a microbiome cohort"
+      ],
+      "tags": [
+        "microbiome",
+        "metagenomics",
+        "shotgun",
+        "fastp",
+        "kraken2",
+        "bracken",
+        "fastq",
+        "taxonomic-profiling",
+        "womens-and-newborn-health"
+      ]
+    },
+    {
       "name": "multiqc-reporter",
       "slug": "multiqc-reporter",
       "license": "MIT",
