@@ -104,16 +104,32 @@ class _Server(ThreadingHTTPServer):
         self.store = store
         self.lock = threading.Lock()
         self.stopping = threading.Event()
+        # Counts the changes the store has reported. ``store.poll()`` is True only for the caller
+        # that reads the new lines, so each stream compares this count with the one it last sent:
+        # otherwise one open page takes the change and the others never hear of it.
+        self.version = 0
+
+    def _poll_locked(self) -> None:
+        if self.store.poll():
+            self.version += 1
 
     def snapshot(self, level: int | None = None, limit: int = DEFAULT_LIMIT, trace: str | None = None) -> dict:
-        with self.lock:
-            self.store.poll()
-            snap = self.store.snapshot(limit=limit, trace=trace)
-        return filter_snapshot(snap, level)
+        return self.versioned_snapshot(level, limit, trace)[1]
 
-    def poll(self) -> bool:
+    def versioned_snapshot(
+        self, level: int | None = None, limit: int = DEFAULT_LIMIT, trace: str | None = None,
+    ) -> tuple[int, dict]:
         with self.lock:
-            return self.store.poll()
+            self._poll_locked()
+            version = self.version
+            snap = self.store.snapshot(limit=limit, trace=trace)
+        return version, filter_snapshot(snap, level)
+
+    def poll(self) -> int:
+        """Read new log lines; returns the change count, which grows when anything changed."""
+        with self.lock:
+            self._poll_locked()
+            return self.version
 
     def shutdown(self) -> None:
         self.stopping.set()
@@ -172,12 +188,12 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Connection", "keep-alive")
         self.end_headers()
         try:
-            self._send_snapshot(limit, trace)
+            sent = self._send_snapshot(limit, trace)
             last_write = time.monotonic()
             while not self.server.stopping.is_set():
                 time.sleep(POLL_INTERVAL_S)
-                if self.server.poll():
-                    self._send_snapshot(limit, trace)
+                if self.server.poll() != sent:
+                    sent = self._send_snapshot(limit, trace)
                     last_write = time.monotonic()
                 elif time.monotonic() - last_write >= KEEPALIVE_S:
                     self.wfile.write(b": keep-alive\n\n")
@@ -186,10 +202,13 @@ class _Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, OSError):
             return
 
-    def _send_snapshot(self, limit: int, trace: str | None) -> None:
-        body = json.dumps(self.server.snapshot(None, limit, trace), default=str)
+    def _send_snapshot(self, limit: int, trace: str | None) -> int:
+        """Send the current snapshot; returns the change count it shows."""
+        version, snap = self.server.versioned_snapshot(None, limit, trace)
+        body = json.dumps(snap, default=str)
         self.wfile.write(f"event: snapshot\ndata: {body}\n\n".encode("utf-8"))
         self.wfile.flush()
+        return version
 
 
 def make_server(store: TraceStore, port: int = 8765, host: str = "127.0.0.1") -> ThreadingHTTPServer:
