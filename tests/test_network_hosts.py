@@ -18,6 +18,7 @@ SKILLS = Path(__file__).resolve().parents[1] / "skills"
 
 # Batch 1: the archive fetch skills.
 DECLARED = ["arrayexpress-fetch", "biostudies-fetch", "ena-fetch", "geo-fetch", "pride-fetch"]
+DECLARED += ["pathway-enricher"]
 
 # A host the code fetches from: a URL in a constant (`API = "https://..."`) or passed
 # straight to a fetch call. Report links and docstrings are not requests.
