@@ -1,5 +1,20 @@
 #!/usr/bin/env python3
-"""Trio QC skill: Validate trio samples using Somalier for relatedness and identity."""
+"""
+trio_qc.py — ClawBio Trio QC skill
+==================================
+Validate rare disease trio samples (proband + mother + father) using Somalier
+for relatedness verification, sex inference, and sample identity checking.
+
+Usage:
+    # Run trio validation pipeline
+    python skills/trio-qc/trio_qc.py --ped trio.ped --somalier *.somalier --output /tmp/trio_qc
+
+    # Run in MCP stdio server mode
+    python skills/trio-qc/trio_qc.py --mode mcp
+
+    # Run in demo mode (synthetic data)
+    python skills/trio-qc/trio_qc.py --demo --output /tmp/trio_qc_demo
+"""
 
 from __future__ import annotations
 
@@ -12,7 +27,7 @@ import sys
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(_PROJECT_ROOT) not in sys.path:
@@ -511,6 +526,363 @@ def write_repro_bundle(output_dir: Path, demo: bool, ped_path: Path | None) -> N
                     output_dir, anchor=output_dir)
 
 
+# --------------------------------------------------------------------------- #
+# Visualization
+# --------------------------------------------------------------------------- #
+
+def plot_relatedness(pairs: list[SomalierPair], trio_ids: tuple[str, str, str], output_dir: Path) -> bool:
+    """Generate relatedness scatter plot. Returns True if successful."""
+    try:
+        import matplotlib.pyplot as plt
+        import numpy as np
+    except ImportError:
+        return False
+    fig, ax = plt.subplots(figsize=(8, 6))
+    rel = [p.relatedness for p in pairs]
+    ibs0 = [p.ibs0 for p in pairs]
+    colors = ['green' if (p.sample_a in trio_ids and p.sample_b in trio_ids) else 'gray' for p in pairs]
+    ax.scatter(rel, ibs0, c=colors, alpha=0.7, edgecolors='black', linewidth=0.5)
+    ax.axvline(0.5, color='blue', linestyle='--', alpha=0.5, label='Parent-child (~0.5)')
+    ax.axhline(THRESHOLDS['parent_child_ibs0_max'], color='red', linestyle='--', alpha=0.5, label=f'IBS0 max ({THRESHOLDS["parent_child_ibs0_max"]})')
+    ax.set_xlabel('Relatedness'); ax.set_ylabel('IBS0'); ax.set_title('Trio Relatedness Plot')
+    ax.legend(loc='upper right'); plt.tight_layout()
+    (output_dir / "figures").mkdir(exist_ok=True)
+    fig.savefig(output_dir / "figures" / "relatedness.png", dpi=150)
+    plt.close(fig)
+    return True
+
+
+# --------------------------------------------------------------------------- #
+# Batch Processing
+# --------------------------------------------------------------------------- #
+
+def process_batch(ped_files: list[Path], samples_tsv: Path, pairs_tsv: Path, output_dir: Path) -> dict:
+    """Process multiple trios from multiple PED files against shared Somalier output."""
+    samples = parse_samples_tsv(samples_tsv)
+    pairs = parse_pairs_tsv(pairs_tsv)
+    results = []
+    for ped_path in ped_files:
+        try:
+            ped_samples = parse_ped_file(ped_path)
+            proband, mother, father = find_trio_in_ped(ped_samples)
+            checks = validate_trio(proband, mother, father, samples, pairs)
+            results.append({"ped": str(ped_path), "proband": proband.sample_id, "passed": all(c.passed for c in checks),
+                           "pass_count": sum(1 for c in checks if c.passed), "fail_count": sum(1 for c in checks if not c.passed)})
+        except Exception as e:
+            results.append({"ped": str(ped_path), "error": str(e), "passed": False})
+    summary = {"total": len(results), "passed": sum(1 for r in results if r.get("passed")), "failed": sum(1 for r in results if not r.get("passed"))}
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "batch_results.json").write_text(json.dumps({"summary": summary, "results": results}, indent=2))
+    return {"summary": summary, "results": results}
+
+
+# --------------------------------------------------------------------------- #
+# MCP Server Integration
+# --------------------------------------------------------------------------- #
+
+def run_mcp_server():
+    """Start stdio-based Model Context Protocol (MCP) server for Trio QC."""
+    try:
+        from mcp.server import Server
+        from mcp.server.stdio import stdio_server
+        from mcp.types import Tool, TextContent
+    except ImportError:
+        print(
+            "ERROR: mcp SDK not found in current environment.\n"
+            "Please run:  pip install mcp",
+            file=sys.stderr
+        )
+        sys.exit(1)
+
+    import asyncio
+
+    app = Server("trio-qc-server")
+
+    TOOLS = [
+        Tool(
+            name="validate_trio",
+            description="Validate a trio (proband + mother + father) using Somalier relatedness data. "
+                        "Runs 12 QC checks including parent-child relatedness, IBS0, sex concordance, "
+                        "sample integrity, and duplicate detection.",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "ped_file": {
+                        "type": "string",
+                        "description": "Path to PED file defining family relationships"
+                    },
+                    "samples_tsv": {
+                        "type": "string",
+                        "description": "Path to Somalier samples.tsv output file"
+                    },
+                    "pairs_tsv": {
+                        "type": "string",
+                        "description": "Path to Somalier pairs.tsv output file"
+                    },
+                    "output_dir": {
+                        "type": "string",
+                        "description": "Output directory for reports (optional)"
+                    }
+                },
+                "required": ["ped_file", "samples_tsv", "pairs_tsv"]
+            }
+        ),
+        Tool(
+            name="run_trio_qc_demo",
+            description="Run Trio QC in demo mode with synthetic data. "
+                        "Generates a valid trio with passing QC checks for testing.",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "output_dir": {
+                        "type": "string",
+                        "description": "Output directory for demo results (default: /tmp/trio_qc_demo)"
+                    }
+                }
+            }
+        ),
+        Tool(
+            name="parse_ped_file",
+            description="Parse a PED file and identify trio members (proband, mother, father).",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "ped_file": {
+                        "type": "string",
+                        "description": "Path to PED file"
+                    }
+                },
+                "required": ["ped_file"]
+            }
+        ),
+        Tool(
+            name="check_somalier_binary",
+            description="Check if the Somalier binary is available on PATH.",
+            inputSchema={
+                "type": "object",
+                "properties": {}
+            }
+        ),
+        Tool(
+            name="run_somalier_extract",
+            description="Run Somalier extract on BAM/CRAM/VCF files to extract genotypes at informative sites.",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "input_files": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "List of BAM/CRAM/VCF file paths"
+                    },
+                    "output_dir": {
+                        "type": "string",
+                        "description": "Output directory for .somalier files"
+                    },
+                    "reference": {
+                        "type": "string",
+                        "description": "Path to reference genome FASTA"
+                    },
+                    "sites": {
+                        "type": "string",
+                        "description": "Path to Somalier sites VCF"
+                    }
+                },
+                "required": ["input_files", "output_dir", "reference", "sites"]
+            }
+        ),
+        Tool(
+            name="run_somalier_relate",
+            description="Run Somalier relate on extracted .somalier files to compute pairwise relatedness.",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "somalier_files": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "List of .somalier file paths"
+                    },
+                    "output_dir": {
+                        "type": "string",
+                        "description": "Output directory for relatedness results"
+                    },
+                    "ped_file": {
+                        "type": "string",
+                        "description": "Optional PED file for expected relationships"
+                    }
+                },
+                "required": ["somalier_files", "output_dir"]
+            }
+        ),
+        Tool(
+            name="get_qc_thresholds",
+            description="Get the QC thresholds used for trio validation.",
+            inputSchema={
+                "type": "object",
+                "properties": {}
+            }
+        )
+    ]
+
+    @app.list_tools()
+    async def list_tools() -> list[Tool]:
+        return TOOLS
+
+    @app.call_tool()
+    async def call_tool(name: str, arguments: Any) -> Sequence[Any]:
+        try:
+            if name == "validate_trio":
+                ped_path = Path(arguments["ped_file"])
+                samples_tsv = Path(arguments["samples_tsv"])
+                pairs_tsv = Path(arguments["pairs_tsv"])
+                output_dir = Path(arguments.get("output_dir", "/tmp/trio_qc_mcp"))
+
+                # Parse inputs
+                ped_samples = parse_ped_file(ped_path)
+                proband, mother, father = find_trio_in_ped(ped_samples)
+                samples = parse_samples_tsv(samples_tsv)
+                pairs = parse_pairs_tsv(pairs_tsv)
+
+                # Run validation
+                checks = validate_trio(proband, mother, father, samples, pairs)
+                result = TrioQCResult(
+                    success=True,
+                    proband_id=proband.sample_id,
+                    mother_id=mother.sample_id,
+                    father_id=father.sample_id,
+                    checks=checks,
+                    samples=samples,
+                    pairs=pairs,
+                    summary={
+                        "pass_count": sum(1 for c in checks if c.passed),
+                        "fail_count": sum(1 for c in checks if not c.passed),
+                        "total_checks": len(checks),
+                        "all_passed": all(c.passed for c in checks)
+                    },
+                    is_demo=False
+                )
+
+                # Optionally write outputs
+                if arguments.get("output_dir"):
+                    output_dir.mkdir(parents=True, exist_ok=True)
+                    write_outputs(result, output_dir)
+
+                return [TextContent(type="text", text=json.dumps(result.to_dict(), indent=2))]
+
+            elif name == "run_trio_qc_demo":
+                output_dir = Path(arguments.get("output_dir", "/tmp/trio_qc_demo"))
+                output_dir.mkdir(parents=True, exist_ok=True)
+
+                samples, pairs, ped_path = make_demo_outputs(output_dir)
+                ped_samples = parse_ped_file(ped_path)
+                proband, mother, father = find_trio_in_ped(ped_samples)
+                checks = validate_trio(proband, mother, father, samples, pairs)
+
+                result = TrioQCResult(
+                    success=True,
+                    proband_id=proband.sample_id,
+                    mother_id=mother.sample_id,
+                    father_id=father.sample_id,
+                    checks=checks,
+                    samples=samples,
+                    pairs=pairs,
+                    summary={
+                        "pass_count": sum(1 for c in checks if c.passed),
+                        "fail_count": sum(1 for c in checks if not c.passed),
+                        "total_checks": len(checks),
+                        "all_passed": all(c.passed for c in checks)
+                    },
+                    is_demo=True
+                )
+                write_outputs(result, output_dir)
+                write_repro_bundle(output_dir, demo=True, ped_path=None)
+
+                return [TextContent(type="text", text=json.dumps({
+                    "success": True,
+                    "output_dir": str(output_dir),
+                    "report": str(output_dir / "report.md"),
+                    "all_passed": result.all_passed,
+                    "summary": result.summary,
+                    "disclaimer": DISCLAIMER
+                }, indent=2))]
+
+            elif name == "parse_ped_file":
+                ped_path = Path(arguments["ped_file"])
+                ped_samples = parse_ped_file(ped_path)
+                proband, mother, father = find_trio_in_ped(ped_samples)
+
+                return [TextContent(type="text", text=json.dumps({
+                    "success": True,
+                    "total_samples": len(ped_samples),
+                    "trio": {
+                        "proband": {
+                            "sample_id": proband.sample_id,
+                            "family_id": proband.family_id,
+                            "expected_sex": proband.expected_sex
+                        },
+                        "mother": {
+                            "sample_id": mother.sample_id,
+                            "family_id": mother.family_id,
+                            "expected_sex": mother.expected_sex
+                        },
+                        "father": {
+                            "sample_id": father.sample_id,
+                            "family_id": father.family_id,
+                            "expected_sex": father.expected_sex
+                        }
+                    }
+                }, indent=2))]
+
+            elif name == "check_somalier_binary":
+                somalier_path = check_somalier()
+                return [TextContent(type="text", text=json.dumps({
+                    "available": somalier_path is not None,
+                    "path": somalier_path,
+                    "install_hint": "conda install -c bioconda somalier" if not somalier_path else None
+                }, indent=2))]
+
+            elif name == "run_somalier_extract":
+                input_files = [Path(f) for f in arguments["input_files"]]
+                output_dir = Path(arguments["output_dir"])
+                reference = Path(arguments["reference"])
+                sites = Path(arguments["sites"])
+
+                result = run_somalier_extract(input_files, output_dir, reference, sites)
+                return [TextContent(type="text", text=json.dumps(result, indent=2))]
+
+            elif name == "run_somalier_relate":
+                somalier_files = [Path(f) for f in arguments["somalier_files"]]
+                output_dir = Path(arguments["output_dir"])
+                ped_path = Path(arguments["ped_file"]) if arguments.get("ped_file") else None
+
+                result = run_somalier_relate(somalier_files, output_dir, ped_path)
+                return [TextContent(type="text", text=json.dumps(result, indent=2))]
+
+            elif name == "get_qc_thresholds":
+                return [TextContent(type="text", text=json.dumps({
+                    "thresholds": THRESHOLDS,
+                    "descriptions": {
+                        "parent_child_relatedness_min": "Minimum relatedness for parent-child (first-degree)",
+                        "parent_child_relatedness_max": "Maximum relatedness for parent-child",
+                        "parent_child_ibs0_max": "Maximum IBS0 sites for parent-child (allows sequencing errors)",
+                        "unrelated_relatedness_max": "Maximum relatedness for unrelated samples",
+                        "duplicate_relatedness_min": "Minimum relatedness indicating duplicates/swaps",
+                        "min_genotype_calls": "Minimum genotype calls for sample quality"
+                    }
+                }, indent=2))]
+
+            else:
+                return [TextContent(type="text", text=json.dumps({"error": f"Unknown tool: {name}"}))]
+
+        except Exception as e:
+            return [TextContent(type="text", text=json.dumps({"error": str(e)}))]
+
+    async def main_mcp():
+        async with stdio_server() as (read_stream, write_stream):
+            await app.run(read_stream, write_stream, app.create_initialization_options())
+
+    asyncio.run(main_mcp())
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Trio QC — Validate trio samples using Somalier")
     parser.add_argument("--input", nargs="+", type=Path, help="BAM/CRAM/VCF files for trio members")
@@ -520,8 +892,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sites", type=Path, help="Somalier sites VCF")
     parser.add_argument("--output", type=Path, default=Path("trio_qc_out"), help="Output directory")
     parser.add_argument("--demo", action="store_true", help="Run with synthetic demo data")
+    parser.add_argument("--batch", nargs="+", type=Path, help="Batch mode: multiple PED files")
+    parser.add_argument("--samples-tsv", type=Path, help="Somalier samples.tsv for batch mode")
+    parser.add_argument("--pairs-tsv", type=Path, help="Somalier pairs.tsv for batch mode")
+    parser.add_argument(
+        "--mode", default="pipeline", choices=["pipeline", "mcp"],
+        help="Run mode: pipeline (full QC run) or mcp (stdio MCP server for Claude integration)"
+    )
     args = parser.parse_args(argv)
 
+    # Mode: MCP Server
+    if args.mode == "mcp":
+        run_mcp_server()
+        return 0
+
+    # Mode: Batch Processing
+    if args.batch:
+        if not args.samples_tsv or not args.pairs_tsv:
+            parser.error("--samples-tsv and --pairs-tsv required for batch mode")
+        output_dir = args.output.resolve()
+        result = process_batch(args.batch, args.samples_tsv, args.pairs_tsv, output_dir)
+        print(f"  Batch complete: {result['summary']['passed']}/{result['summary']['total']} trios passed")
+        print(f"  Results: {output_dir / 'batch_results.json'}")
+        return 0 if result['summary']['failed'] == 0 else 1
+
+    # Mode: Pipeline
     if args.demo:
         print("  Running Trio QC in demo mode with synthetic data...")
         output_dir = args.output.resolve()
@@ -538,6 +933,7 @@ def main(argv: list[str] | None = None) -> int:
                      "total_checks": len(checks)}, is_demo=True)
         write_outputs(result, output_dir)
         write_repro_bundle(output_dir, demo=True, ped_path=None)
+        plot_relatedness(pairs, (proband.sample_id, mother.sample_id, father.sample_id), output_dir)
         print(f"  Trio QC complete. Status: {'PASS' if result.all_passed else 'FAIL'}")
         print(f"  Report: {output_dir / 'report.md'}")
         return 0
@@ -604,6 +1000,8 @@ def main(argv: list[str] | None = None) -> int:
                  "total_checks": len(checks)}, is_demo=False)
     write_outputs(result, output_dir)
     write_repro_bundle(output_dir, demo=False, ped_path=args.ped)
+    if plot_relatedness(pairs, (proband.sample_id, mother.sample_id, father.sample_id), output_dir):
+        print("  Generated relatedness plot: figures/relatedness.png")
 
     print(f"  Trio QC complete. Status: {'PASS' if result.all_passed else 'FAIL'}")
     print(f"  Report: {output_dir / 'report.md'}")

@@ -2,6 +2,8 @@
 
 Validate rare disease trio samples (proband + mother + father) using [Somalier](https://github.com/brentp/somalier) for relatedness, sex inference, and sample identity verification.
 
+> **[View Interactive Wiki](wiki.html)** - Comprehensive guide with scenarios, visualizations, and examples.
+
 ## Quick Start
 
 ```bash
@@ -94,7 +96,55 @@ python skills/trio-qc/trio_qc.py \
 Run without real data or somalier binary to verify the skill works:
 
 ```bash
-python clawbio.py run trio-qc --demo
+python skills/trio-qc/trio_qc.py --demo --output /tmp/demo
+```
+
+### MCP Server Mode (Claude Integration)
+
+Run as an MCP server for Claude Desktop integration:
+
+```bash
+python skills/trio-qc/trio_qc.py --mode mcp
+```
+
+Add to `claude_desktop_config.json`:
+```json
+{
+  "mcpServers": {
+    "trio-qc": {
+      "command": "python",
+      "args": ["/path/to/skills/trio-qc/trio_qc.py", "--mode", "mcp"]
+    }
+  }
+}
+```
+
+### Batch Processing (Multiple Trios)
+
+Process multiple families against shared Somalier output:
+
+```bash
+python skills/trio-qc/trio_qc.py \
+  --batch family1.ped family2.ped family3.ped \
+  --samples-tsv somalier.samples.tsv \
+  --pairs-tsv somalier.pairs.tsv \
+  --output /tmp/batch_results
+```
+
+### Docker
+
+```bash
+# Build
+docker build -t clawbio-trio-qc skills/trio-qc/
+
+# Run demo
+docker run clawbio-trio-qc --demo
+
+# Run with data
+docker run -v /data:/data clawbio-trio-qc \
+  --ped /data/trio.ped \
+  --somalier /data/*.somalier \
+  --output /data/output
 ```
 
 ### Via ClawBio CLI
@@ -137,11 +187,18 @@ output/trio-qc-<timestamp>/
 │   ├── samples.csv        # Per-sample metrics
 │   └── pairs.csv          # Pairwise relatedness
 ├── figures/
-│   └── somalier.html      # Interactive visualization
+│   ├── somalier.html      # Interactive Somalier visualization
+│   └── relatedness.png    # Relatedness scatter plot
 └── reproducibility/
     ├── commands.sh        # Commands to reproduce
     ├── environment.yml    # Conda environment
     └── checksums.sha256   # File checksums
+```
+
+**Batch mode output:**
+```
+output/
+└── batch_results.json     # Summary of all trios processed
 ```
 
 ### Example Report
@@ -228,6 +285,20 @@ cd skills/trio-qc/test_data
 ./download.sh                    # Download 2504 .somalier files (~83MB)
 ./download.sh --relate           # Also run somalier relate
 ```
+
+## MCP Tools
+
+When running in MCP mode, the following tools are available:
+
+| Tool | Description |
+|------|-------------|
+| `validate_trio` | Run full trio validation from PED + Somalier TSV files |
+| `run_trio_qc_demo` | Generate synthetic demo data and run validation |
+| `parse_ped_file` | Parse PED file and identify trio members |
+| `check_somalier_binary` | Check if Somalier is installed |
+| `run_somalier_extract` | Extract genotypes from BAM/CRAM/VCF |
+| `run_somalier_relate` | Compute pairwise relatedness |
+| `get_qc_thresholds` | Return validation thresholds with descriptions |
 
 ## Programmatic API
 
