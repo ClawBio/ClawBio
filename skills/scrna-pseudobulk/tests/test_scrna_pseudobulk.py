@@ -316,6 +316,15 @@ class TestCli:
 # Per-cell-type CSVs and the report body (which embeds the input path and timestamp-free text) are pinned by
 # sha256; the contract tests above check their shape and content.
 
+def test_cli_entry_has_long_timeout_and_catalog_lists_rnaseq_handoff():
+    from clawbio import cli
+
+    assert cli.SKILLS["scrna-pseudobulk"]["default_timeout_seconds"] >= 1800  # 300 s default is too short for big h5ad
+    catalog = json.loads((REPO_ROOT / "skills" / "catalog.json").read_text(encoding="utf-8"))
+    entry = next(s for s in catalog["skills"] if s["name"] == "scrna-pseudobulk")
+    assert "rnaseq-de" in entry["chaining_partners"]
+
+
 @pytest.mark.demo_snapshot
 @pytest.mark.slow
 def test_demo_output_matches_snapshot(tmp_path):

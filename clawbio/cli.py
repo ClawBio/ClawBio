@@ -466,6 +466,7 @@ SKILLS = {
             "--design-formula",
             "--contrast",
         },
+        "default_timeout_seconds": 1800,
         "accepts_genotypes": False,
     },
     "celltype-specificity-profiler": {

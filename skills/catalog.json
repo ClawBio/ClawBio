@@ -4472,7 +4472,12 @@
         "per cell type differential expression",
         "donor-level differential expression scrna"
       ],
-      "chaining_partners": [],
+      "chaining_partners": [
+        "rnaseq-de",
+        "scrna-orchestrator",
+        "scrna-embedding",
+        "diff-visualizer"
+      ],
       "license": "MIT",
       "model_license": "",
       "data_license": ""

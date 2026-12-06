@@ -316,6 +316,7 @@ CHAINING: dict[str, list[str]] = {
     "nfcore-sarek-wrapper": ["variant-annotation", "clinical-variant-reporter", "bio-orchestrator"],
     "scrna-orchestrator": [],
     "scrna-embedding": ["scrna-orchestrator"],
+    "scrna-pseudobulk": ["rnaseq-de", "scrna-orchestrator", "scrna-embedding", "diff-visualizer"],
     "rnaseq-de": ["diff-visualizer"],
     "diff-visualizer": ["rnaseq-de", "scrna-orchestrator"],
     "claw-ancestry-pca": ["genome-compare"],
