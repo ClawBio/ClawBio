@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import codecs
 import csv
+import difflib
 import hashlib
 import json
 import math
@@ -148,6 +149,7 @@ class Name:
     written: str
     drug: str | None
     how: str
+    suggestions: tuple[str, ...] = ()
 
 
 class Lexicon:
@@ -193,6 +195,30 @@ class Lexicon:
         how = f"typo: read as {candidate} ({distance} edit{'s' if distance > 1 else ''})"
         return [(drug, how) for drug in target]
 
+    def _label(self, candidate: str) -> str:
+        if candidate in self.synonyms:
+            return f"{' + '.join(self.synonyms[candidate])} (as '{candidate}')"
+        return candidate
+
+    def suggest(self, text: str, limit: int = 3) -> tuple[str, ...]:
+        """Closest known names to an unread one, for the prescriber to confirm. Never used as a reading."""
+        if len(text) < 3:
+            return ()
+        pool = sorted(self.names | set(self.synonyms))
+        starts = [candidate for candidate in pool if candidate.startswith(text)]
+        close = difflib.get_close_matches(text, pool, n=10, cutoff=0.6)
+        out: list[str] = []
+        seen: set[tuple[str, ...]] = set()
+        for candidate in starts + close:
+            target = self.synonyms.get(candidate, (candidate,))
+            if target in seen:
+                continue
+            seen.add(target)
+            out.append(self._label(candidate))
+            if len(out) == limit:
+                break
+        return tuple(out)
+
     def resolve(self, written: str, fuzzy: bool = True) -> list[Name]:
         text = clean_name(written)
         if not text:
@@ -205,10 +231,10 @@ class Lexicon:
             part = part.strip(" -.'")
             if not part:
                 continue
-            found = self._lookup(part) or (self._fuzzy(part) if fuzzy else [])
-            names.extend(Name(written, drug, how) for drug, how in found) if found else names.append(
-                Name(written, None, "not found")
-            )
+            found = self._lookup(part) or (self._fuzzy(part) if fuzzy else []) or [(None, "not found")]
+            for drug, how in found:
+                hint = self.suggest(part) if drug is None and fuzzy else ()
+                names.append(Name(written, drug, how, hint))
         return names
 
 
@@ -592,6 +618,21 @@ def _count(n: int, word: str, plural: str = "") -> str:
     return f"{n:,} {word if n == 1 else (plural or word + 's')}"
 
 
+def unread_lines(result: Result) -> list[str]:
+    """One line per prescribed name that was not read, with the closest names for the prescriber to confirm."""
+    out = []
+    for name in result.prescribed:
+        if name.drug is not None:
+            continue
+        line = f"'{name.written}' was not read, so it was not checked."
+        if name.suggestions:
+            line += f" Did you mean {' or '.join(name.suggestions)}? Confirm the drug and run the check again with that name."
+        else:
+            line += " No similar name was found; check the spelling."
+        out.append(line)
+    return out
+
+
 def render_report(patient: Patient, prescribed: list[str], result: Result, data_lines: list[str],
                   warnings: list[str]) -> str:
     about = [f"{patient.age:g} years" if patient.age is not None else "age not given"]
@@ -617,14 +658,16 @@ def render_report(patient: Patient, prescribed: list[str], result: Result, data_
             source = f"[{flag.source_name}]({flag.source_url})" if flag.source_url else flag.source_name
             lines.append(f"| **{flag.level}** | {flag.type} | {_cell(flag.new_drug)} | {_cell(flag.clashes_with)} | "
                          f"{_cell(flag.why)} | {_cell(source)} `{flag.ref}` |")
-    elif result.verdict == "UNKNOWN DRUG":
-        lines.append("A prescribed name could not be read, so it was not checked. See the table below.")
-    elif prescribed:
+    elif prescribed and not unread_lines(result):
         lines.append("No flag found in DDInter or the rule tables. This is not proof of safety.")
+    unread = unread_lines(result)
+    if unread:
+        lines += ["", "### Names that were not read", ""] + [f"- {line}" for line in unread]
     lines += ["", "## Names as read", "", "| List | Written | Read as | How |", "|---|---|---|---|"]
     for label, group in (("prescribed", result.prescribed), ("current", result.current)):
         for name in group:
-            lines.append(f"| {label} | {_cell(name.written)} | {_cell(name.drug or 'NOT READ')} | {_cell(name.how)} |")
+            how = name.how + (f"; closest: {', '.join(name.suggestions)}" if name.suggestions else "")
+            lines.append(f"| {label} | {_cell(name.written)} | {_cell(name.drug or 'NOT READ')} | {_cell(how)} |")
     lines += ["", "## Pairs with no DDInter record", ""]
     if result.no_record:
         lines.append("No record is not proof of safety: DDInter may simply not hold the pair.")
@@ -722,6 +765,7 @@ def write_outputs(output_dir: Path, *, patient: Patient, patient_path: Path, pre
             "n_flags": len(result.flags),
             "prescribed": sorted({n.drug for n in result.prescribed if n.drug}),
             "unknown_drugs": unread,
+            "did_you_mean": {n.written: list(n.suggestions) for n in result.prescribed if n.drug is None},
         },
         data={
             "flags": [asdict(f) for f in result.flags],
@@ -811,6 +855,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Verdict: {result.verdict} ({len(result.flags)} flags)")
     for flag in result.flags:
         print(f"  {flag.level:8} {flag.type:15} {flag.new_drug} x {flag.clashes_with} [{flag.ref}]")
+    for line in unread_lines(result):
+        print(f"  NOT READ {line}")
     print(f"Report: {args.output.name}/report.md")
     return 0
 

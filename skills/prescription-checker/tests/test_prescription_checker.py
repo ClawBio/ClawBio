@@ -111,6 +111,24 @@ def test_unknown_prescribed_name_gives_unknown_drug_verdict():
     assert result.verdict == "UNKNOWN DRUG"
 
 
+def test_unread_name_suggests_the_closest_names_but_does_not_use_them():
+    lexicon = rx.Lexicon({"clopidogrel", "amlodipine", "amiloride", "furosemide"}, {"lasix": ["furosemide"]})
+    name = lexicon.resolve("clopidogrl xyz 75 mg")[0]
+    assert name.drug is None
+    assert name.suggestions[0] == "clopidogrel"
+    assert lexicon.resolve("amlo")[0].suggestions[0] == "amlodipine"
+    assert lexicon.resolve("lasx")[0].suggestions == ("furosemide (as 'lasix')",)
+    assert lexicon.resolve("qqqzzzxxxk")[0].suggestions == ()
+
+
+def test_unknown_drug_report_asks_the_prescriber_to_confirm():
+    ddi, rules = bundled()
+    result = rx.check(patient(current_medications=["apixaban"]), ["clopidogrl xyz"], ddi, rules)
+    assert result.verdict == "UNKNOWN DRUG" and not result.flags
+    [line] = rx.unread_lines(result)
+    assert "Did you mean clopidogrel?" in line and "Confirm" in line
+
+
 def test_class_rule_fills_a_gap_in_ddinter(tmp_path):
     ddi, rules = synthetic(tmp_path, [("DDInter1", "Abacavir", "DDInter2", "Orlistat", "Moderate")])
     result = rx.check(patient(current_medications=["Diazepam 5 mg"]), ["oxycodone"], ddi, rules)
@@ -646,7 +664,8 @@ None: every pair checked has a DDInter record.
     "prescribed": [
       "ibuprofen"
     ],
-    "unknown_drugs": []
+    "unknown_drugs": [],
+    "did_you_mean": {}
   },
   "data": {
     "flags": [
@@ -736,43 +755,50 @@ None: every pair checked has a DDInter record.
         "list": "prescribed",
         "written": "ibuprofen",
         "drug": "ibuprofen",
-        "how": "exact"
+        "how": "exact",
+        "suggestions": []
       },
       {
         "list": "current",
         "written": "Apixaban 2.5 mg",
         "drug": "apixaban",
-        "how": "exact"
+        "how": "exact",
+        "suggestions": []
       },
       {
         "list": "current",
         "written": "Furosemide 40 mg",
         "drug": "furosemide",
-        "how": "exact"
+        "how": "exact",
+        "suggestions": []
       },
       {
         "list": "current",
         "written": "Lisinopril 10 mg",
         "drug": "lisinopril",
-        "how": "exact"
+        "how": "exact",
+        "suggestions": []
       },
       {
         "list": "current",
         "written": "Digoxin 62.5 micrograms",
         "drug": "digoxin",
-        "how": "exact"
+        "how": "exact",
+        "suggestions": []
       },
       {
         "list": "current",
         "written": "Metoprolol succinate XL 47.5 mg",
         "drug": "metoprolol",
-        "how": "salt word removed"
+        "how": "salt word removed",
+        "suggestions": []
       },
       {
         "list": "current",
         "written": "Alendronic acid 70 mg",
         "drug": "alendronic acid",
-        "how": "exact"
+        "how": "exact",
+        "suggestions": []
       }
     ],
     "no_record_pairs": [],

@@ -122,7 +122,7 @@ You are **Prescription Checker**, a specialised ClawBio agent for prescribing sa
 
 ## Workflow
 
-1. **Resolve names**: remove brackets, doses, forms (inhaler, eye drops, XL) and salt words (succinate); map brand to generic (`data/synonyms.csv`); split combinations (levodopa/carbidopa); accept a typo only when exactly one name is within 2 edits.
+1. **Resolve names**: remove brackets, doses, forms (inhaler, eye drops, XL) and salt words (succinate); map brand to generic (`data/synonyms.csv`); split combinations (levodopa/carbidopa); accept a typo only when exactly one name is within 2 edits. A name still not read is never guessed: the report lists up to 3 closest known names (names that start with what was written, then `difflib` close matches) and asks the prescriber to confirm one and run the check again.
 2. **Drug-drug**: DDInter Major → AVOID, Moderate → CAUTION, Minor → MONITOR, ungraded (Unknown) → REVIEW. A missing pair is listed as "no record", never as safe.
 3. **Class rules**: `data/class_interaction_rules.csv`, shown when DDInter is silent, ungraded or milder.
 4. **Drug-condition**: `data/drug_condition_rules.csv`; one flag per rule and drug; bracketed context in a condition is ignored; age-limited rules are listed under "Not checked" when the age is missing.
