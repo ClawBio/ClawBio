@@ -335,6 +335,7 @@ CHAINING: dict[str, list[str]] = {
     # As each SKILL.md's "Chaining partners" / "Chaining Partners" section lists them.
     "microbiome-read-profiler": ["microbiome-cohort-stats", "claw-metagenomics"],
     "microbiome-cohort-stats": ["microbiome-read-profiler", "claw-metagenomics"],
+    "microbiome-pipeline": ["microbiome-read-profiler", "microbiome-cohort-stats"],
 }
 
 

@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 113,
+  "skill_count": 114,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -3114,6 +3114,59 @@
       "chaining_partners": [
         "microbiome-read-profiler",
         "claw-metagenomics"
+      ],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
+      "name": "microbiome-pipeline",
+      "cli_alias": "microbiome-pipeline",
+      "description": "One command from shotgun metagenomic FASTQ reads to a cohort comparison: runs microbiome-read-profiler (fastp, Kraken2, Bracken) and then microbiome-cohort-stats on its species tables, unchanged, and writes one complete report that merges both stage reports verbatim (read QC, classification, sample QC, diversity, differential abundance, figures) and says plainly when a stage was skipped or failed.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run microbiome-pipeline --demo",
+      "dependencies": [
+        "python>=3.12",
+        "pandas"
+      ],
+      "tags": [
+        "microbiome",
+        "metagenomics",
+        "pipeline",
+        "shotgun",
+        "kraken2",
+        "bracken",
+        "cohort-comparison",
+        "womens-and-newborn-health"
+      ],
+      "trigger_keywords": [
+        "microbiome pipeline",
+        "run the microbiome pipeline on these reads",
+        "analyse these fastq files and compare the groups",
+        "reads to report",
+        "fastq to cohort comparison",
+        "run the whole microbiome pipeline on my fastq files",
+        "from shotgun reads to a group comparison in one command",
+        "profile my metagenomic reads and compare mothers and infants",
+        "kraken2 bracken and then cohort statistics in one go",
+        "do my groups differ, starting from raw fastq"
+      ],
+      "chaining_partners": [
+        "microbiome-read-profiler",
+        "microbiome-cohort-stats"
       ],
       "license": "MIT",
       "model_license": "",
