@@ -149,8 +149,8 @@ def test_proposed_default_accompanies_each_inline_value(demo_out):
     assert "k = 5 for A, k = 5 for B; proposed default" in da
     na = section(text, "Not assessed")
     assert "Positive controls: listed, not evaluated (proposed default)" in na
-    warn = text.split("> **DATA QUALITY WARNING**", 1)[1].split("\n\n", 1)[0]
-    nc = next(ln for ln in warn.splitlines() if "Negative control NC1 flagged" in ln)
+    warns = json.loads((demo_out() / "result.json").read_text())["data"]["warnings"]
+    nc = next(w for w in warns if "Negative control NC1 flagged" in w)
     assert "placeholder rule (proposed default)" in nc
     assert "not yet signed off" not in text.replace("minimum is a proposed default, not yet signed off", "")
 

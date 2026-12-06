@@ -50,7 +50,7 @@ metadata:
       type: file
       format:
         - md
-      description: Header, DATA QUALITY WARNING, read QC, classification, QC gates, Limitations, Not assessed, disclaimer
+      description: Header, read QC, classification, QC gates, Limitations, Not assessed, disclaimer (no warning block; every warning is in result.json data.warnings)
     - name: report_html
       type: file
       format:
@@ -194,13 +194,13 @@ You are **Microbiome Read Profiler**, a specialised ClawBio agent for shotgun me
 1. **Validate** (prescriptive): input exists; sample sheet columns and `sample_type`; tools on PATH (`kraken2`, `bracken` required; `fastp` optional); database `.k2d` files; the `--output` folder guard (see CLI Reference).
 2. **Discover** (prescriptive): group files into samples (paired / interleaved / single-end); flag lone mates and duplicate IDs.
 3. **Scan** (prescriptive): read each file to the end; 4-line structure (a header not starting with `@` = `malformed_fastq`, checked before `truncated_fastq`); mate ID agreement; read-length distribution; quality characters of the first 10,000 records (one = "placeholder"; 2-4 = "binned (n characters: …)", cut-off TODO(science-lead); more = "varied"). Any failure → exclusion with reason.
-4. **Read QC** (prescriptive): if fastp is on PATH and `--skip-fastp` is not given: `fastp -i R1 [-I R2] -o T1 [-O T2] -j J -h H -w T` with fastp's defaults only. Interleaved files are split first and fed as pairs. Trimmed reads go to a new temporary folder `.tmp_mrp_*` under `--output`, removed after the sample (also on failure); it needs free disk for one sample's uncompressed trimmed reads (about 2-3x the gzip size). A run killed mid-sample leaves that folder behind: the next run lists it in the warnings and leaves it for the user to delete. polyG trimming is decided by fastp from R1's first read name (fastp `src/evaluator.cpp`); the skill applies the same prefix test and records per sample "enabled by fastp auto-detection (read name starts with X)" or "not enabled: first read name starts with X…; -g not passed (TODO(science-lead))". SRA downloads named `@SRR…` never trigger it. The JSON is kept as `fastp/<id>.json` (paths in `command` reduced to file names); the HTML is not kept. Missing fastp → "read QC (fastp) not run: fastp not found" and the raw reads are profiled.
+4. **Read QC** (prescriptive): if fastp is on PATH and `--skip-fastp` is not given: `fastp -i R1 [-I R2] -o T1 [-O T2] -j J -h H -w T` with fastp's defaults only. Interleaved files are split first and fed as pairs. Trimmed reads go to a new temporary folder `.tmp_mrp_*` under `--output`, removed after the sample (also on failure); it needs free disk for one sample's uncompressed trimmed reads (about 2-3x the gzip size). A run killed mid-sample leaves that folder behind: the next run lists it in `result.json` `data.warnings` and on the terminal (a housekeeping notice, not in the report) and leaves it for the user to delete. polyG trimming is decided by fastp from R1's first read name (fastp `src/evaluator.cpp`); the skill applies the same prefix test and records per sample "enabled by fastp auto-detection (read name starts with X)" or "not enabled: first read name starts with X…; -g not passed (TODO(science-lead))". SRA downloads named `@SRR…` never trigger it. The JSON is kept as `fastp/<id>.json` (paths in `command` reduced to file names); the HTML is not kept. Missing fastp → "read QC (fastp) not run: fastp not found" and the raw reads are profiled.
 5. **Read length** (prescriptive): `--read-length N` needs `database<N>mers.kmer_distrib` exactly (else the sample is excluded as `no_kmer_distrib`); otherwise the most common length of the reads Kraken2 will see (after fastp when it ran) → nearest file, ties to the shorter (rule TODO(science-lead)). A database with no kmer_distrib file at all → the whole run is "not run: Kraken2 database incomplete" (exit 1).
 6. **Kraken2** (prescriptive): `kraken2 --db DB --threads T --confidence C [--paired] [--gzip-compressed] --report kreports/<id>.kreport --output - <reads>`. An unreadable report → `kraken2_failed`.
 7. **Bracken** (prescriptive): skipped and `no_reads_classified` if Kraken2 classified nothing; else `bracken -d DB -i kreports/<id>.kreport -o bracken_raw/<id>.bracken -w kreports/<id>.bracken.kreport -r L -l S -t TH`. Error or no output → exclusion.
 8. **Host row** (prescriptive): copy to `bracken/<id>.bracken` without `Homo sapiens` (taxid 9606); `fraction_total_reads` recomputed over the remaining rows (TODO(science-lead)).
 9. **Record** (prescriptive): per sample from the tools' files: fastp counts, Kraken2 totals, Homo sapiens estimate, species-level taxa (rank `S` rows) in the Kraken2 report vs rows kept by Bracken, Bracken reads after host removal; classified % per sheet group; warn-only gates.
-10. **Generate** (prescriptive): `tables/read_summary.csv`, `result.json`, `report.md`, `report.html`, then `reproducibility/` last.
+10. **Generate** (prescriptive): `tables/read_summary.csv`, `result.json` (every warning in `data.warnings`), `report.md`, `report.html`, then `reproducibility/` last. No warning block (team decision, 6 Dec 2026): each scientific warning appears as a run-triggered Limitations / Not assessed bullet or in a table Status column (`profiled; too few reads (warn)`, `profiled; mostly human (warn)`, `excluded: <reason>`); housekeeping notices (files removed from an earlier run, leftover temporary folders) go to the terminal and `result.json` only. In `report.html` the command list and the fastp settings table are collapsed (`<details>`, closed on screen, expanded for print); `report.md` keeps them in full.
 11. **Explain** (flexible): the agent summarises the report, repeats every exclusion and warning, and gives the printed next-step command.
 
 ## CLI Reference
@@ -283,8 +283,8 @@ Real run, 5 Dec 2026 (public SRA run SRR38402476, Standard-8, confidence 0, fast
 
 ```
 output_directory/
-├── report.md                  # Header, DATA QUALITY WARNING, read QC, classification, gates, Methods, Limitations (only if triggered), Not assessed, disclaimer
-├── report.html                # HtmlReportBuilder: cards, alert box, tables, disclaimer
+├── report.md                  # Header, read QC, classification, gates, Methods, Limitations (only if triggered), Not assessed, disclaimer
+├── report.html                # HtmlReportBuilder: cards, tables, collapsed command record, disclaimer
 ├── result.json                # write_result_json: summary counts, per-sample record, datasets
 ├── tables/
 │   └── read_summary.csv       # One row per sample: every record field
@@ -331,6 +331,7 @@ Run-triggered Limitations bullets and their conditions: read QC not run (fastp s
 
 ## Gotchas
 
+- **You will want to look for a DATA QUALITY WARNING block, or call a run clean because there is none.** Do not. Every warning is in `result.json` `data.warnings`; the report shows it as a Limitations / Not assessed bullet or in the Classification Status column. Read and repeat those.
 - **You will want to copy a Kraken2 confidence from another pipeline.** Do not. Measured 5 Dec 2026 on SRR38402476 (1,283,530 pairs, 151 bp, no fastp) with Standard-8: `--confidence 0.2` (claw-metagenomics' constant) classified 1.15% of reads; 0.1 → 25.97%; 0.05 → 67.74%; 0 → 89.84%. The reverse also holds: a high classified share at confidence 0 does not mean the reads were classified correctly; it is an upper bound including misassigned reads, and low-count species are the most likely false positives. Bracken `-t 10` removed 534 of 647 species-level taxa on that run after fastp.
 - **You will want to call the Homo sapiens count "host reads" or "removed".** Do not. Say "Homo sapiens reads (Kraken2 estimate)": a capped database misses some human reads, human reads can land on microbial taxa with contaminated references (Gihawi et al. 2023), and it is not an alignment-based measure. The row is dropped from `bracken/`; the reads stay in the FASTQ.
 - **You will want to say a run's "host-depleted" label was wrong.** Do not. State what was measured: on SRR38402476 (described by its submitter as host-depleted) Kraken2 at confidence 0 assigned 7.14% of reads to Homo sapiens before fastp and 6.40% after; not confirmed by alignment to a human reference.

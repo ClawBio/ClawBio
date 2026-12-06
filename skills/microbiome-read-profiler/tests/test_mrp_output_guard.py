@@ -113,7 +113,8 @@ def test_rerun_deletes_only_recorded_files(mrp, fake_tools, fake_db, tmp_path):
     res = json.loads((out / "result.json").read_text())
     assert "bracken/S2.bracken" not in res["data"]["run_files"]
     assert "bracken/S1.bracken" in res["data"]["run_files"]
-    assert "removed" in (out / "report.md").read_text()
+    assert any("were removed" in w for w in res["data"]["warnings"])  # housekeeping: not in the report
+    assert "were removed" not in (out / "report.md").read_text()
 
 
 def test_previous_run_recorded_in_checksums_only_is_cleared(mrp, fake_tools, fake_db, paired_dir, tmp_path):
@@ -294,4 +295,4 @@ def test_leftover_temp_folder_is_reported_not_deleted(mrp, fake_tools, fake_db, 
     assert (left / "S1_qc_1.fastq").is_file()
     res = json.loads((out / "result.json").read_text())
     assert res["data"]["leftover_temp_folders"] == [".tmp_mrp_abc123"]
-    assert ".tmp_mrp_abc123" in (out / "report.md").read_text()
+    assert any(".tmp_mrp_abc123" in w for w in res["data"]["warnings"])  # housekeeping: not in the report

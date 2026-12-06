@@ -109,6 +109,10 @@ no negative controls were given.
 | `insufficient_evidence_zeros` | q < 0.05, but observed in too few samples of the higher group: abstained |
 | `not_significant` | q >= 0.05 |
 
+The report has no warning block: every warning is in `result.json` (`data.warnings`), and the
+report shows it in the Sample QC or Negative controls table, or as a Limitations / Not assessed
+bullet (e.g. pairing ignored, a group too small, a test that abstained).
+
 `result.json` counts each of these in `summary`. `classified_share_differs_between_groups` is
 `null` when no profiling record was given (not assessed).
 

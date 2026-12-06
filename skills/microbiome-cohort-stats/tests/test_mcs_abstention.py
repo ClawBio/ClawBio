@@ -128,7 +128,8 @@ def test_dirty_negative_control_warns_at_batch_level_and_excludes_no_biological_
     nc = {c["sample_id"]: c for c in result(out)["data"]["negative_controls"]}
     assert nc["NC1"]["passed"] is False and "Cutibacterium acnes" in nc["NC1"]["top_species"]
     text = report(out)
-    assert "DATA QUALITY WARNING" in text and lines_with(text, "NC1")
+    assert "DATA QUALITY WARNING" not in text and lines_with(text, "NC1")
+    assert any("Negative control NC1 flagged" in w for w in result(out)["data"]["warnings"])
     assert "Cutibacterium acnes" in text
     assert excluded_ids(out) == {"A07"}  # only the depth gate excluded anything
     assert result(out)["summary"]["negative_controls_flagged"] == 1
@@ -278,9 +279,9 @@ def test_empty_input_directory_is_an_error_not_a_confident_result(analyse, tmp_p
 
 # --------------------------------------------------------------------------- report honesty
 
-def test_report_carries_the_warning_block_and_the_reasons_for_every_abstention(demo_out):
+def test_report_has_no_warning_block_but_the_reasons_for_every_abstention(demo_out):
     text = report(demo_out())
-    assert "DATA QUALITY WARNING" in text
+    assert "DATA QUALITY WARNING" not in text
     assert lines_with(text, "A07", "50,000")
     assert lines_with(text, "NC1")
     assert lines_with(text, "insufficient evidence") and "## Not assessed" in text
@@ -320,11 +321,11 @@ def test_pair_id_across_groups_runs_unpaired_tests_and_does_not_abstain(analyse)
     assert result(out)["data"]["beta"]["global"]["permanova_p"] is not None
 
 
-def test_pair_id_run_repeats_the_pairing_warning_in_warning_block_limitations_and_not_assessed(analyse):
+def test_pair_id_run_keeps_the_pairing_warning_in_result_json_limitations_and_not_assessed(analyse):
     rc, out = analyse(PAIRED / "bracken", PAIRED / "sample_sheet.csv")
     text = report(out)
-    warning = text.split("## ", 1)[0]
-    assert "DATA QUALITY WARNING" in warning and "pairing" in warning.lower()
+    assert "DATA QUALITY WARNING" not in text
+    (warning,) = [w for w in result(out)["data"]["warnings"] if w.startswith("Pairing ignored")]
     assert "not independent" in warning.lower() and "approximate" in warning.lower()
     limits = _section(text, "Limitations").lower()
     assert "pairing" in limits and "not independent" in limits and "approximate" in limits

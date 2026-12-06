@@ -222,7 +222,11 @@ def test_stale_stage_folder_is_not_reported_as_this_run(mp, fake_runner, real_in
     assert (out / "stats" / "result.json").exists()  # never deleted
     checksums = (out / "reproducibility" / "checksums.sha256").read_text()
     assert "stats/" not in checksums
-    assert "earlier run" in (out / "report.md").read_text()
+    md = (out / "report.md").read_text()
+    assert "DATA QUALITY WARNING" not in md
+    not_assessed = md.split("\n## Not assessed\n", 1)[1].split("\n## ", 1)[0]
+    assert ("- Stage 2: stats/ holds files from an earlier run, not from this run; they are not reported or "
+            "checksummed") in not_assessed
 
 
 # ----------------------------------------------------------------- --check

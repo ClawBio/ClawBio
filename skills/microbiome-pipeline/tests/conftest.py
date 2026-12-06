@@ -2,7 +2,7 @@
 
 The stages are never run here except in the end-to-end and integration tests: `fake_runner`
 replaces the stage runner with a fake that writes a minimal stage output folder (result.json,
-report.md with a DATA QUALITY WARNING block, report.html and, for the read profiler, bracken/
+data.warnings, report.md (no warning block), report.html and, for the read profiler, bracken/
 and sample_sheet.csv) so the pipeline logic can be tested offline and fast.
 """
 from __future__ import annotations
@@ -46,8 +46,9 @@ PNG_1PX = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000
                         "000002000154a24f5d0000000049454e44ae426082")
 
 
-def fake_report(key: str, warnings: list[str], drop: tuple[str, ...] = ()) -> str:
-    """A stage report.md shaped like the real ones (5 Dec 2026): header, DQW block, `## ` sections."""
+def fake_report(key: str, drop: tuple[str, ...] = ()) -> str:
+    """A stage report.md shaped like the real ones (6 Dec 2026): header, then `## ` sections. No warning
+    block: the stages keep their warnings in result.json data.warnings."""
     if key == "reads":
         sections = {
             "Read QC (fastp)": "Status: fake fastp.\n\n| Sample | Pairs |\n|---|---|\n| S1 | 10 |\n\n"
@@ -77,8 +78,6 @@ def fake_report(key: str, warnings: list[str], drop: tuple[str, ...] = ()) -> st
         header = ("**Date**: 2026-12-05 10:00 UTC\n**Skill**: microbiome-cohort-stats v0.0.1\n"
                   "**Groups tested**: a (n=1), b (n=1)")
     parts = [f"# Fake {key} report", "", header, ""]
-    if warnings:
-        parts += ["> **DATA QUALITY WARNING**"] + [f"> - {w}" for w in warnings] + [""]
     for title, body in sections.items():
         if not any(title.startswith(d) for d in drop):
             parts += [f"## {title}", "", body, ""]
@@ -118,8 +117,8 @@ class FakeRunner:
                 "skill": skill, "version": "0.0.1", "completed_at": "2026-12-05T10:00:00+00:00",
                 "input_checksum": "sha256:" + "ab" * 32, "datasets": [
                     {"namespace": "file://localhost", "name": "fake-db", "version": "2025-04-02"}],
-                "summary": summary, "data": {}}))
-            (out / "report.md").write_text(fake_report(stage.key, o["warnings"], o["drop_sections"]))
+                "summary": summary, "data": {"warnings": o["warnings"]}}))
+            (out / "report.md").write_text(fake_report(stage.key, o["drop_sections"]))
             (out / "report.html").write_text("<html></html>")
             if stage.key == "reads" and o["samples_profiled"]:
                 (out / "bracken").mkdir(exist_ok=True)

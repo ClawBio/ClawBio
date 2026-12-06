@@ -4,6 +4,7 @@ conftest.py, whose report.md files are shaped like the real ones."""
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import shutil
 import subprocess
@@ -50,7 +51,8 @@ def _bullets(lines):
 
 def test_report_is_one_document_in_the_agreed_order(run_out):
     md = (run_out / "report.md").read_text()
-    order = ["# Microbiome Pipeline Report", "DATA QUALITY WARNING", "## Summary",
+    assert "DATA QUALITY WARNING" not in md
+    order = ["# Microbiome Pipeline Report", "## Summary",
              "## Part 1: Reads to species tables", "## Part 2: Group comparison", "## Methods",
              "## Defaults awaiting sign-off", "## Limitations", "## Not assessed", "## Reproducibility",
              "## Disclaimer"]
@@ -142,11 +144,16 @@ def test_header_names_inputs_database_tools_and_stage_status(run_out):
     assert "hold the same content split by stage" in head
 
 
-def test_one_merged_warning_box_with_stage_prefixes(run_out):
+def test_no_merged_warning_block_stage_warnings_stay_in_result_json(run_out):
     md = (run_out / "report.md").read_text()
-    assert md.count("DATA QUALITY WARNING") == 1
-    assert "> - Stage 1: reads warning one" in md and "> - Stage 2: stats warning one" in md
-    assert md.index("Stage 1: reads warning one") < md.index("## Summary")
+    page = (run_out / "report.html").read_text()
+    assert "DATA QUALITY WARNING" not in md and "DATA QUALITY WARNING" not in page
+    assert "Stage 1: reads warning one" not in md and "Stage 2: stats warning one" not in md
+    res = json.loads((run_out / "result.json").read_text())
+    by_key = {s["key"]: s for s in res["data"]["stages"]}
+    assert by_key["reads"]["warnings"] == ["reads warning one"]
+    assert by_key["stats"]["warnings"] == ["stats warning one"]
+    assert {s["warnings_source"] for s in by_key.values()} == {"result.json data.warnings"}
 
 
 def _summary_rows(md):
@@ -397,3 +404,43 @@ def test_absolute_path_in_a_stage_section_does_not_reach_shared_outputs(mp, fake
         assert str(Path.home()) not in text, name
     md = (out / "report.md").read_text()
     assert "| S1 | passed |" in md and "S1.bracken" in md and "y.csv." in md  # the rest of the text is kept
+
+
+# ----------------------------------------------------------------- report.html: long records collapsed
+
+def _details_blocks(page: str) -> list[tuple[str, str]]:
+    """(opening tag, inner html) of every <details> element."""
+    return re.findall(r"(<details[^>]*>)(.*?)</details>", page, re.S)
+
+
+def test_html_collapses_the_command_record_closed_by_default(run_out):
+    page = (run_out / "report.html").read_text()
+    blocks = _details_blocks(page)
+    cmd = [(tag, inner) for tag, inner in blocks if "Commands run (1 command) - show" in inner]
+    assert len(cmd) == 1
+    tag, inner = cmd[0]
+    assert " open" not in tag
+    assert "kraken2 --db $KRAKEN2_DB" in inner
+    # the heading stays visible, outside the collapsed block
+    assert page.index('id="commands-run"') < page.index("Commands run (1 command) - show")
+
+
+def test_html_collapses_read_qc_settings_but_not_results(run_out):
+    page = (run_out / "report.html").read_text()
+    blocks = _details_blocks(page)
+    assert any("Read QC settings (1 setting) - show" in inner for _, inner in blocks)
+    joined = " ".join(inner for _, inner in blocks)
+    for kept in ("Classified %", "Sample QC", "Limitations", "Not assessed", "Disclaimer", "Global | 0.5"):
+        assert kept not in joined, kept
+
+
+def test_html_collapsed_blocks_print_expanded(run_out):
+    page = (run_out / "report.html").read_text()
+    assert "@media print" in page and "details.record-details" in page
+    assert "beforeprint" in page
+
+
+def test_report_md_keeps_the_command_record_uncollapsed(run_out):
+    md = (run_out / "report.md").read_text()
+    assert "<details" not in md
+    assert "### Commands run" in md and "kraken2 --db $KRAKEN2_DB" in md

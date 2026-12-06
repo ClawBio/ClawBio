@@ -9,9 +9,12 @@ skills, unchanged, one after the other, each into its own folder:
    and `result.json` ([run guide](microbiome-cohort-stats.md))
 
 The pipeline adds no science. It writes ONE complete report (`report.md` and a single-page
-`report.html` with the figures embedded): header, one warning box, a short Summary, Part 1 (the
+`report.html` with the figures embedded): header, a short Summary, Part 1 (the
 read profiler's sections), Part 2 (the cohort statistics sections), then merged Methods, Defaults
-awaiting sign-off, Limitations and Not assessed. Every section is copied verbatim from a stage's
+awaiting sign-off, Limitations and Not assessed. There is no warning box: each stage's warnings are
+in `result.json` (`data.stages[].warnings`), and the report shows them as the stages' Limitations /
+Not assessed bullets and table statuses. In `report.html` the command list and the fastp settings
+table are collapsed (click to show; printed in full); `report.md` keeps everything in full. Every section is copied verbatim from a stage's
 report; every Summary value is read from a stage's `result.json`. Rules and limits:
 [`skills/microbiome-pipeline/SKILL.md`](../skills/microbiome-pipeline/SKILL.md).
 
@@ -64,7 +67,21 @@ Stage 1 receives `--metadata --kraken2-db --threads --confidence --read-length
 --bracken-threshold --skip-fastp --subsample-note --check`; stage 2 receives `--compare
 --cohort-note`. Flags you do not give are not passed, so each stage keeps its own default.
 
-## 4. What the pipeline reports
+## 4. Presenting it live
+
+Add `--observe` to open the live `clawbio observe` page (http://127.0.0.1:8765/) next to the run.
+It is a presentation aid and changes no result; the page is a separate local web server that keeps
+running after the run. Put `CLAWBIO_DEMO_PACE=1` in front to hold each step for 1 s for an audience
+(without it no pace is set).
+
+```bash
+CLAWBIO_DEMO_PACE=1 uv run python clawbio.py run microbiome-pipeline --demo --observe --output out/mpl-live
+CLAWBIO_DEMO_PACE=1 uv run python clawbio.py run microbiome-pipeline --input $I --metadata $M "${F[@]}" --observe --output $O
+```
+
+Stop the page with `pkill -f "clawbio.py observe --web"`. Another port: `CLAWBIO_OBSERVE_PORT=8799`.
+
+## 5. What the pipeline reports
 
 | Status | Meaning |
 |---|---|

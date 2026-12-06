@@ -158,6 +158,13 @@ share, the tool and database versions and these settings to the cohort report.
 | too few reads | warning: under 50,000 Bracken reads after host removal; cohort-stats excludes it |
 | placeholder qualities | one quality character in the whole file: fastp's quality filter means nothing |
 
+The report has no warning block. Every warning is in `result.json` (`data.warnings`); in the report,
+"mostly human" and "too few reads" are added to the sample's Status (`profiled; too few reads
+(warn)`), exclusions show their reason code, and run-level warnings are Limitations or Not assessed
+bullets. Notices about the output folder (files of an earlier run removed, leftover temporary
+folders) are printed in the terminal and kept in `result.json` only. In `report.html` the command
+list and the fastp settings table are collapsed (click to show; printed in full).
+
 Exclusion reasons (`reason_code`; `result.json` counts each as `summary.excluded_<code>`):
 
 | Code | Meaning |

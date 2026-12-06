@@ -80,7 +80,8 @@ def test_missing_bracken_output_is_exclusion(mrp, fake_tools, fake_db, paired_di
     assert row["status"] == "excluded" and row["reason_code"] == "no_bracken_output"
     assert _result(out)["summary"]["excluded_no_bracken_output"] == 1
     assert not (out / "bracken" / "S1.bracken").exists()
-    assert "DATA QUALITY WARNING" in (out / "report.md").read_text()
+    assert "DATA QUALITY WARNING" not in (out / "report.md").read_text()
+    assert any(w.startswith("S1 excluded: ") for w in _result(out)["data"]["warnings"])
 
 
 def test_bracken_failure_is_exclusion(mrp, tools, fake_tools, fake_db, paired_dir, tmp_path, monkeypatch):
@@ -829,4 +830,5 @@ def test_truncated_gzip_only_sample_header_states_what_happened(mrp, fake_tools_
     assert "fastp run with fastp's own defaults" not in md and "fastp run with fastp&#x27;s own defaults" not in html
     assert "completed, no sample profiled" in html and "fastp not run on any sample" in html
     assert "## Limitations" not in md and "<h2>Limitations</h2>" not in html
-    assert "DATA QUALITY WARNING" in md and "T1 excluded" in md
+    assert "DATA QUALITY WARNING" not in md and "| T1 |" in md and "excluded: truncated_gzip" in md
+    assert any(w.startswith("T1 excluded") for w in res["data"]["warnings"])

@@ -47,7 +47,7 @@ metadata:
       type: file
       format:
         - md
-      description: One merged report; header, one DATA QUALITY WARNING box, Summary, Part 1 (reads), Part 2 (group comparison), merged Methods, Defaults awaiting sign-off, Limitations, Not assessed, disclaimer
+      description: One merged report; header, Summary, Part 1 (reads), Part 2 (group comparison), merged Methods, Defaults awaiting sign-off, Limitations, Not assessed, disclaimer
     - name: report_html
       type: file
       format:
@@ -165,7 +165,7 @@ You are **Microbiome Pipeline**, a specialised ClawBio agent that chains two mic
 1. **Ordered stage list** (`STAGES` in `microbiome_pipeline.py`): each entry names the skill script, its output sub-folder, how its arguments are built and when it must not run
 2. **Stage runner**: each stage runs as a subprocess of its own script with the same Python (`sys.executable`); exit code and the tail of stderr are kept
 3. **Skip, never invent**: a stage after one that failed or was skipped does not run; its record has no summary and the report says "stage N not run: <reason>"
-4. **One merged report**: each stage's `report.md` split on its `## ` headings and copied verbatim into Part 1 / Part 2; Methods, Defaults awaiting sign-off, Limitations and Not assessed merged (stage 1 then stage 2, exact duplicate lines printed once); one warning box with stage prefixes; a short Summary table read from the stages' `result.json`
+4. **One merged report**: each stage's `report.md` split on its `## ` headings and copied verbatim into Part 1 / Part 2; Methods, Defaults awaiting sign-off, Limitations and Not assessed merged (stage 1 then stage 2, exact duplicate lines printed once); no warning box (each stage's warnings are in `result.json` `data.stages[].warnings` and, in the report, in that stage's Limitations / Not assessed and tables); a short Summary table read from the stages' `result.json`
 5. **`--check`**: the profiler's own `--check` plus a check that the sheet has what stage 2 needs; runs no tool
 6. **Output guard**: refuses a symlinked `--output` or a folder that is not an earlier run of this skill; deletes nothing
 
@@ -198,10 +198,13 @@ You are **Microbiome Pipeline**, a specialised ClawBio agent that chains two mic
 uv run python skills/microbiome-pipeline/microbiome_pipeline.py \
   --input <fastq_dir/> --metadata <sheet.csv> --kraken2-db <k2_db_dir> --output <dir> \
   [--compare A,B] [--cohort-note TEXT] [--threads N] [--confidence C] [--read-length N] \
-  [--bracken-threshold N] [--skip-fastp] [--subsample-note TEXT] [--check]
+  [--bracken-threshold N] [--skip-fastp] [--subsample-note TEXT] [--check] [--observe]
 
 uv run python clawbio.py run microbiome-pipeline --demo --output <dir>
+uv run python clawbio.py run microbiome-pipeline --demo --observe --output <dir>   # also opens the live observer page
 ```
+
+- **`--observe`** (presentation aid; changes no result): before stage 1, opens the live `clawbio observe` page (`http://127.0.0.1:8765/`, port from `CLAWBIO_OBSERVE_PORT`); starts `clawbio.py observe --web` only if nothing answers on that port. Not passed to any stage, not in the report, not in `reproducibility/commands.sh`. If the observer cannot start it prints "observer not available: <reason>" and the run goes on. Stop it with `pkill -f "clawbio.py observe --web"`. `CLAWBIO_DEMO_PACE=1` in front of the command holds each step for 1 s for an audience; `--observe` sets no pace.
 
 - Stage 1 receives `--metadata --kraken2-db --threads --confidence --read-length --bracken-threshold --skip-fastp --subsample-note --check`; stage 2 receives `--compare --cohort-note`. A flag the user did not give is not passed, so each stage keeps its own default. Without `--compare` nothing is chosen for the user: stage 2 applies its own rule for which groups to compare.
 - **Exit codes**: 0 = every stage that should run completed (also: no `--metadata`, so stage 2 was not needed; `--check` passed; `--demo`). 1 = a stage failed (non-zero exit, or no `result.json` of its own) or stage 2 could not run on stage 1's output (0 samples profiled, no sheet copy, no `bracken/`). 2 = bad command line (including a non-numeric `--threads`, `--confidence`, `--read-length` or `--bracken-threshold`, refused by argparse with the same types as stage 1), an unsafe `--output`, a stage that itself exited 2 (its usage error, e.g. an empty or invalid sample sheet, or an out-of-range flag value), or (`--check`) a sheet stage 2 cannot use. A report is written for 0 and 1, and for exit 2 when a stage exited 2 or `--check` found a sheet problem; not for a bad command line or an unsafe `--output` (nothing was run).
@@ -224,7 +227,7 @@ Runs stage 1's `--demo` (synthetic random reads; without a database it reports "
 | Stage completed | exit 0 and a fresh `result.json` | ClawBio output contract (AGENTS.md: every skill writes `result.json`) |
 | Stage 2 gate | `summary.samples_profiled` = 0 → not run | the profiler's own summary key |
 | Report sections | each stage's `report.md`, split on `## ` headings, copied verbatim; Methods, Defaults awaiting sign-off, Limitations, Not assessed merged stage 1 then stage 2, an exact duplicate line printed once (e.g. the stages' shared "Limits that apply to every run of this method are listed in the skill's SKILL.md."); Limitations is printed only for stages whose report has it, and the merged heading is left out when neither has; the stages' identical "No AI model is used at run time" Methods line printed once, in the header | the stage skills |
-| Summary values and warnings | Summary: fixed labels, values read from each stage's `result.json` `summary` (`samples_found`, `samples_profiled`, `samples_excluded`, `samples_passed`, `groups_tested`, `species_tested`, `species_called_clr_shift`, `species_called_presence_absence`, `species_insufficient_evidence_zero_guard`); warnings: the stage's `report.md` DATA QUALITY WARNING bullets, prefixed with the stage | the stage skills |
+| Summary values and warnings | Summary: fixed labels, values read from each stage's `result.json` `summary` (`samples_found`, `samples_profiled`, `samples_excluded`, `samples_passed`, `groups_tested`, `species_tested`, `species_called_clr_shift`, `species_called_presence_absence`, `species_insufficient_evidence_zero_guard`); warnings: the stage's `result.json` `data.warnings` list, verbatim, into `data.stages[].warnings` (not into the report) | the stage skills |
 
 No method, threshold or default of its own. Chaining pattern followed: `clawbio/cli.py` `run_skill` / `_run_full_profile` and `bio-orchestrator` `route_to_clawbio` (each skill a subprocess of its own script with the same Python, into `<output>/<skill>`).
 
@@ -247,10 +250,6 @@ Demo, 5 Dec 2026 (excerpt of `report.md`; Part 1 and Part 2 hold the stages' own
 **Stage 1: Read profiling (microbiome-read-profiler)**: completed (exit 0); stage reports: not run: Kraken2 database not found
 **Stage 2: Cohort statistics (microbiome-cohort-stats)**: completed (exit 0)
 
-> **DATA QUALITY WARNING**
-> - Stage 1: demoD excluded: truncated gzip stream (file ends before the end-of-stream marker); ...
-> - Stage 2: 1 sample(s) excluded: A07: reads < 50,000 (summed new_est_reads = 30,000)
-
 ## Summary
 
 | Measure | Value | From |
@@ -271,8 +270,8 @@ Demo, 5 Dec 2026 (excerpt of `report.md`; Part 1 and Part 2 hold the stages' own
 
 ```
 output_directory/
-├── report.md                  # ONE merged report: header, warning box, Summary, Part 1, Part 2, merged Methods ... disclaimer
-├── report.html                # The same page (HtmlReportBuilder): sticky section nav, figures embedded, links only to tables/ and reproducibility/
+├── report.md                  # ONE merged report: header, Summary, Part 1, Part 2, merged Methods ... disclaimer
+├── report.html                # The same page (HtmlReportBuilder): sticky section nav, figures embedded, command list and fastp settings collapsed (<details>, expanded for print), links only to tables/ and reproducibility/
 ├── result.json                # write_result_json: summary (stages_*), data.stages[] (status, exit, summary, warnings)
 ├── reads/                     # microbiome-read-profiler output folder (its own report, result.json, bracken/ ...)
 ├── stats/                     # microbiome-cohort-stats output folder (only when stage 2 ran)
@@ -297,6 +296,8 @@ output_directory/
 - **You will want to re-type a stage's number in your own words.** Quote the report's own row or sentence; the exact key (e.g. `species_q_below_threshold`) is in `result.json` `data.stages[].summary`, and the stage's SKILL.md defines what it counts.
 - **You will want to write a missing section yourself.** When a stage report lacks an expected section the merged report says "section not present in stage report"; say that, do not fill it.
 - **You will want to delete an old output folder to start clean.** The pipeline never deletes; it refuses a folder that is not its own. Choose a new `--output`.
+- **You will want to look for a DATA QUALITY WARNING box.** There is none (team decision, 6 Dec 2026). Each stage's warnings are in `result.json` `data.stages[].warnings`; in the report they are the stages' Limitations / Not assessed bullets and table statuses. Repeat those; never call a run clean because there is no box.
+- **You will want to present the `--observe` page as part of the result.** It is a presentation aid: a separate local web server (127.0.0.1) that keeps running after the run until stopped (`pkill -f "clawbio.py observe --web"`), and it shows function names as steps, not scientific findings. The report and `result.json` are the result.
 - **You will want to pass `--database-name` to stage 2.** Not needed: `--profiler-record` carries the database name and version from stage 1.
 
 ## Safety

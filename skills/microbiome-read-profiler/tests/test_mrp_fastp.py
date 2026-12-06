@@ -202,8 +202,11 @@ def test_placeholder_qualities_flagged(mrp, fake_tools_fastp, fake_db, paired_di
     (row,) = _result(out)["data"]["samples"]
     assert row["quality_placeholder"] is True
     assert _result(out)["summary"]["quality_placeholder_samples"] == 1
-    assert ("quality scores are placeholders: quality filtering is not meaningful for this sample"
-            in (out / "report.md").read_text())
+    assert ("S1: quality scores are placeholders: quality filtering is not meaningful for this sample"
+            in _result(out)["data"]["warnings"])
+    md = (out / "report.md").read_text()  # no warning block: the Limitations bullet and the QC table say it
+    assert "Where quality scores are placeholders, fastp's quality filter is not meaningful." in md
+    assert "| placeholder |" in md
 
 
 def test_check_prints_planned_fastp_command(mrp, fake_tools_fastp, fake_db, reads150, tmp_path, capsys):

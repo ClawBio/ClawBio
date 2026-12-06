@@ -121,10 +121,11 @@ def test_alpha_table_values_respect_the_diversity_bounds(demo_out):
 
 # --------------------------------------------------------------------------- report contract
 
-def test_report_md_has_header_warning_limitations_not_assessed_and_the_disclaimer(demo_out):
+def test_report_md_has_header_limitations_not_assessed_and_the_disclaimer(demo_out):
     text = report(demo_out())
     assert text.lstrip().startswith("# ") and "Microbiome" in text.splitlines()[0]
-    for needle in ("DATA QUALITY WARNING", "## Limitations", "## Not assessed", DISCLAIMER):
+    assert "DATA QUALITY WARNING" not in text
+    for needle in ("## Limitations", "## Not assessed", DISCLAIMER):
         assert needle in text, needle
     lower = text.lower()
     for needle in ("negative control", "seed", "999 perm", "spatial median", "illustrative"):
@@ -245,11 +246,6 @@ def test_demo_output_matches_snapshot(tmp_path):
 **Classified share**: classified share not provided; unequal database coverage not assessed
 **Data label**: SYNTHETIC test data, not from any person (first line of sample_sheet.csv)
 **Demo cohort**: SYNTHETIC, illustrative communities, not from any person. Planted here: 3 differing species, centroid shift with equal spread, 1 low-depth sample (A07, 30,000 reads), 1 dirty negative control, 1 group of 2. Unequal spread (PERMDISP abstention): see examples/unequal_spread/
-
-> **DATA QUALITY WARNING**
-> - 1 sample(s) excluded: A07: reads < 50,000 (summed new_est_reads = 30,000)
-> - Negative control NC1 flagged by the placeholder rule (proposed default), no failure limit set yet. It has 4,000 classified reads vs median passing-sample depth 122,959 (3.3%). Top species: Cutibacterium acnes (69.3%); Enterobacter cloacae (1.6%); Streptococcus salivarius (1.5%). Batch-level warning only. No samples were excluded because of it
-> - Group "C" has 2 passing samples (< 5): insufficient evidence, left out of all tests
 
 ## Sample QC
 
@@ -395,6 +391,7 @@ These are working defaults chosen by the team, not published thresholds, pending
 - Classified share: classified share not provided; unequal database coverage not assessed (give --profiler-record)
 - Transmission and strain sharing between related people (species-level profiles cannot show them)
 - Positive controls: listed, not evaluated (proposed default)
+- Group "C" has 2 passing samples (< 5): insufficient evidence, left out of all tests
 
 ---
 
@@ -1513,7 +1510,12 @@ These are working defaults chosen by the team, not published thresholds, pending
       "group_mean_method": "mean of the per-sample percentages (not pooled reads)",
       "samples_dropped_no_reads": [],
       "homo_sapiens_rows_removed": 0
-    }
+    },
+    "warnings": [
+      "1 sample(s) excluded: A07: reads < 50,000 (summed new_est_reads = 30,000)",
+      "Negative control NC1 flagged by the placeholder rule (proposed default), no failure limit set yet. It has 4,000 classified reads vs median passing-sample depth 122,959 (3.3%). Top species: Cutibacterium acnes (69.3%); Enterobacter cloacae (1.6%); Streptococcus salivarius (1.5%). Batch-level warning only. No samples were excluded because of it",
+      "Group \\"C\\" has 2 passing samples (< 5): insufficient evidence, left out of all tests"
+    ]
   }
 }\
 """, 'tables/alpha_diversity.csv': """\

@@ -65,10 +65,6 @@ def md_section_bullets(md: str, heading: str) -> list[str]:
     return [ln[2:] for ln in block.splitlines() if ln.startswith("- ")]
 
 
-def md_warnings(md: str) -> list[str]:
-    return [ln[4:] for ln in md.splitlines() if ln.startswith("> - ")]
-
-
 def table_html(h: str, tid: str) -> str:
     m = re.search(rf'<table id="{tid}">(.*?)</table>', h, re.S)
     assert m, f"table {tid} missing"
@@ -99,34 +95,32 @@ def test_html_figures_are_embedded(demo_out):
 
 # --------------------------------------------------------------------------- structure and parity
 
-def test_html_has_disclaimer_warning_block_and_every_section(demo_out):
+def test_html_has_disclaimer_every_section_and_no_warning_block(demo_out):
     h = page(demo_out())
     t = text_of(h)
     assert DISCLAIMER in t
-    assert "DATA QUALITY WARNING" in t
+    assert "DATA QUALITY WARNING" not in t and "No data quality warnings" not in t
     for sid in SECTIONS:
         assert f'id="{sid}"' in h, sid
         assert f'href="#{sid}"' in h, f"nav link {sid}"
     assert 'class="mcs-nav"' in h
-    # the warning block sits before the first result section
-    assert h.index("DATA QUALITY WARNING") < h.index('id="sample-qc"')
 
 
-def test_html_keeps_every_warning_limitation_and_not_assessed_item_of_report_md(demo_out):
+def test_html_keeps_every_limitation_and_not_assessed_item_of_report_md(demo_out):
     out = demo_out()
     md = (out / "report.md").read_text()
     t = text_of(page(out))
-    items = md_warnings(md) + md_section_bullets(md, "Limitations") + md_section_bullets(md, "Not assessed")
+    items = md_section_bullets(md, "Limitations") + md_section_bullets(md, "Not assessed")
     assert len(items) >= 10
     for it in items:
         assert norm(it) in t, it
 
 
-def test_html_keeps_every_warning_on_the_unequal_spread_run(spread_out):
+def test_html_keeps_every_limitation_on_the_unequal_spread_run(spread_out):
     out = spread_out()
     md = (out / "report.md").read_text()
     t = text_of(page(out))
-    for it in md_warnings(md) + md_section_bullets(md, "Limitations") + md_section_bullets(md, "Not assessed"):
+    for it in md_section_bullets(md, "Limitations") + md_section_bullets(md, "Not assessed"):
         assert norm(it) in t, it
 
 

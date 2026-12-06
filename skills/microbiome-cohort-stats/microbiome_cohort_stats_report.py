@@ -138,33 +138,18 @@ def warnings_list(res: dict, summary: dict) -> list[str]:
     if res["gated"]["sheet_only"]:
         w.append(f"{len(res['gated']['sheet_only'])} sample(s) in the sample sheet have no profile: "
                  + ", ".join(res["gated"]["sheet_only"]))
-    if res["gated"]["profile_only"]:
-        w.append(f"{len(res['gated']['profile_only'])} profile(s) have no row in the sample sheet "
-                 "(not analysed): " + ", ".join(res["gated"]["profile_only"]))
+    w += profile_only_warnings(res)
     if res["gated"]["gate_not_applied"]:
         w.append("Read-depth gate not applied (no read_count) for: " + ", ".join(res["gated"]["gate_not_applied"]))
-    for g, v in res["groups"].items():
-        if v["status"] != "tested":
-            w.append(f'Group "{g}" has {v["n_passing"]} passing samples (< {res["min_group_size"]}): '
-                     "insufficient evidence, left out of all tests")
-    if res["design_abstain"]:
-        w.append("insufficient evidence: paired/repeated design not supported in v0.1. subject_id repeats among "
-                 f"the compared samples: {', '.join(res['repeats'])}. No comparison was tested, and no sample was "
-                 "dropped to keep one per subject")
+    w += small_group_warnings(res)
+    w += design_warnings(res)
     if res["pairing"]:
         all_pairs = sorted({p for v in res["pairing"].values() for p in v})
         w.append(f"Pairing ignored in {summary['comparisons_with_ignored_pairing']} comparison(s). "
                  f"{len(all_pairs)} pair_id pair(s) link samples across compared groups. {PAIRING_TEXT}")
-    for t in [res["beta"].get("global", {}), *res["beta"].get("pairwise", [])]:
-        grp = " vs ".join(t.get("groups", []))
-        if t.get("abstain_reason") == "dispersion":
-            w.append(f"Beta diversity ({grp}): {t['verdict']} (PERMDISP p = {_p(t['permdisp_p'])}). Alpha diversity "
-                     "and differential abundance are still reported, with a spread caveat")
-        elif t.get("abstain_reason") == "no_within_group_variation":
-            w.append(f"Beta diversity ({grp}): {t['verdict']}")
-    if summary["permdisp_negative_radicand"]:
-        w.append(f"PERMDISP: {summary['permdisp_negative_radicand']} distance(s) to the spatial median had a "
-                 "negative radicand and were set to 0 (vegan betadisper behaviour)")
+    w += beta_abstain_warnings(res)
+    if radicand_warning(summary["permdisp_negative_radicand"]):
+        w.append(radicand_warning(summary["permdisp_negative_radicand"]))
     if summary.get("species_insufficient_evidence_zero_guard"):
         w.append(f"Differential abundance abstained on {summary['species_insufficient_evidence_zero_guard']} of "
                  f"{summary['species_q_below_threshold']} species with q < {res['params']['q_threshold']:g}. "
@@ -174,6 +159,60 @@ def warnings_list(res: dict, summary: dict) -> list[str]:
     pos = [r["sample_id"] for r in res["records"] if r["sample_type"] == "positive_control"]
     if pos:
         w.append(f"Positive control(s) listed, not evaluated ({PROPOSED}): " + ", ".join(pos))
+    return w
+
+
+# Each warning below is also printed in the report as a run-triggered bullet in Limitations or Not assessed
+# (team decision, 6 Dec 2026: no DATA QUALITY WARNING block; result.json data.warnings keeps the full list).
+
+def profile_only_warnings(res: dict) -> list[str]:
+    po = res["gated"]["profile_only"]
+    return [f"{len(po)} profile(s) have no row in the sample sheet (not analysed): " + ", ".join(po)] if po else []
+
+
+def small_group_warnings(res: dict) -> list[str]:
+    return [f'Group "{g}" has {v["n_passing"]} passing samples (< {res["min_group_size"]}): '
+            "insufficient evidence, left out of all tests" for g, v in res["groups"].items() if v["status"] != "tested"]
+
+
+def design_warnings(res: dict) -> list[str]:
+    if not res["design_abstain"]:
+        return []
+    return ["insufficient evidence: paired/repeated design not supported in v0.1. subject_id repeats among "
+            f"the compared samples: {', '.join(res['repeats'])}. No comparison was tested, and no sample was "
+            "dropped to keep one per subject"]
+
+
+def beta_abstain_warnings(res: dict) -> list[str]:
+    w = []
+    for t in [res["beta"].get("global", {}), *res["beta"].get("pairwise", [])]:
+        grp = " vs ".join(t.get("groups", []))
+        if t.get("abstain_reason") == "dispersion":
+            w.append(f"Beta diversity ({grp}): {t['verdict']} (PERMDISP p = {_p(t['permdisp_p'])}). Alpha diversity "
+                     "and differential abundance are still reported, with a spread caveat")
+        elif t.get("abstain_reason") == "no_within_group_variation":
+            w.append(f"Beta diversity ({grp}): {t['verdict']}")
+    return w
+
+
+def radicand_warning(n: int) -> str | None:
+    if not n:
+        return None
+    return (f"PERMDISP: {n} distance(s) to the spatial median had a negative radicand and were set to 0 "
+            "(vegan betadisper behaviour)")
+
+
+def record_problem_warnings(res: dict) -> list[str]:
+    """Profiling-record problems with no table of their own: a record written by another skill, missing keys."""
+    rec = res.get("profiler_record")
+    if not rec:
+        return []
+    w = []
+    if rec.get("foreign"):
+        w.append(f"Profiling record {rec['file']} was written by {rec['skill']}, not microbiome-read-profiler. "
+                 "Its datasets were not used as the profiler database. Check that the right result.json was given")
+    if rec["missing"]:
+        w.append(f"Profiling record {rec['file']}: missing " + "; ".join(rec["missing"]))
     return w
 
 
@@ -199,16 +238,15 @@ def coverage_warnings(res: dict) -> list[str]:
     rec = res.get("profiler_record")
     if not rec:
         return []
-    w = []
-    if rec.get("foreign"):
-        w.append(f"Profiling record {rec['file']} was written by {rec['skill']}, not microbiome-read-profiler. "
-                 "Its datasets were not used as the profiler database. Check that the right result.json was given")
+    foreign, missing = [], []
+    for x in record_problem_warnings(res):
+        (foreign if x.endswith("Check that the right result.json was given") else missing).append(x)
+    w = list(foreign)
     if res.get("coverage_differs"):
         w.append(f"Median classified shares are {res['params']['coverage_gap_pp']:g} or more percentage points "
                  f"apart ({PROPOSED}), so {COVERAGE_TEXT}. See Classified share in the header. Sizes of differences "
                  "are biased, so read directions only")
-    if rec["missing"]:
-        w.append(f"Profiling record {rec['file']}: missing " + "; ".join(rec["missing"]))
+    w += missing
     if res.get("record_samples_missing"):
         w.append(f"{len(res['record_samples_missing'])} passing sample(s) have no classified share in "
                  f"{rec['file']}: " + ", ".join(res["record_samples_missing"]))
@@ -241,6 +279,7 @@ def limitations(res: dict, is_demo: bool, db_name: str | None = None) -> list[st
         lim.append(TRANSMISSION_TEXT)
     if res.get("classified_share_ranges"):
         lim.append(f"{CLASSIFIED_ONLY_TEXT} See Classified share in the header.")
+    lim += [w for w in coverage_warnings(res) if COVERAGE_TEXT in w]
     if res["da"].get("status") == "tested" and res.get("coverage_differs"):
         lim.append(UNRAREFIED_DA_TEXT)
     if res["da"].get("abstained_zero_guard"):
@@ -257,6 +296,9 @@ def limitations(res: dict, is_demo: bool, db_name: str | None = None) -> list[st
         lim += [PERMDISP_TEXTS[0].format(p=prm["permdisp_abstain_p"]), PERMDISP_TEXTS[1]]
     if any(r["sample_type"] == "negative_control" for r in res["records"]):
         lim.append(NC_PLACEHOLDER_NOTE)
+    lim += record_problem_warnings(res)
+    if radicand_warning(res["counts"]["permdisp_negative_radicand"]):
+        lim.append(radicand_warning(res["counts"]["permdisp_negative_radicand"]))
     if res.get("sheet_label"):
         lim.append(f"Sample sheet label: {res['sheet_label']}. Communities are illustrative, and no finding "
                    "applies to real people.")
@@ -280,6 +322,9 @@ def not_assessed(res: dict, summary: dict) -> list[str]:
         na.append(f"Classified share: {NO_RECORD_TEXT} (give --profiler-record)")
     na.append("Transmission and strain sharing between related people (species-level profiles cannot show them)")
     na.append(f"Positive controls: listed, not evaluated ({PROPOSED})")
+    # run-triggered: what this run could not test (the same sentences are in result.json data.warnings)
+    na += small_group_warnings(res) + design_warnings(res) + beta_abstain_warnings(res)
+    na += profile_only_warnings(res)
     return na
 
 
@@ -898,7 +943,7 @@ def defaults_markdown(res: dict) -> list[str]:
     return L
 
 
-def render_markdown(res: dict, summary: dict, items: dict, warns: list[str], is_demo: bool,
+def render_markdown(res: dict, summary: dict, items: dict, is_demo: bool,
                     version: str, db_name: str | None = None) -> str:
     from datetime import datetime, timezone
 
@@ -906,12 +951,6 @@ def render_markdown(res: dict, summary: dict, items: dict, warns: list[str], is_
     L = [f"# {TITLE}", "", f"**Date**: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
          f"**Skill**: {SKILL_NAME} v{version}"]
     L += [f"**{k}**: {_md_note(v) if k.startswith('Cohort note') else v}" for k, v in items.items()]
-    L.append("")
-    if warns:
-        L.append("> **DATA QUALITY WARNING**")
-        L += [f"> - {w}" for w in warns]
-    else:
-        L.append("> No data quality warnings: no sample excluded, no control flagged, no abstention.")
     L += ["", "## Sample QC", ""]
     L += _md_table(*sample_qc_table(res))
     if res["gated"]["profile_only"]:
@@ -1097,10 +1136,6 @@ a { color:var(--m-link); }
 #alpha { --bar:var(--m-sky); } #beta { --bar:var(--m-sig-strong); } #differential-abundance { --bar:var(--m-pink); }
 #limitations { --bar:var(--m-warn-edge); } #not-assessed, #methods { --bar:var(--m-na-strong); }
 #defaults { --bar:var(--m-pd); }
-.mcs-warn { background:var(--m-warn-panel); border:1px solid var(--m-warn-edge); border-left:8px solid var(--m-warn-edge);
-  border-radius:12px; padding:12px 20px 10px; margin:16px 0; }
-.mcs-warn h3 { margin:0 0 6px; color:var(--m-warn-strong); font-size:1.08em; letter-spacing:.06em; }
-.mcs-ok-note { border-left:8px solid var(--m-ok-strong); background:var(--m-hover); border-radius:12px; padding:12px 18px; }
 ul.mcs-list { list-style:none; padding:0; margin:0; }
 ul.mcs-list li { display:flex; gap:12px; align-items:baseline; padding:7px 0; border-top:1px dashed var(--m-border); }
 ul.mcs-list li:first-child { border-top:none; }
@@ -1175,7 +1210,7 @@ code { background:var(--m-th); border-radius:5px; padding:1px 5px; font-size:.9e
   tbody tr[hidden] { display: table-row !important; }
   .mcs-figscroll { max-height:none; overflow:visible; }
   .mcs-sec { border:none; padding:0; }
-  .report-header, .mcs-band, .mb, .mcs-warn, .mcs-card {
+  .report-header, .mcs-band, .mb, .mcs-card {
     -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
 """
@@ -1304,19 +1339,11 @@ def _status_html(text: str) -> str:
     return _rich(text)
 
 
-def _warning_word(w: str) -> str:
-    low = w.lower()
-    if "sample(s) excluded" in low:
-        return "excluded"
-    if low.startswith("negative control ") and " flagged " in low:
-        return "flagged"
-    if "insufficient evidence" in low:
-        return "insufficient evidence"
-    if "not assessed" in low:
-        return "not assessed"
+def _not_assessed_word(x: str) -> str:
+    low = x.lower()
     if "not evaluated" in low:
         return "not evaluated"
-    return "warning"
+    return "insufficient evidence" if "insufficient evidence" in low else "not assessed"
 
 
 def _badged_list(items: list[str], word_for) -> str:
@@ -1437,20 +1464,14 @@ def summary_cards_html(summary: dict, q_threshold: float) -> str:
     return '<div class="mcs-cards">' + "".join(cards) + "</div>"
 
 
-def _html_overview(res: dict, summary: dict, items: dict, warns: list[str]) -> str:
-    if warns:
-        warn = ('<div class="mcs-warn" role="alert"><h3>DATA QUALITY WARNING</h3>'
-                + _badged_list(warns, _warning_word) + "</div>")
-    else:
-        warn = ('<p class="mcs-ok-note">No data quality warnings: no sample excluded, no control flagged, '
-                "no abstention.</p>")
+def _html_overview(res: dict, summary: dict, items: dict) -> str:
     legend = (f'<p class="mcs-legend">{_pd_badge()} marks a working default or placeholder rule, not yet signed '
               f'off (listed in <a href="#defaults">{DEFAULTS_TITLE}</a>). Status badges: '
               + " ".join(_badge(w) for w in ("passed", "excluded", "flagged", "insufficient evidence",
                                               "not assessed", "significant")) + "</p>")
     meta = '<dl class="mcs-meta">' + "".join(f"<dt>{_e(k)}</dt><dd>{_rich(v)}</dd>" for k, v in items.items()) + "</dl>"
     return _section("overview", "Overview",
-                    warn + summary_cards_html(summary, res["params"]["q_threshold"]) + legend + meta)
+                    summary_cards_html(summary, res["params"]["q_threshold"]) + legend + meta)
 
 
 def _html_defaults(res: dict) -> str:
@@ -1631,7 +1652,7 @@ def _html_reproducibility(items: dict, version: str, tables: list[Path]) -> str:
     return _section("reproducibility", "Reproducibility", meta + f"<ul>{rows}</ul>")
 
 
-def render_html(res: dict, summary: dict, items: dict, warns: list[str], is_demo: bool, version: str,
+def render_html(res: dict, summary: dict, items: dict, is_demo: bool, version: str,
                 figures: list[Path], db_name: str | None = None, tables: list[Path] | None = None) -> str:
     from datetime import datetime, timezone
 
@@ -1642,7 +1663,7 @@ def render_html(res: dict, summary: dict, items: dict, warns: list[str], is_demo
     b.add_raw_html(html_band(items))
     b.add_raw_html(html_nav(() if limitations(res, is_demo, db_name) else ("limitations",)))
     b.add_disclaimer()
-    b.add_raw_html(_html_overview(res, summary, items, warns))
+    b.add_raw_html(_html_overview(res, summary, items))
     b.add_raw_html(_html_sample_qc(res, summary))
     b.add_raw_html(_html_composition(res, figs))
     b.add_raw_html(_html_alpha(res, figs))
@@ -1657,8 +1678,7 @@ def render_html(res: dict, summary: dict, items: dict, warns: list[str], is_demo
                                 "<ul>" + "".join(f"<li>{_rich(x)}</li>" for x in lim) + "</ul>"))
     b.add_raw_html(_section("not-assessed", "Not assessed",
                             '<div class="mcs-na">' + _badged_list(
-                                not_assessed(res, summary),
-                                lambda x: "not evaluated" if "not evaluated" in x else "not assessed") + "</div>"))
+                                not_assessed(res, summary), _not_assessed_word) + "</div>"))
     b.add_raw_html(_html_reproducibility(items, version, tables or []))
     b.add_raw_html(_HTML_JS)
     b.add_footer_block(SKILL_NAME, version)
@@ -1716,15 +1736,17 @@ def write_outputs(*, output_dir: Path, res: dict, summary: dict, data: dict, dat
     written += figures
     tables = write_tables(out, res, data)
     written += tables
+    # Warnings live in result.json only (data.warnings); the report shows their content in Limitations,
+    # Not assessed and the Sample QC / Negative controls tables (no DATA QUALITY WARNING block).
+    data = {**data, "warnings": warnings_list(res, summary)}
     written.append(write_result_json(out, SKILL_NAME, version, summary, data, input_checksum=checksum,
                                      datasets=datasets))
     items = header_items(res, summary, input_path, sheet_path, checksum, datasets, is_demo)
-    warns = warnings_list(res, summary)
     db_name = getattr(args, "database_name", None)
-    (out / "report.md").write_text(render_markdown(res, summary, items, warns, is_demo, version, db_name))
+    (out / "report.md").write_text(render_markdown(res, summary, items, is_demo, version, db_name))
     written.append(out / "report.md")
     written.append(write_html_report(out, "report.html",
-                                     render_html(res, summary, items, warns, is_demo, version, figures, db_name,
+                                     render_html(res, summary, items, is_demo, version, figures, db_name,
                                                  tables)))
     written += write_repro_bundle(out, args, input_path, sheet_path, script_path, repo_root, checksum, written)
     return written

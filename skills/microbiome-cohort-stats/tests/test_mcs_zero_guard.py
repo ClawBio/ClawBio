@@ -313,9 +313,11 @@ def test_profiler_record_adds_classified_share_ranges_datasets_and_coverage_warn
     rc, out = analyse(demo_copy / "bracken", demo_copy / "sample_sheet.csv", "--profiler-record", p)
     assert rc == 0
     text = report(out)
-    header, warning = text.split("## ", 1)[0], text.split("## ", 1)[0]
-    assert "Classified share" in header and "database coverage differs between groups" in warning
-    assert "directions only" in warning
+    header, limits = text.split("## ", 1)[0], section(text, "Limitations")
+    assert "DATA QUALITY WARNING" not in text
+    (warning,) = [w for w in result(out)["data"]["warnings"] if "database coverage differs between groups" in w]
+    assert "Classified share" in header and "directions only" in warning
+    assert f"- {warning}" in limits  # the warning's own sentence, run-triggered
     qc = section(text, "Sample QC")
     assert "Classified share" in qc and "42.0%" in qc
     r = result(out)
@@ -379,8 +381,9 @@ def test_record_from_another_skill_warns_and_its_datasets_are_not_the_profiler_d
     assert rc == 0
     text = report(out)
     header = text.split("## ", 1)[0]
-    warn = [ln for ln in header.splitlines() if ln.startswith("> - ")]
-    assert any("pharmgx-reporter" in w and "not microbiome-read-profiler" in w for w in warn)
+    warn = [w for w in result(out)["data"]["warnings"] if "pharmgx-reporter" in w]
+    assert len(warn) == 1 and "not microbiome-read-profiler" in warn[0]
+    assert f"- {warn[0]}" in section(text, "Limitations")
     db = next(ln for ln in header.splitlines() if ln.startswith("**Profiler database**"))
     assert "CPIC" not in db
     assert "CPIC guidelines" not in {d["name"] for d in result(out)["datasets"]}
@@ -457,7 +460,8 @@ def test_pairing_warning_says_p_values_are_probably_too_small(analyse):
     rc, out = analyse(PAIRED / "bracken", PAIRED / "sample_sheet.csv")
     text = report(out)
     want = "Samples within a pair are not independent, so unpaired p-values are approximate and probably too small"
-    for part in (text.split("## ", 1)[0], section(text, "Limitations")):
+    warns = " ".join(result(out)["data"]["warnings"])
+    for part in (warns, section(text, "Limitations")):
         assert "Pairing ignored" in part and want in part
 
 

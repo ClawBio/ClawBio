@@ -59,10 +59,10 @@ figure.stage-figure img { max-width: 100%; height: auto; }
 # ----------------------------------------------------------------- reading a stage report.md
 
 def parse_stage_report(text: str) -> dict:
-    """Split a stage report.md into header lines (`**Key**: value`), its DATA QUALITY WARNING bullets, and
-    its `## ` sections in order (title -> body lines). `#` lines inside code fences are not headings."""
-    header, warnings, sections = [], [], {}
-    title, fence, in_dqw = None, False, False
+    """Split a stage report.md into header lines (`**Key**: value`) and its `## ` sections in order
+    (title -> body lines). `#` lines inside code fences are not headings."""
+    header, sections = [], {}
+    title, fence = None, False
     for line in text.splitlines():
         if line.startswith("```"):
             fence = not fence
@@ -74,15 +74,7 @@ def parse_stage_report(text: str) -> dict:
             sections[title].append(line)
         elif line.startswith("**"):
             header.append(line.rstrip())
-        elif "DATA QUALITY WARNING" in line:
-            in_dqw = True
-        elif in_dqw and line.startswith(">"):
-            item = line.lstrip(">").strip()
-            if item.startswith("- "):
-                warnings.append(item[2:].strip())
-        else:
-            in_dqw = False
-    return {"header": header, "warnings": warnings,
+    return {"header": header,
             "sections": {t: _trim(b) for t, b in sections.items()}}
 
 
@@ -221,22 +213,12 @@ def _header(ctx, stages, records, reports, exit_code, counts, version) -> list[s
     return lines
 
 
-def _warning_box(records, reports) -> list[str]:
-    items = []
-    for r in records:
-        if r["status"] == "failed":
-            items.append(f"Stage {r['number']}: failed: {r['reason']}")
-        elif r["status"] == "skipped":
-            items.append(f"Stage {r['number']}: not run: {r['reason']}")
-        if r["stale_output"]:
-            items.append(f"Stage {r['number']}: {r['key']}/ holds files from an earlier run, not from this run; "
-                         "they are not reported or checksummed")
-        rep = reports.get(r["key"])
-        warnings = rep["warnings"] if rep else (r["warnings"] if r["summary"] is not None else [])
-        items += [f"Stage {r['number']}: {w}" for w in warnings]
-    if not items:
-        return []
-    return ["> **DATA QUALITY WARNING**"] + [f"> - {md_cell(x)}" for x in items] + [""]
+def stale_output_notes(records) -> list[str]:
+    """Pipeline-level Not assessed bullets: a stage folder holding an earlier run's files. (No warning block:
+    a failed or skipped stage is stated in the header; each stage's own warnings are in result.json and in
+    its Limitations / Not assessed, merged below.)"""
+    return [f"Stage {r['number']}: {r['key']}/ holds files from an earlier run, not from this run; "
+            "they are not reported or checksummed" for r in records if r["stale_output"]]
 
 
 def _summary(stages, records) -> list[str]:
@@ -314,8 +296,12 @@ def _part(ctx, stage, r, rep) -> list[str]:
     return out
 
 
-def _merged(stages, records, reports, heading, titles, seen: set, optional: bool = False) -> list[str]:
+def _merged(stages, records, reports, heading, titles, seen: set, optional: bool = False,
+            lead: list[str] | None = None) -> list[str]:
     out = [f"## {heading}", ""]
+    if lead:
+        out += [f"- {md_cell(x)}" for x in lead] + [""]
+    base = len(out)
     for stage, r in zip(stages, records):
         rep = reports.get(stage.key)
         if rep is None:
@@ -341,8 +327,8 @@ def _merged(stages, records, reports, heading, titles, seen: set, optional: bool
             chunk.append("")
         if any(ln.strip() for ln in chunk):  # every line already printed above: nothing left to show
             out += [f"### Stage {stage.number}: {stage.title}", "", *_trim(chunk), ""]
-    if len(out) == 2:
-        if optional:
+    if len(out) == base:
+        if optional and not lead:
             return []  # no stage printed this section in this run
         out += ["No stage report was written in this run.", ""]
     return out
@@ -356,13 +342,13 @@ def render_markdown(*, ctx, stages, records, exit_code, counts, version, demo_no
     out += [no_ai, ""]
     if ctx.args.demo:
         out += [f"> {demo_note}", ""]
-    out += _warning_box(records, reports)
     out += _summary(stages, records)
     for stage, r in zip(stages, records):
         out += _part(ctx, stage, r, reports.get(stage.key))
     seen = {no_ai}
     for heading, titles, optional in MERGED_SECTIONS:
-        out += _merged(stages, records, reports, heading, titles, seen, optional)
+        lead = stale_output_notes(records) if heading == "Not assessed" else None
+        out += _merged(stages, records, reports, heading, titles, seen, optional, lead)
     out += ["## Reproducibility", "",
             "- [reproducibility/commands.sh](reproducibility/commands.sh)",
             "- [reproducibility/environment.yml](reproducibility/environment.yml)",
@@ -410,8 +396,77 @@ def _figure(ctx, alt: str, rel: str) -> str:
             f"<figcaption>{html.escape(alt)}</figcaption></figure>")
 
 
+# report.html only: long reference records under these headings (any level below `## `) are collapsed in a
+# native <details> block, closed on screen, expanded for printing. The heading stays visible; report.md keeps
+# everything in full. heading -> (summary label, what is counted).
+COLLAPSED = {"Commands run": ("Commands run", "command"),
+             "Commands planned (not run)": ("Commands planned, not run", "command"),
+             "Read QC settings": ("Read QC settings", "setting")}
+DETAILS_CSS = """
+details.record-details { margin: 8px 0 16px; border: 1px solid #d0d7de; border-radius: 8px; padding: 6px 12px; }
+details.record-details > summary { cursor: pointer; font-weight: 600; }
+@media print {
+  details.record-details > *, details.record-details::details-content { display: block; content-visibility: visible; }
+}
+"""
+# Opens every collapsed record before printing and restores it after (CSS alone cannot open <details> in
+# every browser). Presentation only; no content is added or removed.
+PRINT_OPEN_JS = ("<script>(function(){var o=[];addEventListener('beforeprint',function(){"
+                 "document.querySelectorAll('details.record-details:not([open])').forEach(function(d){"
+                 "d.open=true;o.push(d);});});addEventListener('afterprint',function(){"
+                 "o.forEach(function(d){d.open=false;});o=[];});})();</script>")
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def collapsible_ranges(lines: list[str]) -> list[tuple[int, int, str]]:
+    """(first body line, end line, summary text) for each COLLAPSED heading of level 3 or deeper. The body
+    runs to the next heading of the same or a higher level (outside code fences)."""
+    heads, fence = [], False
+    for i, line in enumerate(lines):
+        if line.startswith("```"):
+            fence = not fence
+        elif not fence and (m := re.match(r"(#{1,6}) (.*)", line)):
+            heads.append((i, len(m.group(1)), m.group(2).strip()))
+    found = []
+    for k, (i, level, text) in enumerate(heads):
+        if level < 3 or text not in COLLAPSED:
+            continue
+        end = next((j for j, lv, _ in heads[k + 1:] if lv <= level), len(lines))
+        body = lines[i + 1:end]
+        label, unit = COLLAPSED[text]
+        if unit == "command":
+            n, in_code = 0, False
+            for ln in body:
+                if ln.startswith("```"):
+                    in_code = not in_code
+                elif in_code and ln.strip() and not ln.startswith("#"):
+                    n += 1
+        else:
+            n = max(0, sum(1 for ln in body if ln.startswith("|")) - 2)
+        found.append((i + 1, end, f"{label} ({_plural(n, unit)}) - show"))
+    return found
+
+
 def markdown_to_html_blocks(md: str, ctx) -> tuple[list[str], list[tuple[str, str]]]:
-    """Blocks of HTML and the (anchor, heading) list of `## ` headings, for the sticky nav."""
+    """Blocks of HTML and the (anchor, heading) list of `## ` headings, for the sticky nav. Long reference
+    records (COLLAPSED) are wrapped in a closed <details> block."""
+    lines = md.splitlines()
+    blocks, nav, pos = [], [], 0
+    for start, end, summary in collapsible_ranges(lines):
+        b, n = _markdown_blocks("\n".join(lines[pos:start]), ctx)
+        inner, n2 = _markdown_blocks("\n".join(lines[start:end]), ctx)
+        blocks += b + [f'<details class="record-details"><summary>{html.escape(summary)}</summary>'
+                       + "".join(inner) + "</details>"]
+        nav += n + n2
+        pos = end
+    b, n = _markdown_blocks("\n".join(lines[pos:]), ctx)
+    return blocks + b, nav + n
+
+
+def _markdown_blocks(md: str, ctx) -> tuple[list[str], list[tuple[str, str]]]:
     lines = md.splitlines()
     blocks, nav, i = [], [], 0
     while i < len(lines):
@@ -451,12 +506,7 @@ def markdown_to_html_blocks(md: str, ctx) -> tuple[list[str], list[tuple[str, st
             blocks.append(_table(group))
         elif line.startswith(">"):
             inner = [g.lstrip(">").strip() for g in group]
-            if inner and "DATA QUALITY WARNING" in inner[0]:
-                blocks.append('<div class="alert-box alert-box-caution"><h4>DATA QUALITY WARNING</h4><ul>'
-                              + "".join(f"<li>{_inline(x[2:])}</li>" for x in inner[1:] if x.startswith("- "))
-                              + "</ul></div>")
-            else:
-                blocks.append('<div class="alert-box alert-box-info"><p>' + _inline(" ".join(inner)) + "</p></div>")
+            blocks.append('<div class="alert-box alert-box-info"><p>' + _inline(" ".join(inner)) + "</p></div>")
         elif line.startswith("- "):
             items, cur = [], None
             for g in group:
@@ -473,13 +523,14 @@ def markdown_to_html_blocks(md: str, ctx) -> tuple[list[str], list[tuple[str, st
 
 def render_html(md: str, ctx, version: str) -> str:
     blocks, nav = markdown_to_html_blocks(md, ctx)
-    b = HtmlReportBuilder("Microbiome Pipeline Report", "microbiome-pipeline", extra_css=NAV_CSS)
+    b = HtmlReportBuilder("Microbiome Pipeline Report", "microbiome-pipeline", extra_css=NAV_CSS + DETAILS_CSS)
     b.add_header_block("Microbiome Pipeline Report", f"microbiome-pipeline {version}: reads → species tables → "
                                                      "group comparison")
     b.add_raw_html('<nav class="toc">' + "".join(f'<a href="#{a}">{html.escape(t)}</a>' for a, t in nav)
                    + "</nav>")
     for block in blocks:
         b.add_raw_html(block)
+    b.add_raw_html(PRINT_OPEN_JS)
     return b.render()
 
 

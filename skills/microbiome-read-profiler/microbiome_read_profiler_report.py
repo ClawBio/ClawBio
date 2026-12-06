@@ -5,7 +5,9 @@ only, never absolute paths; reproducibility/commands.sh is the exception (replay
 """
 from __future__ import annotations
 
+import html
 import math
+import re
 import shlex
 import shutil
 import sys
@@ -164,14 +166,66 @@ def header_items(res: dict, summary: dict, checksum: str, is_demo: bool, version
     return items
 
 
+PLANNED_BELOW = " Planned commands are listed below."
+
+
+def not_run_sentence(res: dict) -> str | None:
+    """First sentence of the not-run warning (the report's Not assessed repeats it, word for word)."""
+    if res["state"] == "run":
+        return None
+    if res["state"].startswith("check"):
+        return "Check only: no tool was run."
+    return f"Not run: {'; '.join(res['missing'])}."
+
+
+def sheet_not_in_warnings(res: dict) -> list[str]:
+    sheet = res.get("sample_sheet")
+    if not sheet or not sheet["not_in_sheet"]:
+        return []
+    return ["Samples with reads but not in the sample sheet: " + ", ".join(sheet["not_in_sheet"])]
+
+
+def sheet_only_warnings(res: dict) -> list[str]:
+    sheet = res.get("sample_sheet")
+    if not sheet or not sheet["sheet_only"]:
+        return []
+    return ["Sample-sheet rows with no reads found: " + ", ".join(sheet["sheet_only"])]
+
+
+NOTHING_PROFILED = "No sample was profiled: no Bracken table was written for the next skill."
+
+
+def nothing_profiled_warnings(res: dict, summary: dict) -> list[str]:
+    return [NOTHING_PROFILED] if res["state"] == "run" and summary["samples_profiled"] == 0 else []
+
+
+def confidence_warnings(res: dict) -> list[str]:
+    p = res["params"]
+    if p["confidence"] == 0:
+        return []
+    return [f"Kraken2 confidence {p['confidence']} differs from Kraken2's default 0; on a capped "
+            "database this can discard most reads. Check the classified share column."]
+
+
+def housekeeping_notices(res: dict) -> list[str]:
+    """Notices about the output folder, with no scientific meaning: terminal and result.json only."""
+    w = []
+    if res.get("leftover_temp_folders"):
+        w.append("Leftover temporary folder(s) from an earlier interrupted run were left in place. They may hold "
+                 "uncompressed trimmed reads, so delete them by hand: " + ", ".join(res["leftover_temp_folders"]))
+    if res.get("removed_previous"):
+        w.append(f"{len(res['removed_previous'])} file(s) from an earlier run of this skill in this output folder "
+                 "were removed, so no stale table reaches the next skill.")
+    return w
+
+
 def warnings_list(res: dict, summary: dict) -> list[str]:
+    """Every warning, in order. Kept in result.json data.warnings; the report has no warning block (team
+    decision, 6 Dec 2026) and shows each one in Limitations, Not assessed or a table Status column."""
     w = []
     p = res["params"]
     if res["state"] != "run":
-        if res["state"].startswith("check"):
-            w.append("Check only: no tool was run. Planned commands are listed below.")
-        else:
-            w.append(f"Not run: {'; '.join(res['missing'])}. Planned commands are listed below.")
+        w.append(not_run_sentence(res) + PLANNED_BELOW)
     if res["read_qc_status"].startswith("not run"):
         w.append(read_qc_text(res["read_qc_status"]) + "; reads were profiled untrimmed.")
     for r in res["records"]:
@@ -188,23 +242,10 @@ def warnings_list(res: dict, summary: dict) -> list[str]:
             w.append(f"{sid}: too few reads. Bracken reads after host removal {r['bracken_reads_after_host_removal']:,} "
                      f"< {p['min_bracken_reads_warn']:,} (warn-only read QC gate, {PROPOSED}). microbiome-cohort-stats "
                      "excludes such a sample")
-    sheet = res["sample_sheet"]
-    if sheet:
-        if sheet["not_in_sheet"]:
-            w.append("Samples with reads but not in the sample sheet: " + ", ".join(sheet["not_in_sheet"]))
-        if sheet["sheet_only"]:
-            w.append("Sample-sheet rows with no reads found: " + ", ".join(sheet["sheet_only"]))
-    if res["state"] == "run" and summary["samples_profiled"] == 0:
-        w.append("No sample was profiled: no Bracken table was written for the next skill.")
-    if p["confidence"] != 0:
-        w.append(f"Kraken2 confidence {p['confidence']} differs from Kraken2's default 0; on a capped "
-                 "database this can discard most reads. Check the classified share column.")
-    if res.get("leftover_temp_folders"):
-        w.append("Leftover temporary folder(s) from an earlier interrupted run were left in place. They may hold "
-                 "uncompressed trimmed reads, so delete them by hand: " + ", ".join(res["leftover_temp_folders"]))
-    if res.get("removed_previous"):
-        w.append(f"{len(res['removed_previous'])} file(s) from an earlier run of this skill in this output folder "
-                 "were removed, so no stale table reaches the next skill.")
+    w += sheet_not_in_warnings(res) + sheet_only_warnings(res)
+    w += nothing_profiled_warnings(res, summary)
+    w += confidence_warnings(res)
+    w += housekeeping_notices(res)
     return w
 
 
@@ -232,6 +273,9 @@ def class_rows(res: dict) -> list[list[str]]:
     rows = []
     for r in res["records"]:
         status = r["status"] if r["status"] != "excluded" else f"excluded: {r['reason_code']}"
+        # warn-only read QC gates, shown per sample (labels as on the summary cards)
+        status += "; mostly human (warn)" if r.get("host_warning") else ""
+        status += "; too few reads (warn)" if r.get("low_reads_warning") else ""
         taxa = "-" if r["species_taxa_kraken2"] is None else \
             f"{r['species_taxa_kraken2']:,} / {_n(r['species_taxa_bracken'])}"
         rows.append([r["sample_id"], _n(r["total_fragments"]), _pct(r["classified_pct"]), _pct(r["unclassified_pct"]),
@@ -363,6 +407,7 @@ def limitations(res: dict) -> list[str]:
                 f"polyG trimming {_polyg_counts(res)}. fastp's rule is in Read QC settings."]
         if any(r.get("total_fragments") is not None for r in qc):
             out.append("The Homo sapiens estimate is computed after fastp and depends on read QC.")
+    out += confidence_warnings(res) + sheet_not_in_warnings(res)
     return out
 
 
@@ -376,6 +421,12 @@ NOT_ASSESSED = [
     "Vaginal community state types",
     "Any clinical meaning",
 ]
+
+
+def not_assessed(res: dict, summary: dict) -> list[str]:
+    """The standing list, then what this run did not do (word for word as in result.json data.warnings)."""
+    extra = [not_run_sentence(res)] if not_run_sentence(res) else []
+    return NOT_ASSESSED + extra + sheet_only_warnings(res) + nothing_profiled_warnings(res, summary)
 
 
 def defaults_rows(data: dict) -> list[list[str]]:
@@ -397,12 +448,48 @@ def _md_table(headers: list[str], rows: list[list[str]]) -> list[str]:
             + ["| " + " | ".join(cell(c) for c in r) + " |" for r in rows])
 
 
-def render_markdown(res: dict, summary: dict, data: dict, items: dict, warns: list[str], out_label: str) -> str:
+COMMANDS_NOTE = ("`$KRAKEN2_DB` = the database directory above; read paths are shown relative to the input folder; "
+                 "`.tmp_mrp/` = a temporary folder under --output, removed after each sample; `READ_LENGTH` = "
+                 "chosen from the trimmed reads after fastp.")
+# report.html only: long reference records (the command list, the fastp settings table) are collapsed in a
+# native <details> block, closed on screen, expanded for printing. report.md keeps them in full.
+DETAILS_CSS = """
+details.record-details { margin: 8px 0 16px; border: 1px solid #d0d7de; border-radius: 8px; padding: 6px 12px; }
+details.record-details > summary { cursor: pointer; font-weight: 600; }
+@media print {
+  details.record-details > *, details.record-details::details-content { display: block; content-visibility: visible; }
+}
+"""
+# Opens every collapsed record before printing and restores it after (CSS alone cannot open <details> in
+# every browser). Presentation only; no content is added or removed.
+PRINT_OPEN_JS = ("<script>(function(){var o=[];addEventListener('beforeprint',function(){"
+                 "document.querySelectorAll('details.record-details:not([open])').forEach(function(d){"
+                 "d.open=true;o.push(d);});});addEventListener('afterprint',function(){"
+                 "o.forEach(function(d){d.open=false;});o=[];});})();</script>")
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def _code_html(text: str) -> str:
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(text, quote=False))
+
+
+def _table_html(headers: list[str], rows: list[list[str]]) -> str:
+    return ('<div class="table-wrap"><table><thead><tr>' + "".join(f"<th>{html.escape(h)}</th>" for h in headers)
+            + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f"<td>{html.escape(str(c))}</td>" for c in r)
+                                               + "</tr>" for r in rows) + "</tbody></table></div>")
+
+
+def _details_html(summary: str, inner: str) -> str:
+    return f'<details class="record-details"><summary>{html.escape(summary)}</summary>{inner}</details>'
+
+
+def render_markdown(res: dict, summary: dict, data: dict, items: dict, out_label: str) -> str:
     L = [f"# {TITLE}", ""]
     L += [f"**{k}**: {v}  " for k, v in items.items()]
     L.append("")
-    if warns:
-        L += ["> **DATA QUALITY WARNING**"] + [f"> - {w}" for w in warns] + [""]
     L += ["## Read QC (fastp)", "", f"Status: {read_qc_line(res)}. Not deduplicated.", ""]
     L += _md_table(QC_HEADERS, qc_rows(res)) + [""]
     L += ["Pairs are read pairs (reads for single-end). fastp keeps a pair only when both mates pass. The Bracken "
@@ -418,9 +505,7 @@ def render_markdown(res: dict, summary: dict, data: dict, items: dict, warns: li
     L += ["## Read QC gates (warn-only)", ""]
     L += _md_table(["Gate", "Threshold", "Count used", "Action", "Samples flagged", "Status"], gate_rows(data)) + [""]
     L += ["## Commands" + (" run" if res["state"] == "run" else " planned (not run)"), "",
-          "`$KRAKEN2_DB` = the database directory above; read paths are shown relative to the input folder; "
-          f"`.tmp_mrp/` = a temporary folder under --output, removed after each sample; `READ_LENGTH` = chosen "
-          "from the trimmed reads after fastp.", "", "```bash"]
+          COMMANDS_NOTE, "", "```bash"]
     for sid, cmds in res["plans"].items():
         L += [f"# {sid}"] + cmds
     if not res["plans"]:
@@ -434,14 +519,14 @@ def render_markdown(res: dict, summary: dict, data: dict, items: dict, warns: li
     lims = limitations(res)
     if lims:
         L += ["## Limitations", ""] + [f"- {x}" for x in lims] + [""]
-    L += ["## Not assessed", ""] + [f"- {x}" for x in NOT_ASSESSED] + [""]
+    L += ["## Not assessed", ""] + [f"- {x}" for x in not_assessed(res, summary)] + [""]
     L += ["## Disclaimer", "", f"*{DISCLAIMER}*", ""]
     return "\n".join(L)
 
 
-def render_html(res: dict, summary: dict, data: dict, items: dict, warns: list[str], version: str,
+def render_html(res: dict, summary: dict, data: dict, items: dict, version: str,
                 out_label: str) -> str:
-    b = HtmlReportBuilder(TITLE, f"{SKILL_NAME} v{version}")
+    b = HtmlReportBuilder(TITLE, f"{SKILL_NAME} v{version}", extra_css=DETAILS_CSS)
     b.add_header_block(TITLE, f"Status: {status_text(res, summary)}")
     b.add_metadata(items)
 
@@ -459,14 +544,14 @@ def render_html(res: dict, summary: dict, data: dict, items: dict, warns: list[s
         ("Too few reads (warn)", summary["low_reads_warning_samples"], level(summary["low_reads_warning_samples"], "caution")),
         ("Mostly human (warn)", summary["host_warning_samples"], level(summary["host_warning_samples"], "caution")),
     ])
-    if warns:
-        b.add_alert_box("caution", "DATA QUALITY WARNING", " | ".join(warns))
     b.add_section("Read QC (fastp)")
     b.add_paragraph(f"Status: {read_qc_line(res)}. Not deduplicated.")
     b.add_table(QC_HEADERS, qc_rows(res))
     if data["read_qc"]["settings"]:
         b.add_section("Read QC settings", level=3)
-        b.add_table(["Setting", "Value", "Label", "Note"], settings_rows(data))
+        rows = settings_rows(data)
+        b.add_raw_html(_details_html(f"Read QC settings ({_plural(len(rows), 'setting')}) - show",
+                                     _table_html(["Setting", "Value", "Label", "Note"], rows)))
     b.add_section("Classification (Kraken2 + Bracken)")
     b.add_table(CLASS_HEADERS, class_rows(res))
     for x in class_notes(res):
@@ -479,8 +564,12 @@ def render_html(res: dict, summary: dict, data: dict, items: dict, warns: list[s
     b.add_table(["Gate", "Threshold", "Count used", "Action", "Samples flagged", "Status"], gate_rows(data))
     b.add_section("Commands" + (" run" if res["state"] == "run" else " planned (not run)"))
     cmds = [[sid, c] for sid, cs in res["plans"].items() for c in cs]
-    b.add_table(["Sample", "Command ($KRAKEN2_DB = database above; .tmp_mrp/ = temporary folder)"],
-                cmds or [["-", "no sample passed the input checks"]])
+    label = "Commands run" if res["state"] == "run" else "Commands planned, not run"
+    b.add_raw_html(_details_html(
+        f"{label} ({_plural(len(cmds), 'command')}) - show",
+        f"<p>{_code_html(COMMANDS_NOTE)}</p>"
+        + _table_html(["Sample", "Command ($KRAKEN2_DB = database above; .tmp_mrp/ = temporary folder)"],
+                      cmds or [["-", "no sample passed the input checks"]])))
     b.add_section("Next step")
     b.add_paragraph(next_step(res, summary, out_label) or "Not available: no Bracken table was written.")
     b.add_section("Methods")
@@ -495,10 +584,11 @@ def render_html(res: dict, summary: dict, data: dict, items: dict, warns: list[s
         for x in lims:
             b.add_paragraph(x)
     b.add_section("Not assessed")
-    for x in NOT_ASSESSED:
+    for x in not_assessed(res, summary):
         b.add_paragraph(x)
     b.add_disclaimer()
     b.add_footer_block(SKILL_NAME, version)
+    b.add_raw_html(PRINT_OPEN_JS)
     return b.render()
 
 
@@ -568,14 +658,15 @@ def write_outputs(*, out: Path, res: dict, summary: dict, data: dict, datasets, 
         shutil.copyfile(sheet_path, out / "sample_sheet.csv")
         written.append(out / "sample_sheet.csv")
     written.append(write_summary_table(out, res))
+    # Warnings live in result.json (data.warnings), not in a report block (team decision, 6 Dec 2026).
+    data = {**data, "warnings": warnings_list(res, summary)}
     written.append(write_result_json(out, SKILL_NAME, version, summary, data, input_checksum=checksum,
                                      datasets=datasets, status=res["status"], ok=res["state"] == "run"))
     items = header_items(res, summary, checksum, is_demo, version)
-    warns = warnings_list(res, summary)
-    (out / "report.md").write_text(render_markdown(res, summary, data, items, warns, out_label))
+    (out / "report.md").write_text(render_markdown(res, summary, data, items, out_label))
     written.append(out / "report.md")
     written.append(write_html_report(out, "report.html",
-                                     render_html(res, summary, data, items, warns, version, out_label)))
+                                     render_html(res, summary, data, items, version, out_label)))
     written += write_repro_bundle(out, args, input_path, sheet_path, db, res, script_path, repo_root, checksum,
                                   written)
     return written
@@ -613,6 +704,8 @@ def print_summary(res: dict, summary: dict, written: list[Path], out: Path) -> N
             for c in cmds:
                 print(f"  {c}")
     print(PROCESSING_NOT_RUN)
+    for notice in housekeeping_notices(res):
+        print(f"Notice: {notice}")
     print("\nFiles written:")
     for p in written:
         try:
