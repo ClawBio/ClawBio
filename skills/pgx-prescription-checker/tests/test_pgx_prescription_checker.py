@@ -331,17 +331,128 @@ def test_main_queries_live_sources_by_default(tmp_path, monkeypatch):
     assert called == [["atorvastatin", "codeine", "omeprazole"]]  # drug names only
 
 
-def test_main_fails_when_cpic_cannot_be_reached(tmp_path, monkeypatch):
-    def down(drugs):
-        raise OSError("no network")
-
+def _stub_ddinter(monkeypatch):
     monkeypatch.setattr(pgx, "fetch_ddinter", lambda folder: [])
     monkeypatch.setattr(pgx, "ddinter_files", lambda folder: [])
     subset = pgx.demo_ddinter()
     monkeypatch.setattr(pgx.DDInter, "load", staticmethod(lambda files: subset))
+
+
+def _no_network(monkeypatch):
+    def down(*args, **kwargs):
+        raise OSError("no network")
+
+    monkeypatch.setattr(pgx, "fetch_ddinter", down)
     monkeypatch.setattr(pgx, "fetch_evidence", down)
+    monkeypatch.setattr(pgx.urllib.request, "urlopen", down)
+
+
+def test_main_falls_back_to_the_snapshot_when_cpic_cannot_be_reached(tmp_path, monkeypatch, capsys):
+    def down(drugs):
+        raise OSError("no network")
+
+    _stub_ddinter(monkeypatch)
+    monkeypatch.setattr(pgx, "fetch_evidence", down)
+    out = tmp_path / "o"
     assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "codeine",
-                     "--output", str(tmp_path / "o")]) == 2
+                     "--output", str(out)]) == 0
+    snap = pgx.snapshot_evidence()
+    warning = f"Could not reach CPIC or DGIdb (no network); used the bundled snapshot captured {snap.captured}."
+    assert warning in capsys.readouterr().out
+    assert warning in (out / "report.md").read_text(encoding="utf-8")
+    summary = json.loads((out / "result.json").read_text(encoding="utf-8"))["summary"]
+    assert warning in summary["warnings"]
+    assert summary["drug_gene_evidence"] == snap.label
+
+
+def test_main_runs_with_no_network_at_all(tmp_path, monkeypatch, capsys):
+    _no_network(monkeypatch)
+    monkeypatch.setenv("CLAWBIO_DDINTER_DIR", str(tmp_path / "cache"))
+    monkeypatch.setattr(pgx, "DDINTER_CACHE", tmp_path / "cache")
+    out = tmp_path / "o"
+    assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "clopidogrel",
+                     "--output", str(out)]) == 0
+    shown = capsys.readouterr().out
+    assert "Could not download DDInter (no network)" in shown and "Could not reach CPIC or DGIdb" in shown
+    summary = json.loads((out / "result.json").read_text(encoding="utf-8"))["summary"]
+    assert summary["verdict"].startswith("FLAGGED")
+    assert len(summary["warnings"]) == 2
+
+
+def test_did_you_mean_lists_close_names_and_is_never_the_reading(monkeypatch):
+    kb = pgx.load_kb()
+    assert pgx.did_you_mean("clopidogrl", kb) == ["clopidogrel"]
+    assert pgx.did_you_mean("Plavx 75 mg", kb)[0] == "clopidogrel"  # a brand name shows its knowledge-base drug
+    assert pgx.did_you_mean("ome", kb)[0] == "omeprazole"  # names starting with the text come first
+    assert len(pgx.did_you_mean("pro", kb)) <= 3
+    assert pgx.did_you_mean("liraglutide", kb) == []
+    out = pgx.evaluate(patient(["omeprazole"], result("CYP2C19", "PM")), "clopidogrl")
+    assert out["draft"] is None and out["findings"] == []  # not read as clopidogrel
+    assert pgx.verdict(out) == "UNKNOWN DRUG"
+    assert out["did_you_mean"] == ["clopidogrel"]
+
+
+def test_did_you_mean_reaches_stdout_report_and_result_json(tmp_path, capsys):
+    out = tmp_path / "o"
+    assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "clopidogrl", "--no-fetch",
+                     "--output", str(out)]) == 0
+    assert "Did you mean: clopidogrel" in capsys.readouterr().out
+    report = (out / "report.md").read_text(encoding="utf-8")
+    assert "Did you mean: clopidogrel?" in report and "not used as the reading" in report
+    summary = json.loads((out / "result.json").read_text(encoding="utf-8"))["summary"]
+    assert summary["did_you_mean"] == ["clopidogrel"] and summary["prescribed"] is None
+
+
+def test_real_drug_without_a_rule_is_said_plainly():
+    out = pgx.evaluate(patient(["clopidogrel"], result("CYP2C19", "PM")), "liraglutide", confirmed={
+        "liraglutide": pgx.RXNAV_SOURCE})
+    assert out["draft"] == "liraglutide" and out["rule_status"] == "none"
+    assert pgx.verdict(out) == "NO PGX RULE"
+    kb = pgx.load_kb()
+    report = pgx.render_report(patient(["clopidogrel"]), "liraglutide", out, kb, pgx.demo_ddinter(), "x")
+    assert "real drug name but this skill has no drug-gene rule for it, so no genotype check was done" in report
+    assert "not a statement that the drug is safe" in report and "RxNav" in report
+
+
+def test_rxnav_lookup_sends_the_drug_name_only():
+    seen = []
+
+    def opener(request, timeout):
+        seen.append(request.full_url)
+        return _FakeResponse(b'{"idGroup": {"rxnormId": ["475968"]}}')
+
+    assert pgx.rxnav_knows("Liraglutide 1.8 mg", opener=opener)
+    assert seen == [f"{pgx.RXNAV_URL}?name=liraglutide&search=1"]
+    assert not pgx.rxnav_knows("zzzdrug", opener=lambda r, timeout: _FakeResponse(b'{"idGroup": {}}'))
+
+    def down(request, timeout):
+        raise OSError("no network")
+
+    assert not pgx.rxnav_knows("liraglutide", opener=down)
+
+
+def test_main_asks_rxnav_only_for_names_it_cannot_read(tmp_path, monkeypatch):
+    asked = []
+    _stub_ddinter(monkeypatch)
+    monkeypatch.setattr(pgx, "fetch_evidence", lambda drugs: pgx.snapshot_evidence())
+    monkeypatch.setattr(pgx, "rxnav_knows", lambda name: asked.append(name) or name == "liraglutide")
+    out = tmp_path / "o"
+    assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "liraglutide",
+                     "--output", str(out)]) == 0
+    assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "codeine",
+                     "--output", str(tmp_path / "p")]) == 0
+    assert asked == ["liraglutide"]
+    summary = json.loads((out / "result.json").read_text(encoding="utf-8"))["summary"]
+    assert summary["verdict"] == "NO PGX RULE" and summary["drug_gene_rule"] is False
+    assert summary["drug_name_recognised_by"] == pgx.RXNAV_SOURCE
+
+
+def test_rifampin_is_checked_only_as_an_inducer_and_says_so():
+    out = pgx.evaluate(patient(["tacrolimus"]), "rifampin")
+    assert out["rule_status"] == "modulator"
+    report = pgx.render_report(patient(["tacrolimus"]), "rifampin", out, pgx.load_kb(), pgx.demo_ddinter(), "x")
+    assert "no drug-gene rule of its own" in report and "CYP2C19, CYP3A" in report
+    assert "not a statement that the drug is safe" in report
 
 
 # ---- properties
@@ -649,6 +760,10 @@ CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06) lists these
     "n_findings": 3,
     "top_tier": "warning",
     "unrecognized": [],
+    "did_you_mean": [],
+    "drug_gene_rule": true,
+    "drug_gene_rule_status": "rule",
+    "drug_name_recognised_by": null,
     "no_ddinter_record": [],
     "drug_gene_evidence": "CPIC and DGIdb snapshot bundled with the skill (captured 2026-12-06)",
     "cpic_unconfirmed": [],

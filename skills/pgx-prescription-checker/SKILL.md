@@ -127,10 +127,10 @@ You are **PGx Prescription Checker**, a specialised ClawBio agent for prescribin
 
 ## Workflow
 
-1. **Read names**: knowledge-base names and brands, ignoring doses and case ("Plavix 75 mg" is clopidogrel).
+1. **Read names**: knowledge-base names and brands, ignoring doses and case ("Plavix 75 mg" is clopidogrel). A name outside the knowledge base is kept if DDInter lists it, or, on a live run, if RxNav (NLM) finds it as a drug name (the drug name is the only thing sent). Such a drug has no drug-gene rule here: the verdict is NO PGX RULE (or the DDInter findings) and the report says no genotype check was done, which is not a safety statement. Any other name is UNKNOWN DRUG with up to 3 "did you mean" names (names starting with the text, then `difflib` matches at cutoff 0.6) in stdout, `report.md` and `result.json` (`did_you_mean`). The hint is never used as the reading: the prescriber confirms and re-runs.
 2. **Genotype state**: phenotype as given, or from the diplotype via the CPIC CYP2C19 table; otherwise unknown or unusable.
 3. **Phenoconversion**: apply inhibitors and inducers on the regimen to get the effective phenotype.
-4. **Live evidence**: query CPIC's API and DGIdb with the drug names (skipped with `--demo` or `--no-fetch`, which use the bundled snapshot).
+4. **Live evidence**: query CPIC's API and DGIdb with the drug names (skipped with `--demo` or `--no-fetch`, which use the bundled snapshot). If CPIC or DGIdb cannot be reached, or the DDInter download fails, the run falls back to the bundled snapshot and subset, exits 0 and prints and records a warning ("Could not reach CPIC or DGIdb (...); used the bundled snapshot captured <date>").
 5. **Findings**: drug-drug-gene for each pair, drug-gene for the drug alone (skipped when a pair finding already covers it), HLA allele rules; a pair with no curated entry is capped at warning and labelled inferred.
 6. **Suggestions and cards**, then `report.md`, `cards.json`, `result.json`, `reproducibility/`.
 
@@ -155,7 +155,7 @@ python clawbio.py run pgxrx --input patient.json --prescribe codeine
 python clawbio.py run pgxrx --demo
 ```
 
-A synthetic 58-year-old after PCI, CYP2C19 `*1/*2` (intermediate metabolizer), taking omeprazole. The doctor prescribes clopidogrel. Omeprazole inhibits CYP2C19, so the patient behaves as a poor metabolizer: CRITICAL, with "Replace with prasugrel" and "Replace with ticagrelor" (ACS/PCI indication present) and "Review omeprazole: consider pantoprazole".
+A synthetic 58-year-old after PCI, CYP2C19 `*1/*2` (intermediate metabolizer), taking omeprazole. The doctor prescribes clopidogrel. Omeprazole is a weak CYP2C19 inhibitor in the FDA table, so the effective phenotype stays IM. The CPIC clopidogrel recommendation for an IM after ACS/PCI gives a warning, and DDInter grades clopidogrel with omeprazole Major and with atorvastatin Moderate. The report quotes CPIC's text and offers the swap suggestions.
 
 ## Algorithm / Methodology
 
@@ -175,11 +175,15 @@ A synthetic 58-year-old after PCI, CYP2C19 `*1/*2` (intermediate metabolizer), t
 ## Example Output
 
 ```
-Verdict: FLAGGED (CRITICAL) (1 findings)
-  critical drug-drug-gene Clopidogrel + Omeprazole: Clopidogrel activation reduced by omeprazole (functional CYP2C19 PM)
+Verdict: FLAGGED (WARNING) (3 findings)
+  warning  drug-gene      Clopidogrel: activation reduced in a CYP2C19 IM
+  warning  drug-drug      Clopidogrel + Omeprazole: DDInter interaction, graded Major
+  info     drug-drug      Clopidogrel + Atorvastatin: DDInter interaction, graded Moderate
 ```
 
-From `python clawbio.py run pgxrx --demo`. The report adds the mechanism, the genotype (baseline IM, effective PM), the CPIC recommendation, the FDA label management text and the suggestions.
+A misspelled drug (`--prescribe clopidogrl`) gives `Verdict: UNKNOWN DRUG` and `Did you mean: clopidogrel`; a real drug with no rule (`--prescribe liraglutide`, live run) gives `Verdict: NO PGX RULE`.
+
+From `python clawbio.py run pgxrx --demo`. The report adds the mechanism, the genotype (baseline IM, effective IM), the CPIC recommendation and the suggestions.
 
 ## Output Structure
 
@@ -200,7 +204,9 @@ output_directory/
 
 ## Gotchas
 
-- **Small knowledge base.** 17 drugs, 3 drug-gene roles (clopidogrel/CYP2C19, codeine/CYP2D6, tacrolimus/CYP3A4) and 2 HLA rules. A drug outside it gives UNKNOWN DRUG, and a drug inside it with no flag is "no flag in this knowledge base", not safe.
+- **Small knowledge base.** 17 drugs, 3 drug-gene roles (clopidogrel/CYP2C19, codeine/CYP2D6, tacrolimus/CYP3A4) and 2 HLA rules. A drug outside it is UNKNOWN DRUG (misspelled or unrecognised) or NO PGX RULE (a real drug with no drug-gene rule here); neither means safe. A drug inside it with no flag is "no flag in this knowledge base", not safe.
+- **Rifampin and other inducers or inhibitors** (omeprazole, paroxetine, fluoxetine, bupropion, fluvoxamine, sertraline) have no drug-gene rule of their own. When prescribed they are checked only for what they do to the enzymes of the current medicines, and against DDInter; the report says so.
+- **Offline runs are weaker.** The bundled DDInter subset only holds pairs between the knowledge-base drugs and atorvastatin, so a real drug outside the knowledge base cannot be recognised offline: it shows as UNKNOWN DRUG. The warning in the report says which sources were replaced and the date of the bundled copy.
 - **Phenoconversion is a heuristic.** Strong inhibitor to PM and one step for moderate modulators is a simplification; inhibitor strengths differ between sources (omeprazole in particular).
 - **CYP2D6 needs a phenotype.** Diplotype-to-phenotype is only tabled for CYP2C19; CYP2D6 activity scores are not computed here (use `pharmgx-reporter`).
 - **No dose, age, renal or hepatic function.**
@@ -208,7 +214,7 @@ output_directory/
 
 ## Safety
 
-- **Local-first**: patient data never leaves the machine. Network calls send drug names only: the public DDInter tables are downloaded into a local cache, and CPIC's API and DGIdb are queried for the prescribed drug and current medicines. `--no-fetch` turns all of them off and uses the bundled data, with a warning in the report.
+- **Local-first**: patient data never leaves the machine. Network calls send drug names only: the public DDInter tables are downloaded into a local cache, and CPIC's API and DGIdb are queried for the prescribed drug and current medicines. `--no-fetch` turns all of them off and uses the bundled data, with a warning in the report. A failed download or query does the same on its own. The one extra lookup is the drug name to RxNav (rxnav.nlm.nih.gov), made only when the name is not otherwise recognised and the network is up. Never genotypes.
 - **Disclaimer**: every report includes the ClawBio medical disclaimer.
 - **Synthetic demo**: `demo_patient.json` is fictional.
 - **No hallucinated science**: recommendation text comes from CPIC's API at run time; the rest of the knowledge base is in the script, cited and versioned.

@@ -19,6 +19,12 @@ cross-check; only drug names are sent. The rest comes from the FDA table of CYP
 inhibitors and inducers, FDA labels, and DDInter. The skill writes no
 interaction text of its own.
 
+Offline use: if CPIC, DGIdb or the DDInter download cannot be reached, the run
+falls back to the data bundled in data/ and says so (stdout, report.md and
+result.json). A drug name the skill cannot read is never guessed: it gets a
+short "did you mean" list for the prescriber to confirm. A real drug with no
+drug-gene rule in this skill is reported as such, not as safe.
+
 Adapted from the ClawBio Doha hackathon team's PGx-DDI CDS prototype. The
 engine is deterministic, standard library only, and returns CDS Hooks cards.
 
@@ -33,6 +39,7 @@ import argparse
 import codecs
 import copy
 import csv
+import difflib
 import hashlib
 import json
 import os
@@ -557,6 +564,68 @@ def normalize(name, kb, ddi=None):
     return None
 
 
+RXNAV_URL = "https://rxnav.nlm.nih.gov/REST/rxcui.json"
+RXNAV_SOURCE = "RxNav (US National Library of Medicine)"
+DID_YOU_MEAN_LIMIT = 3
+
+
+def clean_name(name) -> str:
+    """Lowercase drug name without the dose and anything after it ("Plavix 75 mg" -> "plavix")."""
+    s = re.sub(r"\(.*?\)", " ", str(name or "").lower())
+    return re.split(r"\d", s)[0].strip(" ,/-.")
+
+
+def did_you_mean(name, kb, ddi=None, limit=DID_YOU_MEAN_LIMIT) -> list:
+    """Up to `limit` names the skill knows that look like `name`: names starting with it, then close spellings.
+
+    Only a spelling hint for the prescriber to confirm. It is never used as the reading of the name.
+    """
+    text = clean_name(name)
+    if len(text) < 2:
+        return []
+    canonical = {}
+    for drug, info in kb["drugs"].items():
+        canonical[drug] = drug
+        for alias in info["aliases"]:
+            canonical[alias] = drug
+    for known in sorted(ddi.names if ddi is not None else ()):
+        canonical.setdefault(known, known)
+    pool = sorted(canonical)
+    starts = [c for c in pool if len(text) >= 3 and c.startswith(text)]
+    close = difflib.get_close_matches(text, pool, n=10, cutoff=0.6)
+    out = []
+    for candidate in starts + close:
+        target = canonical[candidate]
+        if target not in out:
+            out.append(target)
+        if len(out) == limit:
+            break
+    return out
+
+
+def rxnav_knows(name, opener=urllib.request.urlopen) -> bool:
+    """True if RxNav finds `name` as a drug name. Sends the drug name only; any failure counts as not found."""
+    text = clean_name(name)
+    if not text:
+        return False
+    url = f"{RXNAV_URL}?name={urllib.parse.quote(text)}&search=1"
+    try:
+        with opener(urllib.request.Request(url, headers=_user_agent()), timeout=20) as response:
+            body = json.loads(response.read())
+    except (OSError, ValueError):
+        return False
+    ids = body.get("idGroup", {}).get("rxnormId") if isinstance(body, dict) else None
+    return bool(ids)
+
+
+def rule_status(drug, kb) -> str:
+    """"rule" if the skill has a drug-gene rule for the drug itself, "modulator" if it only knows the drug as an
+    enzyme inhibitor or inducer, "none" otherwise."""
+    if any(key.split("|")[0] == drug for key in kb["roles"]) or drug in kb["allele_rules"]:
+        return "rule"
+    return "modulator" if drug in kb["modulators"] else "none"
+
+
 # ---------------------------------------------------------------- genotype logic
 
 def _phenotype(value):
@@ -982,16 +1051,22 @@ def make_card(f, draft, draft_id, active, patient, kb, ddi):
     }
 
 
-def evaluate(patient, draft_name, draft_id="draft", kb=None, ddi=None, evidence=None):
+def evaluate(patient, draft_name, draft_id="draft", kb=None, ddi=None, evidence=None, confirmed=None):
     """Main entry: {'draft', 'findings', 'cards', 'unrecognized', 'no_record', 'cpic_unconfirmed', 'evidence'}.
 
     draft is None when the name cannot be read. ddi defaults to the bundled DDInter subset and evidence to the
     bundled CPIC and DGIdb snapshot; the command line queries CPIC and DGIdb live.
+    confirmed maps a cleaned drug name that an outside source recognised (RxNav) to that source's name; such a
+    name is kept as a real drug without a drug-gene rule. did_you_mean lists close names when draft is None.
     """
     kb = {**(kb or load_kb()), "evidence": evidence or snapshot_evidence()}
     ddi = ddi or demo_ddinter()
     unrecognized = []
     draft = normalize(draft_name, kb, ddi)
+    name_source = None
+    if draft is None and clean_name(draft_name) in (confirmed or {}):
+        draft = clean_name(draft_name)
+        name_source = confirmed[draft]
     active = []
     for m in patient.active_meds:
         c = normalize(m, kb, ddi)
@@ -1001,7 +1076,8 @@ def evaluate(patient, draft_name, draft_id="draft", kb=None, ddi=None, evidence=
             active.append(c)
     if draft is None:
         return {"draft": None, "findings": [], "cards": [], "unrecognized": [draft_name] + unrecognized,
-                "no_record": [], "cpic_unconfirmed": [], "cpic_other": [], "evidence": kb["evidence"]}
+                "no_record": [], "cpic_unconfirmed": [], "cpic_other": [], "evidence": kb["evidence"],
+                "did_you_mean": did_you_mean(draft_name, kb, ddi), "rule_status": None, "name_source": None}
     findings = evaluate_core(draft, active, patient, kb, ddi)
     cards = [make_card(f, draft, draft_id, active, patient, kb, ddi) for f in findings]
     no_record = [m for m in active if m != draft and _record(draft, m, kb, ddi) is None]
@@ -1010,7 +1086,8 @@ def evaluate(patient, draft_name, draft_id="draft", kb=None, ddi=None, evidence=
                          if key.split("|")[0] in meds and role["actionable"] and not cpic_confirms(kb, *key.split("|")))
     return {"draft": draft, "findings": findings, "cards": cards, "unrecognized": unrecognized,
             "no_record": no_record, "cpic_unconfirmed": unconfirmed, "cpic_other": cpic_other(kb, meds),
-            "evidence": kb["evidence"]}
+            "evidence": kb["evidence"], "did_you_mean": [], "rule_status": rule_status(draft, kb),
+            "name_source": name_source}
 
 
 def cpic_other(kb, meds):
@@ -1030,7 +1107,7 @@ def verdict(result) -> str:
     if result["draft"] is None:
         return "UNKNOWN DRUG"
     if not result["findings"]:
-        return "NO FLAG FOUND"
+        return "NO PGX RULE" if result["rule_status"] == "none" else "NO FLAG FOUND"
     return f"FLAGGED ({result['findings'][0].tier.upper()})"
 
 
@@ -1063,14 +1140,29 @@ def render_report(patient, prescribed, result, kb, ddi, ddinter_label, warnings=
         lines.append("")
     lines += [f"## Verdict: {verdict(result)}", ""]
     if result["draft"] is None:
-        lines.append(f"`{prescribed}` is not in the knowledge base or DDInter, so it was not checked. This is not a "
+        lines.append(f"`{prescribed}` is not in the knowledge base or the DDInter data used in this run, so it was not checked. This is not a "
                      "clean result.")
+        if result["did_you_mean"]:
+            lines += ["", "Did you mean: " + ", ".join(result["did_you_mean"]) + "? This is a spelling hint only; "
+                      "it was not used as the reading of the name. The prescriber must confirm the drug and run "
+                      "the check again."]
+        lines += ["", "If the name is spelled correctly, this skill has no drug-gene rule for it, so no genotype "
+                  "check was done. That is not a statement that the drug is safe."]
     elif not result["findings"]:
         lines.append(f"No drug-gene, drug-drug-gene or graded DDInter flag for {result['draft']}. This is not proof "
                      "of safety.")
-    if result["draft"] is not None and result["draft"] not in kb["drugs"]:
-        lines += ["", f"{result['draft']} is not in the pharmacogenomic knowledge base, so only DDInter "
-                  "drug-drug pairs were checked."]
+    if result["rule_status"] == "none":
+        lines += ["", f"{result['draft']} is a real drug name but this skill has no drug-gene rule for it, so no "
+                  "genotype check was done. Only DDInter drug-drug pairs with the current medicines were looked "
+                  "up. This is not a statement that the drug is safe for this patient."]
+        if result["name_source"]:
+            lines += [f"The name was recognised by {result['name_source']}, not by this skill's own data."]
+    elif result["rule_status"] == "modulator":
+        genes = sorted({m["gene"] for m in kb["modulators"][result["draft"]]})
+        lines += ["", f"{result['draft']} has no drug-gene rule of its own in this skill, so the patient's genotype "
+                  f"was not checked against {result['draft']} itself. It was checked only as an inhibitor or "
+                  f"inducer of {', '.join(genes)} for the current medicines, and against DDInter. This is not a "
+                  "statement that the drug is safe for this patient."]
     lines.append("")
     for card, f in zip(result["cards"], result["findings"]):
         lines += [f"### {f.tier.upper()}: {card['summary']}", "", f"Type: {f.kind}", "", card["detail"], ""]
@@ -1099,7 +1191,7 @@ def render_report(patient, prescribed, result, kb, ddi, ddinter_label, warnings=
             lines.append(f"- {o['drug']} and {o['gene']}: CPIC level {o['cpiclevel']}, {name}")
         lines.append("")
     if result["unrecognized"]:
-        lines += ["## Not checked", "", "Names found in neither the knowledge base nor DDInter:", ""]
+        lines += ["## Not checked", "", "Names found in neither the knowledge base nor the DDInter data used in this run:", ""]
         lines += [f"- {_cell(n)}" for n in result["unrecognized"]]
         lines.append("")
     lines += [
@@ -1141,6 +1233,10 @@ def write_outputs(output_dir: Path, *, patient, patient_path: Path, prescribed: 
             "n_findings": len(result["findings"]),
             "top_tier": result["findings"][0].tier if result["findings"] else None,
             "unrecognized": result["unrecognized"],
+            "did_you_mean": result["did_you_mean"],
+            "drug_gene_rule": result["rule_status"] == "rule",
+            "drug_gene_rule_status": result["rule_status"],
+            "drug_name_recognised_by": result["name_source"],
             "no_ddinter_record": result["no_record"],
             "drug_gene_evidence": result["evidence"].label,
             "cpic_unconfirmed": result["cpic_unconfirmed"],
@@ -1187,6 +1283,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     prescribe = args.prescribe.strip()
     kb = load_kb()
+    warnings = []
     try:
         if args.demo:
             patient_path = DEMO_PATIENT
@@ -1202,7 +1299,14 @@ def main(argv: list[str] | None = None) -> int:
         if ddinter_dir is None and not args.demo and not args.no_fetch:
             ddinter_dir = DDINTER_CACHE
         if ddinter_dir is not None and not args.no_fetch:
-            fetch_ddinter(ddinter_dir)
+            try:
+                fetch_ddinter(ddinter_dir)
+            except (OSError, ValueError) as exc:
+                # No network, or a proxy page instead of the CSV: use the bundled subset and say so.
+                warnings.append(f"Could not download DDInter ({exc}); used the bundled DDInter subset captured "
+                                f"{DDINTER_CAPTURED}, which only holds pairs between the knowledge-base drugs and "
+                                "atorvastatin, so most drug-drug pairs were not checked.")
+                ddinter_dir = None
         if ddinter_dir is not None:
             ddi = DDInter.load(ddinter_files(ddinter_dir))
             ddinter_label = "DDInter download"
@@ -1213,11 +1317,9 @@ def main(argv: list[str] | None = None) -> int:
             dataset = Dataset("https://ddinter.scbdd.com", "ddinter-download (pgx subset)", DDINTER_CAPTURED)
     except (OSError, ValueError) as exc:
         print(f"{SKILL_NAME}: {exc}", file=sys.stderr)
-        if isinstance(exc, OSError) and not args.no_fetch:
-            print("Could not download DDInter. Pass --ddinter-dir with a local copy, or --no-fetch to use the "
-                  "bundled subset.", file=sys.stderr)
         return 2
 
+    confirmed = {}
     if args.demo or args.no_fetch:
         evidence = snapshot_evidence()
     else:
@@ -1225,21 +1327,26 @@ def main(argv: list[str] | None = None) -> int:
         try:
             evidence = fetch_evidence([n for n in names if n])
         except (OSError, ValueError) as exc:
-            print(f"{SKILL_NAME}: could not query CPIC or DGIdb: {exc}. Pass --no-fetch to use the bundled "
-                  "snapshot.", file=sys.stderr)
-            return 2
+            evidence = snapshot_evidence()
+            warnings.append(f"Could not reach CPIC or DGIdb ({exc}); used the bundled snapshot captured "
+                            f"{evidence.captured}.")
+        else:
+            # A name this skill cannot read may still be a real drug (no drug-gene rule here). Ask RxNav, with
+            # the drug name only, but only when the network is up (CPIC just answered).
+            if names[0] is None and rxnav_knows(prescribe):
+                confirmed[clean_name(prescribe)] = RXNAV_SOURCE
 
-    result = evaluate(patient, prescribe, kb=kb, ddi=ddi, evidence=evidence)
-    warnings = []
     if args.no_fetch and not args.demo:
         warnings.append(f"Drug-gene links were checked against the {evidence.label}, not live CPIC and DGIdb "
                         "(--no-fetch).")
-        print(f"WARNING: {warnings[-1]}", file=sys.stderr)
-    if ddinter_dir is None and not args.demo:
+    if ddinter_dir is None and not args.demo and not any(w.startswith("Could not download DDInter") for w in warnings):
         warnings.append("Drug-drug pairs were checked against the bundled DDInter subset, which only holds pairs "
                         "between the knowledge-base drugs and atorvastatin (--no-fetch). Drop --no-fetch to "
                         "download the full DDInter tables.")
-        print(f"WARNING: {warnings[-1]}", file=sys.stderr)
+    for w in warnings:
+        print(f"WARNING: {w}")
+
+    result = evaluate(patient, prescribe, kb=kb, ddi=ddi, evidence=evidence, confirmed=confirmed)
 
     command_args: list = ["--demo"] if args.demo else ["--input", ReproPath(patient_path)]
     if args.prescribe:
@@ -1256,6 +1363,17 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Verdict: {verdict(result)} ({len(result['findings'])} findings)")
     for f, card in zip(result["findings"], result["cards"]):
         print(f"  {f.tier:8} {f.kind:14} {card['summary']}")
+    if result["draft"] is None:
+        print(f"  NOT READ  {prescribe!r} is not a drug name this skill knows. If it is spelled correctly, the "
+              "skill has no drug-gene rule for it, so no genotype check was done; that is not a safety statement.")
+        if result["did_you_mean"]:
+            print(f"  Did you mean: {', '.join(result['did_you_mean'])}? (hint only, not used; confirm and re-run)")
+    elif result["rule_status"] == "none":
+        print(f"  NO RULE   {result['draft']} has no drug-gene rule in this skill, so no genotype check was done; "
+              "that is not a safety statement.")
+    elif result["rule_status"] == "modulator":
+        print(f"  NOTE      {result['draft']} has no drug-gene rule of its own here; it was checked only as an "
+              "enzyme inhibitor or inducer and against DDInter.")
     print(f"Report: {args.output.name}/report.md")
     return 0
 
