@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 112,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -3598,6 +3598,50 @@
       "license": "MIT",
       "model_license": "",
       "data_license": ""
+    },
+    {
+      "name": "phenotype-variant-ranker",
+      "cli_alias": "phenotype-variant-ranker",
+      "description": "Rank a proband's candidate variants by how well each gene's HPO annotations match the proband's HPO terms (ontology-aware, information-content weighted, zero-frequency annotations excluded), cite the evidence line for every rank, name ties, list the cell types behind each phenotype from published phenotype-cell type associations, and put genes with no link on a cannot-decide list.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run phenotype-variant-ranker --demo",
+      "dependencies": [
+        "python>=3.12"
+      ],
+      "tags": [
+        "rare-disease",
+        "hpo",
+        "phenotype",
+        "variant-prioritisation",
+        "cell-type",
+        "paediatric"
+      ],
+      "trigger_keywords": [
+        "rank candidate variants by phenotype",
+        "rank variants from HPO terms",
+        "which variant fits the child's phenotype",
+        "phenotype-driven variant ranking",
+        "HPO terms to cell types",
+        "phenotype similarity ranking of candidate genes",
+        "cell types behind a phenotype"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": "HPO licence (custom: free use, the HPO Consortium acknowledged and cited, file versions shown where displayed, HPO content not altered; https://human-phenotype-ontology.github.io/license.html) for hp.obo, genes_to_phenotype.txt and their demo slices; phenomix_results.tsv.gz has no separate data licence stated on the MSTExplorer release (the MSTExplorer R package is GPL-3), cited to Schilder et al. 2026 (demo slice)"
     },
     {
       "name": "phylogenetics-builder",
