@@ -411,6 +411,10 @@ class _AutoSteps:
             if region == "script" and not self.drivers:
                 self.drivers.append(frame)
             return None
+        if not code.co_flags & 0x1:  # not CO_OPTIMIZED: a class body being defined, not a function call
+            return None
+        if code.co_name.startswith("_") and not code.co_name.startswith("__"):
+            return None  # a private helper (_load_module, _open_observer) is plumbing, not a step
         caller = frame.f_back
         if caller is None:
             return None

@@ -486,7 +486,7 @@ def show_page(url: str) -> None:
     webbrowser.open(url)
 
 
-def open_observer(launch: Callable[[list[str]], object]) -> None:
+def _open_observer(launch: Callable[[list[str]], object]) -> None:
     """--observe: make sure a `clawbio observe --web` page answers on 127.0.0.1 and say where. Never raises:
     any problem is one printed line, and the pipeline goes on unchanged."""
     raw = os.environ.get("CLAWBIO_OBSERVE_PORT", str(OBSERVE_DEFAULT_PORT))
@@ -541,7 +541,7 @@ def main(argv: list[str] | None = None, runner=None, observer=None) -> int:
     if args.demo:
         print("Running in demo mode: each stage runs its own bundled SYNTHETIC demo (not from any person)\n")
     if args.observe:
-        open_observer(observer or launch_observer_process)
+        _open_observer(observer or launch_observer_process)
 
     def _run(stage):
         print(f"Stage {stage.number}/{len(STAGES)}: {stage.title} ({stage.skill}) running ...", flush=True)

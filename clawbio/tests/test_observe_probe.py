@@ -482,3 +482,32 @@ def test_a_script_outside_the_checkout_keeps_its_span_but_gets_no_steps(tmp_path
     finished = _records(tmp_path / "logs" / "audit.jsonl")
     assert any(r["event"] == "python est_abundance.py" for r in finished)
     assert not any(str(r.get("event", "")).startswith("step") for r in finished)
+
+
+def test_class_definitions_and_private_helpers_are_not_steps(tmp_path):
+    """Seen on microbiome-pipeline (6 Dec 2026): each `class UsageError(Exception)` line and helpers such
+    as `_load_sibling` and the observer launcher showed up as steps. A class body is a definition, and a
+    name with one leading underscore is plumbing; a tool that such a helper starts is still recorded."""
+    proc, finished, _ = _run(tmp_path, """
+        import subprocess, sys
+
+        class UsageError(Exception):
+            pass
+
+        def _load_sibling():
+            subprocess.run([sys.executable, "-c", "pass"], check=True)
+
+        def read_table():
+            return 1
+
+        def main():
+            class Local:
+                x = 1
+            _load_sibling()
+            read_table()
+
+        main()
+    """)
+    assert proc.returncode == 0, proc.stderr
+    assert [s["event"] for s in _steps(finished)] == ["step Read table"]
+    assert any(str(r["event"]).startswith("tool ") or r.get("openinference.span.kind") == "TOOL" for r in finished)
