@@ -24,7 +24,7 @@ from typing import Any, Dict, Mapping, Optional
 
 EVENT = "agent_prompt"
 AGENT = "claude-code"
-PROMPT_LIMIT = 500
+PROMPT_LIMIT = 2000
 REDACTED = "__REDACTED__"
 _PASTE_TAG = re.compile(r"</?pasted_content\b[^>]*>")  # Claude Code wraps pasted text in this tag
 

@@ -44,9 +44,9 @@ def test_hook_appends_a_prompt_record(tmp_path, monkeypatch):
 def test_hook_truncates_long_prompts_and_redacts(tmp_path):
     log = tmp_path / "audit.jsonl"
     env = {"CLAWBIO_AUDIT_LOG": str(log), "PATH": "/usr/bin:/bin"}
-    _run(json.dumps({**SAMPLE, "prompt": "x" * 900}), env)
+    _run(json.dumps({**SAMPLE, "prompt": "x" * (claude_hook.PROMPT_LIMIT + 400)}), env)
     rec = json.loads(live_path_for(log).read_text(encoding="utf-8").splitlines()[-1])
-    assert rec["prompt"] == "x" * 500 + "…"
+    assert rec["prompt"] == "x" * claude_hook.PROMPT_LIMIT + "…"
     _run(json.dumps(SAMPLE), {**env, "OPENINFERENCE_HIDE_INPUTS": "true"})
     rec = json.loads(live_path_for(log).read_text(encoding="utf-8").splitlines()[-1])
     assert rec["prompt"] == "__REDACTED__" and rec["session_id"] == "abc-123"
@@ -74,6 +74,13 @@ def test_the_wrapper_claude_puts_around_pasted_text_is_not_recorded():
     assert rec["prompt"] == "Run the pipeline\non my reads"
     typed = claude_hook.build_record({"prompt": "compare a < b and c > d", "session_id": "s"}, {}, now_iso="x")
     assert typed["prompt"] == "compare a < b and c > d"
+
+
+def test_a_demo_length_prompt_is_recorded_whole():
+    """The 500-character limit cut our own pipeline prompt once the pasted-text tag was added to it."""
+    text = "x" * 1500
+    assert claude_hook.build_record({"prompt": text, "session_id": "s"}, {}, now_iso="x")["prompt"] == text
+    assert claude_hook.PROMPT_LIMIT == 2000
 
 
 def test_build_record_is_pure(monkeypatch):

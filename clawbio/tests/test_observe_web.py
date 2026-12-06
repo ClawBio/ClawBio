@@ -212,6 +212,15 @@ def test_page_is_self_contained_and_never_uses_innerhtml():
     assert "file://" not in page
 
 
+def test_page_shows_the_whole_prompt():
+    """The prompt was cut to one line with only a slow browser tooltip on the text itself (6 Dec 2026).
+    The run card prints it in full; the one-line row in the runs table shows it in full on hover."""
+    page = web.INDEX_HTML.read_text(encoding="utf-8")
+    assert "function showPrompt(row, text)" in page and 'row.addEventListener("mouseenter"' in page
+    assert ".promptpop { position: fixed;" in page  # fixed: the runs table clips anything inside it
+    assert ".runcard .asked .q { white-space: normal;" in page
+
+
 def test_page_has_the_runs_table_timeline_and_inspect_tabs():
     page = web.INDEX_HTML.read_text(encoding="utf-8")
     # Runs table with sortable columns, search and the failed-only chip
