@@ -1,7 +1,8 @@
 """Tests for pgx-prescription-checker.
 
-Scenarios S1-S13 come from the hackathon team's PGx-DDI CDS prototype, where the
-expected tiers were fixed before the engine was run. All patients are synthetic.
+Scenarios S1-S13 come from the hackathon team's PGx-DDI CDS prototype. Their expected
+results were re-derived from the checked sources: DDInter grades (bundled subset), FDA
+inhibitor strengths (omeprazole is weak for CYP2C19) and CPIC text. All patients are synthetic.
 """
 
 from __future__ import annotations
@@ -39,19 +40,19 @@ def top(draft, meds, genes=None, ind=()):
 
 
 SCENARIOS = [
-    ("S1", "omeprazole", ["clopidogrel"], {}, (), "warning", "unknown", None),
-    ("S2", "omeprazole", ["clopidogrel"], result("CYP2C19", "NM"), (), "warning", "known", "IM"),
-    ("S3", "omeprazole", ["clopidogrel"], result("CYP2C19", "IM"), (), "critical", "known", "PM"),
-    ("S4", "omeprazole", ["clopidogrel"], result("CYP2C19", "PM"), ("ACS_PCI",), "critical", "known", "PM"),
-    ("S5", "clopidogrel", ["omeprazole"], result("CYP2C19", None, "*1/*2"), ("ACS_PCI",), "critical", "known", "PM"),
-    ("S6", "pantoprazole", ["clopidogrel"], result("CYP2C19", "PM"), (), None, None, None),
+    ("S1", "omeprazole", ["clopidogrel"], {}, (), "warning", None, None),
+    ("S2", "omeprazole", ["clopidogrel"], result("CYP2C19", "NM"), (), "warning", None, None),
+    ("S3", "omeprazole", ["clopidogrel"], result("CYP2C19", "IM"), (), "warning", None, None),
+    ("S4", "omeprazole", ["clopidogrel"], result("CYP2C19", "PM"), ("ACS_PCI",), "warning", None, None),
+    ("S5", "clopidogrel", ["omeprazole"], result("CYP2C19", None, "*1/*2"), ("ACS_PCI",), "warning", "known", "IM"),
+    ("S6", "pantoprazole", ["clopidogrel"], result("CYP2C19", "PM"), (), "info", None, None),
     ("S7", "omeprazole", ["clopidogrel"], result("CYP2C19", structured=False, reason="free text"), (),
-     "warning", "unusable", None),
+     "warning", None, None),
     ("S8", "paroxetine", ["codeine"], {}, (), "critical", "unknown", "PM"),
-    ("S9", "sertraline", ["codeine"], result("CYP2D6", "PM"), (), None, None, None),
-    ("S10", "fluoxetine", ["codeine"], {}, (), "warning", "unknown", "PM"),
+    ("S9", "sertraline", ["codeine"], result("CYP2D6", "PM"), (), "info", None, None),
+    ("S10", "fluoxetine", ["codeine"], {}, (), "critical", "unknown", "PM"),
     ("S11", "rifampin", ["tacrolimus"], {}, (), "warning", "not_applicable", None),
-    ("S12", "Prilosec 20 mg", ["Plavix 75 mg"], result("CYP2C19", "PM"), (), "critical", "known", "PM"),
+    ("S12", "Prilosec 20 mg", ["Plavix 75 mg"], result("CYP2C19", "PM"), (), "warning", None, None),
     ("S13", "zzzdrug", ["clopidogrel"], {}, (), None, None, None),
 ]
 
@@ -76,8 +77,8 @@ def test_unrecognized_drug_is_reported_not_cleared():
 @pytest.mark.parametrize("phenotype,tier", [("PM", "critical"), ("IM", "warning"), ("NM", None), ("RM", None),
                                             ("UM", None)])
 def test_clopidogrel_alone_follows_cpic(phenotype, tier):
-    """CPIC clopidogrel/CYP2C19 (Lee et al. 2022): alternative antiplatelet for PM (strong) and IM (moderate)."""
-    f = top("clopidogrel", [], result("CYP2C19", phenotype))
+    """CPIC clopidogrel/CYP2C19 (Lee et al. 2022), ACS/PCI: avoid in PM and IM (both Strong)."""
+    f = top("clopidogrel", [], result("CYP2C19", phenotype), ["ACS_PCI"])
     assert (f.tier if f else None) == tier
     if f:
         assert f.kind == "drug-gene" and "prasugrel" in f.advice
@@ -109,15 +110,37 @@ def test_reversed_diplotype_is_read():
     assert f.baseline == "IM"
 
 
+def test_clopidogrel_im_without_acs_is_info():
+    """CPIC gives no recommendation for IM in other cardiovascular uses, so the tier drops to info."""
+    assert top("clopidogrel", [], result("CYP2C19", "IM")).tier == "info"
+
+
 def test_direct_finding_not_duplicated_when_pair_finding_exists():
-    out = pgx.evaluate(patient(["omeprazole"], result("CYP2C19", "PM")), "clopidogrel")
+    out = pgx.evaluate(patient(["paroxetine"], result("CYP2D6", "PM")), "codeine")
     assert [f.kind for f in out["findings"]] == ["drug-drug-gene"]
 
 
 def test_strong_inhibitor_on_list_phenoconverts_direct_finding():
     """A CYP2D6 NM on bupropion (strong CYP2D6 inhibitor, FDA table) behaves as a PM for codeine."""
     f = top("codeine", ["bupropion"], result("CYP2D6", "NM"))
-    assert f.tier == "warning" and f.effective == "PM" and f.inferred
+    assert f.tier == "critical" and f.effective == "PM" and not f.inferred
+    assert f.ddi == {"level": "Major", "ids": ["DDInter252", "DDInter429"]}
+
+
+def test_no_ddinter_record_caps_at_warning():
+    out = pgx.evaluate(patient(["bupropion"], result("CYP2D6", "NM")), "codeine", ddi=pgx.DDInter({}, []))
+    assert out["findings"][0].tier == "warning" and out["findings"][0].inferred
+    assert out["no_record"] == ["bupropion"]
+
+
+def test_drug_outside_kb_is_checked_against_ddinter():
+    out = pgx.evaluate(patient(["Atorvastatin 80 mg", "ibuprofen"]), "clopidogrel")
+    assert [(f.kind, f.ddi["level"]) for f in out["findings"]] == [("drug-drug", "Moderate")]
+    assert out["unrecognized"] == ["ibuprofen"]
+
+
+def test_omeprazole_is_weak_for_cyp2c19_in_the_fda_table():
+    assert pgx.MODULATORS["omeprazole"] == [{"gene": "CYP2C19", "effect": "inhibits", "strength": "weak"}]
 
 
 # ---- HLA alleles
@@ -130,7 +153,7 @@ def test_abacavir_hla_b5701_positive_is_critical():
 
 def test_abacavir_untested_asks_for_screening():
     f = top("abacavir", [], {})
-    assert f.tier == "warning" and "Screen" in f.advice
+    assert f.tier == "warning" and "screen" in f.advice
 
 
 def test_abacavir_negative_gives_no_flag():
@@ -147,7 +170,7 @@ def test_carbamazepine_hla_b1502_positive_is_critical():
 def test_alternatives_need_indication():
     no_ind = pgx.evaluate(patient(["omeprazole"], result("CYP2C19", "PM")), "clopidogrel")
     acs = pgx.evaluate(patient(["omeprazole"], result("CYP2C19", "PM"), ["ACS_PCI"]), "clopidogrel")
-    labels = lambda out: " ".join(s["label"] for s in out["cards"][0]["suggestions"])  # noqa: E731
+    labels = lambda out: " ".join(s["label"] for c in out["cards"] for s in c["suggestions"])  # noqa: E731
     assert "prasugrel" not in labels(no_ind)
     assert "Replace with prasugrel" in labels(acs) and "Review omeprazole: consider pantoprazole" in labels(acs)
 
@@ -175,6 +198,46 @@ def test_load_patient_reads_conditions_into_indications(tmp_path):
 
 def test_main_rejects_missing_prescription(tmp_path):
     assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--output", str(tmp_path / "o")]) == 2
+
+
+def test_no_fetch_run_warns_about_the_subset(tmp_path):
+    out = tmp_path / "o"
+    assert pgx.main(["--input", str(SKILL_DIR / "demo_patient.json"), "--prescribe", "codeine", "--no-fetch",
+                     "--output", str(out)]) == 0
+    assert "bundled DDInter subset" in (out / "report.md").read_text(encoding="utf-8")
+
+
+class _FakeResponse:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return self.body
+
+
+def test_fetch_ddinter_downloads_missing_files_only(tmp_path):
+    asked = []
+
+    def opener(request, timeout):
+        asked.append(request.full_url)
+        return _FakeResponse(b"DDInterID_A,Drug_A,DDInterID_B,Drug_B,Level")
+
+    (tmp_path / "code_A.csv").write_text("DDInterID_A,Drug_A,DDInterID_B,Drug_B,Level", encoding="utf-8")
+    files = pgx.fetch_ddinter(tmp_path, opener=opener)
+    assert [f.name for f in files] == [f"code_{c}.csv" for c in pgx.DDINTER_CODES]
+    assert len(asked) == 13 and all(u.startswith("https://ddinter.scbdd.com/") for u in asked)
+
+
+def test_fetch_ddinter_rejects_a_page_that_is_not_the_csv(tmp_path):
+    with pytest.raises(ValueError, match="expected CSV"):
+        pgx.fetch_ddinter(tmp_path, opener=lambda request, timeout: _FakeResponse(b"<html>error</html>"))
+    assert not list(tmp_path.glob("code_*.csv"))
 
 
 # ---- properties
@@ -216,20 +279,17 @@ def test_demo_output_matches_snapshot(tmp_path):
 {
   "cards": [
     {
-      "uuid": "0d9980b2-2c96-5102-ab44-9b1e37837820",
-      "summary": "Clopidogrel + Omeprazole: Clopidogrel activation reduced by omeprazole (functional CYP2C19 PM)",
-      "indicator": "critical",
-      "detail": "**Mechanism:** omeprazole inhibits CYP2C19, whose product activates clopidogrel. Expected effect: decreased active drug.\\n\\n**Genotype:** CYP2C19 baseline phenotype IM; effective phenotype with current medicines PM.\\n\\n- Source caveat: Strength classification differs between sources.\\n\\n- omeprazole inhibits the enzyme, shifting the phenotype from IM to PM (phenoconversion)\\n\\n**Recommendation:** CPIC: avoid standard-dose clopidogrel; use prasugrel or ticagrelor if not contraindicated (strong recommendation for ACS/PCI).\\n\\n**Management:** Avoid the combination; if acid suppression is needed, use a PPI with weaker CYP2C19 inhibition such as pantoprazole.\\n\\n**Sources:** FDA clopidogrel (Plavix) label, section 7; CPIC clopidogrel/CYP2C19 guideline\\n\\n**Guideline:** [CPIC clopidogrel and CYP2C19 (Lee et al. 2022)](https://cpicpgx.org/guidelines/guideline-for-clopidogrel-and-cyp2c19/)\\n\\n_Advisory only. Knowledge base pgx-kb-0.1.0._",
+      "uuid": "413755a0-483c-550c-80a1-ba0dc846cf60",
+      "summary": "Clopidogrel: activation reduced in a CYP2C19 IM",
+      "indicator": "warning",
+      "detail": "**Mechanism:** the CYP2C19 enzyme activates clopidogrel. Expected effect: decreased active drug.\\n\\n**Genotype:** CYP2C19 baseline phenotype IM; effective phenotype with current medicines IM.\\n\\n- omeprazole: weak CYP2C19 modulator in the FDA table, not counted\\n\\n- Phenoconversion here is this skill's rule of thumb, not a guideline rule: a strong inhibitor in the FDA table makes the patient a functional poor metabolizer, a moderate one moves the phenotype one step, and weak ones are not counted.\\n\\n**Recommendation:** CPIC (Strong, ACS or PCI): Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.\\n\\n**Guideline:** [CPIC clopidogrel and CYP2C19 (Lee et al. 2022)](https://cpicpgx.org/guidelines/guideline-for-clopidogrel-and-cyp2c19/)\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0._",
       "source": {
-        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.1.0)"
+        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, DDInter)",
+        "url": "https://ddinter.scbdd.com/"
       },
       "suggestions": [
         {
-          "label": "Review omeprazole: consider pantoprazole (weaker CYP2C19 inhibition)",
-          "actions": []
-        },
-        {
-          "label": "Replace with prasugrel (not dependent on CYP2C19 activation; check contraindications)",
+          "label": "Replace with prasugrel (CPIC: if no contraindication)",
           "actions": [
             {
               "type": "delete",
@@ -260,7 +320,7 @@ def test_demo_output_matches_snapshot(tmp_path):
           ]
         },
         {
-          "label": "Replace with ticagrelor (not dependent on CYP2C19 activation; check contraindications)",
+          "label": "Replace with ticagrelor (CPIC: if no contraindication)",
           "actions": [
             {
               "type": "delete",
@@ -310,6 +370,71 @@ def test_demo_output_matches_snapshot(tmp_path):
         }
       ],
       "selectionBehavior": "at-most-one"
+    },
+    {
+      "uuid": "4a85e06e-35fa-53b9-a865-9d0033e67cde",
+      "summary": "Clopidogrel + Omeprazole: DDInter interaction, graded Major",
+      "indicator": "warning",
+      "detail": "**Drug-drug:** [DDInter Major (DDInter413 + DDInter1340)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0._",
+      "source": {
+        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, DDInter)",
+        "url": "https://ddinter.scbdd.com/"
+      },
+      "suggestions": [
+        {
+          "label": "Review omeprazole: consider pantoprazole (FDA Plavix (clopidogrel) label, section 7: pantoprazole had less effect on clopidogrel's antiplatelet activity than omeprazole)",
+          "actions": []
+        }
+      ],
+      "overrideReasons": [
+        {
+          "code": "benefit-outweighs",
+          "display": "Benefit outweighs risk"
+        },
+        {
+          "code": "no-alternative",
+          "display": "No suitable alternative"
+        },
+        {
+          "code": "monitoring-planned",
+          "display": "Monitoring or genotyping planned"
+        },
+        {
+          "code": "already-reviewed",
+          "display": "Interaction already reviewed"
+        }
+      ],
+      "selectionBehavior": "at-most-one"
+    },
+    {
+      "uuid": "dd58d9ab-abac-51d1-9d43-1cbe383e666e",
+      "summary": "Clopidogrel + Atorvastatin: DDInter interaction, graded Moderate",
+      "indicator": "info",
+      "detail": "**Drug-drug:** [DDInter Moderate (DDInter133 + DDInter413)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.\\n\\n_Advisory only. Knowledge base pgx-kb-0.2.0._",
+      "source": {
+        "label": "ClawBio pgx-prescription-checker (KB pgx-kb-0.2.0, DDInter)",
+        "url": "https://ddinter.scbdd.com/"
+      },
+      "suggestions": [],
+      "overrideReasons": [
+        {
+          "code": "benefit-outweighs",
+          "display": "Benefit outweighs risk"
+        },
+        {
+          "code": "no-alternative",
+          "display": "No suitable alternative"
+        },
+        {
+          "code": "monitoring-planned",
+          "display": "Monitoring or genotyping planned"
+        },
+        {
+          "code": "already-reviewed",
+          "display": "Interaction already reviewed"
+        }
+      ],
+      "selectionBehavior": "at-most-one"
     }
   ]
 }
@@ -322,45 +447,56 @@ def test_demo_output_matches_snapshot(tmp_path):
 - **Genotype results on file**: CYP2C19 *1/*2, CYP2D6 NM, HLA-B*57:01 negative
 - **Indications**: ACS_PCI
 
-## Verdict: FLAGGED (CRITICAL)
+## Verdict: FLAGGED (WARNING)
 
-### CRITICAL: Clopidogrel + Omeprazole: Clopidogrel activation reduced by omeprazole (functional CYP2C19 PM)
 
-Type: drug-drug-gene
+### WARNING: Clopidogrel: activation reduced in a CYP2C19 IM
 
-**Mechanism:** omeprazole inhibits CYP2C19, whose product activates clopidogrel. Expected effect: decreased active drug.
+Type: drug-gene
 
-**Genotype:** CYP2C19 baseline phenotype IM; effective phenotype with current medicines PM.
+**Mechanism:** the CYP2C19 enzyme activates clopidogrel. Expected effect: decreased active drug.
 
-- Source caveat: Strength classification differs between sources.
+**Genotype:** CYP2C19 baseline phenotype IM; effective phenotype with current medicines IM.
 
-- omeprazole inhibits the enzyme, shifting the phenotype from IM to PM (phenoconversion)
+- omeprazole: weak CYP2C19 modulator in the FDA table, not counted
 
-**Recommendation:** CPIC: avoid standard-dose clopidogrel; use prasugrel or ticagrelor if not contraindicated (strong recommendation for ACS/PCI).
+- Phenoconversion here is this skill's rule of thumb, not a guideline rule: a strong inhibitor in the FDA table makes the patient a functional poor metabolizer, a moderate one moves the phenotype one step, and weak ones are not counted.
 
-**Management:** Avoid the combination; if acid suppression is needed, use a PPI with weaker CYP2C19 inhibition such as pantoprazole.
-
-**Sources:** FDA clopidogrel (Plavix) label, section 7; CPIC clopidogrel/CYP2C19 guideline
+**Recommendation:** CPIC (Strong, ACS or PCI): Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.
 
 **Guideline:** [CPIC clopidogrel and CYP2C19 (Lee et al. 2022)](https://cpicpgx.org/guidelines/guideline-for-clopidogrel-and-cyp2c19/)
 
-_Advisory only. Knowledge base pgx-kb-0.1.0._
+_Advisory only. Knowledge base pgx-kb-0.2.0._
 
 Suggestions:
-- Review omeprazole: consider pantoprazole (weaker CYP2C19 inhibition)
-- Replace with prasugrel (not dependent on CYP2C19 activation; check contraindications)
-- Replace with ticagrelor (not dependent on CYP2C19 activation; check contraindications)
+- Replace with prasugrel (CPIC: if no contraindication)
+- Replace with ticagrelor (CPIC: if no contraindication)
 
-## Not checked
+### WARNING: Clopidogrel + Omeprazole: DDInter interaction, graded Major
 
-Names not in the knowledge base:
+Type: drug-drug
 
-- Atorvastatin 80 mg daily
+**Drug-drug:** [DDInter Major (DDInter413 + DDInter1340)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.
+
+_Advisory only. Knowledge base pgx-kb-0.2.0._
+
+Suggestions:
+- Review omeprazole: consider pantoprazole (FDA Plavix (clopidogrel) label, section 7: pantoprazole had less effect on clopidogrel's antiplatelet activity than omeprazole)
+
+### INFO: Clopidogrel + Atorvastatin: DDInter interaction, graded Moderate
+
+Type: drug-drug
+
+**Drug-drug:** [DDInter Moderate (DDInter133 + DDInter413)](https://ddinter.scbdd.com/). See DDInter for its description and management advice.
+
+_Advisory only. Knowledge base pgx-kb-0.2.0._
 
 ## Data used
 
-- Knowledge base pgx-kb-0.1.0 (checked 2026-12-06): 17 drugs, 3 drug-gene roles, 2 HLA allele rules, 6 curated drug-drug entries
-- Recommendations: CPIC guidelines (cpicpgx.org); inhibitor and inducer strengths: FDA table of CYP inhibitors and inducers
+- Knowledge base pgx-kb-0.2.0 (checked 2026-12-06): 17 drugs, 3 drug-gene roles, 2 HLA allele rules
+- Recommendations: CPIC (api.cpicpgx.org), quoted word for word; HLA screening: FDA Ziagen and Tegretol labels
+- Inhibitor and inducer strengths: [FDA Drug Development and Drug Interactions: Table of Substrates, Inhibitors and Inducers](https://www.fda.gov/drugs/drug-interactions-labeling/healthcare-professionals-fdas-examples-drugs-interact-cyp-enzymes-and-transporter-systems)
+- Drug-drug grades: DDInter subset bundled with the skill (captured 2026-12-05): 1 file(s), 126 drug pairs; [DDInter](https://ddinter.scbdd.com/), CC BY-NC-SA 4.0. DDInter Major is shown as warning, Moderate and ungraded as info; Minor is not shown.
 
 ---
 
@@ -368,7 +504,7 @@ Names not in the knowledge base:
 """, 'result.json': """\
 {
   "skill": "pgx-prescription-checker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:34c304a8e7dfa5f6710fd0eeddb79d77d2df069c229f6972e54c16c9ddd45881",
   "datasets": [
@@ -378,62 +514,121 @@ Names not in the knowledge base:
       "version": "2026-12-06"
     },
     {
+      "namespace": "https://ddinter.scbdd.com",
+      "name": "ddinter-download (pgx subset)",
+      "version": "2026-12-05"
+    },
+    {
       "namespace": "https://www.fda.gov",
       "name": "fda-cyp-inhibitor-inducer-table",
       "version": "2026-12-06"
     }
   ],
   "summary": {
-    "verdict": "FLAGGED (CRITICAL)",
+    "verdict": "FLAGGED (WARNING)",
     "prescribed": "clopidogrel",
-    "n_findings": 1,
-    "top_tier": "critical",
-    "unrecognized": [
-      "Atorvastatin 80 mg daily"
-    ]
+    "n_findings": 3,
+    "top_tier": "warning",
+    "unrecognized": [],
+    "no_ddinter_record": [],
+    "warnings": []
   },
   "data": {
     "findings": [
       {
-        "kind": "drug-drug-gene",
+        "kind": "drug-gene",
         "pair": [
-          "clopidogrel",
-          "omeprazole"
+          "clopidogrel"
         ],
         "substrate": "clopidogrel",
-        "modulator": "omeprazole",
+        "modulator": null,
         "gene": "CYP2C19",
         "role": "activation",
-        "effect": "inhibits",
-        "strength": "moderate",
-        "ddi": {
-          "severity": "major",
-          "short": "omeprazole may reduce clopidogrel's antiplatelet effect",
-          "mechanism": "Omeprazole inhibits CYP2C19, which converts clopidogrel to its active metabolite.",
-          "management": "Avoid the combination; if acid suppression is needed, use a PPI with weaker CYP2C19 inhibition such as pantoprazole.",
-          "sources": [
-            "FDA clopidogrel (Plavix) label, section 7",
-            "CPIC clopidogrel/CYP2C19 guideline"
-          ]
-        },
+        "effect": null,
+        "strength": null,
+        "ddi": null,
         "inferred": false,
         "actionable": true,
         "state": "known",
         "state_reason": null,
         "baseline": "IM",
-        "effective": "PM",
+        "effective": "IM",
         "forced": false,
         "direction": "decreased",
-        "tier": "critical",
+        "tier": "warning",
         "notes": [
-          "Source caveat: Strength classification differs between sources.",
-          "omeprazole inhibits the enzyme, shifting the phenotype from IM to PM (phenoconversion)"
+          "omeprazole: weak CYP2C19 modulator in the FDA table, not counted",
+          "Phenoconversion here is this skill's rule of thumb, not a guideline rule: a strong inhibitor in the FDA table makes the patient a functional poor metabolizer, a moderate one moves the phenotype one step, and weak ones are not counted."
         ],
-        "advice": "CPIC: avoid standard-dose clopidogrel; use prasugrel or ticagrelor if not contraindicated (strong recommendation for ACS/PCI).",
+        "advice": "CPIC (Strong, ACS or PCI): Avoid standard dose (75 mg) clopidogrel if possible. Use prasugrel or ticagrelor at standard dose if no contraindication.",
         "source": [
           "CPIC clopidogrel and CYP2C19 (Lee et al. 2022)",
           "https://cpicpgx.org/guidelines/guideline-for-clopidogrel-and-cyp2c19/"
         ]
+      },
+      {
+        "kind": "drug-drug",
+        "pair": [
+          "clopidogrel",
+          "omeprazole"
+        ],
+        "substrate": null,
+        "modulator": null,
+        "gene": null,
+        "role": null,
+        "effect": null,
+        "strength": null,
+        "ddi": {
+          "level": "Major",
+          "ids": [
+            "DDInter413",
+            "DDInter1340"
+          ]
+        },
+        "inferred": false,
+        "actionable": false,
+        "state": null,
+        "state_reason": null,
+        "baseline": null,
+        "effective": null,
+        "forced": false,
+        "direction": null,
+        "tier": "warning",
+        "notes": [],
+        "advice": null,
+        "source": null
+      },
+      {
+        "kind": "drug-drug",
+        "pair": [
+          "clopidogrel",
+          "atorvastatin"
+        ],
+        "substrate": null,
+        "modulator": null,
+        "gene": null,
+        "role": null,
+        "effect": null,
+        "strength": null,
+        "ddi": {
+          "level": "Moderate",
+          "ids": [
+            "DDInter133",
+            "DDInter413"
+          ]
+        },
+        "inferred": false,
+        "actionable": false,
+        "state": null,
+        "state_reason": null,
+        "baseline": null,
+        "effective": null,
+        "forced": false,
+        "direction": null,
+        "tier": "info",
+        "notes": [],
+        "advice": null,
+        "source": null
       }
     ]
   }

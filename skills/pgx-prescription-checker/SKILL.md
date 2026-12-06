@@ -58,6 +58,8 @@ metadata:
       - --demo
     allowed_extra_flags:
       - --prescribe
+${IND}- --no-fetch
+      - --ddinter-dir
   openclaw:
     requires:
       bins:
@@ -201,7 +203,7 @@ output_directory/
 
 ## Safety
 
-- **Local-first**: no network calls; patient data never leaves the machine.
+- **Local-first**: patient data never leaves the machine. The only network call downloads the public DDInter tables (drug names only) into a local cache; `--no-fetch` turns it off.
 - **Disclaimer**: every report includes the ClawBio medical disclaimer.
 - **Synthetic demo**: `demo_patient.json` is fictional.
 - **No hallucinated science**: recommendations cite CPIC guidelines; the knowledge base is in the script and versioned.
