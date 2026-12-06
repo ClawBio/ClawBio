@@ -1,5 +1,0 @@
-# Keep website and talk media out of release archives.
-# The Claude plugin directory downloads the archive and caps it at 50 MiB.
-# Nothing under skills/, commands/ or clawbio/ reads these folders.
-img/ export-ignore
-slides/ export-ignore
