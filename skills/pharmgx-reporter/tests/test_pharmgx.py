@@ -129,6 +129,63 @@ def test_cyp2d6_star2_star41_is_normal():
     assert p["CYP2D6"]["phenotype"] == "Normal Metabolizer"
 
 
+# CYP2D6 *41 (rs28371725) and *10 (rs1065852) sit on a *2 backbone, so rs16947 (the
+# panel's *2 marker) is usually also present. The decreased-function allele must not be
+# dropped in favour of *2. Expected calls: CPIC CYP2D6 guideline (Caudle et al. 2020,
+# PMID 31647186) — *41/*41 and *10/*10 are Intermediate Metabolizers, *2/*41 and *2/*10 Normal.
+_CYP2D6_REF = {"rs3892097": "CC", "rs5030655": "TT", "rs16947": "GG",
+               "rs1065852": "CC", "rs28371725": "CC"}
+
+
+def _cyp2d6(**changes):
+    """(diplotype, phenotype) for CYP2D6 from the reference panel with rsid=genotype overrides."""
+    pgx = {r: {"genotype": g} for r, g in {**_CYP2D6_REF, **changes}.items()}
+    d = call_diplotype("CYP2D6", pgx)
+    return d, call_phenotype("CYP2D6", d)
+
+
+@pytest.mark.parametrize("changes, alleles, phenotype", [
+    ({"rs16947": "AA", "rs28371725": "TT"}, {"*41"}, "Intermediate Metabolizer"),
+    ({"rs16947": "AA", "rs1065852": "TT"}, {"*10"}, "Intermediate Metabolizer"),
+    ({"rs16947": "AG", "rs28371725": "TT"}, {"*41"}, "Intermediate Metabolizer"),
+    ({"rs16947": "AA", "rs28371725": "CT"}, {"*2", "*41"}, "Normal Metabolizer"),
+    ({"rs16947": "AA", "rs1065852": "CT"}, {"*2", "*10"}, "Normal Metabolizer"),
+    ({"rs16947": "AA", "rs1065852": "CT", "rs28371725": "CT"}, {"*10", "*41"}, "Intermediate Metabolizer"),
+    ({"rs16947": "AG", "rs28371725": "CT"}, {"*2", "*41"}, "Normal Metabolizer"),
+    ({"rs16947": "AA"}, {"*2"}, "Normal Metabolizer"),
+])
+def test_cyp2d6_decreased_function_wins_over_star2_backbone(changes, alleles, phenotype):
+    diplotype, pheno = _cyp2d6(**changes)
+    assert set(diplotype.split("/")) == alleles, diplotype
+    assert pheno == phenotype
+
+
+def test_cyp2d6_star41_homozygous_on_star2_backbone_cautions_substrates():
+    """Issue #1080: *2 backbone + *41/*41 was called *2/*2 and 14 substrates read STANDARD."""
+    profiles = {"CYP2D6": dict(zip(("diplotype", "phenotype"),
+                                   _cyp2d6(rs16947="AA", rs28371725="TT")))}
+    results = lookup_drugs(profiles)
+    cautioned = {d["drug"] for d in results["caution"] if d["gene"] == "CYP2D6"}
+    assert cautioned == {
+        "Codeine", "Tramadol", "Hydrocodone", "Tamoxifen", "Amitriptyline", "Nortriptyline",
+        "Desipramine", "Imipramine", "Doxepin", "Trimipramine", "Clomipramine", "Risperidone",
+        "Haloperidol", "Propafenone",
+    }
+
+
+@given(marker=st.sampled_from([("rs1065852", "*10"), ("rs28371725", "*41")]),
+       copies=st.integers(0, 2),
+       backbone=st.sampled_from(["GG", "AG", "AA"]))
+@example(marker=("rs28371725", "*41"), copies=2, backbone="AA")
+@example(marker=("rs1065852", "*10"), copies=2, backbone="AA")
+@settings(deadline=None)
+def test_cyp2d6_decreased_function_copies_never_dropped(marker, copies, backbone):
+    """Every *10 or *41 copy is reported whatever the rs16947 (*2) genotype is."""
+    rsid, allele = marker
+    diplotype, _ = _cyp2d6(rs16947=backbone, **{rsid: "C" * (2 - copies) + "T" * copies})
+    assert diplotype.split("/").count(allele) == copies, diplotype
+
+
 def test_vkorc1_high_sensitivity():
     """VKORC1 TT (hom variant) → High Warfarin Sensitivity per CPIC."""
     p = _profiles()
