@@ -47,7 +47,6 @@ metadata:
       description: Machine-readable findings
   dependencies:
     python: ">=3.10"
-    packages: []
   demo_data:
     - path: demo_patient.json
       description: Synthetic 58-year-old after PCI, on omeprazole, CYP2C19 *1/*2
