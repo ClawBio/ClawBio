@@ -1248,14 +1248,20 @@ def call_diplotype(gene, pgx_snps):
 
     detected.sort(key=lambda v: (0 if v["effect"] == "no_function" else 1))
 
-    # Phase ambiguity detection: if 2+ heterozygous (copies==1) variants are
-    # detected and at least one has no_function effect, the cis/trans phase
-    # assignment from unphased DTC data can change the clinical phenotype.
-    # Flag as Indeterminate only in this clinically significant scenario.
+    # Phase ambiguity detection: if a no_function variant is heterozygous
+    # (copies==1) together with another heterozygous no/decreased-function
+    # variant, flag as Indeterminate. For most genes cis vs trans changes the
+    # phenotype here (e.g. CYP2C19 *2/*3 PM vs *1/(*2+*3) IM); for some pairs
+    # (e.g. CYP2D6 *4 + *10) both phases give the same phenotype, but the rule
+    # stays conservative for any two reduced-function variants.
+    # A no_function allele paired with a normal/increased-function allele
+    # gives the same phenotype in cis or trans, so it takes the CPIC
+    # diplotype call (e.g. CYP2C19 *2/*17 -> Intermediate Metabolizer).
     het_variants = [v for v in detected if v["copies"] == 1]
     if len(het_variants) >= 2:
-        has_no_function = any(v["effect"] == "no_function" for v in het_variants)
-        if has_no_function:
+        reduced = [v for v in het_variants if v["effect"] in ("no_function", "decreased_function")]
+        has_no_function = any(v["effect"] == "no_function" for v in reduced)
+        if has_no_function and len(reduced) >= 2:
             allele_desc = " + ".join(f"{v['allele']}({v['rsid']})" for v in het_variants)
             return f"Indeterminate (phase ambiguity: {allele_desc})"
 
