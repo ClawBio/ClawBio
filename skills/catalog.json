@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 112,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -3056,6 +3056,50 @@
         "DunedinPACE",
         "GEO",
         "GSE"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
+      "name": "mtb-wgs",
+      "cli_alias": null,
+      "description": "Interprets Mycobacterium tuberculosis whole-genome data: lineage, drug-resistance variants via TB-Profiler (WHO-catalogue-aligned), WHO 2021 resistance category, mixed-population flags, and an HTML report.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "tested",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": false,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python skills/mtb-wgs/mtb_wgs.py --demo",
+      "dependencies": [
+        "python>=3.12"
+      ],
+      "tags": [
+        "tuberculosis",
+        "mycobacterium-tuberculosis",
+        "wgs",
+        "drug-resistance",
+        "lineage",
+        "tb-profiler",
+        "who-catalogue"
+      ],
+      "trigger_keywords": [
+        "tuberculosis",
+        "mycobacterium tuberculosis",
+        "TB resistance",
+        "MDR-TB",
+        "TB-Profiler",
+        "H37Rv"
       ],
       "chaining_partners": [],
       "license": "MIT",
