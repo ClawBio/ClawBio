@@ -81,7 +81,6 @@ metadata:
       - darwin
       - linux
       - win32
-    install: []
     trigger_keywords:
       - rank candidate variants by phenotype
       - rank variants from HPO terms
