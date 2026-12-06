@@ -271,7 +271,7 @@ def test_cli_writes_every_output_without_absolute_paths(tmp_path):
     patient_file = tmp_path / "patient.json"
     patient_file.write_text(rx.DEMO_PATIENT.read_text(encoding="utf-8"), encoding="utf-8")
     out = tmp_path / "out"
-    assert rx.main(["--patient", str(patient_file), "--prescribe", "ibuprofen", "--output", str(out)]) == 0
+    assert rx.main(["--patient", str(patient_file), "--prescribe", "ibuprofen", "--no-fetch", "--output", str(out)]) == 0
     for name in ("report.md", "result.json", "flags.csv", "avoid_list.csv", "reproducibility/commands.sh",
                  "reproducibility/environment.yml", "reproducibility/checksums.sha256"):
         assert (out / name).is_file(), name
@@ -279,6 +279,40 @@ def test_cli_writes_every_output_without_absolute_paths(tmp_path):
     assert "Verdict: FLAGGED (AVOID)" in report and DISCLAIMER in report
     for name in ("report.md", "result.json"):
         assert str(tmp_path) not in (out / name).read_text(encoding="utf-8")
+
+
+class _FakeResponse:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return self.body
+
+
+def test_fetch_ddinter_downloads_missing_files_only(tmp_path):
+    asked = []
+
+    def opener(request, timeout):
+        asked.append(request.full_url)
+        return _FakeResponse(b"DDInterID_A,Drug_A,DDInterID_B,Drug_B,Level")
+
+    (tmp_path / "code_A.csv").write_text("DDInterID_A,Drug_A,DDInterID_B,Drug_B,Level", encoding="utf-8")
+    files = rx.fetch_ddinter(tmp_path, opener=opener)
+    assert [f.name for f in files] == [f"code_{c}.csv" for c in rx.DDINTER_CODES]
+    assert len(asked) == 13 and all(u.startswith("https://ddinter.scbdd.com/") for u in asked)
+    assert rx.fetch_ddinter(tmp_path, opener=opener) == files and len(asked) == 13
+
+
+def test_fetch_ddinter_rejects_a_page_that_is_not_the_csv(tmp_path):
+    with pytest.raises(ValueError, match="expected CSV"):
+        rx.fetch_ddinter(tmp_path, opener=lambda request, timeout: _FakeResponse(b"<html>error</html>"))
+    assert not list(tmp_path.glob("code_*.csv"))
 
 
 def test_cli_rejects_a_patient_without_a_medication_list(tmp_path):

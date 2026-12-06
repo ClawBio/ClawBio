@@ -13,12 +13,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import codecs
 import csv
 import hashlib
 import json
 import math
+import os
 import re
 import sys
+import urllib.request
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -48,6 +51,10 @@ RULE_FILES = ("synonyms.csv", "class_interaction_rules.csv", "drug_condition_rul
 DDINTER_CAPTURED = "2026-12-05"  # date the bundled subset was cut from the DDInter download
 RULES_CHECKED = "2026-12-06"  # date the rule tables and their sources were last checked
 DDINTER_URL = "https://ddinter.scbdd.com/"
+# The 14 ATC files of the public DDInter download (https://ddinter.scbdd.com/download/).
+DDINTER_CODES = "A B C D G H J L M N P R S V".split()
+DDINTER_FILE_URL = "https://ddinter.scbdd.com/static/media/download/ddinter_downloads_code_{}.csv"
+DDINTER_CACHE = Path(os.environ.get("CLAWBIO_DDINTER_DIR") or Path.home() / ".cache" / "clawbio" / "ddinter")
 AVOID_LIST_SHOWN = 30
 
 DDINTER_COLUMNS = ("DDInterID_A", "Drug_A", "DDInterID_B", "Drug_B", "Level")
@@ -647,6 +654,27 @@ def _write_csv(path: Path, header: list[str], rows) -> None:
         writer.writerows(rows)
 
 
+def fetch_ddinter(folder: Path, opener=urllib.request.urlopen) -> list[Path]:
+    """Download any of the 14 DDInter files missing from folder; return all 14 paths."""
+    folder.mkdir(parents=True, exist_ok=True)
+    files = []
+    for code in DDINTER_CODES:
+        dest = folder / f"code_{code}.csv"
+        if not dest.exists():
+            print(f"Downloading DDInter code_{code}.csv", file=sys.stderr)
+            request = urllib.request.Request(DDINTER_FILE_URL.format(code),
+                                             headers={"User-Agent": f"clawbio-{SKILL_NAME}"})
+            with opener(request, timeout=120) as response:
+                body = response.read()
+            if not body.removeprefix(codecs.BOM_UTF8).startswith(b"DDInterID_A"):
+                raise ValueError(f"DDInter code_{code}.csv did not download as the expected CSV")
+            part = dest.with_suffix(".part")
+            part.write_bytes(body)
+            part.replace(dest)
+        files.append(dest)
+    return files
+
+
 def _ddinter_files(folder: Path) -> list[Path]:
     if not folder.is_dir():
         raise ValueError(f"--ddinter-dir {folder.name} is not a folder")
@@ -725,6 +753,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Patient JSON (current_medications, conditions, allergies, labs)")
     parser.add_argument("--prescribe", default="", help="Drug(s) to check, comma-separated")
     parser.add_argument("--ddinter-dir", type=Path, help="Folder with the DDInter download (code_*.csv)")
+    parser.add_argument("--no-fetch", action="store_true",
+                        help="Do not download DDInter; use --ddinter-dir as is, or the bundled demo subset")
     parser.add_argument("--demo", action="store_true", help="Synthetic 85-year-old, ibuprofen, bundled subset")
     parser.add_argument("--output", type=Path, required=True, help="Output folder")
     return parser
@@ -742,20 +772,28 @@ def main(argv: list[str] | None = None) -> int:
         else:
             patient_path = args.patient
         patient = load_patient(patient_path)
-        ddinter_files = _ddinter_files(args.ddinter_dir) if args.ddinter_dir else [DEMO_SUBSET]
+        ddinter_dir = args.ddinter_dir
+        if ddinter_dir is None and not args.demo and not args.no_fetch:
+            ddinter_dir = DDINTER_CACHE
+        if ddinter_dir is not None and not args.no_fetch:
+            fetch_ddinter(ddinter_dir)
+        ddinter_files = _ddinter_files(ddinter_dir) if ddinter_dir else [DEMO_SUBSET]
         ddi = DDInter.load(ddinter_files)
         rules = load_rules(ddi)
     except (OSError, ValueError) as exc:
         print(f"prescription-checker: {exc}", file=sys.stderr)
+        if isinstance(exc, OSError) and not args.no_fetch:
+            print("Could not download DDInter. Pass --ddinter-dir with a local copy, or --no-fetch to check only "
+                  "the bundled demo subset.", file=sys.stderr)
         return 2
 
     prescribed = [part.strip() for part in prescribe.split(",") if part.strip()]
     result = check(patient, prescribed, ddi, rules)
     warnings = []
-    if not args.ddinter_dir and not args.demo:
+    if not ddinter_dir and not args.demo:
         warnings.append("Drug-drug pairs were checked against the bundled DDInter demo subset, which only holds "
-                        "pairs with the demo patient's six medicines. Pass --ddinter-dir with the full DDInter "
-                        "download for real use.")
+                        "pairs with the demo patient's six medicines (--no-fetch). Drop --no-fetch to download the full "
+                        "DDInter tables.")
         print(f"WARNING: {warnings[-1]}", file=sys.stderr)
 
     command_args: list = ["--demo"] if args.demo else ["--input", ReproPath(patient_path)]
@@ -763,9 +801,11 @@ def main(argv: list[str] | None = None) -> int:
         command_args += ["--prescribe", args.prescribe]
     if args.ddinter_dir:
         command_args += ["--ddinter-dir", ReproPath(args.ddinter_dir)]
+    if args.no_fetch:
+        command_args.append("--no-fetch")
     command_args += ["--output", ReproPath(args.output, anchor="output_dir")]
     write_outputs(args.output, patient=patient, patient_path=patient_path, prescribed=prescribed, result=result,
-                  ddi=ddi, ddinter_files=ddinter_files, ddinter_dir=args.ddinter_dir, rules=rules,
+                  ddi=ddi, ddinter_files=ddinter_files, ddinter_dir=ddinter_dir, rules=rules,
                   warnings=warnings, command_args=command_args)
 
     print(f"Verdict: {result.verdict} ({len(result.flags)} flags)")

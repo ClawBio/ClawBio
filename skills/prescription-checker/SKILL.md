@@ -56,6 +56,7 @@ metadata:
     allowed_extra_flags:
       - --prescribe
       - --ddinter-dir
+      - --no-fetch
   openclaw:
     requires:
       bins:
@@ -226,12 +227,12 @@ output_directory/
 - **DDInter "Unknown" is not "none".** It means DDInter lists the pair without a graded severity; it is reported as REVIEW.
 - **Fuzzy matching can mislead.** A typo is accepted only when exactly one name is within 2 edits, and the report always shows what each name was read as.
 - **Brackets are context.** "Acne (on hold during pregnancy)" does not trigger pregnancy rules; the pregnancy flag and a "Pregnancy" condition do.
-- **The bundled subset is for the demo.** It only holds pairs with the demo patient's six medicines. For real use pass `--ddinter-dir` with the full download; without it the report carries a warning.
+- **DDInter is downloaded on first use.** Outside `--demo`, the skill fetches all 14 DDInter files from ddinter.scbdd.com into `~/.cache/clawbio/ddinter` (or `CLAWBIO_DDINTER_DIR`, or `--ddinter-dir`) and reuses them after that. `--no-fetch` uses the bundled subset, which only holds pairs with the demo patient's six medicines, and the report then carries a warning.
 - **Doses are ignored.** Rules that depend on dose (such as aspirin above 325 mg a day in Beers) are left out, and low-dose aspirin is not treated as an NSAID.
 
 ## Safety
 
-- **Local-first**: no network calls; patient data never leaves the machine.
+- **Local-first**: the only network call downloads the public DDInter tables (once, into a cache); patient data never leaves the machine.
 - **Disclaimer**: every report includes the ClawBio medical disclaimer.
 - **Synthetic demo**: `demo_patient.json` is fictional.
 - **No hallucinated science**: every flag points to a DDInter record ID or a cited rule ID.
