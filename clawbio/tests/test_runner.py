@@ -25,7 +25,7 @@ def test_run_skill_passes_absolute_output_to_subprocess(monkeypatch, tmp_path):
         stdout = ""
         stderr = ""
 
-    def fake_run(cmd, capture_output, text, timeout, cwd):
+    def fake_run(cmd, capture_output, text, timeout, cwd, env=None):
         captured["cmd"] = cmd
         captured["cwd"] = cwd
         return Proc()
@@ -55,7 +55,7 @@ def test_run_skill_passes_absolute_relative_input_to_subprocess(monkeypatch, tmp
         stdout = ""
         stderr = ""
 
-    def fake_run(cmd, capture_output, text, timeout, cwd):
+    def fake_run(cmd, capture_output, text, timeout, cwd, env=None):
         captured["cmd"] = cmd
         captured["cwd"] = cwd
         return Proc()
@@ -176,7 +176,7 @@ def _sandboxed_gwas(monkeypatch, tmp_path, stderr="", returncode=0, sandbox=True
 
     Proc.returncode, Proc.stderr = returncode, stderr
 
-    def fake_run(cmd, capture_output, text, timeout, cwd):
+    def fake_run(cmd, capture_output, text, timeout, cwd, env=None):
         captured["cmd"] = cmd
         if "--settings" in cmd:
             captured["settings"] = json.loads(Path(cmd[cmd.index("--settings") + 1]).read_text())
@@ -359,3 +359,45 @@ def test_sandboxed_full_profile_names_every_host_its_skills_were_blocked_from(mo
     assert "blocked rest.ensembl.org, www.pgscatalog.org" in capsys.readouterr().out
     summary = json.loads((tmp_path / "out" / "pipeline_summary.json").read_text())
     assert summary["results"]["prs"]["blocked_hosts"] == ["www.pgscatalog.org", "rest.ensembl.org"]
+
+
+# Hand-off to the skill's process (clawbio observe) ---------------------------
+
+
+def _captured_env(monkeypatch, tmp_path):
+    captured: dict[str, object] = {}
+
+    class Proc:
+        returncode = 0
+        stdout = ""
+        stderr = ""
+
+    def fake_run(cmd, capture_output, text, timeout, cwd, env=None):
+        captured["env"] = env
+        return Proc()
+
+    monkeypatch.setenv("CLAWBIO_AUDIT_LOG", str(tmp_path / "audit.jsonl"))
+    monkeypatch.delenv("TRACEPARENT", raising=False)
+    monkeypatch.setattr(clawbio_runner.subprocess, "run", fake_run)
+    clawbio_runner.run_skill(skill_name="gwas", output_dir=str(tmp_path / "out"), extra_args=["--rsid", "rs861539"])
+    record = json.loads((tmp_path / "audit.jsonl").read_text().splitlines()[-1])
+    return captured["env"], record
+
+
+def test_the_skill_process_joins_the_run_trace(monkeypatch, tmp_path):
+    from clawbio.observe import probe
+
+    monkeypatch.delenv("CLAWBIO_OBSERVE", raising=False)
+    env, record = _captured_env(monkeypatch, tmp_path)
+    assert env["TRACEPARENT"].startswith(f"00-{record['trace_id']}-{record['span_id']}-")
+    assert env["PYTHONPATH"].split(os.pathsep)[0] == str(probe.BOOT_DIR)
+    assert env["CLAWBIO_AUDIT_LOG"] == str(tmp_path / "audit.jsonl")
+
+
+def test_observe_off_switch_leaves_the_skill_environment_alone(monkeypatch, tmp_path):
+    from clawbio.observe import probe
+
+    monkeypatch.setenv("CLAWBIO_OBSERVE", "0")
+    env, _ = _captured_env(monkeypatch, tmp_path)
+    assert "TRACEPARENT" not in env
+    assert str(probe.BOOT_DIR) not in env.get("PYTHONPATH", "")
