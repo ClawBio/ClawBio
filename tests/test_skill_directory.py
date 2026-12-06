@@ -31,6 +31,7 @@ def test_every_skill_is_in_static_html():
         assert 'id="' + escape(skill['slug'], quote=True) + '"' in page
         assert '<h2 class="name">' + escape(skill['name']) + '</h2>' in page
         assert escape(skill['description']) in page
+        assert '<a aria-label="Source for ' + escape(skill['name'], quote=True) + '" href="https://github.com/ClawBio/ClawBio/blob/main/skills/' + escape(skill['slug'], quote=True) + '/SKILL.md">Source ↗</a>' in page
     assert 'No keywords specified' not in page
     assert '<span class="keywords"></span>' not in page
 
