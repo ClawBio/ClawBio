@@ -35,7 +35,6 @@ metadata:
       description: Machine-readable verdict
   dependencies:
     python: ">=3.12"
-    packages: []
   demo_data:
     - path: demo/synthetic_grch37.vcf
       description: Synthetic GRCh37 header
@@ -57,7 +56,6 @@ metadata:
     os:
       - darwin
       - linux
-    install: []
     trigger_keywords:
       - genome build
       - GRCh37 or GRCh38
