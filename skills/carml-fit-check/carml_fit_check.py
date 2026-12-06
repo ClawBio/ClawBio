@@ -22,6 +22,7 @@ import gzip
 import hashlib
 import json
 import math
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -46,6 +47,10 @@ SKILL_NAME = "carml-fit-check"
 EXAMPLES = SKILL_DIR / "examples"
 COMP = {"A": "T", "T": "A", "C": "G", "G": "C"}
 PALINDROMIC = {("A", "T"), ("T", "A"), ("C", "G"), ("G", "C")}
+BUILD_NAMES = {"hg19": "GRCh37", "grch37": "GRCh37", "hg38": "GRCh38", "grch38": "GRCh38",
+               "hg18": "NCBI36", "ncbi36": "NCBI36"}
+_POS_ID = re.compile(r"^(?:chr)?([0-9]{1,2}|X|Y|MT|M)[:_](\d+)(?:[:_].*)?$", re.I)
+POS_FALLBACK = 0.5  # rsIDs locating fewer than this share of a score's variants: also try matching by position
 VERDICT_ORDER = {"GREEN": 0, "AMBER": 1, "RED": 2, "INSUFFICIENT": 3}
 ICON = {"GREEN": "🟢", "AMBER": "🟠", "RED": "🔴", "INSUFFICIENT": "⚪"}
 THRESHOLDS = {  # policy choices, exposed as flags; see SKILL.md "Key thresholds"
@@ -55,6 +60,62 @@ THRESHOLDS = {  # policy choices, exposed as flags; see SKILL.md "Key thresholds
 
 
 # ============================================================== parsing =========
+def norm_build(b: str | None) -> str | None:
+    """'hg19' -> 'GRCh37' etc.; None for missing or 'NR' (not reported)."""
+    if not b or b.strip().upper() in ("NR", "NA", ""):
+        return None
+    return BUILD_NAMES.get(b.strip().lower(), b.strip())
+
+
+def norm_chr(c) -> str:
+    c = str(c).strip()
+    c = c[3:] if c.lower().startswith("chr") else c
+    c = c.upper()
+    return {"23": "X", "24": "Y", "25": "X", "26": "MT", "M": "MT"}.get(c, c)
+
+
+def pos_key(chrom, pos) -> str | None:
+    """Build-free positional key 'CHR:POS' (the build is tracked separately)."""
+    try:
+        p = int(float(pos))
+    except (TypeError, ValueError):
+        return None
+    return f"{norm_chr(chrom)}:{p}" if chrom and p > 0 else None
+
+
+def pos_alias(variant_id: str) -> str | None:
+    """'chr1:12345', '1_12345_A_G', '1:12345:A:G' -> '1:12345'; None for rsIDs and other IDs."""
+    m = _POS_ID.match(variant_id.strip())
+    return f"{norm_chr(m.group(1))}:{int(m.group(2))}" if m else None
+
+
+def match_ids(variants: list[dict], keys) -> tuple[list[dict], str, float]:
+    """Choose how a score's variants are found in a table (frequency table or cohort .bim): by rsID, or, when
+    rsIDs locate fewer than POS_FALLBACK of them, by position in whichever genome build the scoring file gives
+    (original or PGS Catalog harmonised) that locates the most. This is how a GRCh37 cohort or frequency table
+    is matched to a GRCh38-harmonised score, and how scores published without rsIDs are matched at all.
+    Returns (variants with 'rsid' set to the key that matched, scheme, fraction located)."""
+    n = len(variants) or 1
+    best_scheme, best_n = "rsID", sum(v["rsid"] in keys for v in variants)
+    if best_n / n < POS_FALLBACK:
+        for b in sorted({b for v in variants for b in v.get("positions", {})}):
+            k = sum(v.get("positions", {}).get(b) in keys for v in variants)
+            if k > best_n:
+                best_scheme, best_n = b, k
+    if best_scheme == "rsID":
+        hits = [v for v in variants if v["rsid"] in keys]
+        if hits and not any(v["rsid"].lower().startswith("rs") for v in hits):
+            # a score published without rsIDs is identified by position: say which build matched
+            for b in sorted({b for v in hits for b in v.get("positions", {})}):
+                if all(v.get("positions", {}).get(b) == pos_alias(v["rsid"]) for v in hits):
+                    return variants, f"{b} position", best_n / n
+            return variants, "variant ID", best_n / n
+        return variants, "rsID", best_n / n
+    out = [dict(v, rsid=v["positions"][best_scheme], source_id=v["rsid"])
+           if v.get("positions", {}).get(best_scheme) in keys else v for v in variants]
+    return out, f"{best_scheme} position", best_n / n
+
+
 def _open(path: Path):
     return gzip.open(path, "rt") if str(path).endswith(".gz") else open(path, newline="")
 
@@ -88,9 +149,16 @@ def read_scoring_file(path: Path) -> tuple[dict, list[dict]]:
             if not math.isfinite(w) or not ea:
                 continue
             if not rsid and chrom and pos:
-                rsid = f"{chrom}:{pos}"
+                rsid = pos_key(chrom, pos) or f"{chrom}:{pos}"
+            # positions in each build the file gives: PGS Catalog harmonised (HmPOS_build) and as published (genome_build)
+            positions = {}
+            hk, ok = pos_key(rec.get("hm_chr"), rec.get("hm_pos")), pos_key(rec.get("chr_name"), rec.get("chr_position"))
+            if hk:
+                positions[norm_build(meta.get("HmPOS_build")) or "harmonised build"] = hk
+            if ok:
+                positions.setdefault(norm_build(meta.get("genome_build")) or "published build", ok)
             rows.append({"rsid": rsid, "chr": chrom, "pos": pos, "effect_allele": ea,
-                         "other_allele": oa, "weight": w})
+                         "other_allele": oa, "weight": w, "positions": positions})
     if header is None:
         raise ValueError(f"{path.name}: no column header found")
     meta.setdefault("pgs_id", meta.get("pgs_name", path.name.split(".")[0]))
@@ -129,6 +197,9 @@ def read_population_af(path: Path) -> tuple[dict, dict, bool]:
             al = parts[allele_col].upper() if allele_col is not None and allele_col < len(parts) and parts[allele_col] else None
             any_allele |= al is not None
             table.setdefault(pop, {})[parts[0]] = (af, al)
+            pa = pos_alias(parts[0])
+            if pa:
+                table[pop].setdefault(pa, (af, al))
             if n_col is not None and n_col < len(parts) and parts[n_col]:
                 try:
                     sizes[pop] = int(float(parts[n_col]))
@@ -138,13 +209,18 @@ def read_population_af(path: Path) -> tuple[dict, dict, bool]:
     return table, sizes, not any_allele
 
 
-def read_bim(path: Path) -> dict[str, tuple[str, str]]:
+def read_bim(path: Path) -> dict[str, tuple[str, ...]]:
+    """ID -> (a1, a2, ID). Also keyed by position ('CHR:POS', the .bim's own build) for build-aware matching."""
     out = {}
     with _open(path) as fh:
         for line in fh:
             p = line.split()
             if len(p) >= 6:
-                out.setdefault(p[1], (p[4].upper(), p[5].upper()))
+                alleles = (p[4].upper(), p[5].upper(), p[1])
+                out.setdefault(p[1], alleles)
+                for k in (pos_alias(p[1]), pos_key(p[0], p[3])):  # so position matching works whatever the IDs are
+                    if k:
+                        out.setdefault(k, alleles)
     return out
 
 
@@ -216,14 +292,15 @@ def harmonise_to_bim(variants: list[dict], bim: dict[str, tuple[str, str]]) -> d
         ea, oa, aw = v["effect_allele"], v["other_allele"], abs(v["weight"])
         if v["rsid"] not in bim:
             counts["missing"] += 1; loss["missing"] += aw; continue
-        a1, a2 = bim[v["rsid"]]
+        a1, a2 = bim[v["rsid"]][:2]
+        tid = bim[v["rsid"]][2] if len(bim[v["rsid"]]) > 2 else v["rsid"]
         if (a1, a2) in PALINDROMIC or (ea, oa) in PALINDROMIC:
             counts["palindromic_excluded"] += 1; loss["palindromic_excluded"] += aw; continue
         if {ea, oa or (a2 if ea == a1 else a1)} == {a1, a2}:
-            counts["matched"] += 1; harmonised.append(dict(v, target_effect_allele=ea)); continue
+            counts["matched"] += 1; harmonised.append(dict(v, target_effect_allele=ea, target_id=tid)); continue
         cea, coa = COMP.get(ea), COMP.get(oa) if oa else None
         if cea and {cea, coa or (a2 if cea == a1 else a1)} == {a1, a2}:
-            counts["strand_flip"] += 1; harmonised.append(dict(v, target_effect_allele=cea)); continue
+            counts["strand_flip"] += 1; harmonised.append(dict(v, target_effect_allele=cea, target_id=tid)); continue
         counts["allele_mismatch"] += 1; loss["allele_mismatch"] += aw
     located = len(variants) - counts["missing"]
     kept = counts["matched"] + counts["strand_flip"]
@@ -369,12 +446,30 @@ def main(argv=None) -> int:
                 d[v["rsid"]] = p
         return d
 
-    fit_rows, flag_rows, harm, anc = [], [], {}, {}
-    for meta, variants in scores:
+    fit_rows, flag_rows, harm, anc, id_matching = [], [], {}, {}, {}
+    for meta, all_variants in scores:
         sid = meta["pgs_id"]
         if a.fetch_metadata and sid.upper().startswith("PGS"):
             anc[sid] = fetch_catalog_ancestry(sid)
-        h = harmonise_to_bim(variants, bim) if bim is not None else None
+        builds = sorted({b for v in all_variants for b in v.get("positions", {})})
+        variants, af_scheme, af_loc = match_ids(all_variants, af[ref_pop])
+        id_matching[sid] = {"frequencies": af_scheme, "frequencies_located": round(af_loc, 4), "builds_in_file": builds}
+        if af_scheme not in ("rsID", "variant ID") and af_loc > 0:
+            notes.append(f"{sid}: few variants matched the frequency table by rsID, so they were matched by "
+                         f"{af_scheme} ({af_loc:.0%} located).")
+        h = None
+        if bim is not None:
+            v_bim, bim_scheme, bim_loc = match_ids(all_variants, bim)
+            h = harmonise_to_bim(v_bim, bim)
+            id_matching[sid].update({"cohort": bim_scheme, "cohort_located": round(bim_loc, 4)})
+            if bim_scheme not in ("rsID", "variant ID") and bim_loc >= POS_FALLBACK:
+                notes.append(f"{sid}: few variants matched the cohort .bim by rsID, so they were matched by {bim_scheme} "
+                             f"({bim_loc:.0%} located); the cohort appears to be on "
+                             f"{bim_scheme.replace(' position', '')}.")
+            elif bim_loc < POS_FALLBACK:
+                notes.append(f"{sid}: only {bim_loc:.0%} of variants matched the cohort .bim, by rsID or by position in "
+                             f"{', '.join(builds) or 'any build (the file gives no positions)'}. Check the cohort's "
+                             "variant IDs and genome build.")
         if h:
             harm[sid] = h
         ref = oriented(ref_pop, variants)
@@ -414,8 +509,9 @@ def main(argv=None) -> int:
         src = harm[meta["pgs_id"]]["_harmonised"] if bim is not None else variants
         for v in src:
             ea = v.get("target_effect_allele", v["effect_allele"])
-            key = (v["rsid"], ea)
-            c = comp.setdefault(key, {"rsid": v["rsid"], "effect_allele": ea, "weight": 0.0, "n_scores": 0})
+            vid = v.get("target_id", v["rsid"])  # the cohort's own ID when harmonised to a .bim
+            key = (vid, ea)
+            c = comp.setdefault(key, {"rsid": vid, "effect_allele": ea, "weight": 0.0, "n_scores": 0})
             c["weight"] += mu * v["weight"]
             c["n_scores"] += 1
     comp_rows = sorted(comp.values(), key=lambda r: r["rsid"])
@@ -484,7 +580,7 @@ def main(argv=None) -> int:
     summary = {"n_scores": len(scores), "reference_population": ref_pop, "target_populations": targets,
                "best_by_population": {p: next((r["score"] for r in fit_rows if r["population"] == p), None) for p in targets},
                "verdict_counts": {k: sum(r["verdict"] == k for r in fit_rows) for k in VERDICT_ORDER}}
-    data = {"fit": fit_rows, "notes": list(dict.fromkeys(notes)), "synthetic_demo": a.demo,
+    data = {"fit": fit_rows, "notes": list(dict.fromkeys(notes)), "synthetic_demo": a.demo, "id_matching": id_matching,
             "harmonisation": {k: {kk: vv for kk, vv in v.items() if not kk.startswith("_")} for k, v in harm.items()}}
     in_sum = sha256(Path(a.population_af))
     if HAS_CLAWBIO:

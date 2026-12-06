@@ -7,7 +7,7 @@ description: >-
   optional cohort harmonisation against a .bim, and a GREEN / AMBER / RED verdict per score and
   population. Built for underrepresented populations with no local genotype data yet.
 license: MIT
-compatibility: "Needs network access to www.pgscatalog.org, rest.ensembl.org, ftp.ebi.ac.uk; only with --fetch-metadata or run_real_data.py, otherwise offline"
+compatibility: "Needs network access to www.pgscatalog.org, rest.ensembl.org, grch37.rest.ensembl.org, ftp.ebi.ac.uk; only with --fetch-metadata or run_real_data.py, otherwise offline"
 metadata:
   version: "0.1.0"
   author: Kulthum (HBKU)
@@ -179,8 +179,24 @@ python skills/carml-fit-check/run_real_data.py --list-ancestries
    side: 5,000 variants take about 20 minutes). Each batch is cached in `<workdir>/ensembl_cache/`, so an
    interrupted run resumes.
 
-Only trait names and score IDs go to the PGS Catalog and only rsIDs to Ensembl; no genotypes are used.
+4. **Scores published without rsIDs** (some PGS Catalog files give positions only, e.g. PGS004306): their rsIDs
+   are looked up from position with Ensembl VEP, on the GRCh38 or GRCh37 server to match the file's build. The
+   reference allele is not in the file, so each variant is sent in both allele orders and an rsID is kept only when
+   its alleles include both. Without this such scores had no frequencies and came out INSUFFICIENT.
+
+Only trait names and score IDs go to the PGS Catalog, and only rsIDs and variant positions to Ensembl; no genotypes are used.
 gnomAD groups have no sample size in Ensembl's response, so the small-sample warning cannot fire for them.
+
+## Genome builds and variant IDs
+
+Each variant is first matched by rsID, to the frequency table and to the cohort `.bim` separately. When rsIDs
+locate fewer than half of a score's variants, the skill also matches by position in every build the scoring file
+gives: the published build (`#genome_build`, e.g. hg19/GRCh37) and the PGS Catalog's harmonised build
+(`#HmPOS_build`, GRCh38). It keeps the build that locates the most variants and says which in the report and in
+`result.json` (`id_matching`). So a GRCh37 cohort works with a GRCh38-harmonised score, and position-only scores
+work at all. `.bim` IDs and frequency-table IDs written as positions (`chr1:12345`, `1_12345_A_G`, `1:12345:A:G`)
+are recognised, and the combined score file keeps the cohort's own IDs. If no build matches, the report says so.
+The conversion uses the positions the PGS Catalog already provides; no liftover tool is run.
 
 ## Algorithm / Methodology
 

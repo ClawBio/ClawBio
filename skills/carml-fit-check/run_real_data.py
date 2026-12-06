@@ -32,6 +32,10 @@ from pathlib import Path
 
 PGS_REST = "https://www.pgscatalog.org/rest"
 ENSEMBL = "https://rest.ensembl.org/variation/homo_sapiens?pops=1"
+# position -> rsID for scores published without rsIDs (Ensembl VEP, one server per genome build)
+VEP = {"GRCh38": "https://rest.ensembl.org/vep/homo_sapiens/region?pick=1",
+       "GRCh37": "https://grch37.rest.ensembl.org/vep/homo_sapiens/region?pick=1"}
+BUILDS = {"hg19": "GRCh37", "grch37": "GRCh37", "hg38": "GRCh38", "grch38": "GRCh38"}
 UA = "clawbio-carml-fit-check/0.1"
 DEFAULT_TRAIT = "MONDO_0005010"  # coronary artery disease (was EFO_0001645 until the PGS Catalog moved it)
 
@@ -149,11 +153,16 @@ def download_score(s, outdir):
     dest = outdir / f"{s['id']}.txt.gz"
     if not dest.exists():
         urllib.request.urlretrieve(url, dest)
-    rsids = set()
+    rsids, no_rsid, meta = set(), [], {}
     with gzip.open(dest, "rt") as fh:
         header = None
         for line in fh:
-            if line.startswith("#") or not line.strip():
+            if line.startswith("#"):
+                if "=" in line:
+                    k, v = line.lstrip("#").strip().split("=", 1)
+                    meta[k.strip()] = v.strip()
+                continue
+            if not line.strip():
                 continue
             p = line.rstrip("\n").split("\t")
             if header is None:
@@ -163,7 +172,57 @@ def download_score(s, outdir):
             rs = r.get("hm_rsID") or r.get("rsID") or ""
             if rs.startswith("rs"):
                 rsids.add(rs)
-    return dest, rsids
+                continue
+            # no rsID: keep the position (harmonised GRCh38 first, else as published) to look the rsID up
+            ea, oa = (r.get("effect_allele") or "").upper(), (r.get("other_allele") or r.get("hm_inferOtherAllele") or "").upper()
+            for c, pos, build in ((r.get("hm_chr"), r.get("hm_pos"), meta.get("HmPOS_build")),
+                                  (r.get("chr_name"), r.get("chr_position"), meta.get("genome_build"))):
+                b = BUILDS.get((build or "").lower())
+                if c and pos and b and len(ea) == 1 and len(oa) == 1:
+                    no_rsid.append((b, c.replace("chr", ""), pos, ea, oa))
+                    break
+    return dest, rsids, no_rsid
+
+
+def rsids_from_positions(variants, cache_dir=None, batch_size=100, workers=4):
+    """(build, chr, pos, effect, other) -> {(build, 'chr:pos'): rsID}, from Ensembl VEP on that build's server.
+    The scoring file does not say which allele is the reference, and VEP reports the known variant only when the
+    reference comes first, so each variant is sent in both orders; an rsID is kept when its alleles include both."""
+    jobs = []
+    for b in VEP:
+        lines = sorted({f"{c} {pos} . {x} {y} . . ." for bb, c, pos, ea, oa in variants if bb == b
+                        for x, y in ((ea, oa), (oa, ea))})
+        jobs += [(b, lines[i:i + 2 * batch_size]) for i in range(0, len(lines), 2 * batch_size)]
+    if cache_dir:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+
+    def one(job):
+        b, chunk = job
+        f = cache_dir / ("vep_" + hashlib.sha1((b + "|".join(chunk)).encode()).hexdigest()[:16] + ".json") if cache_dir else None
+        if f and f.exists():
+            return b, json.loads(f.read_text())
+        res = get_json(VEP[b], {"variants": chunk}, tries=6, timeout=300) or []
+        if f:
+            f.write_text(json.dumps(res))
+        return b, res
+
+    found, done_n = {}, 0
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for fu in as_completed([ex.submit(one, j) for j in jobs]):
+            b, res = fu.result()
+            for r in res:
+                parts = r.get("input", "").split()
+                if len(parts) < 5:
+                    continue
+                want = {parts[3], parts[4]}
+                for cv in r.get("colocated_variants", []):
+                    vid = cv.get("id", "")
+                    if vid.startswith("rs") and want <= set((cv.get("allele_string") or "").split("/")):
+                        found[(b, f"{parts[0]}:{parts[1]}")] = vid
+                        break
+            done_n += 1
+            print(f"  rsID lookup: {done_n}/{len(jobs)} batches", flush=True)
+    return found
 
 
 def fetch_frequencies(rsids, pops, cache_dir=None, batch_size=50, workers=4):
@@ -231,15 +290,27 @@ def main():
     print("1/3 Choosing scores from the PGS Catalog")
     trait = None if a.pgs_ids else resolve_trait(a.trait)
     scores = pick_scores(trait, a.pgs_ids.split(",") if a.pgs_ids else None, a.max_variants, a.n_each)
-    all_rs = set()
+    all_rs, no_rsid = set(), []
     for s in scores:
-        _, rs = download_score(s, work / "scores")
+        _, rs, nr = download_score(s, work / "scores")
         all_rs |= rs
+        no_rsid += nr
         print(f"  {s['id']}  {s.get('trait_reported')}  {s.get('variants_number')} variants  "
-              f"dev ancestry EUR {eur_dev_share(s)}%")
+              f"dev ancestry EUR {eur_dev_share(s)}%" + (f"  ({len(nr)} without rsIDs)" if nr else ""))
+    pos_to_rs = {}
+    if no_rsid:
+        print(f"  Looking up rsIDs by position for {len(no_rsid)} variants published without them")
+        pos_to_rs = rsids_from_positions(no_rsid, cache_dir=work / "ensembl_cache")
+        print(f"  found rsIDs for {len(pos_to_rs)} of {len(no_rsid)}")
+        all_rs |= set(pos_to_rs.values())
     print(f"2/3 Fetching real allele frequencies from Ensembl for {len(all_rs)} variants "
           f"(reference {ref[1]}; targets {', '.join(target_labels)})")
     rows, seen = fetch_frequencies(all_rs, pops, cache_dir=work / "ensembl_cache")
+    if pos_to_rs:  # also key those frequencies by position, which is how the score identifies the variant
+        by_rs = {}
+        for row in rows:
+            by_rs.setdefault(row.split("\t", 1)[0], []).append(row)
+        rows += [f"{key}\t" + row.split("\t", 1)[1] for (b, key), rs in pos_to_rs.items() for row in by_rs.get(rs, [])]
     missing = [k for k in pops if k not in seen]
     if missing:
         print(f"  Note: Ensembl returned no data for {missing}.")
