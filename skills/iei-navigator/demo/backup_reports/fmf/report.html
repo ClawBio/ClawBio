@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IEI Navigator triage report</title><style>
+body{font:16px/1.6 system-ui,sans-serif;max-width:880px;margin:0 auto;padding:24px 16px;color:#10223a}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:19px;margin-top:28px}
+.u{display:inline-block;background:#1565c0;color:#fff;padding:6px 14px;border-radius:6px;font-weight:700}
+.alert{background:#fff1e6;border-inline-start:4px solid #ff7a1a;padding:8px 14px;padding-inline-start:28px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #d5e3ee;padding:6px;text-align:start;vertical-align:top}
+.wrap{overflow-x:auto}.care{background:#eef6f3;border-inline-start:4px solid #1F6F5C;padding:8px 14px;padding-inline-start:28px}.after{background:#eef2fb;border-inline-start:4px solid #3949ab;padding:8px 14px;padding-inline-start:28px}
+.verdict{font-weight:700}.verdict.confirmed{color:#1F6F5C}.verdict.vus,.verdict.negative,.verdict.one_hit{color:#8a5a00}.nomatch{background:#fff6e5;border-inline-start:4px solid #e65100;padding:8px 14px}small{color:#4a5b72}footer{margin-top:32px;font-size:13px;color:#4a5b72}
+</style></head><body>
+<h1>IEI Navigator triage report</h1>
+<p><bdi>SYNTH-FMF-01</bdi> · <bdi>72 months</bdi> · female · <bdi>Egypt</bdi> · <bdi>2026-12-05</bdi></p>
+<p><span class="u">Urgency: ROUTINE</span></p>
+
+<h2>Suspected categories</h2><p><small>Pattern match, not a diagnosis: the sign weights are the author&#x27;s choices, listed in the clinician review pack for validation.</small></p><div class="wrap"><table><tr><th>Category</th><th>Pattern match</th><th>Why</th></tr><tr><td>Autoinflammatory disorder</td><td>possible match</td><td>Recurrent fever attacks of about 12 to 72 hours with abdominal, chest or joint pain, well between attacks</td></tr></table></div>
+<h2>Next tests, cheapest first</h2><ul><li><b>$</b> Fever diary over several attacks</li><li><b>$</b> CRP or ESR during an attack and again when well</li><li><b>$$$</b> MEFV gene test if attacks fit familial Mediterranean fever</li><li><b>$$$$</b> Targeted autoinflammatory gene panel (see gene_panel.tsv)</li></ul>
+<h2>While waiting for results</h2><p><small>For the treating specialist to confirm. No doses are given: follow local protocols.</small></p><ul class="care"><li>Offer genetic counselling and check brothers and sisters, who may have the same condition before any symptoms. <small>(HEURISTIC; heuristic)</small></li><li>If attacks fit familial Mediterranean fever, colchicine can start on the clinical diagnosis, before the gene result. <small>(EULAR_FMF2016; guideline)</small></li></ul>
+
+<h2>Notes</h2><ul><li>Parents are related: autosomal recessive disorders are more likely, so homozygous variants are ranked higher in VCF mode. <small>(IUIS2024)</small></li></ul>
+<h2>Gene panel</h2><p><small>Genes from the IUIS 2024 tables, one panel per category:</small></p><p><b>Autoinflammatory disorder</b> (64): <bdi dir="ltr">ACP5, ADA2, ADAM17, ADAR, ALPI, ALPK1, AP1S3, ARF1, ATAD3A, C2orf69, CARD14, CDC42, COPA, DNASE1L3, DNASE2, HAVCR2, HCK, IFIH1, IKBKG, IL1R1, IL1RN, IL36RN, LPIN2, LSM11, LYN, MEFV, MVK, NLRC4, NLRP1, NLRP12, NLRP3, NOD2, OAS1, OTULIN, PLCG2, PMVK, POMP, PSMB10, PSMB4, PSMB8, PSMB9, PSMD12, PSMG2, PSTPIP1, RELA, RIPK1, RNASEH2A, RNASEH2B, RNASEH2C, RNU7-1, SAMHD1, SH3BP2, SHARPIN, SLC29A3, STAT2, STAT4, STING1, SYK, TBK1, TNFAIP3, TNFRSF1A, TREX1, TRIM22, USP18</bdi></p>
+
+
+
+<footer>ClawBio is a research tool, not a medical device. This triage supports referral and test ordering; a clinician makes every clinical decision.</footer></body></html>

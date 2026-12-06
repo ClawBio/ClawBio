@@ -1,0 +1,374 @@
+#!/usr/bin/env python3
+"""IEI Navigator form: a doctor ticks signs and types the blood count in a browser page.
+
+    python3 iei_app.py                 # opens http://127.0.0.1:8765 in the browser
+    python3 iei_app.py --port 9000 --output my_runs --no-browser
+
+Runs on this computer only (it listens on 127.0.0.1), with the Python standard library. Nothing is sent
+anywhere. Each submission is saved as an ordinary run folder (patient.yaml, labs.csv, reports, checksums),
+the same files the command line produces, so every result can be rerun and checked.
+"""
+from __future__ import annotations
+
+import argparse
+import email.parser
+import email.policy
+import html
+import re
+import sys
+import threading
+import webbrowser
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+from urllib.parse import parse_qs, urlparse
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import iei_navigator as nav  # noqa: E402
+
+# Signs grouped the way a clinician reads a history. Every feature in data/features.csv is in exactly one group
+# (checked by the tests).
+GROUPS: List[Tuple[str, List[str]]] = [
+    ("Infections", ["recurrent_otitis", "recurrent_sinusitis", "recurrent_pneumonia", "antibiotics_no_effect",
+                    "iv_antibiotics", "deep_seated_infections", "deep_abscesses", "persistent_thrush",
+                    "chronic_mucocutaneous_candidiasis", "invasive_fungal", "invasive_pyogenic_low_crp",
+                    "neisserial_infection", "mycobacterial_infection", "bcg_complication", "severe_viral_infection",
+                    "hsv_encephalitis", "severe_ebv", "extensive_warts"]),
+    ("Growth, gut and family", ["failure_to_thrive", "chronic_diarrhoea", "infantile_colitis", "ipex_picture",
+                                "family_history_pid", "sibling_infant_death"]),
+    ("Birth, skin, hair and body", ["delayed_cord_separation", "eczema_low_platelets",
+                                    "congenital_heart_hypocalcaemia", "partial_albinism", "asplenia",
+                                    "candidiasis_endocrine", "fanconi_features", "dkc_features"]),
+    ("Fever, inflammation, autoimmunity and blood", ["hlh_features", "periodic_fever", "neonatal_rash_fever",
+                                                     "early_stroke_vasculitis", "chilblains_neuro",
+                                                     "lymphoproliferation_cytopenias", "childhood_lupus",
+                                                     "angioedema_no_hives", "atypical_hus", "pancytopenia"]),
+]
+
+# (test code, label, units offered; the first is the default)
+LAB_FIELDS = [
+    ("ALC", "Lymphocytes", ["10^9/L", "cells/µL"]),
+    ("ANC", "Neutrophils", ["10^9/L", "cells/µL"]),
+    ("PLT", "Platelets", ["10^9/L", "cells/µL"]),
+    ("HB", "Haemoglobin", ["g/L", "g/dL"]),
+    ("IgG", "IgG", ["g/L", "mg/dL"]),
+    ("IgA", "IgA", ["g/L", "mg/dL"]),
+    ("IgM", "IgM", ["g/L", "mg/dL"]),
+]
+
+CLASS_OPTIONS = ["", "pathogenic", "likely pathogenic", "uncertain significance", "likely benign", "benign", "negative"]
+ZYG_OPTIONS = ["", "homozygous", "heterozygous", "hemizygous", "compound heterozygous"]
+
+DEMO_LABELS = {"scid": "Infant with SCID picture", "msmd": "Child with BCG disease",
+               "antibody": "Recurrent chest and ear infections", "hlh": "Infant with HLH picture",
+               "fmf": "Periodic fevers"}
+
+STYLE = """
+:root{--ink:#10223A;--paper:#F7F5F0;--soft:#4A5568;--accent:#C2410C;--line:#D9D3C7;--card:#FFFDF8}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--paper);color:var(--ink)}
+header{background:var(--ink);color:var(--paper);padding:18px 28px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0}header small{color:#BFD0E0}
+main{max-width:1040px;margin:0 auto;padding:24px 20px 80px}
+fieldset{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:18px 20px;margin:0 0 20px}
+legend{font-weight:700;font-size:18px;padding:0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 18px}
+label.f{display:flex;flex-direction:column;font-size:14px;color:var(--soft);gap:4px}
+input[type=text],input[type=number],select{font:inherit;padding:8px 10px;border:1px solid #B9B2A4;border-radius:8px;background:#fff;color:var(--ink)}
+.sign{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid #EEE8DC}
+.sign input{margin-top:4px;width:18px;height:18px;flex:none}.sign:last-child{border-bottom:none}
+.ws{font-size:12px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.labrow{display:grid;grid-template-columns:150px 140px 130px;gap:10px;align-items:center;margin-bottom:8px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}@media(max-width:760px){.cols{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-weight:700;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:12px 22px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:transparent;color:var(--paper);border:1px solid #BFD0E0;font-weight:600;padding:7px 12px}
+.btn.ghost.on{background:var(--paper);color:var(--ink)}
+.demos{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{font-size:14px;color:var(--soft)}.warn{background:#FFF1E6;border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin-bottom:20px}
+.err{background:#FDECEA;border-left:4px solid #C62828;padding:10px 14px;border-radius:6px;margin-bottom:20px}
+body.report{height:100vh;display:flex;flex-direction:column}body.report iframe{flex:1;width:100%;border:0;background:#fff}
+"""
+
+
+def page(title: str, body: str, head_extra: str = "") -> bytes:
+    return (f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' "
+            f"content='width=device-width,initial-scale=1'><title>{html.escape(title)}</title><style>{STYLE}</style>"
+            f"{head_extra}</head><body>{body}</body></html>").encode("utf-8")
+
+
+def demo_values(name: str) -> Dict[str, object]:
+    """Form values for a demo patient, read from the same files the command-line demo uses."""
+    y, l, v = nav.DEMOS[name]
+    p = nav.parse_simple_yaml((nav.DEMO / y).read_text(encoding="utf-8"))
+    labs: Dict[str, Tuple[str, str]] = {}
+    for row in nav.read_csv_path(nav.DEMO / l):
+        test = row["test"].strip()
+        code = {"IGG": "IgG", "IGA": "IgA", "IGM": "IgM", "HGB": "HB"}.get(test.upper(), test.upper())
+        labs[code] = (row["value"].strip(), match_unit(code, row["unit"]))
+    cons = p.get("consanguinity")
+    return {"demo": name, "id": p.get("id", ""), "age": p.get("age_months", ""), "age_unit": "months",
+            "sex": p.get("sex", ""), "country": p.get("country", ""),
+            "consanguinity": "yes" if cons is True else "no" if cons is False else "unknown",
+            "features": [str(f) for f in (p.get("features") or [])], "labs": labs, "demo_vcf": bool(v)}
+
+
+def match_unit(code: str, unit: str) -> str:
+    """The form's spelling of a unit written another way (cells/uL, x10^9/l). Raises if it is not offered."""
+    norm = lambda u: u.strip().lower().replace("µ", "u").replace("x", "").replace(" ", "")
+    for c, _, units in LAB_FIELDS:
+        if c == code:
+            for u in units:
+                if norm(u) == norm(unit):
+                    return u
+            raise ValueError(f"{code}: unit '{unit}' is not one of {', '.join(units)}")
+    raise ValueError(f"unknown test {code}")
+
+
+def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> bytes:
+    v = values or {}
+    e = html.escape
+    feats = {r["feature_id"]: r for r in nav.read_csv("features.csv")}
+    ticked = set(v.get("features", []))  # type: ignore[arg-type]
+    labs: Dict[str, Tuple[str, str]] = v.get("labs", {})  # type: ignore[assignment]
+
+    def opt(options, chosen):
+        return "".join(f"<option{' selected' if o == chosen else ''}>{e(o)}</option>" for o in options)
+
+    groups_html = ""
+    for title, ids in GROUPS:
+        rows = "".join(
+            f"<label class='sign'><input type='checkbox' name='feature' value='{e(i)}'{' checked' if i in ticked else ''}>"
+            f"<span>{e(feats[i]['label'])}{'<span class=ws>Warning sign</span>' if feats[i]['warning_sign'] == 'yes' else ''}"
+            f"</span></label>" for i in ids)
+        groups_html += f"<fieldset><legend>{e(title)}</legend>{rows}</fieldset>"
+    lab_rows = "".join(
+        f"<div class='labrow'><span>{e(label)}</span>"
+        f"<input type='number' step='any' min='0' name='lab_{code}' value='{e(labs.get(code, ('', ''))[0])}' "
+        f"aria-label='{e(label)} value'>"
+        f"<select name='unit_{code}' aria-label='{e(label)} unit'>{opt(units, labs.get(code, ('', units[0]))[1] or units[0])}</select></div>"
+        for code, label, units in LAB_FIELDS)
+    gres: List[Tuple[str, str, str]] = list(v.get("genetic", []))  # type: ignore[arg-type]
+    gres += [("", "", "")] * (2 - len(gres))
+    gene_rows = "".join(
+        f"<div class='labrow' style='grid-template-columns:150px 200px 200px'>"
+        f"<input type='text' name='gene' value='{e(g)}' placeholder='Gene, e.g. RAG1' aria-label='Gene {i}'>"
+        f"<select name='classification' aria-label='Classification {i}'>{opt(CLASS_OPTIONS, c)}</select>"
+        f"<select name='zygosity' aria-label='Zygosity {i}'>{opt(ZYG_OPTIONS, z)}</select></div>"
+        for i, (g, c, z) in enumerate(gres, 1))
+    demos = "".join(f"<a class='btn ghost{' on' if v.get('demo') == d else ''}' href='/?demo={d}'>{e(t)}</a>"
+                    for d, t in DEMO_LABELS.items())
+    vcf_demo = ("<p class='note'><input type='hidden' name='demo_vcf' value='" + e(str(v.get('demo'))) +
+                "'>The demo exome (synthetic) will be used.</p>") if v.get("demo_vcf") else ""
+    body = f"""
+<header><h1>IEI Navigator</h1><small>Triage for suspected inborn errors of immunity in children · runs on this computer only</small>
+<div class='demos' style='margin-left:auto'><small>Synthetic demo patients:</small>{demos}<a class='btn ghost' href='/'>Blank form</a></div></header>
+<main>
+{f"<div class='err'>{e(error)}</div>" if error else ''}
+<div class='warn'>Research tool, not a medical device. Use a study code, never the child’s name. Nothing leaves this computer.</div>
+<form method='post' action='/triage' enctype='multipart/form-data'>
+<fieldset><legend>The child</legend><div class='grid'>
+<label class='f'>Study code<input type='text' name='id' value='{e(str(v.get('id', '')))}' placeholder='e.g. CLINIC-0001'></label>
+<label class='f'>Age (required)<span style='display:flex;gap:6px'><input type='number' step='any' min='0' required name='age' value='{e(str(v.get('age', '')))}' style='width:100%'>
+<select name='age_unit'>{opt(['months', 'years'], v.get('age_unit', 'months'))}</select></span></label>
+<label class='f'>Sex<select name='sex'>{opt(['', 'female', 'male'], v.get('sex', ''))}</select></label>
+<label class='f'>Country<input type='text' name='country' value='{e(str(v.get('country', '')))}'></label>
+<label class='f'>Parents related (consanguinity)<select name='consanguinity'>{opt(['unknown', 'yes', 'no'], v.get('consanguinity', 'unknown'))}</select></label>
+</div></fieldset>
+<p class='note'>Tick every sign the child has or has had. Leave the rest blank.</p>
+<div class='cols'><div>{groups_html.split('</fieldset>', 1)[0]}</fieldset></div><div>{groups_html.split('</fieldset>', 1)[1]}</div></div>
+<fieldset><legend>Blood results (leave blank if not done)</legend>{lab_rows}
+<p class='note'>Choose the unit your lab printed; the tool converts. Immunoglobulins are compared with ranges for the child’s age.</p></fieldset>
+<fieldset><legend>Genetic result, once it is back (optional)</legend>{gene_rows}
+<p class='note'>Copy the gene, classification and zygosity from the lab report. Two heterozygous variants in one gene:
+use two rows. A negative test: choose “negative” and leave the gene blank.</p></fieldset>
+<fieldset><legend>Exome or gene panel (optional)</legend>
+<input type='file' name='vcf' accept='.vcf,.gz'> <span class='note'>VEP-annotated VCF. Read on this computer only.</span>{vcf_demo}</fieldset>
+<button type='submit'>Get triage report</button>
+</form></main>"""
+    return page("IEI Navigator", body)
+
+
+def result_page(run: str, res: Dict[str, object], lang: str) -> bytes:
+    e = html.escape
+    names = {"en": "English", "fr": "Français", "ar": "العربية"}
+    tabs = "".join(f"<a class='btn ghost{' on' if l == lang else ''}' href='/run/{e(run)}?lang={l}'>{n}</a>" for l, n in names.items())
+    report = "report.html" if lang == "en" else f"report.{lang}.html"
+    body = (f"<header><h1>IEI Navigator</h1><small>Urgency: <b>{e(str(res['urgency']).upper())}</b></small>"
+            f"<div class='demos' style='margin-left:auto'>{tabs}<a class='btn ghost' href='/files/{e(run)}/result.json'>result.json</a>"
+            f"<a class='btn ghost' href='/'>New patient</a></div></header>"
+            f"<iframe src='/files/{e(run)}/{report}' title='Triage report'></iframe>")
+    return page("IEI Navigator report", body).replace(b"<body>", b"<body class='report'>", 1)
+
+
+def parse_multipart(content_type: str, body: bytes) -> Tuple[Dict[str, List[str]], Optional[Tuple[str, bytes]]]:
+    msg = email.parser.BytesParser(policy=email.policy.HTTP).parsebytes(
+        b"Content-Type: " + content_type.encode("latin-1") + b"\r\n\r\n" + body)
+    fields: Dict[str, List[str]] = {}
+    upload = None
+    for part in msg.iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        if not name:
+            continue
+        filename = part.get_filename()
+        data = part.get_payload(decode=True) or b""
+        if filename is not None:
+            if data:
+                upload = (filename, data)
+        else:
+            fields.setdefault(name, []).append(data.decode("utf-8", "replace"))
+    return fields, upload
+
+
+def write_genetic_result(fields: Dict[str, List[str]], folder: Path) -> Optional[Path]:
+    """The genetic-result rows of the form as the CSV the command line reads (gene,classification,zygosity)."""
+    genes, classes, zygs = (fields.get(k, []) for k in ("gene", "classification", "zygosity"))
+    rows = []
+    for g, c, z in zip(genes, classes, zygs):
+        g = re.sub(r"[^A-Za-z0-9-]", "", g)[:20]
+        if not (g or c.strip() or z.strip()):
+            continue
+        if c not in CLASS_OPTIONS or z not in ZYG_OPTIONS:
+            raise ValueError("Genetic result: choose a classification and zygosity from the lists.")
+        rows.append(f"{g},{c},{z}")
+    if not rows:
+        return None
+    path = folder / "genetic_result.csv"
+    path.write_text("gene,classification,zygosity\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    return path
+
+
+def write_inputs(fields: Dict[str, List[str]], folder: Path) -> Tuple[Path, Optional[Path]]:
+    """Turn the form into the same patient.yaml and labs.csv a user would write by hand."""
+    get = lambda k: (fields.get(k) or [""])[0].strip()
+    try:
+        age = float(get("age"))
+    except ValueError:
+        raise ValueError("Please enter the child’s age.")
+    if get("age_unit") == "years":
+        age *= 12
+    if not 0 <= age <= 215:
+        raise ValueError("Age must be between 0 and 17 years.")
+    clean = lambda s: re.sub(r"[^\w .,'()-]", "", s)[:60]
+    known = {r["feature_id"] for r in nav.read_csv("features.csv")}
+    feats = [f for f in fields.get("feature", []) if f in known]
+    lines = ["# Written by iei_app.py from the form", f"id: {clean(get('id')) or 'unnamed'}", f"age_months: {age:g}"]
+    if get("sex") in ("female", "male"):
+        lines.append(f"sex: {get('sex')}")
+    if clean(get("country")):
+        lines.append(f"country: {clean(get('country'))}")
+    lines.append(f"consanguinity: {get('consanguinity') if get('consanguinity') in ('yes', 'no') else 'unknown'}")
+    lines.append("features:")
+    lines += [f"  - {f}" for f in feats]
+    patient = folder / "patient.yaml"
+    patient.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    rows = []
+    for code, _, units in LAB_FIELDS:
+        val, unit = get(f"lab_{code}"), get(f"unit_{code}")
+        if val:
+            try:
+                float(val)
+            except ValueError:
+                raise ValueError(f"{code}: please enter a number.")
+            rows.append(f"{code},{val},{match_unit(code, unit)}")
+    labs = None
+    if rows:
+        labs = folder / "labs.csv"
+        labs.write_text("test,value,unit\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    return patient, labs
+
+
+class Handler(BaseHTTPRequestHandler):
+    runs: Path = Path("iei_runs")
+
+    def log_message(self, fmt, *args):  # keep the terminal quiet: no patient data in logs
+        pass
+
+    def send(self, data: bytes, ctype: str = "text/html; charset=utf-8", code: int = 200):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        q = parse_qs(u.query)
+        if u.path == "/":
+            d = (q.get("demo") or [""])[0]
+            return self.send(form_page(demo_values(d) if d in nav.DEMOS else None))
+        m = re.fullmatch(r"/run/([\w-]+)", u.path)
+        if m and (self.runs / m.group(1) / "result.json").exists():
+            import json
+            res = json.loads((self.runs / m.group(1) / "result.json").read_text(encoding="utf-8"))
+            lang = (q.get("lang") or ["en"])[0]
+            return self.send(result_page(m.group(1), res, lang if lang in ("en", "fr", "ar") else "en"))
+        m = re.fullmatch(r"/files/([\w-]+)/(report(?:\.(?:fr|ar))?\.html|result\.json)", u.path)
+        if m and (self.runs / m.group(1) / m.group(2)).exists():
+            ctype = "application/json" if m.group(2).endswith("json") else "text/html; charset=utf-8"
+            return self.send((self.runs / m.group(1) / m.group(2)).read_bytes(), ctype)
+        self.send(b"Not found", "text/plain", 404)
+
+    def do_POST(self):
+        if urlparse(self.path).path != "/triage":
+            return self.send(b"Not found", "text/plain", 404)
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 200 * 1024 * 1024:
+            return self.send(b"Upload too large", "text/plain", 413)
+        body = self.rfile.read(n)
+        ctype = self.headers.get("Content-Type", "")
+        if ctype.startswith("multipart/form-data"):
+            fields, upload = parse_multipart(ctype, body)
+        else:
+            fields, upload = parse_qs(body.decode("utf-8"), keep_blank_values=True), None
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        folder = self.runs / stamp
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            patient, labs = write_inputs(fields, folder)
+            gres = write_genetic_result(fields, folder)
+            vcf = None
+            demo = (fields.get("demo_vcf") or [""])[0]
+            if upload:
+                vcf = folder / ("input.vcf.gz" if upload[0].endswith(".gz") else "input.vcf")
+                vcf.write_bytes(upload[1])
+            elif demo in nav.DEMOS and nav.DEMOS[demo][2]:
+                vcf = nav.DEMO / nav.DEMOS[demo][2]
+            res = nav.run(patient, labs, vcf, folder, ["iei_navigator.py", "--input", "patient.yaml"]
+                          + (["--labs", "labs.csv"] if labs else []) + (["--vcf", vcf.name] if vcf else [])
+                          + (["--genetic-result", gres.name] if gres else [])
+                          + ["--lang", "fr,ar", "--output", "."], ("fr", "ar"), gres)
+        except Exception as exc:  # show the problem on the form instead of a stack trace
+            return self.send(form_page(None, f"Could not run the triage: {exc}"), code=400)
+        self.send_response(303)
+        self.send_header("Location", f"/run/{stamp}")
+        self.end_headers()
+
+
+def make_server(port: int, runs: Path) -> ThreadingHTTPServer:
+    runs.mkdir(parents=True, exist_ok=True)
+    handler = type("BoundHandler", (Handler,), {"runs": runs.resolve()})
+    return ThreadingHTTPServer(("127.0.0.1", port), handler)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    ap = argparse.ArgumentParser(description="IEI Navigator form, served on this computer only")
+    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--output", type=Path, default=Path("iei_runs"), help="folder for the saved runs")
+    ap.add_argument("--no-browser", action="store_true")
+    args = ap.parse_args(argv)
+    srv = make_server(args.port, args.output)
+    url = f"http://127.0.0.1:{srv.server_address[1]}/"
+    print(f"IEI Navigator form: {url}  (runs saved in {args.output.resolve()}; press Ctrl+C to stop)")
+    if not args.no_browser:
+        threading.Timer(0.5, webbrowser.open, [url]).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

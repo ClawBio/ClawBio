@@ -1,0 +1,124 @@
+# IEI Navigator : rapport de triage
+
+**Patient**: SYNTH-SCID-01, 5 mois, féminin, Nigeria  
+**Date**: 2026-12-05  
+**Urgence**: **URGENT**
+
+## Alertes de sécurité
+
+- Ne donner aucun vaccin vivant (BCG, rotavirus, polio oral, ROR, varicelle, fièvre jaune) tant que l'immunité T n'a pas été vérifiée. _(WHO_BCG2018;CDC_ROTA2010;CDC_T81)_
+- Si une transfusion est nécessaire, utiliser des produits sanguins cellulaires irradiés pendant les examens ; suivre la politique locale pour les produits CMV-sûrs. _(BSH2020)_
+- Adresser maintenant en immunologie pédiatrique. La survie après greffe dans le DICS est d'environ 96 % quand le diagnostic est posé avant 3 mois. _(MSD_SCID)_
+
+## Catégories suspectées
+
+*Correspondance avec un profil, pas un diagnostic : les poids des signes sont des choix de l'auteur, listés dans le dossier de relecture clinique pour validation.*
+
+| Catégorie | Correspondance | Pourquoi |
+|---|---|---|
+| Déficit immunitaire combiné T et B, sévère ou non (DICS/DIC) | correspondance la plus proche | Frère, sœur ou proche décédé dans la petite enfance d'une infection ou d'une maladie inexpliquée ; Muguet buccal persistant ou infection fongique cutanée ; Diarrhée chronique ou persistante chez le nourrisson ; Nourrisson qui ne prend pas de poids ou ne grandit pas normalement ; Complication du BCG (adénite régionale ou BCGite disséminée) ; Lymphocytes inférieurs à 3,0 x10^9/L avant 2 ans (sous le 10e centile des nourrissons en bonne santé à chaque tranche d'âge) (mesuré : 0,85 10^9/L) |
+| Déficit prédominant de l'immunité humorale (anticorps) | correspondance possible | Diarrhée chronique ou persistante chez le nourrisson ; IgG à 1,2 g/L, sous le 2,5e percentile pour l'âge (1,97 g/L) ; IgM à 0,1 g/L, sous le 2,5e percentile pour l'âge (0,27 g/L) |
+| Susceptibilité mendélienne aux infections mycobactériennes (MSMD) | correspondance possible | Frère, sœur ou proche décédé dans la petite enfance d'une infection ou d'une maladie inexpliquée ; Nourrisson qui ne prend pas de poids ou ne grandit pas normalement ; Complication du BCG (adénite régionale ou BCGite disséminée) |
+| Déficit immunitaire combiné avec signes syndromiques | correspondance faible | Muguet buccal persistant ou infection fongique cutanée ; Nourrisson qui ne prend pas de poids ou ne grandit pas normalement |
+| Déficit des phagocytes (nombre ou fonction) | correspondance faible | Complication du BCG (adénite régionale ou BCGite disséminée) |
+
+## Examens suivants, du moins cher au plus cher
+
+| Coût | Examen |
+|---|---|
+| $ | Test VIH, pour exclure un déficit immunitaire acquis |
+| $ | Refaire une NFS avec formule leucocytaire |
+| $$ | Sous-populations lymphocytaires par cytométrie en flux : CD3, CD4, CD8, CD19, CD16/56 |
+| $$ | Réponse vaccinale aux vaccins déjà reçus (tétanos, pneumocoque) |
+| $$ | Numération des lymphocytes B (CD19) |
+| $$ | Culture ou PCR de la lésion pour identifier le BCG ou d'autres mycobactéries |
+| $$$ | Lymphocytes T naïfs (CD45RA) et prolifération T aux mitogènes dans un laboratoire de référence |
+| $$$$ | Panel de gènes ciblé DICS/DIC (voir gene_panel.tsv) |
+
+## En attendant les résultats
+
+*À confirmer par le spécialiste traitant. Aucune dose n'est indiquée : suivre les protocoles locaux.*
+
+- Avant toute immunoglobuline ou transfusion sanguine, prélever pour les immunoglobulines, les anticorps vaccinaux et les tests lymphocytaires : ces deux traitements rendent ces résultats difficiles à interpréter pendant des semaines, voire des mois. _(AAAAI_IVIG; principe de pratique)_
+- Traiter tôt les infections : faire les prélèvements bactériologiques d'abord, débuter rapidement les antibiotiques et prévoir des traitements plus longs que d'habitude. _(IEI_INFECTIONS_2025; revue)_
+- Proposer un conseil génétique et examiner les frères et sœurs, qui peuvent avoir la même maladie avant tout symptôme. _(HEURISTIC; heuristique)_
+- Protéger des infections en attendant les résultats : chambre seule ou soins à domicile, hygiène des mains stricte, aucun contact avec des personnes malades. _(SCID_SUPPORT; revue)_
+- Débuter une prophylaxie de la pneumocystose (cotrimoxazole) et une substitution en immunoglobulines, après les prélèvements ci-dessus. _(SCID_SUPPORT; revue)_
+- De nombreux centres ajoutent une prophylaxie antifongique (fluconazole). _(SCID_SUPPORT; revue)_
+- Le BCG a été administré : discuter avec le spécialiste d'un traitement précoce par au moins deux antimycobactériens, même si l'enfant n'a pas de symptômes. _(BCG_SCID_2022, IEI_INFECTIONS_2025; série de cas)_
+- Vérifier le statut CMV de la mère. S'il est positif ou inconnu, les spécialistes conseillent un lait infantile plutôt que le lait maternel jusqu'à l'évaluation de l'enfant. _(IEI_INFECTIONS_2025, IDUK_SCID; revue)_
+- Demander tôt au centre de greffe le typage HLA de l'enfant et de la famille, pour trouver rapidement un donneur. _(HEURISTIC; heuristique)_
+
+## Après le résultat génétique
+
+*À confirmer par le spécialiste traitant et un généticien clinicien. L'outil confronte le résultat au mode de transmission et au tableau clinique ; il ne reclasse pas les variants.*
+
+**Résultat génétique**: RAG1 (pathogène, homozygote)  
+**Interprétation**: Diagnostic génétique : le résultat correspond au mode de transmission et au tableau clinique.
+
+- Frères et sœurs nouveau-nés : différer le BCG et les autres vaccins vivants jusqu'à ce qu'ils aient été testés. _(HEURISTIC; heuristique)_
+- Adresser dès maintenant pour une greffe de cellules souches hématopoïétiques ; maintenir l'isolement et la prophylaxie jusqu'à la greffe. _(SCID_SUPPORT; revue)_
+- Maintenir les mesures de « En attendant les résultats » et continuer à traiter selon le tableau clinique, jusqu'à ce que le spécialiste en décide autrement. _(HEURISTIC; heuristique)_
+- Expliquer le résultat à la famille lors d'un conseil génétique et lui remettre une copie écrite du compte rendu. _(HEURISTIC; heuristique)_
+- Rechercher le variant chez les deux parents : cela montre si deux variants récessifs sont sur des copies différentes, ou si un variant dominant est apparu de novo. _(ACMG2015; recommandation)_
+- Proposer le test aux frères et sœurs, y compris ceux en bonne santé et les nouveau-nés, et discuter du test lors de futures grossesses. _(HEURISTIC; heuristique)_
+- Avant une étape irréversible comme une greffe, vérifier qu'un test fonctionnel ou protéique concorde avec le résultat génétique lorsqu'il existe. _(HEURISTIC; heuristique)_
+
+## Remarques
+
+- Les parents sont apparentés : les maladies autosomiques récessives sont plus probables, donc les variants homozygotes sont mieux classés en mode VCF. _(IUIS2024)_
+- Exclure une infection VIH, une malnutrition et une virose aiguë comme causes de lymphopénie ; refaire le compte quand l'enfant est en bonne santé. _(MSD_LYMPHOPENIA)_
+
+## Panel de gènes
+
+Gènes des tables IUIS 2024, un panel par catégorie :
+
+- **Déficit immunitaire combiné T et B, sévère ou non (DICS/DIC)** (71): ADA, AK2, B2M, BCL10, CARD11, CD247, CD3D, CD3E, CD3G, CD40, CD40LG, CD8A, CHUK, CIITA, COPG1, CORO1A, DCLRE1C, DOCK2, DOCK8, FCHO1, FOXI3, ICOS, ICOSLG, IKBKB, IKZF1, IKZF2, IL21, IL21R, IL2RG, IL7R, IRF4, ITK, ITPKB, JAK3, LAT, LCK, LCP2, LIG4, MALT1, MAN2B2, MAP3K14, MSN, NFATC1, NHEJ1, NUDCD3, PAX1, POLD1, POLD2, POLD3, PRIM1, PRKDC, PSMB10, PTPRC, RAC2, RAG1, RAG2, REL, RELB, RFX5, RFXANK, RFXAP, RHOH, SASH3, STK4, TAP1, TAP2, TAPBP, TFRC, TNFRSF4, TRAC, ZAP70
+
+## Variants classés
+
+| Gène | Variant | Zygotie | Points de classement | Pourquoi |
+|---|---|---|---|---|
+| RAG1 | chr11:36532000 AG>A | homozygote | 11 | homozygote dans un gène récessif ; compatible avec la consanguinité des parents ; dans une région d'homozygotie de 19,02 Mb |
+| IL7R | chr5:35870000 C>T | hétérozygote | 4 | un seul variant hétérozygote dans un gène récessif : rechercher un second variant |
+| DCLRE1C | chr10:14900000 G>A | homozygote | 4 | homozygote dans un gène récessif ; compatible avec la consanguinité des parents ; hors des régions d'homozygotie détectées ; fréquent dans gnomAD (FA 0.12) |
+
+## Régions d'homozygotie
+
+Régions d'homozygotie autosomiques : 1, 19,02 Mb au total (méthode AutoMap). Dans la cohorte de validation d'AutoMap (patients de familles consanguines), le total médian était de 234,8 Mb (de 90,6 à 819,5 Mb, mesuré sur puces SNP). _(AUTOMAP2021)_
+
+| Chromosome | Début | Fin | Taille (Mb) | Variants | % homozygote |
+|---|---|---|---|---|---|
+| 11 | 30000000 | 49024342 | 19.02 | 62 | 98.39 |
+
+## Avertissements
+
+- Certains variants n'ont pas de fréquence en population ; l'absence dans gnomAD est un argument faible pour les enfants africains, dont la diversité génétique y est sous-représentée.
+- Seulement 327 génotypes utilisables ; AutoMap en exige au moins 10 000 pour des régions d'homozygotie fiables. Résultat indicatif seulement.
+
+## Sources
+
+- **AAAAI_IVIG**: AAAAI. Eight guiding principles for effective use of IVIG for patients with primary immunodeficiency. https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf
+- **ACMG2015**: Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424
+- **AUTOMAP2021**: Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap
+- **BCG_SCID_2022**: BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/
+- **BSH2020**: Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015
+- **CDC_ROTA2010**: MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm
+- **CDC_T81**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
+- **HAGUE1994**: Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260
+- **HEURISTIC**: This skill
+- **IDUK_SCID**: Immunodeficiency UK. Severe combined immunodeficiency (SCID), 2nd edition, 2024. https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf
+- **IEI_INFECTIONS_2025**: How I Treat: Infections and inborn errors of immunity. J Hum Immun 2025;2(1):e20250137. https://rupress.org/jhi/article/2/1/e20250137/278580
+- **IUIS2024**: Poli MC et al. Human inborn errors of immunity: 2024 update on the classification from the IUIS Expert Committee. J Hum Immun 2025. doi:10.70962/jhi.20250003. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/
+- **IUIS2024_PHENO**: Bousfiha A et al. The 2024 update of IUIS phenotypic classification of human inborn errors of immunity. J Hum Immun 2025. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/
+- **JMF**: Jeffrey Modell Foundation, 10 Warning Signs of Primary Immunodeficiency (children). https://www.physio-pedia.com/images/8/8f/Jeffrey_Modell_Foundation_10_Warning_Signs_of_Primary_Immunodeficiency_children.pdf
+- **MSD_LYMPHOPENIA**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
+- **MSD_SCID**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
+- **PIZA2026**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
+- **SCID_SUPPORT**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
+- **SHEARER2003**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext
+- **WHO_BCG2018**: WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96
+
+*ClawBio est un outil de recherche, pas un dispositif médical. Ce triage aide à l'orientation et à la prescription d'examens ; chaque décision clinique revient au médecin.*
+
+*Traduit du rapport anglais ; la version anglaise fait foi.*
