@@ -8,7 +8,7 @@ description: >-
   as a baseline. Reads the region-fetch skills' outputs; ships type 2 diabetes
   islet case studies on public data.
 license: MIT
-compatibility: "Needs network access to ftp.ebi.ac.uk, rest.ensembl.org (prioritizer_fetch.py only; the analysis runs offline)"
+compatibility: "Needs network access to ftp.ebi.ac.uk, rest.ensembl.org; only prioritizer_fetch.py uses the network, the analysis and --demo run offline"
 metadata:
   version: "0.2.0"
   author: Neha Nadeem
