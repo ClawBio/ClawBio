@@ -264,16 +264,14 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 
 ## Detailed Findings by Nutrient Domain
 
+Per-SNP genotypes are in `tables/nutrigx_snps.tsv`, not here, so an AI agent reading this report does not receive them.
+
 ### Vitamin D
 
 **Risk Score**: 6.72/10 — **Elevated**  \n\
 **SNPs tested**: 3 | **Not on chip**: 0 | **Coverage**: 3/3 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| VDR | rs2228570 | `TC` | 1/2 | Decreased Vitamin D Response |
-| VDR | rs731236 | `CC` | 2/2 | Decreased Vitamin D Response |
-| GC | rs4588 | `CA` | 1/2 | Decreased Vitamin D Binding |
+3 SNPs genotyped.
 
 **Recommendation**
 
@@ -286,11 +284,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 **Risk Score**: 5.0/10 — **Moderate**  \n\
 **SNPs tested**: 3 | **Not on chip**: 0 | **Coverage**: 3/3 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| MTHFR | rs1801133 | `CT` | 1/2 | Decreased Folate Conversion |
-| MTHFR | rs1801131 | `AC` | 1/2 | Decreased Folate Conversion |
-| MTR | rs1805087 | `AG` | 1/2 | Increased Homocysteine Risk |
+3 SNPs genotyped.
 
 **Recommendation**
 
@@ -303,10 +297,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 **Risk Score**: 5.0/10 — **Moderate**  \n\
 **SNPs tested**: 2 | **Not on chip**: 0 | **Coverage**: 2/2 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| BCMO1 | rs7501331 | `CT` | 1/2 | Decreased Beta Carotene Conversion |
-| BCMO1 | rs12934922 | `AT` | 1/2 | Decreased Beta Carotene Conversion |
+2 SNPs genotyped.
 
 **Recommendation**
 
@@ -319,9 +310,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 **Risk Score**: 5.0/10 — **Moderate**  \n\
 **SNPs tested**: 1 | **Not on chip**: 0 | **Coverage**: 1/1 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| ALPL | rs1256335 | `CT` | 1/2 | Decreased B6 Utilisation |
+1 SNP genotyped.
 
 **Recommendation**
 
@@ -334,10 +323,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 **Risk Score**: 5.0/10 — **Moderate**  \n\
 **SNPs tested**: 2 | **Not on chip**: 0 | **Coverage**: 2/2 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| FTO | rs9939609 | `AT` | 1/2 | Increased Fat Mass Energy Dysregulation |
-| TCF7L2 | rs7903146 | `CT` | 1/2 | Impaired Carbohydrate Metabolism |
+2 SNPs genotyped.
 
 **Recommendation**
 
@@ -350,10 +336,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 **Risk Score**: 5.0/10 — **Moderate**  \n\
 **SNPs tested**: 2 | **Not on chip**: 0 | **Coverage**: 2/2 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| CYP1A2 | rs762551 | `CA` | 1/2 | Slow Caffeine Metabolism |
-| AHR | rs4410790 | `CT` | 1/2 | Reduced Cyp1A2 Induction |
+2 SNPs genotyped.
 
 **Recommendation**
 
@@ -366,12 +349,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 **Risk Score**: 5.0/10 — **Moderate**  \n\
 **SNPs tested**: 4 | **Not on chip**: 0 | **Coverage**: 4/4 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| SOD2 | rs4880 | `CT` | 1/2 | Decreased Mitochondrial Antioxidant |
-| GPX1 | rs1050450 | `CT` | 1/2 | Decreased Glutathione Peroxidase |
-| NQO1 | rs1800566 | `CT` | 1/2 | Decreased Coq10 Regeneration |
-| COMT | rs4680 | `GA` | 1/2 | Altered Methylation Catechol Metabolism |
+4 SNPs genotyped.
 
 **Recommendation**
 
@@ -384,12 +362,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 **Risk Score**: 4.04/10 — **Moderate**  \n\
 **SNPs tested**: 4 | **Not on chip**: 0 | **Coverage**: 4/4 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| FADS1 | rs174546 | `TC` | 1/2 | Decreased Lc Pufa Synthesis |
-| FADS2 | rs1535 | `AG` | 1/2 | Altered Omega6 Omega3 Ratio |
-| ELOVL2 | rs953413 | `AG` | 1/2 | Lower Epa To Dha Conversion |
-| APOE | rs429358 | `TT` | 0/2 | Increased Ldl On Saturated Fat |
+4 SNPs genotyped.
 
 **Recommendation**
 
@@ -402,10 +375,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 **Risk Score**: 2.35/10 — **Low**  \n\
 **SNPs tested**: 2 | **Not on chip**: 0 | **Coverage**: 2/2 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| ADH1B | rs1229984 | `AG` | 1/2 | Altered Acetaldehyde Accumulation |
-| ALDH2 | rs671 | `GG` | 0/2 | Impaired Acetaldehyde Clearance |
+2 SNPs genotyped.
 
 **Recommendation**
 
@@ -418,11 +388,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 **Risk Score**: 1.57/10 — **Low**  \n\
 **SNPs tested**: 3 | **Not on chip**: 0 | **Coverage**: 3/3 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| PPARG | rs1801282 | `CG` | 1/2 | Reduced Fat Oxidation |
-| APOA5 | rs662799 | `TT` | 0/2 | Elevated Triglycerides On Fat |
-| APOE | rs7412 | `CC` | 0/2 | Apoe Epsilon2 Lower Ldl |
+3 SNPs genotyped.
 
 **Recommendation**
 
@@ -435,9 +401,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 **Risk Score**: 0.0/10 — **Low**  \n\
 **SNPs tested**: 1 | **Not on chip**: 0 | **Coverage**: 1/1 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| SLC23A1 | rs33972313 | `CC` | 0/2 | Decreased Vitamin C Reabsorption |
+1 SNP genotyped.
 
 **Recommendation**
 
@@ -450,9 +414,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 **Risk Score**: 0.0/10 — **Low**  \n\
 **SNPs tested**: 1 | **Not on chip**: 0 | **Coverage**: 1/1 SNPs tested
 
-| Gene | rsID | Genotype | Risk Alleles | Effect |
-|------|------|----------|:------------:|--------|
-| MCM6 | rs4988235 | `GA` | 1/2 | Lactase Persistence |
+1 SNP genotyped.
 
 **Recommendation**
 
@@ -1155,6 +1117,36 @@ Full citations available in `skills/nutrigx/SKILL.md`.
     }
   }
 }\
+""", 'tables/nutrigx_snps.tsv': """\
+domain	gene	rsid	genotype	risk_alleles	effect
+Vitamin D	VDR	rs2228570	TC	1/2	Decreased Vitamin D Response
+Vitamin D	VDR	rs731236	CC	2/2	Decreased Vitamin D Response
+Vitamin D	GC	rs4588	CA	1/2	Decreased Vitamin D Binding
+Folate / B-Vitamins	MTHFR	rs1801133	CT	1/2	Decreased Folate Conversion
+Folate / B-Vitamins	MTHFR	rs1801131	AC	1/2	Decreased Folate Conversion
+Folate / B-Vitamins	MTR	rs1805087	AG	1/2	Increased Homocysteine Risk
+Vitamin A (Beta-carotene)	BCMO1	rs7501331	CT	1/2	Decreased Beta Carotene Conversion
+Vitamin A (Beta-carotene)	BCMO1	rs12934922	AT	1/2	Decreased Beta Carotene Conversion
+Vitamin B6	ALPL	rs1256335	CT	1/2	Decreased B6 Utilisation
+Carbohydrate Metabolism	FTO	rs9939609	AT	1/2	Increased Fat Mass Energy Dysregulation
+Carbohydrate Metabolism	TCF7L2	rs7903146	CT	1/2	Impaired Carbohydrate Metabolism
+Caffeine Metabolism	CYP1A2	rs762551	CA	1/2	Slow Caffeine Metabolism
+Caffeine Metabolism	AHR	rs4410790	CT	1/2	Reduced Cyp1A2 Induction
+Antioxidant / Detox	SOD2	rs4880	CT	1/2	Decreased Mitochondrial Antioxidant
+Antioxidant / Detox	GPX1	rs1050450	CT	1/2	Decreased Glutathione Peroxidase
+Antioxidant / Detox	NQO1	rs1800566	CT	1/2	Decreased Coq10 Regeneration
+Antioxidant / Detox	COMT	rs4680	GA	1/2	Altered Methylation Catechol Metabolism
+Omega-3 / LC-PUFA	FADS1	rs174546	TC	1/2	Decreased Lc Pufa Synthesis
+Omega-3 / LC-PUFA	FADS2	rs1535	AG	1/2	Altered Omega6 Omega3 Ratio
+Omega-3 / LC-PUFA	ELOVL2	rs953413	AG	1/2	Lower Epa To Dha Conversion
+Omega-3 / LC-PUFA	APOE	rs429358	TT	0/2	Increased Ldl On Saturated Fat
+Alcohol Metabolism	ADH1B	rs1229984	AG	1/2	Altered Acetaldehyde Accumulation
+Alcohol Metabolism	ALDH2	rs671	GG	0/2	Impaired Acetaldehyde Clearance
+Fat Metabolism	PPARG	rs1801282	CG	1/2	Reduced Fat Oxidation
+Fat Metabolism	APOA5	rs662799	TT	0/2	Elevated Triglycerides On Fat
+Fat Metabolism	APOE	rs7412	CC	0/2	Apoe Epsilon2 Lower Ldl
+Vitamin C	SLC23A1	rs33972313	CC	0/2	Decreased Vitamin C Reabsorption
+Lactose Tolerance	MCM6	rs4988235	GA	1/2	Lactase Persistence
 """})
 
 
