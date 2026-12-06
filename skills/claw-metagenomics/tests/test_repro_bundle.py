@@ -59,6 +59,10 @@ def test_demo_bundle_checksums_every_output(demo_out: Path) -> None:
     assert {"report.md", "reproducibility/commands.sh", "reproducibility/environment.yml"} <= set(entries)
     assert any(label.startswith("figures/") for label in entries)
     assert any(label.startswith("tables/") for label in entries)
+    assert all((demo_out / label).stat().st_size > 0 for label in entries)
+    assert not (demo_out / "reproducibility" / "inputs.json").exists()
+    assert mp.SAFETY_DISCLAIMER in (demo_out / "report.md").read_text(encoding="utf-8")
+    assert [p.name for p in demo_out.parent.iterdir()] == ["out"]
 
 
 def test_demo_commands_sh_is_portable(demo_out: Path) -> None:
