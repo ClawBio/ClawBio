@@ -187,7 +187,7 @@ def generate_report(snp_calls, risk_scores, snp_panel, output_dir, figures=True,
     lines.append("")
     # An agent explaining results reads this report: keep per-SNP genotypes in tables/ only.
     lines += ["Per-SNP genotypes are in `tables/nutrigx_snps.tsv`, not here, "
-              "so an AI agent reading this report does not receive them.", ""]
+              + "so an AI agent reading this report does not receive them.", ""]
     snp_rows = []
 
     for domain, data in sorted(risk_scores.items(), key=lambda x: -(x[1]["score"] or 0)):
