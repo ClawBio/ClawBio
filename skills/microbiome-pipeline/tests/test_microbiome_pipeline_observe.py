@@ -24,7 +24,6 @@ class Launcher:
     def __init__(self, runner=None, fail: bool = False):
         self.calls, self.runner, self.fail = [], runner, fail
         self.stage_calls_at_launch = None
-        self.started = None  # what a real launcher returns: the started process (has .pid)
 
     def __call__(self, argv):
         self.calls.append(list(argv))
@@ -32,7 +31,6 @@ class Launcher:
             self.stage_calls_at_launch = len(self.runner.calls)
         if self.fail:
             raise OSError("cannot start")
-        return self.started
 
 
 @pytest.fixture(autouse=True)
@@ -110,79 +108,16 @@ def test_a_freshly_started_observer_is_not_shown_twice(mp, make_runner, real_inp
     assert shown == []
 
 
-class _Proc:
-    pid = 4242
-
-
-def _stops(mp, monkeypatch, fail: bool = False) -> list:
-    stops = []
-
-    def stop(pid):
-        stops.append(pid)
-        if fail:
-            raise OSError("cannot stop")
-    monkeypatch.setattr(mp, "stop_observer_later", stop)
-    return stops
-
-
-def test_an_observer_this_run_started_is_stopped_once_after_the_report_is_written(mp, make_runner, real_inputs,
-                                                                                  tmp_path, monkeypatch, capsys):
-    """The run that starts the observer also ends it (team request, 6 Dec 2026), after the outputs exist."""
-    out, seen = tmp_path / "o", []
-    stops = _stops(mp, monkeypatch)
-    monkeypatch.setattr(mp, "stop_observer_later", lambda pid: (seen.append((out / "report.html").is_file()),
-                                                                stops.append(pid)))
-    launch = Launcher()
-    launch.started = _Proc()
-    assert mp.main(_argv(real_inputs, out, "--observe"), runner=make_runner(), observer=launch) == 0
-    assert stops == [4242] and seen == [True]
-    printed = capsys.readouterr().out
-    assert "it stops when this run ends" in printed and "keeps running" not in printed
-
-
-def test_an_observer_that_was_already_running_is_left_running(mp, make_runner, real_inputs, tmp_path, monkeypatch):
-    stops = _stops(mp, monkeypatch)
-    with socket.socket() as srv:
-        srv.bind(("127.0.0.1", 0))
-        srv.listen()
-        monkeypatch.setenv("CLAWBIO_OBSERVE_PORT", str(srv.getsockname()[1]))
-        assert mp.main(_argv(real_inputs, tmp_path / "o", "--observe"), runner=make_runner(), observer=Launcher()) == 0
-    assert stops == []
-
-
-def test_no_stop_without_the_flag_or_without_a_process(mp, make_runner, real_inputs, tmp_path, monkeypatch):
-    stops = _stops(mp, monkeypatch)
-    assert mp.main(_argv(real_inputs, tmp_path / "a"), runner=make_runner(), observer=Launcher()) == 0
-    assert mp.main(_argv(real_inputs, tmp_path / "b", "--observe"), runner=make_runner(), observer=Launcher()) == 0
-    assert stops == []
-
-
-def test_a_failing_stop_never_changes_the_exit_code(mp, make_runner, real_inputs, tmp_path, monkeypatch):
-    stops = _stops(mp, monkeypatch, fail=True)
-    launch = Launcher()
-    launch.started = _Proc()
-    assert mp.main(_argv(real_inputs, tmp_path / "o", "--observe"), runner=make_runner(), observer=launch) == 0
-    assert stops == [4242]
-
-
-def test_stop_observer_later_starts_a_detached_delayed_kill_of_that_pid_only(mp, monkeypatch):
-    calls = []
-    monkeypatch.setattr(mp.subprocess, "Popen", lambda argv, **kw: calls.append((argv, kw)))
-    mp.stop_observer_later(4242)
-    (argv, kw), = calls
-    assert argv[0] == sys.executable and argv[-2:] == ["4242", str(mp.OBSERVE_STOP_DELAY_SECONDS)]
-    assert kw["start_new_session"] is True and "shell" not in kw
-    assert kw["env"]["CLAWBIO_OBSERVE"] == "0"
-
-
 def test_the_observer_process_is_not_traced_as_part_of_the_run(mp, monkeypatch):
     """Started from inside a traced run, the observer inherited the probe and appeared on its own page as a
-    step that never ended, so a finished run never showed as finished (found 6 Dec 2026)."""
+    step that never ended, so a finished run never showed as finished (found 6 Dec 2026). The observer
+    itself keeps running after the run, so the page stays live and shows the run as finished."""
     calls = []
     monkeypatch.setattr(mp.subprocess, "Popen", lambda argv, **kw: calls.append((argv, kw)))
     monkeypatch.setenv("TRACEPARENT", "00-" + "a" * 32 + "-" + "b" * 16 + "-01")
     mp.launch_observer_process(["x"])
     assert calls[0][1]["env"]["CLAWBIO_OBSERVE"] == "0"
+    assert calls[0][1]["start_new_session"] is True
 
 
 def _mask(text: str) -> str:

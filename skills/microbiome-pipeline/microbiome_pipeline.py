@@ -48,8 +48,6 @@ IGNORED_ENTRIES = (".DS_Store",)
 OBSERVE_PACKAGE = REPO_ROOT / "clawbio" / "observe"
 OBSERVE_DEFAULT_PORT = 8765
 OBSERVE_WAIT_SECONDS = 3.0
-OBSERVE_STOP_DELAY_SECONDS = 8.0  # lets the page receive the finished run before its server ends
-_STOP_LATER = "import os, signal, sys, time; time.sleep(float(sys.argv[2])); os.kill(int(sys.argv[1]), signal.SIGTERM)"
 OBSERVE_STOP = 'pkill -f "clawbio.py observe --web"'
 
 
@@ -477,28 +475,12 @@ def _port_answers(port: int, timeout: float = 0.3) -> bool:
         return False
 
 
-def _untraced_env() -> dict[str, str]:
-    """The observer and its stopper are not part of the run. CLAWBIO_OBSERVE=0 keeps the run's probe out of
-    them: traced, the observer showed on its own page as a step that never ended."""
-    return dict(os.environ, CLAWBIO_OBSERVE="0")
-
-
-def launch_observer_process(argv: list[str]):
-    """Start the observer as a detached process (no shell, no output to this terminal) and return it."""
-    return subprocess.Popen(argv, cwd=REPO_ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL, start_new_session=True, env=_untraced_env())
-
-
-def _stop_observer_later(pid: int) -> None:
-    """End the observer this run started, OBSERVE_STOP_DELAY_SECONDS after the run: `clawbio run` records the
-    end of the run after this script exits, and the page must receive that before its server goes. The page
-    in the browser keeps the finished run. Detached, no shell; only that process id is signalled."""
-    subprocess.Popen([sys.executable, "-c", _STOP_LATER, str(int(pid)), str(OBSERVE_STOP_DELAY_SECONDS)],
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True, env=_untraced_env())
-
-
-stop_observer_later = _stop_observer_later  # private name: not a step on the observer page
+def launch_observer_process(argv: list[str]) -> None:
+    """Start the observer as a detached process (no shell, no output to this terminal)."""
+    # CLAWBIO_OBSERVE=0: the observer is not part of the run. Traced, it showed on its own page as a step
+    # that never ended, so a finished run never showed as finished.
+    subprocess.Popen(argv, cwd=REPO_ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True, env=dict(os.environ, CLAWBIO_OBSERVE="0"))
 
 
 def show_page(url: str) -> None:
@@ -506,12 +488,9 @@ def show_page(url: str) -> None:
     webbrowser.open(url)
 
 
-def _open_observer(launch: Callable[[list[str]], object]) -> int | None:
-    """--observe: make sure a `clawbio observe --web` page answers on 127.0.0.1 and say where. Returns the
-    process id of an observer this call started (the run stops it at its end), else None: an observer that
-    was already running is left alone. Never raises: any problem is one printed line, and the pipeline goes
-    on unchanged."""
-    started = None
+def _open_observer(launch: Callable[[list[str]], object]) -> None:
+    """--observe: make sure a `clawbio observe --web` page answers on 127.0.0.1 and say where. Never raises:
+    any problem is one printed line, and the pipeline goes on unchanged."""
     raw = os.environ.get("CLAWBIO_OBSERVE_PORT", str(OBSERVE_DEFAULT_PORT))
     try:
         port = int(raw)
@@ -519,10 +498,10 @@ def _open_observer(launch: Callable[[list[str]], object]) -> int | None:
             raise ValueError
     except ValueError:
         print("observer not available: CLAWBIO_OBSERVE_PORT is not a port number")
-        return None
+        return
     if not OBSERVE_PACKAGE.is_dir():
         print("observer not available: clawbio/observe/ not found in this ClawBio")
-        return None
+        return
     url = f"http://127.0.0.1:{port}/"
     if _port_answers(port):
         print(f"Live observer (already running): {url}")
@@ -532,22 +511,16 @@ def _open_observer(launch: Callable[[list[str]], object]) -> int | None:
             pass
     else:
         try:
-            proc = launch([sys.executable, str(REPO_ROOT / "clawbio.py"), "observe", "--web", "--port", str(port)])
+            launch([sys.executable, str(REPO_ROOT / "clawbio.py"), "observe", "--web", "--port", str(port)])
         except Exception as exc:  # noqa: BLE001 - a presentation aid must never stop the pipeline
             print(f"observer not available: {exc.__class__.__name__}: {exc}")
-            return None
-        started = getattr(proc, "pid", None)
+            return
         deadline = time.time() + OBSERVE_WAIT_SECONDS
         while not _port_answers(port) and time.time() < deadline:
             time.sleep(0.1)
         state = "started" if _port_answers(port) else "starting, not answering yet"
-        after = "it stops when this run ends; the page keeps the finished run" if started else \
-            "it keeps running after this run"
-        print(f"Live observer ({state}; {after}): {url}")
-    if not started:
-        print(f"Stop it with: {OBSERVE_STOP}")
-    print()
-    return started
+        print(f"Live observer ({state}; it keeps running after this run): {url}")
+    print(f"Stop it with: {OBSERVE_STOP}\n")
 
 
 def _load_report_module():
@@ -569,9 +542,8 @@ def main(argv: list[str] | None = None, runner=None, observer=None) -> int:
         ctx.check_problem = sheet_problem_for_stage2(args)
     if args.demo:
         print("Running in demo mode: each stage runs its own bundled SYNTHETIC demo (not from any person)\n")
-    observer_pid = None
     if args.observe:
-        observer_pid = _open_observer(observer or launch_observer_process)
+        _open_observer(observer or launch_observer_process)
 
     def _run(stage):
         print(f"Stage {stage.number}/{len(STAGES)}: {stage.title} ({stage.skill}) running ...", flush=True)
@@ -595,11 +567,6 @@ def main(argv: list[str] | None = None, runner=None, observer=None) -> int:
                                    demo_note=DEMO_NOTE, no_ai_line=NO_AI_LINE,
                                    clean_text=lambda text: sanitize(text, ctx))
     report.print_summary(ctx=ctx, records=records, written=written, exit_code=code)
-    if observer_pid:
-        try:
-            stop_observer_later(observer_pid)
-        except Exception:  # noqa: BLE001 - a presentation aid must never change the exit code
-            pass
     return code
 
 
