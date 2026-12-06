@@ -7,7 +7,7 @@ Research use only. Not a clinical diagnostic.
 import argparse, gzip, json, os, shutil, subprocess, sys
 from datetime import datetime, timezone
 
-DISCLAIMER = ("Research-use interpretation. Not a clinical diagnostic. Treatment decisions require "
+DISCLAIMER = ("ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions. " "Research-use interpretation. Not a clinical diagnostic. Treatment decisions require "
               "phenotypic DST, clinician review and the current WHO catalogue/guidelines.")
 
 # DEMO TABLE ONLY: H37Rv (NC_000962.3) forward-strand coordinates. Verify against the
@@ -198,6 +198,15 @@ def main(argv=None):
         "#!/usr/bin/env bash\n" + "\n".join(cmds or ["# " + " ".join(sys.argv)]) + "\n")
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "environment.yml"),
                 os.path.join(a.output, "environment.yml"))
+    try:
+        import importlib.util
+        _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mtb_wgs_html_report.py")
+        _spec = importlib.util.spec_from_file_location("mtb_wgs_html_report", _p)
+        _m = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_m)
+        _m.main(["--result", os.path.join(a.output, "result.json"), "--out", os.path.join(a.output, "report.html")])
+    except Exception as e:  # the HTML report is optional
+        print(f"[mtb-wgs] HTML report skipped: {e}")
     print(f"{a.sample}: {cat}\nReport: {os.path.join(a.output, 'report.md')}")
     return cat
 
