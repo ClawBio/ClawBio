@@ -130,3 +130,12 @@ def test_every_token_is_forwarded_or_the_run_is_refused(tmp_path_factory, extra_
         assert result["success"] is False
     else:
         assert cmd[len(cmd) - len(extra_args):] == extra_args
+
+
+def test_fine_mapping_forwards_its_analysis_flags(monkeypatch, tmp_path):
+    """Unregistered, `clawbio run fine-mapping` took only --input/--output/--demo, so an agent
+    asked for 99% coverage ran fine_mapping.py directly and the run left no skill_run span."""
+    flags = ["--coverage", "0.99", "--max-signals", "3", "--min-purity", "0.8",
+             "--sumstats", "gwas.tsv", "--ld", "ld.npy", "--no-figures"]
+    cmd = _forwarded_cmd(monkeypatch, tmp_path, "fine-mapping", flags)
+    assert cmd[-len(flags):] == flags
