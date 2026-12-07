@@ -492,17 +492,19 @@ Enzymatic activity estimates are population-derived approximations, not direct a
 ---
 ## Enzymatic Activity Profile
 
-| Gene | Enzyme | rsID | Genotype | Activity | Status |
-|------|--------|------|----------|----------|--------|
-| **MTHFR** | C677T | rs1801133 | `CT` | 65% | mildly reduced (65%) |
-| **MTRR** | A66G | rs1801394 | `AG` | 80% | mildly reduced (80%) |
-| **MTR** | A2756G | rs1805087 | `AG` | 85% | normal (85%) |
-| **CBS** | C699T | rs234706 | `CC` | 100% | normal (100%) |
-| **BHMT** | R239Q | rs3733890 | `AG` | 70% | mildly reduced (70%) |
-| **SHMT1** | C1420T | rs1979277 | `CC` | 100% | normal (100%) |
-| **COMT** | Val158Met | rs4680 | `GA` | 65% | mildly reduced (65%) |
-| **AHCY** | AHCY | rs819147 | `CC` | 100% | normal (100%) |
-| **MTHFR** | Combined (677+1298) | -- | -- | 15% [COMPOUND HET] | severely reduced (15%) |
+Per-SNP genotypes are in `tables/methylation_snps.tsv`, not here, so an AI agent reading this report does not receive them.
+
+| Gene | Enzyme | rsID | Activity | Status |
+|------|--------|------|----------|--------|
+| **MTHFR** | C677T | rs1801133 | 65% | mildly reduced (65%) |
+| **MTRR** | A66G | rs1801394 | 80% | mildly reduced (80%) |
+| **MTR** | A2756G | rs1805087 | 85% | normal (85%) |
+| **CBS** | C699T | rs234706 | 100% | normal (100%) |
+| **BHMT** | R239Q | rs3733890 | 70% | mildly reduced (70%) |
+| **SHMT1** | C1420T | rs1979277 | 100% | normal (100%) |
+| **COMT** | Val158Met | rs4680 | 65% | mildly reduced (65%) |
+| **AHCY** | AHCY | rs819147 | 100% | normal (100%) |
+| **MTHFR** | Combined (677+1298) | -- | 15% [COMPOUND HET] | severely reduced (15%) |
 
 ---
 ## BH4 / Neurotransmitter Axis
@@ -691,4 +693,64 @@ All panel SNPs were found in the input file.
   },
   "missing_rsids": []
 }\
+""", 'tables/methylation_snps.tsv': """\
+rsid	gene	variant	genotype	activity_pct	status
+rs1801133	MTHFR	C677T	CT	65	heterozygous
+rs1801131	MTHFR	A1298C	GT	80	heterozygous
+rs1801394	MTRR	A66G	AG	80	heterozygous
+rs1805087	MTR	A2756G	AG	85	heterozygous
+rs234706	CBS	C699T	CC	100	normal
+rs3733890	BHMT	R239Q	AG	70	heterozygous
+rs1979277	SHMT1	C1420T	CC	100	normal
+rs4680	COMT	Val158Met	GA	65	heterozygous
+rs819147	AHCY	AHCY	CC	100	normal
 """})
+
+
+# ---------------------------------------------------------------------------
+# Genotypes stay out of report.md
+# ---------------------------------------------------------------------------
+
+SKILL_DIR = Path(__file__).resolve().parent.parent
+
+
+def _run_demo_input(tmp_path) -> Path:
+    import subprocess
+
+    out = tmp_path / "out"
+    subprocess.run(
+        [sys.executable, str(SKILL_DIR / "methylation_cycle.py"),
+         "--input", str(SKILL_DIR / "demo_input.txt"), "--output", str(out)],
+        check=True, capture_output=True, text=True, timeout=120,
+    )
+    return out
+
+
+def test_report_md_holds_no_input_genotypes(tmp_path):
+    """An agent explaining results reads report.md (and `clawbio run` prints it), so it must not carry raw genotypes.
+
+    Agent eval (tests/agent_evals, claw-methylation-cycle, 2026-12-07): input rows reached
+    the model through the report's Enzymatic Activity Profile in 10 of 10 trials.
+    """
+    import re
+
+    out = _run_demo_input(tmp_path)
+    report = (out / "report.md").read_text()
+    rows = [line.split() for line in (SKILL_DIR / "demo_input.txt").read_text().splitlines()
+            if re.match(r"rs\d", line)]
+    word = lambda token: re.compile(rf"(?<!\w){re.escape(token)}(?!\w)")
+    leaked = [(f[0], f[-1]) for f in rows
+              if any(word(f[0]).search(line) and word(f[-1]).search(line) for line in report.splitlines())]
+    assert leaked == []
+    assert "tables/methylation_snps.tsv" in report
+
+
+def test_snp_table_starts_with_rsid(tmp_path):
+    """rsid first: the Claude Code privacy hook refuses a file whose header starts `rsid<TAB>`."""
+    import csv
+
+    out = _run_demo_input(tmp_path)
+    with (out / "tables" / "methylation_snps.tsv").open() as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    assert list(rows[0]) == ["rsid", "gene", "variant", "genotype", "activity_pct", "status"]
+    assert {r["rsid"]: r["genotype"] for r in rows}["rs1801133"] == "CT"
