@@ -1999,6 +1999,12 @@ def _run_skill(
         # --debug is what names the blocked hosts; _split_srt_debug takes its lines back out.
         cmd = [srt, "--debug", "--settings", str(settings), "--", *cmd]
 
+    # Deferred, like skill_run: the skill's process joins this run's trace, and
+    # its scripts and tools are recorded by the observe probe.
+    from clawbio.observe.probe import instrumented_env
+
+    env = instrumented_env()
+
     # Run subprocess
     t0 = time.time()
     try:
@@ -2008,6 +2014,7 @@ def _run_skill(
             text=True,
             timeout=timeout,
             cwd=str(script_path.parent),
+            env=env,
         )
         duration = round(time.time() - t0, 2)
     except subprocess.TimeoutExpired:
@@ -2239,6 +2246,12 @@ def main():
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="backslashreplace")
+    # `observe` owns its own flags and sub-command, so it is handed its argv
+    # before this parser sees it.
+    if len(sys.argv) >= 2 and sys.argv[1] == "observe":
+        from clawbio.observe import cli as observe_cli
+
+        sys.exit(observe_cli.main(sys.argv[2:]))
     # Pipeline wrappers own large, schema-derived CLIs. Delegate their help so
     # `clawbio.py run <pipeline> --help` cannot drift from the wrapper parser.
     #
@@ -2268,6 +2281,13 @@ def main():
 
     # list
     sub.add_parser("list", help="List available skills")
+
+    # observe (dispatched above; listed here so --help shows it)
+    sub.add_parser(
+        "observe",
+        help="Watch ClawBio runs live: steps, tools, versions, timings (try: clawbio observe --web)",
+        add_help=False,
+    )
 
     # upload
     upload_parser = sub.add_parser("upload", help="Upload genetic data and create a patient profile")

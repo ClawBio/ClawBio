@@ -554,3 +554,281 @@ def test_every_flag_given_comes_back_with_its_value(flags):
         for flag, value in flags.items()
     }
     assert audit.parameter_attributes(args) == expected
+
+
+# Live start records, trace hand-off and untraced guard (clawbio observe) ------
+
+
+def _lines(path):
+    return [json.loads(l) for l in path.read_text().splitlines()] if path.exists() else []
+
+
+def test_live_log_sits_beside_the_audit_log(tmp_path, monkeypatch):
+    assert audit.live_log_path(tmp_path / "audit.jsonl") == tmp_path / "audit.live.jsonl"
+    monkeypatch.setenv("CLAWBIO_AUDIT_LOG", str(tmp_path / "x" / "runs.log"))
+    assert audit.live_log_path() == tmp_path / "x" / "runs.live.log"
+
+
+def test_start_record_is_written_while_the_skill_is_still_running(tmp_path):
+    log = tmp_path / "audit.jsonl"
+    live = audit.live_log_path(log)
+    with skill_run("pharmgx", "0.2.0", log_path=log) as span_id:
+        starts = _lines(live)
+        assert not log.exists() or _lines(log) == []
+    assert len(starts) == 1
+    start = starts[0]
+    assert start["event"] == "span_start"
+    assert start["name"] == "skill_run"
+    assert start["span_id"] == span_id
+    assert len(start["trace_id"]) == 32
+    assert start["gen_ai.agent.id"] == "pharmgx"
+    assert start["process.pid"] > 0
+    assert start["host.name"]
+
+
+def test_finished_log_keeps_one_record_per_span(tmp_path):
+    log = tmp_path / "audit.jsonl"
+    with skill_run("seq-wrangler", "0.1.0", log_path=log):
+        with tool_call("echo", cmd=["echo", "hi"], log_path=log):
+            pass
+    finished = _lines(log)
+    starts = _lines(audit.live_log_path(log))
+    assert sorted(r["event"] for r in finished) == ["execute_tool echo", "skill_run"]
+    assert {r["span_id"] for r in finished} == {r["span_id"] for r in starts}
+    tool_start = next(r for r in starts if r["name"] == "execute_tool echo")
+    skill = next(r for r in finished if r["event"] == "skill_run")
+    assert tool_start["parent_span_id"] == skill["span_id"]
+
+
+def test_child_env_hands_the_current_span_to_a_subprocess(tmp_path):
+    log = tmp_path / "audit.jsonl"
+    with skill_run("pharmgx", "0.2.0", log_path=log) as span_id:
+        env = audit.child_env({"A": "1"})
+    trace_id = _lines(log)[0]["trace_id"]
+    assert env["A"] == "1"
+    assert env["TRACEPARENT"].startswith(f"00-{trace_id}-{span_id}-")
+
+
+def test_child_env_outside_a_span_is_a_plain_copy(monkeypatch):
+    monkeypatch.setenv("CLAWBIO_SOME_VAR", "x")
+    monkeypatch.delenv("TRACEPARENT", raising=False)
+    env = audit.child_env()
+    assert env["CLAWBIO_SOME_VAR"] == "x"
+    assert "TRACEPARENT" not in env
+    base = {"B": "2"}
+    assert audit.child_env(base) == base
+    assert audit.child_env(base) is not base
+
+
+def test_tool_call_records_the_tool_version(tmp_path, monkeypatch):
+    from clawbio.common import tool_versions
+
+    monkeypatch.setattr(tool_versions, "tool_version", lambda exe: "echo 9.9" if exe == "echo" else None)
+    log = tmp_path / "audit.jsonl"
+    with skill_run("seq-wrangler", "0.1.0", log_path=log):
+        with tool_call("echo", cmd=["echo", "hi"], log_path=log):
+            pass
+    tool = next(r for r in _lines(log) if r["event"] == "execute_tool echo")
+    assert tool["clawbio.tool.version"] == "echo 9.9"
+
+
+def test_tool_call_runs_its_subprocess_untraced(tmp_path, monkeypatch):
+    seen = []
+    real_run = subprocess.run
+
+    def run(*args, **kwargs):
+        seen.append(audit.is_untraced())
+        return real_run(*args, **kwargs)
+
+    monkeypatch.setattr(audit.subprocess, "run", run)
+    log = tmp_path / "audit.jsonl"
+    with skill_run("seq-wrangler", "0.1.0", log_path=log):
+        with tool_call("echo", cmd=["echo", "hi"], log_path=log):
+            pass
+    assert seen and all(seen)
+
+
+def test_untraced_is_true_only_inside_the_guard():
+    assert not audit.is_untraced()
+    with audit.untraced():
+        assert audit.is_untraced()
+        with audit.untraced():
+            assert audit.is_untraced()
+        assert audit.is_untraced()
+    assert not audit.is_untraced()
+
+
+# Named phases inside a skill, and the demo pace (clawbio observe) -----------
+
+
+def test_step_without_a_trace_just_runs_its_body(monkeypatch):
+    monkeypatch.delenv("CLAWBIO_DEMO_PACE", raising=False)
+    ran = []
+    with audit.step("Read genotypes"):
+        ran.append(1)
+    assert ran == [1]
+
+
+def test_step_is_a_child_span_of_the_skill(tmp_path, monkeypatch):
+    monkeypatch.delenv("CLAWBIO_DEMO_PACE", raising=False)
+    log = tmp_path / "audit.jsonl"
+    with skill_run("pharmgx", "0.2.0", log_path=log):
+        with audit.step("Read genotypes"):
+            pass
+    records = _lines(log)
+    skill = next(r for r in records if r["event"] == "skill_run")
+    step = next(r for r in records if r["event"] == "step Read genotypes")
+    assert step["parent_span_id"] == skill["span_id"]
+    assert step["status"] == "OK"
+    assert any(r["name"] == "step Read genotypes" for r in _lines(audit.live_log_path(log)))
+
+
+def test_a_failing_step_is_marked_and_the_error_still_raised(tmp_path, monkeypatch):
+    monkeypatch.delenv("CLAWBIO_DEMO_PACE", raising=False)
+    log = tmp_path / "audit.jsonl"
+    with pytest.raises(KeyError):
+        with skill_run("pharmgx", "0.2.0", log_path=log):
+            with audit.step("Call star alleles"):
+                raise KeyError("CYP2D6")
+    step = next(r for r in _lines(log) if r["event"] == "step Call star alleles")
+    assert step["status"] == "ERROR"
+    assert step["error.type"] == "KeyError"
+
+
+@pytest.mark.parametrize("traced", [True, False])
+def test_demo_pace_holds_each_step_open(tmp_path, monkeypatch, traced):
+    slept = []
+    monkeypatch.setattr(audit.time, "sleep", slept.append)
+    monkeypatch.setenv("CLAWBIO_DEMO_PACE", "2.5")
+    if traced:
+        with skill_run("pharmgx", "0.2.0", log_path=tmp_path / "audit.jsonl"):
+            with audit.step("Write report"):
+                pass
+    else:
+        with audit.step("Write report"):
+            pass
+    assert slept == [2.5]
+
+
+@pytest.mark.parametrize("value", ["", "0", "-3", "abc", "nan", "inf"])
+def test_demo_pace_is_off_unless_a_sensible_number_is_given(monkeypatch, value):
+    slept = []
+    monkeypatch.setattr(audit.time, "sleep", slept.append)
+    monkeypatch.setenv("CLAWBIO_DEMO_PACE", value)
+    with audit.step("Write report"):
+        pass
+    assert slept == []
+
+
+def test_demo_pace_is_capped(monkeypatch):
+    slept = []
+    monkeypatch.setattr(audit.time, "sleep", slept.append)
+    monkeypatch.setenv("CLAWBIO_DEMO_PACE", "600")
+    with audit.step("Write report"):
+        pass
+    assert slept == [audit._MAX_DEMO_PACE]
+
+
+# What a step reads and writes ---------------------------------------------
+
+
+def _step_record(log, label):
+    return next(r for r in _lines(log) if r["event"] == f"step {label}")
+
+
+def test_step_records_its_inputs_and_outputs_by_name_only(tmp_path, monkeypatch):
+    monkeypatch.delenv("CLAWBIO_DEMO_PACE", raising=False)
+    log = tmp_path / "audit.jsonl"
+    genotypes = tmp_path / "data" / "demo_patient.txt"
+    out = tmp_path / "out" / "pgx"
+    with skill_run("pharmgx", "0.2.0", log_path=log):
+        with audit.step("Write reports", inputs=[genotypes, "23 genotypes"],
+                        outputs=[out / "report.md", out / "figures"]):
+            pass
+    rec = _step_record(log, "Write reports")
+    assert json.loads(rec["clawbio.step.inputs"]) == ["demo_patient.txt", "23 genotypes"]
+    assert json.loads(rec["clawbio.step.outputs"]) == ["report.md", "figures"]
+    assert str(tmp_path) not in json.dumps(rec)
+
+
+def test_a_step_can_name_what_it_produced_after_the_work(tmp_path, monkeypatch):
+    monkeypatch.delenv("CLAWBIO_DEMO_PACE", raising=False)
+    log = tmp_path / "audit.jsonl"
+    with skill_run("pharmgx", "0.2.0", log_path=log):
+        with audit.step("Call diplotypes", inputs="23 genotypes") as s:
+            s.output("13 gene phenotypes")
+            s.input("CPIC allele tables")
+    rec = _step_record(log, "Call diplotypes")
+    assert json.loads(rec["clawbio.step.inputs"]) == ["23 genotypes", "CPIC allele tables"]
+    assert json.loads(rec["clawbio.step.outputs"]) == ["13 gene phenotypes"]
+
+
+def test_a_step_without_inputs_or_outputs_records_neither(tmp_path, monkeypatch):
+    monkeypatch.delenv("CLAWBIO_DEMO_PACE", raising=False)
+    log = tmp_path / "audit.jsonl"
+    with skill_run("pharmgx", "0.2.0", log_path=log):
+        with audit.step("Read genotypes"):
+            pass
+    rec = _step_record(log, "Read genotypes")
+    assert "clawbio.step.inputs" not in rec and "clawbio.step.outputs" not in rec
+
+
+def test_step_io_is_accepted_and_ignored_without_a_trace(monkeypatch):
+    monkeypatch.delenv("CLAWBIO_DEMO_PACE", raising=False)
+    with audit.step("Write report", inputs=["a.txt"], outputs="report.md") as s:
+        s.output("report.md")
+        s.input("x")
+
+
+def test_step_io_respects_openinference_hide(tmp_path, monkeypatch):
+    monkeypatch.delenv("CLAWBIO_DEMO_PACE", raising=False)
+    monkeypatch.setenv("OPENINFERENCE_HIDE_INPUTS", "true")
+    monkeypatch.setenv("OPENINFERENCE_HIDE_OUTPUTS", "true")
+    log = tmp_path / "audit.jsonl"
+    with skill_run("pharmgx", "0.2.0", log_path=log):
+        with audit.step("Read genotypes", inputs="patient_042.txt", outputs="23 genotypes"):
+            pass
+    rec = _step_record(log, "Read genotypes")
+    assert "patient_042" not in json.dumps(rec)
+    assert "23 genotypes" not in json.dumps(rec)
+
+
+@given(st.lists(st.text(alphabet="ab/._ -", max_size=12), max_size=4))
+def test_step_io_names_never_carry_a_directory(names):
+    assert all("/" not in n for n in audit._io_names(names))
+
+
+def test_step_inputs_are_in_the_start_record(tmp_path, monkeypatch):
+    monkeypatch.delenv("CLAWBIO_DEMO_PACE", raising=False)
+    log = tmp_path / "audit.jsonl"
+    with skill_run("pharmgx", "0.2.0", log_path=log):
+        with audit.step("Read genotypes", inputs="demo_patient.txt"):
+            pass
+    start = next(r for r in _lines(audit.live_log_path(log)) if r["name"] == "step Read genotypes")
+    assert "demo_patient.txt" in json.dumps(start)
+
+
+# Which agent started the run ------------------------------------------------
+
+
+def test_skill_run_records_a_claude_code_caller_and_session(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDECODE", "1")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "869110db-979c-4b6e-a860-da3205ad6aa8")
+    log = tmp_path / "audit.jsonl"
+    with skill_run("pharmgx", "0.2.0", log_path=log):
+        pass
+    rec = next(r for r in _lines(log) if r["event"] == "skill_run")
+    assert rec["clawbio.caller"] == "claude-code"
+    assert rec["clawbio.caller.session_id"] == "869110db-979c-4b6e-a860-da3205ad6aa8"
+    start = next(r for r in _lines(audit.live_log_path(log)) if r["name"] == "skill_run")
+    assert start["clawbio.caller"] == "claude-code"
+
+
+def test_skill_run_without_an_agent_records_no_caller(tmp_path, monkeypatch):
+    monkeypatch.delenv("CLAUDECODE", raising=False)
+    monkeypatch.delenv("CLAUDE_CODE_SESSION_ID", raising=False)
+    log = tmp_path / "audit.jsonl"
+    with skill_run("pharmgx", "0.2.0", log_path=log):
+        pass
+    rec = next(r for r in _lines(log) if r["event"] == "skill_run")
+    assert "clawbio.caller" not in rec and "clawbio.caller.session_id" not in rec
