@@ -188,3 +188,7 @@ ClawBio follows [Semantic Versioning](https://semver.org/). The current release 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Related MCP server
+
+- [NIH RxNorm Drug Terminology MCP](https://mcpstamp.com/free-servers/nih-rxnorm-drug-terminology-mcp/) lets AI agents resolve clinical drug names and RxNorm identifiers with no API key required.
