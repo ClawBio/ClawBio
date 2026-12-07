@@ -1355,7 +1355,7 @@ UKB-TOPMed PheWeb, FinnGen, Biobank Japan PheWeb, GTEx, and LocusZoom PortalDev.
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "rsid": "rs3798220",
     "chr": "6",

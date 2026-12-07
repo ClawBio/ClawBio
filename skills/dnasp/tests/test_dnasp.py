@@ -4292,9 +4292,7 @@ Statistics computed using DnaSP-Python (ClawBio), reimplementing core DnaSP 6 al
   "version": "0.6.1",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:359c69271b8acf47089bec8500ed138dd1645c6f50e41280a2995b5980c00a7a",
-  "datasets": {
-    "input": "demo_input.fas"
-  },
+  "datasets": [],
   "summary": {
     "source": "demo_input.fas",
     "n": 10,

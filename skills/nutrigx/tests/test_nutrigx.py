@@ -488,7 +488,7 @@ Full citations available in `skills/nutrigx/SKILL.md`.
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:353c96a2f52acfc0",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "total_variants_loaded": 28,
     "panel_snps_tested": 28,
