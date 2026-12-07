@@ -242,8 +242,12 @@ def estimate_ancestry(
             "continental": {"EUR": 0.977, "AFR": 0.003, ...},
             "n_aims_used": int,
             "n_aims_total": int,
+            "converged": True,
             "method": "EM admixture (binomial genotype likelihood)",
         }
+
+    If EM does not converge, ``continental`` is empty and ``converged`` is
+    False: the unfinished proportions are not returned as a result.
     """
     pop_keys = ["afr", "eur", "eas", "sas", "amr"]
     pop_labels = populations  # ["AFR", "EUR", "EAS", "SAS", "AMR"]
@@ -323,14 +327,17 @@ def estimate_ancestry(
     if not _em_converged:
         print(
             f"WARNING: EM admixture did not converge in {MAX_ITER} iterations; "
-            "ancestry proportions may be unreliable.",
+            "ancestry not estimated.",
             file=sys.stderr,
         )
 
-    continental = {pop_labels[k]: round(float(Q[k]), 4) for k in range(K)}
+    continental = {}
+    if _em_converged:
+        continental = {pop_labels[k]: round(float(Q[k]), 4) for k in range(K)}
 
     return {
         "continental": continental,
+        "converged": _em_converged,
         "n_aims_used": n_aims,
         "n_aims_total": len(aims_panel),
         "method": "EM admixture (binomial genotype likelihood)",
@@ -550,7 +557,8 @@ def generate_report(
     lines.append(f"| **IBS Score** | {ibs_score:.4f} |")
     lines.append(f"| **SNPs Overlapping** | {n_overlap:,} |")
     lines.append(f"| **Genotypes Identical (IBS=2)** | {n_concordant:,} ({n_concordant/n_overlap*100:.1f}%) |")
-    lines.append(f"| **Top Ancestry** | {top_pop} ({top_pct:.1f}%) |")
+    top_label = f"{top_pop} ({top_pct:.1f}%)" if continental else "Not estimated"
+    lines.append(f"| **Top Ancestry** | {top_label} |")
     lines.append(f"| **AIMs Used** | {user_ancestry.get('n_aims_used', 0)} / {user_ancestry.get('n_aims_total', 0)} |")
     lines.append("")
 
@@ -594,11 +602,17 @@ def generate_report(
     lines.append("")
     lines.append("### Your Estimated Ancestry")
     lines.append("")
-    lines.append("| Population | Proportion |")
-    lines.append("|------------|-----------|")
-    for pop in sorted(continental, key=continental.get, reverse=True):
-        pct = continental[pop] * 100
-        lines.append(f"| {pop} | {pct:.1f}% |")
+    if continental:
+        lines.append("| Population | Proportion |")
+        lines.append("|------------|-----------|")
+        for pop in sorted(continental, key=continental.get, reverse=True):
+            pct = continental[pop] * 100
+            lines.append(f"| {pop} | {pct:.1f}% |")
+    else:
+        lines.append(
+            "**Ancestry not estimated**: the EM admixture algorithm did not converge, "
+            "so no proportions are reported."
+        )
     lines.append("")
     lines.append(f"*Method: {user_ancestry.get('method', 'EM admixture')}*")
     lines.append("")
@@ -615,6 +629,9 @@ def generate_report(
         lines.append(
             "*Since this demo uses Manuel Corpas as the input, we can compare "
             "the estimation above against his actual 23andMe ancestry report:*"
+            if continental
+            else "*This demo uses Manuel Corpas as the input. His actual 23andMe "
+            "ancestry report:*"
         )
         lines.append("")
         lines.append("| Region | Proportion |")
@@ -787,6 +804,8 @@ def run_comparison(
         user_ancestry["continental"].items(), key=lambda x: -x[1]
     ):
         print(f"    {pop}: {pct*100:.1f}%")
+    if not user_ancestry["continental"]:
+        print("    Ancestry not estimated (EM did not converge)")
 
     # Load Manuel's known ancestry
     manuel_ancestry = {}
@@ -802,36 +821,38 @@ def run_comparison(
             plot_chromosome_ibs(per_chrom, fig_dir / "chromosome_ibs.png")
             figures["chromosome_ibs"] = "chromosome_ibs.png"
 
-            plot_ancestry_pie(user_ancestry["continental"], fig_dir / "ancestry_pie.png")
-            figures["ancestry_pie"] = "ancestry_pie.png"
+            if user_ancestry["continental"]:
+                plot_ancestry_pie(user_ancestry["continental"], fig_dir / "ancestry_pie.png")
+                figures["ancestry_pie"] = "ancestry_pie.png"
 
             plot_ibs_context(ibs_score, fig_dir / "ibs_context.png")
             figures["ibs_context"] = "ibs_context.png"
 
-            # Side-by-side: user vs Manuel's continental
-            manuel_continental = {}
-            mc = manuel_ancestry.get("ancestry_composition", {})
-            pop_map = {
-                "European": "EUR",
-                "Western Asian & North African": "AMR",
-                "Sub-Saharan African": "AFR",
-                "East Asian & Native American": "EAS",
-                "Unassigned": "SAS",
-            }
-            for region, data in mc.items():
-                pop_key = pop_map.get(region, region)
-                if isinstance(data, dict):
-                    manuel_continental[pop_key] = data.get("total", 0)
-                else:
-                    manuel_continental[pop_key] = data
+            if user_ancestry["continental"]:
+                # Side-by-side: user vs Manuel's continental
+                manuel_continental = {}
+                mc = manuel_ancestry.get("ancestry_composition", {})
+                pop_map = {
+                    "European": "EUR",
+                    "Western Asian & North African": "AMR",
+                    "Sub-Saharan African": "AFR",
+                    "East Asian & Native American": "EAS",
+                    "Unassigned": "SAS",
+                }
+                for region, data in mc.items():
+                    pop_key = pop_map.get(region, region)
+                    if isinstance(data, dict):
+                        manuel_continental[pop_key] = data.get("total", 0)
+                    else:
+                        manuel_continental[pop_key] = data
 
-            plot_ancestry_composition(
-                user_ancestry["continental"],
-                "Manuel Corpas",
-                manuel_continental,
-                fig_dir / "ancestry_comparison.png",
-            )
-            figures["ancestry_composition"] = "ancestry_comparison.png"
+                plot_ancestry_composition(
+                    user_ancestry["continental"],
+                    "Manuel Corpas",
+                    manuel_continental,
+                    fig_dir / "ancestry_comparison.png",
+                )
+                figures["ancestry_composition"] = "ancestry_comparison.png"
         except Exception as e:
             print(f"  Warning: figure generation failed: {e}")
 
