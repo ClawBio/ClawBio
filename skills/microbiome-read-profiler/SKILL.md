@@ -4,8 +4,8 @@ description: >-
   Turn raw shotgun metagenomic FASTQ files (paired, interleaved or single-end)
   into one Kraken2 + Bracken species table per sample, after fastp read QC,
   with a read summary (pairs before/after QC, classified share, Homo sapiens
-  reads as a Kraken2 estimate), exclusions with reasons, tool and database
-  versions, ready for microbiome-cohort-stats.
+  reads as a Kraken2 estimate), exclusions with reasons, and tool and database
+  versions.
 license: MIT
 metadata:
   version: "0.2.0"
@@ -392,7 +392,7 @@ If the script is not run or fails, the agent stops, says why, and gives the user
 - the user asks for species-level taxonomy, classified share or Homo sapiens share of shotgun reads
 
 **Chaining partners**:
-- `microbiome-cohort-stats`: reads `bracken/`, `sample_sheet.csv` and this `result.json` (`--profiler-record`); the script prints the exact command
+- `microbiome-cohort-stats`: reads `bracken/`, `sample_sheet.csv` and this `result.json` (`--profiler-record`); the script prints the exact command when that skill is in the checkout, and says it is not installed otherwise
 - `claw-metagenomics`: source of `run_command`, `check_tool`, `detect_threads`, `parse_bracken_output`; use it for AMR / HUMAnN on one sample
 
 ## Maintenance

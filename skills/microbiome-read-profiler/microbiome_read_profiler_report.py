@@ -43,6 +43,10 @@ DEFAULTS_INTRO = ("These are working defaults chosen by the team, not published 
                   "domain expert.")
 DEFAULTS_HEADERS = ["Default", "Value used in this run", "Basis"]
 COHORT_SCRIPT = "skills/microbiome-cohort-stats/microbiome_cohort_stats.py"
+CLAWBIO_ROOT = Path(__file__).resolve().parents[2]
+NO_BRACKEN_TABLE = "Not available: no Bracken table was written."
+COHORT_NOT_INSTALLED = ("Not available: microbiome-cohort-stats, which compares groups from these Bracken tables, "
+                        "is not installed in this ClawBio checkout.")
 PLACEHOLDER_TEXT = "quality scores are placeholders: quality filtering is not meaningful for this sample"
 HS_KRAKEN = "Homo sapiens reads (Kraken2 estimate)"
 HS_BRACKEN = "Homo sapiens reads (Bracken new_est_reads, removed from bracken/)"
@@ -322,8 +326,18 @@ def settings_rows(data: dict) -> list[list[str]]:
     return [[s["setting"], s["value"], s["label"], s["note"]] for s in data["read_qc"]["settings"]]
 
 
+def cohort_stats_installed() -> bool:
+    """Whether the skill the next step would run is in this checkout."""
+    return (CLAWBIO_ROOT / COHORT_SCRIPT).is_file()
+
+
+def next_step_unavailable(summary: dict) -> str:
+    """Why no next-step command is offered."""
+    return NO_BRACKEN_TABLE if summary["samples_profiled"] == 0 else COHORT_NOT_INSTALLED
+
+
 def next_step(res: dict, summary: dict, out_label: str) -> str | None:
-    if summary["samples_profiled"] == 0:
+    if summary["samples_profiled"] == 0 or not cohort_stats_installed():
         return None
     sheet = f"{out_label}/sample_sheet.csv" if res["sample_sheet"] else "<sample_sheet.csv with sample_id, group, sample_type>"
     return (f"uv run python {COHORT_SCRIPT} --input {out_label}/bracken --metadata {sheet} "
@@ -503,7 +517,7 @@ def render_markdown(res: dict, summary: dict, data: dict, items: dict, out_label
     L += ["```", ""]
     L += ["## Next step", ""]
     nxt = next_step(res, summary, out_label)
-    L += [f"```bash\n{nxt}\n```" if nxt else "Not available: no Bracken table was written.", ""]
+    L += [f"```bash\n{nxt}\n```" if nxt else next_step_unavailable(summary), ""]
     L += ["## Methods", "", f"- {NO_AI_LINE}", f"- {SKILL_MD_POINTER}", ""]
     L += defaults_markdown(data) + [""]
     lims = limitations(res)
@@ -563,7 +577,7 @@ def render_html(res: dict, summary: dict, data: dict, items: dict, version: str,
         + _table_html(["Sample", "Command ($KRAKEN2_DB = database above; .tmp_mrp/ = temporary folder)"],
                       cmds or [["-", "no sample passed the input checks"]])))
     b.add_section("Next step")
-    b.add_paragraph(next_step(res, summary, out_label) or "Not available: no Bracken table was written.")
+    b.add_paragraph(next_step(res, summary, out_label) or next_step_unavailable(summary))
     b.add_section("Methods")
     b.add_paragraph(NO_AI_LINE)
     b.add_paragraph(SKILL_MD_POINTER)
@@ -707,10 +721,10 @@ def print_summary(res: dict, summary: dict, written: list[Path], out: Path) -> N
         except ValueError:
             print(f"  {p}")
     print(f"\nOutput directory: {out}")
-    if summary["samples_profiled"]:
+    if summary["samples_profiled"] and cohort_stats_installed():
         sheet = str((out / "sample_sheet.csv")) if res["sample_sheet"] else "<sample_sheet.csv>"
         print("\nNext step:\n  uv run python " + COHORT_SCRIPT + f" --input {out / 'bracken'} --metadata {sheet} "
               f"--profiler-record {out / 'result.json'} --output out/microbiome-cohort-stats")
     else:
-        print("\nNext step: not available (no Bracken table written).")
+        print(f"\nNext step: {next_step_unavailable(summary)}")
     print(f"\n{DISCLAIMER}")
