@@ -197,9 +197,11 @@ python skills/iei-navigator/iei_navigator.py --demo msmd --genetic-result skills
 
 ```bash
 python skills/iei-navigator/iei_navigator.py --demo scid --output /tmp/iei_demo
+python clawbio.py run iei --demo                     # the same SCID demo through the ClawBio runner
+python clawbio.py run iei --input patient.yaml --labs labs.csv --lang fr --output out/
 ```
 
-Expected output: urgency URGENT, SCID/CID strong, three safety alerts (no live vaccines, irradiated blood, urgent referral) a 19 Mb run of homozygosity on chromosome 11, and a homozygous *RAG1* frameshift inside it ranked first (score 11). With `--genetic-result demo/synthetic_scid_infant_result.csv` (RAG1, pathogenic, homozygous) the report adds "After the genetic result": a genetic diagnosis, transplant referral, BCG delayed for newborn siblings, and testing of parents and siblings. A copy of that output, in all three languages, is in `demo/example_output/`. Ready-made reports for all five demos, in all three languages, are in `demo/backup_reports/` (open `index.html`, no server needed) as a backup for live demos. The MSMD demo with `synthetic_msmd_child_result.csv` shows the uncertain-significance branch. All demo patients and variants are synthetic; no real identifiers are used.
+Expected output: urgency URGENT, SCID/CID strong, three safety alerts (no live vaccines, irradiated blood, urgent referral) a 19 Mb run of homozygosity on chromosome 11, and a homozygous *RAG1* frameshift inside it ranked first (score 11). With `--genetic-result demo/synthetic_scid_infant_result.csv` (RAG1, pathogenic, homozygous) the report adds "After the genetic result": a genetic diagnosis, transplant referral, BCG delayed for newborn siblings, and testing of parents and siblings. A copy of that output, in all three languages, is in `demo/example_output/`. For a live demo, make the five reports in advance as a backup: `for d in scid msmd antibody hlh fmf; do python3 iei_navigator.py --demo $d --lang fr,ar --output backup/$d; done`, then open `backup/<demo>/report.html` (no server needed). The MSMD demo with `synthetic_msmd_child_result.csv` shows the uncertain-significance branch. All demo patients and variants are synthetic; no real identifiers are used.
 
 ## Algorithm / Methodology
 
@@ -230,8 +232,10 @@ Expected output: urgency URGENT, SCID/CID strong, three safety alerts (no live v
 **Urgency**: **URGENT**
 
 ## Safety alerts
-- Give no live vaccines (BCG, rotavirus, oral polio, MMR, varicella, yellow fever) until T-cell immunity has been checked. _(WHO_BCG2018;CDC_ROTA2010;CDC_T81)_
-- If a transfusion is needed, use irradiated cellular blood components while tests are under way; follow local policy on CMV-safe components. _(BSH2020)_
+- Give no live vaccines (BCG, rotavirus, oral polio, MMR, varicella, yellow fever) until T-cell immunity has been checked. _([WHO_BCG2018](https://iris.who.int/handle/10665/260307), [CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm), [CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html))_
+- If a transfusion is needed, use irradiated cellular blood components while tests are under way; follow local policy on CMV-safe components. _([BSH2020](https://doi.org/10.1111/bjh.17015))_
+
+Every source code in a report is a link to the guideline or paper (from `data/sources.md`; also in `result.json` as `source_links`), and the HTML report ends with the full reference list, so a reader can check each alert against its source.
 
 ## Ranked variants
 | Gene | Variant | Zygosity | Score | Why |
@@ -267,12 +271,13 @@ output_directory/
 ## Reproduce and Reuse
 
 ```bash
-python3 -m unittest discover -s skills/iei-navigator/tests          # 71 tests, under a second
+python3 -m unittest discover -s skills/iei-navigator/tests          # 72 tests, under a second (standard library only)
+uv run pytest skills/iei-navigator                                   # adds 6 Hypothesis properties and the demo snapshot
 SOURCE_DATE_EPOCH=1796472000 python3 skills/iei-navigator/iei_navigator.py --demo scid --output out/
 cd out && shasum -a 256 -c reproducibility/checksums.sha256          # every output: OK
 ```
 
-With the same `SOURCE_DATE_EPOCH`, two runs give byte-identical files; without it only the date line changes. `result.json` carries `data_sha256`, a fingerprint of every rule and reference file, so two sites can confirm they used the same rules. For your own patients, copy `templates/patient_template.yaml` (all 42 feature IDs, commented) and `templates/labs_template.csv`.
+Inside the ClawBio repository the bundle is written with `clawbio.common.reproducibility`; run on its own, the skill writes the same files itself. With the same `SOURCE_DATE_EPOCH`, two runs give byte-identical files; without it only the date line changes. `result.json` carries `data_sha256`, a fingerprint of every rule and reference file, so two sites can confirm they used the same rules. For your own patients, copy `templates/patient_template.yaml` (all 42 feature IDs, commented) and `templates/labs_template.csv`.
 
 ## Dependencies
 
@@ -304,6 +309,7 @@ With the same `SOURCE_DATE_EPOCH`, two runs give byte-identical files; without i
 - **Take samples before immunoglobulin or blood.** Both make immunoglobulin, vaccine-antibody and lymphocyte results hard to read for weeks to months. The care list always puts this first.
 - **Suspected HLH cannot wait for genetics.** The skill marks it urgent and asks for ferritin, triglycerides and fibrinogen now; a gene result comes weeks later.
 - **Runs of homozygosity from an exome are patchy.** Exome calls cluster in genes, so runs are less complete than on SNP arrays, and a small test VCF gives unreliable runs (the skill warns below 10,000 calls). A variant outside a detected run can still be homozygous by descent; the run only adds weight.
+- **A result must be a number.** "nan", "inf" and negative values are skipped with a warning, like text. They parse as numbers, so they were once accepted and then ignored by every rule without a word; a Hypothesis property found this.
 - **Check the unit before the number.** A count typed in cells/µL but labelled x10^9/L is 1,000 times too high and would hide lymphopenia. The skill refuses values that are impossible for their unit, but a wrong unit that still gives a plausible number cannot be caught.
 - **Translations are machine-assisted.** The French and Arabic strings in `data/i18n/` have not yet been checked by native-speaking clinicians. The English report is the reference; each translated report says so. Add a new phrase in English and you must add it to both JSON files, or the test suite fails.
 - **Live-vaccine rules differ by defect.** Complement deficiency allows live vaccines; LAD and Chediak-Higashi forbid all of them; CGD and MSMD forbid only live bacterial ones. Do not collapse these into one rule.

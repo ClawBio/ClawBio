@@ -40,7 +40,7 @@ CODE_RULES = [
      "thrive, persistent thrush, chronic diarrhoea, sibling infant death, BCG complication", "urgent",
      "MSD_SCID;MSD_LYMPHOPENIA;HAGUE1994"),
     ("urg_hlh", "Urgency", "URGENT whenever the HLH clinical picture is ticked, before labs", "urgent", "HLH2004"),
-    ("urg_anc", "Urgency", "URGENT when neutrophils are below 0.5 x10^9/L", "urgent", "PCH_NEUTROPENIA;PIR_NEUTROPENIA"),
+    ("urg_anc", "Urgency", "URGENT when neutrophils are below 0.5 x10^9/L", "urgent", "PCH_NEUTROPENIA;PIR_NEUTROPENIA;MSD_NEUTROPENIA"),
     ("urg_jmf", "Urgency", "HIGH at two or more Jeffrey Modell warning signs", "high", "JMF"),
     ("urg_high_feat", "Urgency", "HIGH for any of: BCG complication, mycobacterial infection, HSV encephalitis, invasive "
      "pyogenic infection with low CRP, neisserial infection, pancytopenia, invasive fungal infection, "

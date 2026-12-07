@@ -6,9 +6,9 @@
 
 ## Safety alerts
 
-- Give no live vaccines (BCG, rotavirus, oral polio, MMR, varicella, yellow fever) until T-cell immunity has been checked. _(WHO_BCG2018;CDC_ROTA2010;CDC_T81)_
-- If a transfusion is needed, use irradiated cellular blood components while tests are under way; follow local policy on CMV-safe components. _(BSH2020)_
-- Refer now to paediatric immunology. Transplant survival for SCID is about 96% when diagnosed by 3 months of age. _(MSD_SCID)_
+- Give no live vaccines (BCG, rotavirus, oral polio, MMR, varicella, yellow fever) until T-cell immunity has been checked. _([WHO_BCG2018](https://iris.who.int/handle/10665/260307), [CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm), [CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html))_
+- If a transfusion is needed, use irradiated cellular blood components while tests are under way; follow local policy on CMV-safe components. _([BSH2020](https://doi.org/10.1111/bjh.17015))_
+- Refer now to paediatric immunology. Transplant survival for SCID is about 96% when diagnosed by 3 months of age. _([MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid))_
 
 ## Suspected categories
 
@@ -39,14 +39,14 @@
 
 *For the treating specialist to confirm. No doses are given: follow local protocols.*
 
-- Before giving immunoglobulin or a blood transfusion, take blood for immunoglobulins, vaccine antibodies and lymphocyte tests: both treatments make these results hard to read for weeks to months. _(AAAAI_IVIG; practice principle)_
-- Treat infections early: take cultures first, start antibiotics promptly, and expect to need longer courses than usual. _(IEI_INFECTIONS_2025; review)_
+- Before giving immunoglobulin or a blood transfusion, take blood for immunoglobulins, vaccine antibodies and lymphocyte tests: both treatments make these results hard to read for weeks to months. _([AAAAI_IVIG](https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf); practice principle)_
+- Treat infections early: take cultures first, start antibiotics promptly, and expect to need longer courses than usual. _([IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580); review)_
 - Offer genetic counselling and check brothers and sisters, who may have the same condition before any symptoms. _(HEURISTIC; heuristic)_
-- Protect from infection while tests are pending: a single room or care at home, strict hand hygiene, no contact with sick people. _(SCID_SUPPORT; review)_
-- Start Pneumocystis prophylaxis (co-trimoxazole) and immunoglobulin replacement, after the samples above are taken. _(SCID_SUPPORT; review)_
-- Many centres add antifungal prophylaxis (fluconazole). _(SCID_SUPPORT; review)_
-- BCG was given: discuss early treatment with two or more anti-mycobacterial drugs with the specialist, even if the child has no symptoms. _(BCG_SCID_2022, IEI_INFECTIONS_2025; case series)_
-- Check the mother's CMV status. If it is positive or unknown, specialists advise formula feeds instead of breast milk until the child is assessed. _(IEI_INFECTIONS_2025, IDUK_SCID; review)_
+- Protect from infection while tests are pending: a single room or care at home, strict hand hygiene, no contact with sick people. _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); review)_
+- Start Pneumocystis prophylaxis (co-trimoxazole) and immunoglobulin replacement, after the samples above are taken. _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); review)_
+- Many centres add antifungal prophylaxis (fluconazole). _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); review)_
+- BCG was given: discuss early treatment with two or more anti-mycobacterial drugs with the specialist, even if the child has no symptoms. _([BCG_SCID_2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/), [IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580); case series)_
+- Check the mother's CMV status. If it is positive or unknown, specialists advise formula feeds instead of breast milk until the child is assessed. _([IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580), [IDUK_SCID](https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf); review)_
 - Ask the transplant centre about HLA typing of the child and family early, so a donor can be found quickly. _(HEURISTIC; heuristic)_
 
 ## After the genetic result
@@ -57,17 +57,17 @@
 **Interpretation**: Genetic diagnosis: the result fits the inheritance pattern and the clinical picture.
 
 - Newborn brothers and sisters: delay BCG and other live vaccines until they have been tested. _(HEURISTIC; heuristic)_
-- Refer for haematopoietic stem cell transplant now; keep isolation and prophylaxis until it is done. _(SCID_SUPPORT; review)_
+- Refer for haematopoietic stem cell transplant now; keep isolation and prophylaxis until it is done. _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); review)_
 - Keep the measures in “While waiting for results”, and keep treating on the clinical picture, until the specialist decides otherwise. _(HEURISTIC; heuristic)_
 - Explain the result to the family with genetic counselling, and give them a written copy of the report. _(HEURISTIC; heuristic)_
-- Test both parents for the variant: this shows whether two recessive variants sit on different copies, or whether a dominant variant is new. _(ACMG2015; guideline)_
+- Test both parents for the variant: this shows whether two recessive variants sit on different copies, or whether a dominant variant is new. _([ACMG2015](https://pubmed.ncbi.nlm.nih.gov/25741868/); guideline)_
 - Offer testing to brothers and sisters, including healthy ones and newborns, and discuss testing in future pregnancies. _(HEURISTIC; heuristic)_
 - Before an irreversible step such as transplant, make sure a functional or protein test agrees with the gene result where one exists. _(HEURISTIC; heuristic)_
 
 ## Notes
 
-- Parents are related: autosomal recessive disorders are more likely, so homozygous variants are ranked higher in VCF mode. _(IUIS2024)_
-- Exclude HIV infection, malnutrition and acute viral illness as causes of a low lymphocyte count; repeat the count when the child is well. _(MSD_LYMPHOPENIA)_
+- Parents are related: autosomal recessive disorders are more likely, so homozygous variants are ranked higher in VCF mode. _([IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/))_
+- Exclude HIV infection, malnutrition and acute viral illness as causes of a low lymphocyte count; repeat the count when the child is well. _([MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia))_
 
 ## Gene panel
 
@@ -85,7 +85,7 @@ Genes from the IUIS 2024 tables, one panel per category:
 
 ## Runs of homozygosity
 
-1 autosomal run of homozygosity, 19.02 Mb in total (AutoMap method). In AutoMap's validation cohort of patients from consanguineous families, the median total was 234.8 Mb (range 90.6 to 819.5 Mb, measured on SNP arrays). _(AUTOMAP2021)_
+1 autosomal run of homozygosity, 19.02 Mb in total (AutoMap method). In AutoMap's validation cohort of patients from consanguineous families, the median total was 234.8 Mb (range 90.6 to 819.5 Mb, measured on SNP arrays). _([AUTOMAP2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/))_
 
 | Chromosome | Start | End | Size (Mb) | Variants | % homozygous |
 |---|---|---|---|---|---|
@@ -98,25 +98,25 @@ Genes from the IUIS 2024 tables, one panel per category:
 
 ## Sources
 
-- **AAAAI_IVIG**: AAAAI. Eight guiding principles for effective use of IVIG for patients with primary immunodeficiency. https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf
-- **ACMG2015**: Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424
-- **AUTOMAP2021**: Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap
-- **BCG_SCID_2022**: BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/
-- **BSH2020**: Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015
-- **CDC_ROTA2010**: MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm
-- **CDC_T81**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
-- **HAGUE1994**: Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260
+- **[AAAAI_IVIG](https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf)**: AAAAI. Eight guiding principles for effective use of IVIG for patients with primary immunodeficiency. https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf
+- **[ACMG2015](https://pubmed.ncbi.nlm.nih.gov/25741868/)**: Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424. https://pubmed.ncbi.nlm.nih.gov/25741868/
+- **[AUTOMAP2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/)**: Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap
+- **[BCG_SCID_2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/)**: BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/
+- **[BSH2020](https://doi.org/10.1111/bjh.17015)**: Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015
+- **[CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm)**: MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm
+- **[CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html)**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
+- **[HAGUE1994](https://adc.bmj.com/content/70/4/260)**: Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260
 - **HEURISTIC**: This skill
-- **IDUK_SCID**: Immunodeficiency UK. Severe combined immunodeficiency (SCID), 2nd edition, 2024. https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf
-- **IEI_INFECTIONS_2025**: How I Treat: Infections and inborn errors of immunity. J Hum Immun 2025;2(1):e20250137. https://rupress.org/jhi/article/2/1/e20250137/278580
-- **IUIS2024**: Poli MC et al. Human inborn errors of immunity: 2024 update on the classification from the IUIS Expert Committee. J Hum Immun 2025. doi:10.70962/jhi.20250003. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/
-- **IUIS2024_PHENO**: Bousfiha A et al. The 2024 update of IUIS phenotypic classification of human inborn errors of immunity. J Hum Immun 2025. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/
-- **JMF**: Jeffrey Modell Foundation, 10 Warning Signs of Primary Immunodeficiency (children). https://www.physio-pedia.com/images/8/8f/Jeffrey_Modell_Foundation_10_Warning_Signs_of_Primary_Immunodeficiency_children.pdf
-- **MSD_LYMPHOPENIA**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
-- **MSD_SCID**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
-- **PIZA2026**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
-- **SCID_SUPPORT**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
-- **SHEARER2003**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext
-- **WHO_BCG2018**: WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96
+- **[IDUK_SCID](https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf)**: Immunodeficiency UK. Severe combined immunodeficiency (SCID), 2nd edition, 2024. https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf
+- **[IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580)**: How I Treat: Infections and inborn errors of immunity. J Hum Immun 2025;2(1):e20250137. https://rupress.org/jhi/article/2/1/e20250137/278580
+- **[IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/)**: Poli MC et al. Human inborn errors of immunity: 2024 update on the classification from the IUIS Expert Committee. J Hum Immun 2025. doi:10.70962/jhi.20250003. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/
+- **[IUIS2024_PHENO](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/)**: Bousfiha A et al. The 2024 update of IUIS phenotypic classification of human inborn errors of immunity. J Hum Immun 2025. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/
+- **[JMF](https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/)**: Jeffrey Modell Foundation. 10 Warning Signs of Primary Immunodeficiency, published 13 August 2022. https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/
+- **[MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia)**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
+- **[MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid)**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
+- **[PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584)**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
+- **[SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481)**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
+- **[SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext)**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext
+- **[WHO_BCG2018](https://iris.who.int/handle/10665/260307)**: WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96. https://iris.who.int/handle/10665/260307
 
 *ClawBio is a research tool, not a medical device. This triage supports referral and test ordering; a clinician makes every clinical decision.*

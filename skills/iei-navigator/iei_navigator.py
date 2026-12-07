@@ -19,8 +19,8 @@ import gzip
 import hashlib
 import html
 import json
+import math
 import os
-import platform
 import re
 import shlex
 import sys
@@ -203,6 +203,8 @@ def load_labs(path: Optional[Path]) -> Tuple[Dict[str, float], List[str]]:
             try:
                 val = float(row.get("value", ""))
             except ValueError:
+                val = float("nan")
+            if not math.isfinite(val) or val < 0:  # "nan", "inf" and negative counts parse as floats but are not results
                 warnings.append(f"Skipped {test}: value is not a number")
                 continue
             if test in ("ALC", "ANC", "PLT", "WBC"):
@@ -819,6 +821,34 @@ def _float(v) -> Optional[float]:
 
 
 # ---------------------------------------------------------------- outputs
+def source_url(reference: str) -> str:
+    """The web address for a reference in sources.md: its first link, else its DOI, else its PMC id."""
+    def tidy(u: str) -> str:
+        u = u.rstrip(".,;")
+        while u.endswith(")") and u.count(")") > u.count("("):  # a link written inside brackets
+            u = u[:-1].rstrip(".,;")
+        return u
+
+    m = re.search(r"https?://\S+", reference)
+    if m:
+        return tidy(m.group(0))
+    m = re.search(r"doi:\s*(10\.\S+)", reference)
+    if m:
+        return "https://doi.org/" + tidy(m.group(1))
+    m = re.search(r"\b(PMC\d+)", reference)
+    return f"https://pmc.ncbi.nlm.nih.gov/articles/{m.group(1)}/" if m else ""
+
+
+def cite_md(src: str, links: Dict[str, str]) -> str:
+    return ", ".join(f"[{s}]({links[s]})" if links.get(s) else s for s in src.split(";"))
+
+
+def cite_html(src: str, links: Dict[str, str]) -> str:
+    e = html.escape
+    return ", ".join(f'<a href="{e(links[s])}" target="_blank" rel="noopener">{e(s)}</a>' if links.get(s) else e(s)
+                     for s in src.split(";"))
+
+
 def write_outputs(outdir: Path, patient, res, panel, candidates, inputs, argv, warnings, langs=()) -> List[Path]:
     (outdir / "tables").mkdir(parents=True, exist_ok=True)
     written = []
@@ -837,7 +867,9 @@ def write_outputs(outdir: Path, patient, res, panel, candidates, inputs, argv, w
               "patient": {k: patient.get(k) for k in ("id", "age_months", "sex", "country", "consanguinity")},
               **res, "gene_panel": [g["gene"] for g in panel],
               "gene_panel_categories": sorted({g["category"] for g in panel}), "candidates": candidates,
-              "warnings": warnings, "sources": {s: sources.get(s, "") for s in used}, "disclaimer": DISCLAIMER}
+              "warnings": warnings, "sources": {s: sources.get(s, "") for s in used},
+              "source_links": {s: source_url(sources.get(s, "")) for s in used if source_url(sources.get(s, ""))},
+              "disclaimer": DISCLAIMER}
     p = outdir / "result.json"; p.write_text(json.dumps(result, indent=2), encoding="utf-8"); written.append(p)
     p = outdir / "tables" / "gene_panel.tsv"
     with p.open("w", newline="", encoding="utf-8") as fh:
@@ -927,12 +959,13 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
     T = T or Translator()
     sep = T.templates.get("sep", "; ")
     roh = r.get("roh")
+    links = r.get("source_links", {})
     L = [f"# {T('IEI Navigator triage report')}", "",
          f"**{T('Patient')}**: {patient.get('id', '')}, {T.age(patient['age_months'])}, "
          f"{T(str(patient.get('sex', '')))}, {patient.get('country', '')}  ",
          f"**{T('Date')}**: {r['date']}  ", f"**{T('Urgency')}**: **{T(r['urgency'].upper())}**", ""]
     if r["alerts"]:
-        L += [f"## {T('Safety alerts')}", ""] + [f"- {T(a['alert'])} _({a['source']})_" for a in r["alerts"]] + [""]
+        L += [f"## {T('Safety alerts')}", ""] + [f"- {T(a['alert'])} _({cite_md(a['source'], links)})_" for a in r["alerts"]] + [""]
     L += [f"## {T('Suspected categories')}", ""]
     if any(s["level"] != "weak" for s in r["suspected"]):
         L += [f"*{T(MATCH_NOTE)}*", "", f"| {T('Category')} | {T('Pattern match')} | {T('Why')} |", "|---|---|---|"]
@@ -944,15 +977,15 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
     L += [f"| {t['cost']} | {T(t['test'])} |" for t in r["next_tests"]]
     if r.get("interim_care"):
         L += ["", f"## {T('While waiting for results')}", "", f"*{T(INTERIM_NOTE)}*", ""]
-        L += [f"- {T(c['care'])} _({c['source'].replace(';', ', ')}; {T(c['evidence'])})_" for c in r["interim_care"]]
+        L += [f"- {T(c['care'])} _({cite_md(c['source'], links)}; {T(c['evidence'])})_" for c in r["interim_care"]]
     gf = r.get("genetic_followup")
     if gf:
         shown = ", ".join(f"{v['gene']} ({T(v['classification'])}, {T(v['zygosity'])})" for v in gf["variants"]) or T("no variant reported")
         L += ["", f"## {T('After the genetic result')}", "", f"*{T(FOLLOWUP_NOTE)}*", "",
               f"**{T('Genetic result')}**: {shown}  ", f"**{T('Interpretation')}**: {T(gf['verdict'])}", ""]
-        L += [f"- {T(a['action'])} _({a['source'].replace(';', ', ')}; {T(a['evidence'])})_" for a in gf["actions"]]
+        L += [f"- {T(a['action'])} _({cite_md(a['source'], links)}; {T(a['evidence'])})_" for a in gf["actions"]]
     if r["notes"]:
-        L += ["", f"## {T('Notes')}", ""] + [f"- {T(n['note'])} _({n['source']})_" for n in r["notes"]]
+        L += ["", f"## {T('Notes')}", ""] + [f"- {T(n['note'])} _({cite_md(n['source'], links)})_" for n in r["notes"]]
     if r["gene_panel"]:
         L += ["", f"## {T('Gene panel')}", "", T("Genes from the IUIS 2024 tables, one panel per category:"), ""]
         L += [f"- **{T(name)}** ({len(genes)}): {', '.join(genes)}" for name, genes in panels_by_category(r)]
@@ -962,7 +995,7 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
         L += [f"| {c['gene']} | {c['chrom']}:{c['pos']} {c['ref']}>{c['alt']} | {T(c['zygosity'])} | {c['score']} | {T.join_why(c['why'])} |"
               for c in r["candidates"][:10]]
     if roh:
-        L += ["", f"## {T('Runs of homozygosity')}", "", roh_sentence(roh, T) + " _(AUTOMAP2021)_", ""]
+        L += ["", f"## {T('Runs of homozygosity')}", "", roh_sentence(roh, T) + f" _({cite_md('AUTOMAP2021', links)})_", ""]
         if roh["regions"]:
             L += [f"| {T('Chromosome')} | {T('Start')} | {T('End')} | {T('Size (Mb)')} | {T('Variants')} | {T('% homozygous')} |",
                   "|---|---|---|---|---|---|"]
@@ -971,7 +1004,7 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
     if r["warnings"] or r["unknown_features"]:
         L += ["", f"## {T('Warnings')}", ""] + [f"- {T(w)}" for w in r["warnings"]]
         L += [f"- {T('Unknown feature ignored:')} {f}" for f in r["unknown_features"]]
-    L += ["", f"## {T('Sources')}", ""] + [f"- **{k}**: {v}" for k, v in r["sources"].items()]
+    L += ["", f"## {T('Sources')}", ""] + [f"- **{cite_md(k, links)}**: {v}" for k, v in r["sources"].items()]
     L += ["", f"*{T(DISCLAIMER)}*", ""]
     if T.lang != "en":
         L += [f"*{T('Translated from the English report; the English version is the reference.')}*", ""]
@@ -1002,16 +1035,17 @@ def render_html(patient, r, T: Optional["Translator"] = None) -> str:
     panel_html = "".join(f"<p><b>{e(T(name))}</b> ({len(genes)}): <bdi dir=\"ltr\">{e(', '.join(genes))}</bdi></p>"
                          for name, genes in panels_by_category(r))
     tests = "".join(f"<li><b>{e(t['cost'])}</b> {e(T(t['test']))}</li>" for t in r["next_tests"])
-    alerts = "".join(f"<li>{e(T(a['alert']))} <small>({e(a['source'])})</small></li>" for a in r["alerts"])
-    notes = "".join(f"<li>{e(T(n['note']))} <small>({e(n['source'])})</small></li>" for n in r["notes"])
-    interim = "".join(f"<li>{e(T(c['care']))} <small>({e(c['source'].replace(';', ', '))}; {e(T(c['evidence']))})</small></li>"
+    links = r.get("source_links", {})
+    alerts = "".join(f"<li>{e(T(a['alert']))} <small>({cite_html(a['source'], links)})</small></li>" for a in r["alerts"])
+    notes = "".join(f"<li>{e(T(n['note']))} <small>({cite_html(n['source'], links)})</small></li>" for n in r["notes"])
+    interim = "".join(f"<li>{e(T(c['care']))} <small>({cite_html(c['source'], links)}; {e(T(c['evidence']))})</small></li>"
                       for c in r.get("interim_care", []))
     warns = "".join(f"<li>{e(T(w))}</li>" for w in r["warnings"])
     gf = r.get("genetic_followup")
     gf_html = ""
     if gf:
         shown = ", ".join(f"{v['gene']} ({T(v['classification'])}, {T(v['zygosity'])})" for v in gf["variants"]) or T("no variant reported")
-        acts = "".join(f"<li>{e(T(a['action']))} <small>({e(a['source'].replace(';', ', '))}; {e(T(a['evidence']))})</small></li>"
+        acts = "".join(f"<li>{e(T(a['action']))} <small>({cite_html(a['source'], links)}; {e(T(a['evidence']))})</small></li>"
                        for a in gf["actions"])
         gf_html = (f"<h2>{e(T('After the genetic result'))}</h2><p><small>{e(T(FOLLOWUP_NOTE))}</small></p>"
                    f"<p><b>{e(T('Genetic result'))}</b>: <bdi dir=\"ltr\">{e(shown)}</bdi><br><b>{e(T('Interpretation'))}</b>: "
@@ -1023,10 +1057,12 @@ def render_html(patient, r, T: Optional["Translator"] = None) -> str:
         rr = r["roh"]
         rows_roh = "".join(f"<tr><td>{e(g['chrom'])}</td><td>{g['start']}</td><td>{g['end']}</td><td>{g['size_mb']:g}</td>"
                            f"<td>{g['variants']}</td><td>{g['pct_hom']:g}</td></tr>" for g in rr["regions"])
-        roh_html = (f"<h2>{e(T('Runs of homozygosity'))}</h2><p>{e(roh_sentence(rr, T))}</p>"
+        roh_html = (f"<h2>{e(T('Runs of homozygosity'))}</h2><p>{e(roh_sentence(rr, T))} <small>({cite_html('AUTOMAP2021', links)})</small></p>"
                     + (f'<div class="wrap"><table><tr><th>{e(T("Chromosome"))}</th><th>{e(T("Start"))}</th><th>{e(T("End"))}</th>'
                        f'<th>{e(T("Size (Mb)"))}</th><th>{e(T("Variants"))}</th><th>{e(T("% homozygous"))}</th></tr>{rows_roh}</table></div>'
                        if rows_roh else ""))
+    srcs = "".join(f'<li id="src-{e(k)}"><b>{cite_html(k, links)}</b>: <bdi dir="ltr">{e(v)}</bdi></li>'
+                   for k, v in r.get("sources", {}).items())
     font = "'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif" if rtl else "system-ui,sans-serif"
     trans_note = f"<p><small>{e(T('Translated from the English report; the English version is the reference.'))}</small></p>" if T.lang != "en" else ""
     return f"""<!DOCTYPE html><html lang="{T.lang}" dir="{'rtl' if rtl else 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1037,7 +1073,7 @@ h1{{font-size:28px;margin:0 0 4px}}h2{{font-size:19px;margin-top:28px}}
 .alert{{background:#fff1e6;border-inline-start:4px solid #ff7a1a;padding:8px 14px;padding-inline-start:28px}}
 table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:1px solid #d5e3ee;padding:6px;text-align:start;vertical-align:top}}
 .wrap{{overflow-x:auto}}.care{{background:#eef6f3;border-inline-start:4px solid #1F6F5C;padding:8px 14px;padding-inline-start:28px}}.after{{background:#eef2fb;border-inline-start:4px solid #3949ab;padding:8px 14px;padding-inline-start:28px}}
-.verdict{{font-weight:700}}.verdict.confirmed{{color:#1F6F5C}}.verdict.vus,.verdict.negative,.verdict.one_hit{{color:#8a5a00}}.nomatch{{background:#fff6e5;border-inline-start:4px solid #e65100;padding:8px 14px}}small{{color:#4a5b72}}footer{{margin-top:32px;font-size:13px;color:#4a5b72}}
+.verdict{{font-weight:700}}.verdict.confirmed{{color:#1F6F5C}}.verdict.vus,.verdict.negative,.verdict.one_hit{{color:#8a5a00}}.nomatch{{background:#fff6e5;border-inline-start:4px solid #e65100;padding:8px 14px}}small{{color:#4a5b72}}a{{color:#1F5FA8}}.sources{{font-size:13px;color:#4a5b72}}footer{{margin-top:32px;font-size:13px;color:#4a5b72}}
 </style></head><body>
 <h1>{e(T('IEI Navigator triage report'))}</h1>
 <p><bdi>{e(str(patient.get('id', '')))}</bdi> · <bdi>{e(T.age(patient['age_months']))}</bdi> · {e(T(str(patient.get('sex', ''))))} · <bdi>{e(str(patient.get('country', '')))}</bdi> · <bdi>{e(r['date'])}</bdi></p>
@@ -1052,6 +1088,7 @@ table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:
 {f'<h2>{e(T("Ranked variants"))}</h2><div class="wrap"><table><tr><th>{e(T("Gene"))}</th><th>{e(T("Variant"))}</th><th>{e(T("Zygosity"))}</th><th>{e(T("Rank points"))}</th><th>{e(T("Why"))}</th></tr>{cands}</table></div>' if cands else ''}
 {roh_html}
 {f'<h2>{e(T("Warnings"))}</h2><ul>{warns}</ul>' if warns else ''}
+{f'<h2>{e(T("Sources"))}</h2><ul class="sources">{srcs}</ul>' if srcs else ''}
 <footer>{e(T(DISCLAIMER))}{trans_note}</footer></body></html>"""
 
 
@@ -1067,6 +1104,10 @@ def data_files() -> List[Path]:
     return sorted(f for f in DATA.rglob("*") if f.is_file() and f.suffix in (".csv", ".tsv", ".md", ".json", ".psv"))
 
 
+def sha256(f: Path) -> str:
+    return hashlib.sha256(f.read_bytes()).hexdigest()
+
+
 def data_fingerprint() -> str:
     """One SHA-256 over every rule, reference and translation file: same value means the same rule set."""
     h = hashlib.sha256()
@@ -1075,23 +1116,46 @@ def data_fingerprint() -> str:
     return h.hexdigest()
 
 
+def clawbio_repro():
+    """ClawBio's shared reproducibility writers when the skill sits inside the ClawBio repository, else None.
+
+    The skill also runs on its own (offline, standard library only, Python 3.9+); then it writes the same files itself."""
+    root = Path(__file__).resolve().parents[2]
+    if not (root / "clawbio" / "common" / "reproducibility.py").is_file():
+        return None
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    try:
+        from clawbio.common import reproducibility
+    except Exception:  # an older Python or a partial checkout: fall back to the skill's own writer
+        return None
+    return reproducibility
+
+
 def write_repro(outdir: Path, inputs: List[Path], argv: List[str], written: List[Path]) -> List[Path]:
     rd = outdir / "reproducibility"; rd.mkdir(exist_ok=True)
-    cmd = rd / "commands.sh"
-    cmd.write_text("#!/usr/bin/env bash\n# IEI Navigator " + VERSION + f" (rule set {data_fingerprint()[:12]})\n"
-                   "# Rerun with the same SOURCE_DATE_EPOCH for byte-identical outputs, then check them with:\n"
-                   "#   cd <output dir> && shasum -a 256 -c reproducibility/checksums.sha256\n"
-                   + (f"export SOURCE_DATE_EPOCH={os.environ['SOURCE_DATE_EPOCH']}\n" if os.environ.get("SOURCE_DATE_EPOCH") else "")
-                   + "python3 " + " ".join(shlex.quote(a) for a in argv) + "\n", encoding="utf-8")
-    env = rd / "environment.yml"
-    env.write_text(f"name: clawbio-iei-navigator\nchannels:\n  - conda-forge\n  - nodefaults\ndependencies:\n"
-                   f"  - python>={platform.python_version()}\n# standard library only\n", encoding="utf-8")
-    sha = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
-    sums = rd / "checksums.sha256"  # outputs only, relative to the output folder, so `shasum -c` works there
-    sums.write_text("".join(f"{sha(f)}  {f.relative_to(outdir).as_posix()}\n" for f in written + [env]), encoding="utf-8")
+    command = ("# IEI Navigator " + VERSION + f" (rule set {data_fingerprint()[:12]})\n"
+               "# Rerun with the same SOURCE_DATE_EPOCH for byte-identical outputs, then check them with:\n"
+               "#   cd <output dir> && shasum -a 256 -c reproducibility/checksums.sha256\n"
+               + (f"export SOURCE_DATE_EPOCH={os.environ['SOURCE_DATE_EPOCH']}\n" if os.environ.get("SOURCE_DATE_EPOCH") else "")
+               + "python3 " + " ".join(shlex.quote(a) for a in argv))
+    python = f"{sys.version_info.major}.{sys.version_info.minor}"
+    rp = clawbio_repro()
+    if rp:
+        cmd = rp.write_commands_sh(outdir, command)
+        env = rp.write_environment_yml(outdir, "clawbio-iei-navigator", [], python_version=python)
+        sums = rp.write_checksums(written + [env], outdir, anchor=outdir)
+    else:
+        cmd = rd / "commands.sh"
+        cmd.write_text("#!/usr/bin/env bash\n" + command + "\n", encoding="utf-8")
+        env = rd / "environment.yml"
+        env.write_text(f"name: clawbio-iei-navigator\nchannels:\n  - conda-forge\ndependencies:\n  - python={python}\n  - pip\n",
+                       encoding="utf-8")
+        sums = rd / "checksums.sha256"  # outputs only, relative to the output folder, so `shasum -c` works there
+        sums.write_text("".join(f"{sha256(f)}  {f.relative_to(outdir).as_posix()}\n" for f in written + [env]), encoding="utf-8")
     ins = rd / "inputs.sha256"  # what went in: patient files and the skill's rule set
-    ins.write_text("".join(f"{sha(f)}  {f.name}\n" for f in inputs)
-                   + "".join(f"{sha(f)}  data/{f.relative_to(DATA).as_posix()}\n" for f in data_files()), encoding="utf-8")
+    ins.write_text("".join(f"{sha256(f)}  {f.name}\n" for f in inputs)
+                   + "".join(f"{sha256(f)}  data/{f.relative_to(DATA).as_posix()}\n" for f in data_files()), encoding="utf-8")
     return [cmd, env, sums, ins]
 
 

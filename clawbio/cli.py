@@ -1024,6 +1024,13 @@ SKILLS = {
             "--seed",
         },
     },
+    "iei": {
+        "script": SKILLS_DIR / "iei-navigator" / "iei_navigator.py",
+        "demo_args": ["--demo", "scid"],
+        "description": "Paediatric inborn errors of immunity triage: urgency, IUIS category, next tests, gene panel, vaccine alerts (en/fr/ar)",
+        "allowed_extra_flags": {"--labs", "--vcf", "--genetic-result", "--lang"},
+        "extra_path_flags": {"--labs", "--vcf", "--genetic-result"},
+    },
     "methylation": {
         "script": SKILLS_DIR / "methylation-clock" / "methylation_clock.py",
         "demo_args": ["--demo"],

@@ -583,3 +583,12 @@ class TestReproducibility(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLabValuesThatAreNotResults(unittest.TestCase):
+    def test_nan_infinite_and_negative_values_are_skipped_with_a_warning(self):
+        tmp = tempfile.mkdtemp()
+        for value in ("nan", "inf", "-0.5"):
+            labs, warnings = nav.load_labs(write(tmp, "l.csv", f"test,value,unit\nALC,{value},10^9/L\n"))
+            self.assertEqual(labs, {}, value)
+            self.assertEqual(warnings, ["Skipped ALC: value is not a number"], value)

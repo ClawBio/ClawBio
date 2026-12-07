@@ -1,9 +1,9 @@
 rule_id,analyte,age_min_months,age_max_months,below,unit,flag_label,category,weight,urgency,source_id
 alc_infant,ALC,0,23,3.0,10^9/L,Lymphocyte count below 3.0 x10^9/L under 2 years (below the 10th centile of healthy infants at every age band),scid_cid,4,high,HAGUE1994;SHEARER2003;MSD_LYMPHOPENIA
 alc_older,ALC,24,215,1.0,10^9/L,Lymphocyte count below 1.0 x10^9/L (adult definition; conservative: the 10th centile of healthy children is 1.4-2.3 from 2 to 18 years),scid_cid,3,high,MSD_LYMPHOPENIA;SHEARER2003
-anc_severe,ANC,0,215,0.5,10^9/L,Neutrophil count below 0.5 x10^9/L (severe neutropenia),phagocyte,4,urgent,PCH_NEUTROPENIA;PIR_NEUTROPENIA
-anc_moderate,ANC,0,215,1.0,10^9/L,Neutrophil count 0.5 to 1.0 x10^9/L (moderate neutropenia),phagocyte,2,high,PCH_NEUTROPENIA;PIR_NEUTROPENIA
-anc_mild,ANC,12,215,1.5,10^9/L,Neutrophil count 1.0 to 1.5 x10^9/L (mild neutropenia),phagocyte,1,routine,PCH_NEUTROPENIA;PIR_NEUTROPENIA
+anc_severe,ANC,0,215,0.5,10^9/L,Neutrophil count below 0.5 x10^9/L (severe neutropenia),phagocyte,4,urgent,PCH_NEUTROPENIA;PIR_NEUTROPENIA;MSD_NEUTROPENIA
+anc_moderate,ANC,0,215,1.0,10^9/L,Neutrophil count 0.5 to 1.0 x10^9/L (moderate neutropenia),phagocyte,2,high,PCH_NEUTROPENIA;PIR_NEUTROPENIA;MSD_NEUTROPENIA
+anc_mild,ANC,12,215,1.5,10^9/L,Neutrophil count 1.0 to 1.5 x10^9/L (mild neutropenia),phagocyte,1,routine,PCH_NEUTROPENIA;PIR_NEUTROPENIA;MSD_NEUTROPENIA
 plt_low,PLT,0,215,140,10^9/L,Platelet count below 140 x10^9/L (below the paediatric reference range),syndromic_cid,1,routine,ABPATH_CBC
 hb_neonate,HB,0,0,100,g/L,Haemoglobin below 100 g/L under 1 month (HLH-2004 cytopenia threshold for infants under 4 weeks),bone_marrow_failure,1,routine,HLH2004
 hb_low,HB,1,215,90,g/L,Haemoglobin below 90 g/L (HLH-2004 cytopenia threshold),bone_marrow_failure,1,routine,HLH2004

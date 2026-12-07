@@ -18,9 +18,10 @@ A backup for the live demo, and something to link from the pull request. All pat
 | 0:20 | Scroll slowly to **Blood results** | “Her lymphocytes are 850 cells per microlitre. The doctor types the number and the unit from the lab slip.” |
 | 0:30 | **Get triage report** | |
 | 0:33 | Point at the red **URGENT** badge | “Urgent. And the part that can save her life: no more live vaccines, irradiated blood only, refer to immunology now.” |
+| 0:40 | Click **WHO_BCG2018** under the first alert | “Every alert links to its source, so anyone can check it.” |
 | 0:45 | Scroll to **Next tests** | “Cheapest tests first: repeat blood count and an HIV test, then lymphocyte subsets.” |
 | 0:52 | Scroll to **While waiting for results** | “The gene result takes weeks. Meanwhile: take samples before immunoglobulin, isolate, start co-trimoxazole and immunoglobulin, treat the BCG early. Each line has its source; the specialist decides doses.” |
-| 1:07 | Scroll to **After the genetic result** (the SCID backup report includes it) | “When the gene result comes back, RAG1 pathogenic and homozygous, the report gives the next steps: genetic diagnosis, refer for transplant, test parents and siblings.” |
+| 1:07 | Scroll to **After the genetic result** (only there if, before 0:30, you fill the form's **Genetic result** row: RAG1, pathogenic, homozygous) | “When the gene result comes back, RAG1 pathogenic and homozygous, the report gives the next steps: genetic diagnosis, refer for transplant, test parents and siblings.” |
 | 1:17 | Click **Français**, then **العربية** | “The same report in French and in Arabic.” |
 | 1:27 | (stop) | “Every cut-off has a published source. Nothing leaves the computer.” |
 
@@ -28,7 +29,13 @@ Press the stop button in the menu bar. The video is saved on the Desktop as a `.
 
 ## If the form fails
 
-Open `demo/backup_reports/index.html` in the browser: the same five reports, already made, in English, French and Arabic.
+Before you start, make the five reports in advance (from the skill folder):
+
+```bash
+for d in scid msmd antibody hlh fmf; do python3 iei_navigator.py --demo $d --lang fr,ar --output backup/$d; done
+```
+
+If the form fails, open `backup/scid/report.html` (or `report.fr.html`) in the browser: the same report, already made.
 
 ## Tips
 

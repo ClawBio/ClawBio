@@ -6,9 +6,9 @@
 
 ## تنبيهات السلامة
 
-- لا تُعطَ أي لقاحات حية (BCG، الروتا، شلل الأطفال الفموي، الحصبة والنكاف والحصبة الألمانية MMR، الحماق، الحمى الصفراء) حتى يتم فحص مناعة الخلايا التائية. _(WHO_BCG2018;CDC_ROTA2010;CDC_T81)_
-- إذا لزم نقل الدم، استخدم مكونات دم خلوية مشععة أثناء إجراء الفحوص؛ واتبع السياسة المحلية بشأن المكونات الآمنة من CMV. _(BSH2020)_
-- أحِل الطفل الآن إلى طب المناعة للأطفال. نسبة البقاء بعد الزرع في SCID نحو 96% عند التشخيص قبل عمر 3 أشهر. _(MSD_SCID)_
+- لا تُعطَ أي لقاحات حية (BCG، الروتا، شلل الأطفال الفموي، الحصبة والنكاف والحصبة الألمانية MMR، الحماق، الحمى الصفراء) حتى يتم فحص مناعة الخلايا التائية. _([WHO_BCG2018](https://iris.who.int/handle/10665/260307), [CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm), [CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html))_
+- إذا لزم نقل الدم، استخدم مكونات دم خلوية مشععة أثناء إجراء الفحوص؛ واتبع السياسة المحلية بشأن المكونات الآمنة من CMV. _([BSH2020](https://doi.org/10.1111/bjh.17015))_
+- أحِل الطفل الآن إلى طب المناعة للأطفال. نسبة البقاء بعد الزرع في SCID نحو 96% عند التشخيص قبل عمر 3 أشهر. _([MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid))_
 
 ## الفئات المشتبه بها
 
@@ -39,14 +39,14 @@
 
 *يؤكدها الطبيب المختص المعالج. لا تُذكر الجرعات: اتبع البروتوكولات المحلية.*
 
-- قبل إعطاء الغلوبولين المناعي أو نقل الدم، اسحب عينة دم لقياس الغلوبولينات المناعية والأجسام المضادة للقاحات وفحوص الخلايا اللمفاوية: فكلا العلاجين يجعل تفسير هذه النتائج صعبًا لأسابيع أو أشهر. _(AAAAI_IVIG; مبدأ ممارسة)_
-- عالج العدوى مبكرًا: خذ المزارع أولًا، وابدأ المضادات الحيوية فورًا، وتوقّع الحاجة إلى مدة علاج أطول من المعتاد. _(IEI_INFECTIONS_2025; مراجعة علمية)_
+- قبل إعطاء الغلوبولين المناعي أو نقل الدم، اسحب عينة دم لقياس الغلوبولينات المناعية والأجسام المضادة للقاحات وفحوص الخلايا اللمفاوية: فكلا العلاجين يجعل تفسير هذه النتائج صعبًا لأسابيع أو أشهر. _([AAAAI_IVIG](https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf); مبدأ ممارسة)_
+- عالج العدوى مبكرًا: خذ المزارع أولًا، وابدأ المضادات الحيوية فورًا، وتوقّع الحاجة إلى مدة علاج أطول من المعتاد. _([IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580); مراجعة علمية)_
 - اعرض الاستشارة الوراثية وافحص الإخوة والأخوات، فقد تكون لديهم الحالة نفسها قبل ظهور أي أعراض. _(HEURISTIC; قاعدة اجتهادية)_
-- احمِ الطفل من العدوى أثناء انتظار الفحوص: غرفة منفردة أو رعاية في المنزل، ونظافة صارمة لليدين، ولا مخالطة للمرضى. _(SCID_SUPPORT; مراجعة علمية)_
-- ابدأ الوقاية من المتكيسة الرئوية (كوتريموكسازول) والتعويض بالغلوبولين المناعي، بعد أخذ العينات المذكورة أعلاه. _(SCID_SUPPORT; مراجعة علمية)_
-- تضيف مراكز كثيرة وقاية مضادة للفطريات (فلوكونازول). _(SCID_SUPPORT; مراجعة علمية)_
-- أُعطي لقاح BCG: ناقش مع الطبيب المختص علاجًا مبكرًا بدواءين أو أكثر مضادين للمتفطرات، حتى لو لم تظهر أعراض على الطفل. _(BCG_SCID_2022, IEI_INFECTIONS_2025; سلسلة حالات)_
-- افحص حالة الأم بالنسبة لفيروس CMV. إذا كانت إيجابية أو غير معروفة، ينصح المختصون بالحليب الصناعي بدل حليب الأم إلى حين تقييم الطفل. _(IEI_INFECTIONS_2025, IDUK_SCID; مراجعة علمية)_
+- احمِ الطفل من العدوى أثناء انتظار الفحوص: غرفة منفردة أو رعاية في المنزل، ونظافة صارمة لليدين، ولا مخالطة للمرضى. _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); مراجعة علمية)_
+- ابدأ الوقاية من المتكيسة الرئوية (كوتريموكسازول) والتعويض بالغلوبولين المناعي، بعد أخذ العينات المذكورة أعلاه. _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); مراجعة علمية)_
+- تضيف مراكز كثيرة وقاية مضادة للفطريات (فلوكونازول). _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); مراجعة علمية)_
+- أُعطي لقاح BCG: ناقش مع الطبيب المختص علاجًا مبكرًا بدواءين أو أكثر مضادين للمتفطرات، حتى لو لم تظهر أعراض على الطفل. _([BCG_SCID_2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/), [IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580); سلسلة حالات)_
+- افحص حالة الأم بالنسبة لفيروس CMV. إذا كانت إيجابية أو غير معروفة، ينصح المختصون بالحليب الصناعي بدل حليب الأم إلى حين تقييم الطفل. _([IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580), [IDUK_SCID](https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf); مراجعة علمية)_
 - اطلب مبكرًا من مركز الزرع إجراء تنميط HLA للطفل وللعائلة، لإيجاد متبرع بسرعة. _(HEURISTIC; قاعدة اجتهادية)_
 
 ## بعد النتيجة الوراثية
@@ -57,17 +57,17 @@
 **التفسير**: تشخيص وراثي: النتيجة تتوافق مع نمط الوراثة والصورة السريرية.
 
 - الإخوة والأخوات حديثو الولادة: أجّل لقاح BCG واللقاحات الحية الأخرى إلى أن يتم فحصهم. _(HEURISTIC; قاعدة اجتهادية)_
-- أحِل الطفل الآن لزرع الخلايا الجذعية المكوِّنة للدم؛ واستمر في العزل والوقاية حتى يتم الزرع. _(SCID_SUPPORT; مراجعة علمية)_
+- أحِل الطفل الآن لزرع الخلايا الجذعية المكوِّنة للدم؛ واستمر في العزل والوقاية حتى يتم الزرع. _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); مراجعة علمية)_
 - استمر في إجراءات «في انتظار النتائج» وفي العلاج بحسب الصورة السريرية، إلى أن يقرر الطبيب المختص خلاف ذلك. _(HEURISTIC; قاعدة اجتهادية)_
 - اشرح النتيجة للعائلة ضمن استشارة وراثية، وأعطها نسخة مكتوبة من التقرير. _(HEURISTIC; قاعدة اجتهادية)_
-- افحص الوالدين بحثًا عن المتغير: يبيّن ذلك ما إذا كان المتغيران المتنحيان على نسختين مختلفتين، أو ما إذا كان المتغير السائد جديدًا. _(ACMG2015; دليل إرشادي)_
+- افحص الوالدين بحثًا عن المتغير: يبيّن ذلك ما إذا كان المتغيران المتنحيان على نسختين مختلفتين، أو ما إذا كان المتغير السائد جديدًا. _([ACMG2015](https://pubmed.ncbi.nlm.nih.gov/25741868/); دليل إرشادي)_
 - اعرض الفحص على الإخوة والأخوات، بمن فيهم الأصحاء وحديثو الولادة، وناقش الفحص في الحمل المستقبلي. _(HEURISTIC; قاعدة اجتهادية)_
 - قبل أي خطوة لا رجعة فيها مثل الزرع، تأكد من أن اختبارًا وظيفيًا أو بروتينيًا، إن وُجد، يتفق مع نتيجة الجين. _(HEURISTIC; قاعدة اجتهادية)_
 
 ## ملاحظات
 
-- الوالدان أقارب: الاضطرابات الجسدية المتنحية أكثر احتمالًا، لذا تُرتَّب المتغيرات متماثلة اللواقح أعلى في وضع VCF. _(IUIS2024)_
-- استبعد عدوى HIV وسوء التغذية والمرض الفيروسي الحاد كأسباب لانخفاض الخلايا اللمفاوية؛ وأعِد التعداد عندما يكون الطفل بصحة جيدة. _(MSD_LYMPHOPENIA)_
+- الوالدان أقارب: الاضطرابات الجسدية المتنحية أكثر احتمالًا، لذا تُرتَّب المتغيرات متماثلة اللواقح أعلى في وضع VCF. _([IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/))_
+- استبعد عدوى HIV وسوء التغذية والمرض الفيروسي الحاد كأسباب لانخفاض الخلايا اللمفاوية؛ وأعِد التعداد عندما يكون الطفل بصحة جيدة. _([MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia))_
 
 ## لوحة الجينات
 
@@ -85,7 +85,7 @@
 
 ## مناطق تماثل اللواقح
 
-عدد مناطق تماثل اللواقح على الصبغيات الجسدية: 1، بمجموع 19.02 Mb (طريقة AutoMap). في مجموعة التحقق الخاصة بـ AutoMap من مرضى عائلات ذات قرابة، كان الوسيط الإجمالي 234.8 Mb (المدى من 90.6 إلى 819.5 Mb، مقيسًا بمصفوفات SNP). _(AUTOMAP2021)_
+عدد مناطق تماثل اللواقح على الصبغيات الجسدية: 1، بمجموع 19.02 Mb (طريقة AutoMap). في مجموعة التحقق الخاصة بـ AutoMap من مرضى عائلات ذات قرابة، كان الوسيط الإجمالي 234.8 Mb (المدى من 90.6 إلى 819.5 Mb، مقيسًا بمصفوفات SNP). _([AUTOMAP2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/))_
 
 | الصبغي | البداية | النهاية | الحجم (Mb) | المتغيرات | % متماثل اللواقح |
 |---|---|---|---|---|---|
@@ -98,26 +98,26 @@
 
 ## المصادر
 
-- **AAAAI_IVIG**: AAAAI. Eight guiding principles for effective use of IVIG for patients with primary immunodeficiency. https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf
-- **ACMG2015**: Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424
-- **AUTOMAP2021**: Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap
-- **BCG_SCID_2022**: BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/
-- **BSH2020**: Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015
-- **CDC_ROTA2010**: MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm
-- **CDC_T81**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
-- **HAGUE1994**: Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260
+- **[AAAAI_IVIG](https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf)**: AAAAI. Eight guiding principles for effective use of IVIG for patients with primary immunodeficiency. https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf
+- **[ACMG2015](https://pubmed.ncbi.nlm.nih.gov/25741868/)**: Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424. https://pubmed.ncbi.nlm.nih.gov/25741868/
+- **[AUTOMAP2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/)**: Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap
+- **[BCG_SCID_2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/)**: BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/
+- **[BSH2020](https://doi.org/10.1111/bjh.17015)**: Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015
+- **[CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm)**: MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm
+- **[CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html)**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
+- **[HAGUE1994](https://adc.bmj.com/content/70/4/260)**: Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260
 - **HEURISTIC**: This skill
-- **IDUK_SCID**: Immunodeficiency UK. Severe combined immunodeficiency (SCID), 2nd edition, 2024. https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf
-- **IEI_INFECTIONS_2025**: How I Treat: Infections and inborn errors of immunity. J Hum Immun 2025;2(1):e20250137. https://rupress.org/jhi/article/2/1/e20250137/278580
-- **IUIS2024**: Poli MC et al. Human inborn errors of immunity: 2024 update on the classification from the IUIS Expert Committee. J Hum Immun 2025. doi:10.70962/jhi.20250003. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/
-- **IUIS2024_PHENO**: Bousfiha A et al. The 2024 update of IUIS phenotypic classification of human inborn errors of immunity. J Hum Immun 2025. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/
-- **JMF**: Jeffrey Modell Foundation, 10 Warning Signs of Primary Immunodeficiency (children). https://www.physio-pedia.com/images/8/8f/Jeffrey_Modell_Foundation_10_Warning_Signs_of_Primary_Immunodeficiency_children.pdf
-- **MSD_LYMPHOPENIA**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
-- **MSD_SCID**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
-- **PIZA2026**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
-- **SCID_SUPPORT**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
-- **SHEARER2003**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext
-- **WHO_BCG2018**: WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96
+- **[IDUK_SCID](https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf)**: Immunodeficiency UK. Severe combined immunodeficiency (SCID), 2nd edition, 2024. https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf
+- **[IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580)**: How I Treat: Infections and inborn errors of immunity. J Hum Immun 2025;2(1):e20250137. https://rupress.org/jhi/article/2/1/e20250137/278580
+- **[IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/)**: Poli MC et al. Human inborn errors of immunity: 2024 update on the classification from the IUIS Expert Committee. J Hum Immun 2025. doi:10.70962/jhi.20250003. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/
+- **[IUIS2024_PHENO](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/)**: Bousfiha A et al. The 2024 update of IUIS phenotypic classification of human inborn errors of immunity. J Hum Immun 2025. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/
+- **[JMF](https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/)**: Jeffrey Modell Foundation. 10 Warning Signs of Primary Immunodeficiency, published 13 August 2022. https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/
+- **[MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia)**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
+- **[MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid)**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
+- **[PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584)**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
+- **[SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481)**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
+- **[SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext)**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext
+- **[WHO_BCG2018](https://iris.who.int/handle/10665/260307)**: WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96. https://iris.who.int/handle/10665/260307
 
 *ClawBio أداة بحثية وليست جهازًا طبيًا. يساعد هذا الفرز في الإحالة وطلب الفحوص؛ والطبيب هو من يتخذ كل قرار سريري.*
 

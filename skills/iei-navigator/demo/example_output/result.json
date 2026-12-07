@@ -2,7 +2,7 @@
   "skill": "iei-navigator",
   "version": "0.1.0",
   "date": "2026-12-05",
-  "data_sha256": "07af72b263764b459c1e24aa38ee7ddbbca018a274214a4bbc030985b1009a4b",
+  "data_sha256": "a3ce00d07a2a8464b867cd0bfc5f6cac249e059df6f5d6d9f391db602c5e4718",
   "patient": {
     "id": "SYNTH-SCID-01",
     "age_months": 5.0,
@@ -523,7 +523,7 @@
   ],
   "sources": {
     "AAAAI_IVIG": "AAAAI. Eight guiding principles for effective use of IVIG for patients with primary immunodeficiency. https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf",
-    "ACMG2015": "Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424",
+    "ACMG2015": "Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424. https://pubmed.ncbi.nlm.nih.gov/25741868/",
     "AUTOMAP2021": "Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap",
     "BCG_SCID_2022": "BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/",
     "BSH2020": "Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015",
@@ -535,13 +535,34 @@
     "IEI_INFECTIONS_2025": "How I Treat: Infections and inborn errors of immunity. J Hum Immun 2025;2(1):e20250137. https://rupress.org/jhi/article/2/1/e20250137/278580",
     "IUIS2024": "Poli MC et al. Human inborn errors of immunity: 2024 update on the classification from the IUIS Expert Committee. J Hum Immun 2025. doi:10.70962/jhi.20250003. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/",
     "IUIS2024_PHENO": "Bousfiha A et al. The 2024 update of IUIS phenotypic classification of human inborn errors of immunity. J Hum Immun 2025. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/",
-    "JMF": "Jeffrey Modell Foundation, 10 Warning Signs of Primary Immunodeficiency (children). https://www.physio-pedia.com/images/8/8f/Jeffrey_Modell_Foundation_10_Warning_Signs_of_Primary_Immunodeficiency_children.pdf",
+    "JMF": "Jeffrey Modell Foundation. 10 Warning Signs of Primary Immunodeficiency, published 13 August 2022. https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/",
     "MSD_LYMPHOPENIA": "MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia",
     "MSD_SCID": "MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid",
     "PIZA2026": "Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584",
     "SCID_SUPPORT": "Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)",
     "SHEARER2003": "Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext",
-    "WHO_BCG2018": "WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96"
+    "WHO_BCG2018": "WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96. https://iris.who.int/handle/10665/260307"
+  },
+  "source_links": {
+    "AAAAI_IVIG": "https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf",
+    "ACMG2015": "https://pubmed.ncbi.nlm.nih.gov/25741868/",
+    "AUTOMAP2021": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/",
+    "BCG_SCID_2022": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/",
+    "BSH2020": "https://doi.org/10.1111/bjh.17015",
+    "CDC_ROTA2010": "https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm",
+    "CDC_T81": "https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
+    "HAGUE1994": "https://adc.bmj.com/content/70/4/260",
+    "IDUK_SCID": "https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf",
+    "IEI_INFECTIONS_2025": "https://rupress.org/jhi/article/2/1/e20250137/278580",
+    "IUIS2024": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/",
+    "IUIS2024_PHENO": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/",
+    "JMF": "https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/",
+    "MSD_LYMPHOPENIA": "https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia",
+    "MSD_SCID": "https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid",
+    "PIZA2026": "https://doi.org/10.3389/fimmu.2026.1969584",
+    "SCID_SUPPORT": "https://doi.org/10.3389/fped.2019.00481",
+    "SHEARER2003": "https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext",
+    "WHO_BCG2018": "https://iris.who.int/handle/10665/260307"
   },
   "disclaimer": "ClawBio is a research tool, not a medical device. This triage supports referral and test ordering; a clinician makes every clinical decision."
 }
