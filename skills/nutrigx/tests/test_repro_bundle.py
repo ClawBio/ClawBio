@@ -12,6 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -275,3 +277,86 @@ def test_safe_write_refuses_symlinked_file_and_parent(tmp_path):
     safe_write_text(real / "report.md", "first")
     safe_write_text(real / "report.md", "second")
     assert (real / "report.md").read_text() == "second"
+
+
+_SAFE_SEGMENT = st.text(
+    st.characters(whitelist_categories=("Lu", "Ll", "Nd"), whitelist_characters="_-"),
+    min_size=3,
+    max_size=16,
+)
+
+
+@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(
+    fmt=st.sampled_from(["auto", "23andme", "ancestry", "myheritage", "vcf"]),
+    no_figures=st.booleans(),
+    custom_panel=st.booleans(),
+    has_result_json=st.booleans(),
+    has_figures=st.booleans(),
+    secret_tag=_SAFE_SEGMENT,
+)
+def test_repro_bundle_invariants_across_options(
+    tmp_path_factory,
+    fmt: str,
+    no_figures: bool,
+    custom_panel: bool,
+    has_result_json: bool,
+    has_figures: bool,
+    secret_tag: str,
+) -> None:
+    """For any flag/output combination, paths never leak and every generated output is checksummed."""
+    root = tmp_path_factory.mktemp(f"secret_{secret_tag}")
+    output_dir = root / "out"
+    output_dir.mkdir()
+    (output_dir / "nutrigx_report.md").write_text("# report\n", encoding="utf-8")
+    if has_result_json:
+        (output_dir / "result.json").write_text('{"ok": true}\n', encoding="utf-8")
+    if has_figures:
+        (output_dir / "nutrigx_radar.png").write_bytes(b"radar")
+        (output_dir / "nutrigx_heatmap.png").write_bytes(b"heatmap")
+
+    args = {
+        "input": str(SYNTHETIC),
+        "output": str(output_dir),
+        "format": fmt,
+        "no_figures": no_figures,
+    }
+    if custom_panel:
+        args["panel"] = str(PANEL)
+
+    repro_bundle.create_reproducibility_bundle(
+        input_file=str(SYNTHETIC),
+        output_dir=str(output_dir),
+        panel_path=str(PANEL),
+        args=args,
+    )
+
+    commands_text = (output_dir / "reproducibility" / "commands.sh").read_text(encoding="utf-8")
+    flat = commands_text.replace(" \\\n  ", " ")
+    assert secret_tag not in commands_text
+    assert str(SYNTHETIC) not in commands_text
+    assert str(PANEL) not in commands_text
+    assert '--input "$INPUT_FILE"' in flat
+    assert '--output "$OUTPUT_DIR"' in flat
+    assert (f"--format {fmt}" in flat)
+    assert ('--panel "$PANEL_FILE"' in flat) is custom_panel
+    assert ("--no-figures" in flat) is no_figures
+
+    env_text = (output_dir / "reproducibility" / "environment.yml").read_text(encoding="utf-8")
+    assert "clawbio" not in env_text
+
+    checksum_lines = (output_dir / "reproducibility" / "checksums.sha256").read_text(encoding="utf-8").strip().splitlines()
+    by_label = dict(reversed(line.split("  ", 1)) for line in checksum_lines)
+    expected_labels = {
+        "nutrigx_report.md",
+        "reproducibility/commands.sh",
+        "reproducibility/environment.yml",
+        "reproducibility/provenance.json",
+    }
+    if has_result_json:
+        expected_labels.add("result.json")
+    if has_figures and not no_figures:
+        expected_labels.update({"nutrigx_radar.png", "nutrigx_heatmap.png"})
+    assert set(by_label) == expected_labels
+    for label, digest in by_label.items():
+        assert common_sha256_file(output_dir / label) == digest
