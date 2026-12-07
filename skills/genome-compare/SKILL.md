@@ -115,6 +115,7 @@ output_directory/
 
 - All processing is local. Genetic data never leaves the machine.
 - Ancestry estimation is approximate — for clinical-grade results, use ADMIXTURE or professional services.
+- If the EM algorithm does not converge, ancestry is reported as not estimated (`converged: false`, empty `continental` in `result.json`). Do not quote proportions in that case.
 - ClawBio is a research and educational tool. It is not a medical device.
 
 ## Integration with Bio Orchestrator

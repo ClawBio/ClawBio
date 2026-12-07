@@ -651,6 +651,7 @@ GUIDELINES = {
         "recs": {
             "normal_metabolizer": "standard",
             "intermediate_metabolizer": "caution", "poor_metabolizer": "avoid",
+            "intermediate_or_poor_metabolizer": "caution",
         },
     },
     "Capecitabine": {
@@ -658,6 +659,7 @@ GUIDELINES = {
         "recs": {
             "normal_metabolizer": "standard",
             "intermediate_metabolizer": "caution", "poor_metabolizer": "avoid",
+            "intermediate_or_poor_metabolizer": "caution",
         },
     },
     # --- TPMT / NUDT15 drugs ---
@@ -853,11 +855,37 @@ _DPYD_D949V_HOM_NOTE = ("Patients with the c.2846A>T/c.2846A>T genotype may requ
                         ">50% reduction in starting dose.")
 
 
+def _join_list(items):
+    """Format a British-style list without the Oxford comma."""
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
 def _dpyd_note(gene, profile):
-    """CPIC caveat for c.2846A>T homozygotes, who are AS 1.0 like *2A carriers."""
+    """CPIC caveats for DPYD: bounded partial-panel warning or c.2846A>T homozygote note."""
+    if gene != "DPYD":
+        return None
+    phenotype = profile.get("phenotype", "")
+    if phenotype.startswith("Intermediate or Poor Metabolizer"):
+        if "(" in phenotype:
+            markers = [a.strip() for a in phenotype.split("(", 1)[1].split(" not tested")[0].split(",")]
+        else:
+            markers = ["a DPYD marker"]
+        untested = _join_list(markers)
+        verb = "were" if len(markers) > 1 else "was"
+        reach = _dpyd_as_range(profile.get("diplotype"))
+        best, worst = (reach[0], reach[1]) if reach else (1.0, None)
+        # CPIC AS 0.5 allows a strongly reduced dose + early TDM if no alternative exists; AS 0.0 is avoid only.
+        fallback = (" (at activity score 0.5 only, a strongly reduced dose with early "
+                    "TDM if no alternative exists)") if worst != 0 else ""
+        return (f"At least Intermediate Metabolizer (activity score {best:.1f} or lower): CPIC recommends "
+                "reducing the starting dose by 50%, then titrating on toxicity or TDM. "
+                f"Possible Poor Metabolizer because {untested} {verb} not tested: "
+                f"CPIC recommends avoiding fluoropyrimidines{fallback}. "
+                f"Genotype {untested} before the first dose.")
     # Match on the key, not the label: a partly genotyped D949V/D949V reads
     # "Intermediate Metabolizer (HapB3 not tested)" (#603) and must keep the caveat.
-    if gene != "DPYD" or phenotype_to_key(profile.get("phenotype", "")) != "intermediate_metabolizer":
+    if phenotype_to_key(phenotype) != "intermediate_metabolizer":
         return None
     if profile.get("diplotype", "").split("(")[0].strip() == "D949V/D949V":
         return _DPYD_D949V_HOM_NOTE
@@ -1209,7 +1237,8 @@ def call_diplotype(gene, pgx_snps):
         # An untested SNP can only change the call unless it is already two alleles
         # with at least one no-function (activity score <= 0.5, Poor).
         if len(tested) < len(gene_rsids) and not (len(ranked) == 2 and ranked[0][1] == "no_function"):
-            diplotype += f" ({len(tested)}/{len(gene_rsids)} SNPs tested)"
+            untested = ", ".join(gdef["variants"][r]["allele"] for r in gene_rsids if r not in tested)
+            diplotype += f" ({len(tested)}/{len(gene_rsids)} SNPs tested; {untested} not tested)"
         return diplotype
 
     if not detected:
@@ -1247,6 +1276,49 @@ def call_diplotype(gene, pgx_snps):
     return "/".join(alleles)
 
 
+# CPIC DPYD activity values per allele and phenotype bands
+# (api.cpicpgx.org gene_result: AS 2.0 Normal; 1.0, 1.5 Intermediate; 0.5, 0.0 Poor).
+_DPYD_ALLELE_ACTIVITY = {"normal": 1.0, "decreased_function": 0.5, "no_function": 0.0}
+
+
+def _dpyd_as_band(score):
+    """Map a DPYD activity score to its CPIC metabolizer band."""
+    if score >= 2.0:
+        return "Normal Metabolizer"
+    if score >= 1.0:
+        return "Intermediate Metabolizer"
+    return "Poor Metabolizer"
+
+
+def _dpyd_as_range(diplotype, gdef=None):
+    """Return (best, worst, untested alleles) activity scores for a partial DPYD call."""
+    import re as _re
+    m = _re.search(r"\(\d+/\d+ SNPs tested; (.+) not tested\)", diplotype or "")
+    if not m:
+        return None
+    gdef = gdef or GENE_DEFS["DPYD"]
+    effect_by_allele = {v["allele"]: v["effect"] for v in gdef["variants"].values()}
+    alleles = diplotype.split("(")[0].strip().split("/")
+    act = sorted(_DPYD_ALLELE_ACTIVITY[effect_by_allele.get(a, "normal")] for a in alleles)
+    untested = [a.strip() for a in m.group(1).split(",")]
+    worst_untested = min(_DPYD_ALLELE_ACTIVITY[effect_by_allele[a]] for a in untested)
+    return sum(act), act[0] + min(act[1], worst_untested), untested
+
+
+def _dpyd_bounded_phenotype(gdef, diplotype):
+    """Bound a partial DPYD call with detected variant(s) by reachable activity score."""
+    reach = _dpyd_as_range(diplotype, gdef)
+    if reach is None or reach[0] >= 2.0:
+        return None
+    best, worst, untested = reach
+    best_band = _dpyd_as_band(best)
+    worst_band = _dpyd_as_band(worst)
+    label = ", ".join(untested)
+    if best_band == worst_band:
+        return f"{best_band} ({label} not tested)"
+    return f"{best_band.split()[0]} or {worst_band} ({label} not tested)"
+
+
 def call_phenotype(gene, diplotype):
     import re as _re
 
@@ -1263,6 +1335,11 @@ def call_phenotype(gene, diplotype):
     # Check for partial-coverage annotations (e.g. "*1/*1 (1/3 SNPs tested)")
     has_partial = "(" in norm and "SNPS TESTED" in norm
     match_str = norm.split("(")[0].strip()
+
+    if has_partial and gdef.get("type") == "dpyd":
+        bounded = _dpyd_bounded_phenotype(gdef, diplotype)
+        if bounded:
+            return bounded
 
     if has_partial:
         cov_match = _re.search(r"\((\d+)/(\d+)\s+SNPS", norm)
@@ -1291,6 +1368,7 @@ def phenotype_to_key(phenotype_desc):
         "Normal Metabolizer": "normal_metabolizer",
         "Intermediate Metabolizer": "intermediate_metabolizer",
         "Poor Metabolizer": "poor_metabolizer",
+        "Intermediate or Poor Metabolizer": "intermediate_or_poor_metabolizer",
         "Rapid Metabolizer": "rapid_metabolizer",
         "Ultrarapid Metabolizer": "ultrarapid_metabolizer",
         "Normal Warfarin Sensitivity": "normal_warfarin_sensitivity",

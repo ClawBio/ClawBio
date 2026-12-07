@@ -39,6 +39,8 @@ from mcp_client import JustPrsMcpClient, McpCallError  # noqa: E402
 SKILL_NAME = "just-prs-mcp"
 SKILL_VERSION = "0.1.1"
 JUST_PRS_MCP_VERSION = "0.3.1"
+JUST_PRS_MCP_PYTHON = "3.13"
+JUST_PRS_MCP_FASTMCP = "fastmcp<4"
 _SKILL_DIR = Path(__file__).resolve().parent
 _DEMO_REPORT = _SKILL_DIR / "tests" / "fixtures" / "demo_trait_report.json"
 _DEMO_VCF = _SKILL_DIR / "examples" / "demo_patient.vcf"
@@ -125,9 +127,17 @@ def emit_superpopulation_default_warning(superpopulation: str) -> None:
 
 
 def server_command() -> list[str]:
-    """Return the reproducibly pinned local stdio server command."""
+    """Return the reproducibly pinned local stdio server command.
+
+    The server needs Python >=3.13 and fastmcp 3.x: uvx otherwise falls back to
+    the default interpreter and resolves fastmcp 4, which aborts its startup.
+    """
     return [
         "uvx",
+        "--python",
+        JUST_PRS_MCP_PYTHON,
+        "--with",
+        JUST_PRS_MCP_FASTMCP,
         f"just-prs-mcp@{JUST_PRS_MCP_VERSION}",
         "stdio",
         "--mode",
