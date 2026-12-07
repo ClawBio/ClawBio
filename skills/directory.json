@@ -1035,6 +1035,26 @@
       ]
     },
     {
+      "name": "genome-build-check",
+      "slug": "genome-build-check",
+      "license": "MIT",
+      "description": "Tell whether a human VCF is on GRCh37 or GRCh38 from its contig lengths, positions and header text, show the evidence, and refuse to guess when it is missing or contradictory.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "genome build",
+        "GRCh37 or GRCh38",
+        "hg19 or hg38",
+        "which reference build is this VCF"
+      ],
+      "tags": [
+        "vcf",
+        "genome-build",
+        "grch37",
+        "grch38",
+        "qc"
+      ]
+    },
+    {
       "name": "genome-compare",
       "slug": "genome-compare",
       "license": "MIT",
