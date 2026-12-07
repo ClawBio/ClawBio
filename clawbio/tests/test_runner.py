@@ -25,7 +25,7 @@ def test_run_skill_passes_absolute_output_to_subprocess(monkeypatch, tmp_path):
         stdout = ""
         stderr = ""
 
-    def fake_run(cmd, capture_output, text, timeout, cwd):
+    def fake_run(cmd, capture_output, text, timeout, cwd, **kwargs):
         captured["cmd"] = cmd
         captured["cwd"] = cwd
         return Proc()
@@ -55,7 +55,7 @@ def test_run_skill_passes_absolute_relative_input_to_subprocess(monkeypatch, tmp
         stdout = ""
         stderr = ""
 
-    def fake_run(cmd, capture_output, text, timeout, cwd):
+    def fake_run(cmd, capture_output, text, timeout, cwd, **kwargs):
         captured["cmd"] = cmd
         captured["cwd"] = cwd
         return Proc()
@@ -176,7 +176,7 @@ def _sandboxed_gwas(monkeypatch, tmp_path, stderr="", returncode=0, sandbox=True
 
     Proc.returncode, Proc.stderr = returncode, stderr
 
-    def fake_run(cmd, capture_output, text, timeout, cwd):
+    def fake_run(cmd, capture_output, text, timeout, cwd, **kwargs):
         captured["cmd"] = cmd
         if "--settings" in cmd:
             captured["settings"] = json.loads(Path(cmd[cmd.index("--settings") + 1]).read_text())

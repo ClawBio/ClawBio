@@ -28,7 +28,7 @@ def test_run_skill_promotes_structured_result_fields(monkeypatch, tmp_path: Path
         stdout = "wrapper ok\n"
         stderr = ""
 
-    def fake_run(cmd, capture_output, text, timeout, cwd):
+    def fake_run(cmd, capture_output, text, timeout, cwd, **kwargs):
         output_dir = Path(cmd[cmd.index("--output") + 1])
         output_dir.mkdir(parents=True, exist_ok=True)
         (output_dir / "report.md").write_text("# Fallback report\n", encoding="utf-8")
