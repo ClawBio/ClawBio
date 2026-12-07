@@ -277,3 +277,34 @@ def test_export_of_a_paced_run_embeds_steps(tmp_path):
     kinds = [n["kind"] for n in data["runs"][0]["nodes"]]
     assert kinds == ["skill", "python", "step"]
     assert data["runs"][0]["nodes"][2]["attrs"]["clawbio.demo_pace_s"] == 1.0
+
+
+def test_api_stream_sends_the_change_to_every_open_page(served):
+    """Two pages open at once: both must get the snapshot when the log grows.
+
+    A change the store reported to one stream's poll was never sent to the others, so with the
+    page open in two tabs one of them kept showing a finished run as running until reloaded.
+    """
+    server, _, log = served
+    streams = [_get(server, "/api/stream", timeout=5) for _ in range(3)]
+
+    def read_event(resp):
+        lines = []
+        while True:
+            line = resp.readline().decode("utf-8")
+            if line in ("\n", "\r\n"):
+                if lines:
+                    return lines
+                continue
+            lines.append(line.rstrip("\r\n"))
+
+    for _, resp in streams:
+        assert read_event(resp)[0] == "event: snapshot"
+
+    _append(log, _end("skill_run", "s9", trace="9" * 32, **{"gen_ai.agent.id": "late-arrival"}))
+    for conn, resp in streams:
+        event = read_event(resp)  # times out (5 s) on a stream that was never told
+        assert event[0] == "event: snapshot"
+        data = json.loads(next(l for l in event if l.startswith("data: "))[6:])
+        assert {r["label"] for r in data["runs"]} == {"pharmgx", "late-arrival"}
+        conn.close()
