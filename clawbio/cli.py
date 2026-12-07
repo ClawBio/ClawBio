@@ -2006,6 +2006,10 @@ def _run_skill(
             cmd,
             capture_output=True,
             text=True,
+            # Skills (and tools they wrap, e.g. MultiQC) print UTF-8. Without an
+            # explicit codec Windows decodes with cp1252 and the output is lost.
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             cwd=str(script_path.parent),
         )
