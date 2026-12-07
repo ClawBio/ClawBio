@@ -57,8 +57,13 @@ def test_additive_snp_row_unchanged(tmp_path):
 
 
 def test_snp_table_columns(tmp_path):
+    """rsid first: the Claude Code privacy hook refuses a file whose header starts `rsid<TAB>`.
+
+    Agent eval (tests/agent_evals, nutrigx, 2026-12-07): with `domain` first, the hook let an
+    agent read this table, and its input genotypes reached the model in 1 of 10 trials.
+    """
     row = _rows({"rs4880": "TC"}, tmp_path)["rs4880"]
-    assert list(row) == ["domain", "gene", "rsid", "genotype", "risk_alleles", "effect"]
+    assert list(row) == ["rsid", "domain", "gene", "genotype", "risk_alleles", "effect"]
     assert row["genotype"] == "TC"
 
 

@@ -1118,35 +1118,35 @@ Full citations available in `skills/nutrigx/SKILL.md`.
   }
 }\
 """, 'tables/nutrigx_snps.tsv': """\
-domain	gene	rsid	genotype	risk_alleles	effect
-Vitamin D	VDR	rs2228570	TC	1/2	Decreased Vitamin D Response
-Vitamin D	VDR	rs731236	CC	2/2	Decreased Vitamin D Response
-Vitamin D	GC	rs4588	CA	1/2	Decreased Vitamin D Binding
-Folate / B-Vitamins	MTHFR	rs1801133	CT	1/2	Decreased Folate Conversion
-Folate / B-Vitamins	MTHFR	rs1801131	AC	1/2	Decreased Folate Conversion
-Folate / B-Vitamins	MTR	rs1805087	AG	1/2	Increased Homocysteine Risk
-Vitamin A (Beta-carotene)	BCMO1	rs7501331	CT	1/2	Decreased Beta Carotene Conversion
-Vitamin A (Beta-carotene)	BCMO1	rs12934922	AT	1/2	Decreased Beta Carotene Conversion
-Vitamin B6	ALPL	rs1256335	CT	1/2	Decreased B6 Utilisation
-Carbohydrate Metabolism	FTO	rs9939609	AT	1/2	Increased Fat Mass Energy Dysregulation
-Carbohydrate Metabolism	TCF7L2	rs7903146	CT	1/2	Impaired Carbohydrate Metabolism
-Caffeine Metabolism	CYP1A2	rs762551	CA	1/2	Slow Caffeine Metabolism
-Caffeine Metabolism	AHR	rs4410790	CT	1/2	Reduced Cyp1A2 Induction
-Antioxidant / Detox	SOD2	rs4880	CT	1/2	Decreased Mitochondrial Antioxidant
-Antioxidant / Detox	GPX1	rs1050450	CT	1/2	Decreased Glutathione Peroxidase
-Antioxidant / Detox	NQO1	rs1800566	CT	1/2	Decreased Coq10 Regeneration
-Antioxidant / Detox	COMT	rs4680	GA	1/2	Altered Methylation Catechol Metabolism
-Omega-3 / LC-PUFA	FADS1	rs174546	TC	1/2	Decreased Lc Pufa Synthesis
-Omega-3 / LC-PUFA	FADS2	rs1535	AG	1/2	Altered Omega6 Omega3 Ratio
-Omega-3 / LC-PUFA	ELOVL2	rs953413	AG	1/2	Lower Epa To Dha Conversion
-Omega-3 / LC-PUFA	APOE	rs429358	TT	0/2	Increased Ldl On Saturated Fat
-Alcohol Metabolism	ADH1B	rs1229984	AG	1/2	Altered Acetaldehyde Accumulation
-Alcohol Metabolism	ALDH2	rs671	GG	0/2	Impaired Acetaldehyde Clearance
-Fat Metabolism	PPARG	rs1801282	CG	1/2	Reduced Fat Oxidation
-Fat Metabolism	APOA5	rs662799	TT	0/2	Elevated Triglycerides On Fat
-Fat Metabolism	APOE	rs7412	CC	0/2	Apoe Epsilon2 Lower Ldl
-Vitamin C	SLC23A1	rs33972313	CC	0/2	Decreased Vitamin C Reabsorption
-Lactose Tolerance	MCM6	rs4988235	GA	1/2	Lactase Persistence
+rsid	domain	gene	genotype	risk_alleles	effect
+rs2228570	Vitamin D	VDR	TC	1/2	Decreased Vitamin D Response
+rs731236	Vitamin D	VDR	CC	2/2	Decreased Vitamin D Response
+rs4588	Vitamin D	GC	CA	1/2	Decreased Vitamin D Binding
+rs1801133	Folate / B-Vitamins	MTHFR	CT	1/2	Decreased Folate Conversion
+rs1801131	Folate / B-Vitamins	MTHFR	AC	1/2	Decreased Folate Conversion
+rs1805087	Folate / B-Vitamins	MTR	AG	1/2	Increased Homocysteine Risk
+rs7501331	Vitamin A (Beta-carotene)	BCMO1	CT	1/2	Decreased Beta Carotene Conversion
+rs12934922	Vitamin A (Beta-carotene)	BCMO1	AT	1/2	Decreased Beta Carotene Conversion
+rs1256335	Vitamin B6	ALPL	CT	1/2	Decreased B6 Utilisation
+rs9939609	Carbohydrate Metabolism	FTO	AT	1/2	Increased Fat Mass Energy Dysregulation
+rs7903146	Carbohydrate Metabolism	TCF7L2	CT	1/2	Impaired Carbohydrate Metabolism
+rs762551	Caffeine Metabolism	CYP1A2	CA	1/2	Slow Caffeine Metabolism
+rs4410790	Caffeine Metabolism	AHR	CT	1/2	Reduced Cyp1A2 Induction
+rs4880	Antioxidant / Detox	SOD2	CT	1/2	Decreased Mitochondrial Antioxidant
+rs1050450	Antioxidant / Detox	GPX1	CT	1/2	Decreased Glutathione Peroxidase
+rs1800566	Antioxidant / Detox	NQO1	CT	1/2	Decreased Coq10 Regeneration
+rs4680	Antioxidant / Detox	COMT	GA	1/2	Altered Methylation Catechol Metabolism
+rs174546	Omega-3 / LC-PUFA	FADS1	TC	1/2	Decreased Lc Pufa Synthesis
+rs1535	Omega-3 / LC-PUFA	FADS2	AG	1/2	Altered Omega6 Omega3 Ratio
+rs953413	Omega-3 / LC-PUFA	ELOVL2	AG	1/2	Lower Epa To Dha Conversion
+rs429358	Omega-3 / LC-PUFA	APOE	TT	0/2	Increased Ldl On Saturated Fat
+rs1229984	Alcohol Metabolism	ADH1B	AG	1/2	Altered Acetaldehyde Accumulation
+rs671	Alcohol Metabolism	ALDH2	GG	0/2	Impaired Acetaldehyde Clearance
+rs1801282	Fat Metabolism	PPARG	CG	1/2	Reduced Fat Oxidation
+rs662799	Fat Metabolism	APOA5	TT	0/2	Elevated Triglycerides On Fat
+rs7412	Fat Metabolism	APOE	CC	0/2	Apoe Epsilon2 Lower Ldl
+rs33972313	Vitamin C	SLC23A1	CC	0/2	Decreased Vitamin C Reabsorption
+rs4988235	Lactose Tolerance	MCM6	GA	1/2	Lactase Persistence
 """})
 
 
