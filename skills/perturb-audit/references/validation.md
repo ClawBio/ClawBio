@@ -27,9 +27,8 @@ The broader `tests/` run reported 984 passed, 29 failed, six skipped and two
 expected failures before the final targeted corrections. Many failures concerned
 Windows path separators, Bash/WSL paths, executable permission bits and console
 encoding in other components. One failure identified a skill-root README, whose
-content was preserved in scientific-context.md. The user subsequently explicitly
-requested a root README containing a worked usage example; that request takes
-precedence over the repository's default no-root-README convention. A completely clean full-suite
+content was preserved in scientific-context.md. The worked usage example is now
+in references/usage.md, linked from SKILL.md, with no skill-root README. A completely clean full-suite
 run is not claimed; no clean-branch baseline comparison was performed. Logs are
 under the local ignored output/perturb-audit-*.txt paths.
 

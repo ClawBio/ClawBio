@@ -160,6 +160,9 @@ uv run --extra perturb-audit python clawbio.py run perturb-audit --input audit.j
 uv run --extra perturb-audit python skills/perturb-audit/perturb_audit.py --list-capabilities
 ```
 
+See [Usage examples](references/usage.md), including the illustrative comparison
+of processed Replogle K562 and Nadig Jurkat datasets.
+
 | Flag | Default / meaning |
 |---|---|
 | --seed | 17, mismatch sampling and synthetic generation |

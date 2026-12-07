@@ -1,9 +1,9 @@
 # Perturbation Response Audit
 
 Compare precomputed perturbation-response datasets for reproducibility, shared
-response patterns and perturbation-specific agreement. See [SKILL.md](SKILL.md)
-for the workflow, [input schema](references/input-schema.md) for table contracts,
-and [scientific context](references/scientific-context.md) for motivation.
+response patterns and perturbation-specific agreement. See [SKILL.md](../SKILL.md)
+for the workflow, [input schema](input-schema.md) for table contracts,
+and [scientific context](scientific-context.md) for motivation.
 
 ## Usage
 
@@ -22,7 +22,7 @@ real-data validation is performed here.
 Assume aligned effects and compatible control profiles have already been
 exported to `data/replogle_nadig/`. The implemented CLI reads a JSON analysis
 manifest rather than a separate `--contexts` flag. Prepare
-`data/replogle_nadig/audit.json` using the [manifest contract](references/input-schema.md).
+`data/replogle_nadig/audit.json` using the [manifest contract](input-schema.md).
 For exports in the legacy CRISPRi schema, set `mode` to `legacy_crispri` and
 `pairing_policy` to `legacy`; its table-path fields are:
 
