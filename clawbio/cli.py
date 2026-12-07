@@ -259,7 +259,7 @@ def format_pharmgx_preview(report_text: str, report_path: str):
         category = phenotype_label.lower()
         if any(term in category for term in ("indeterminate", "unknown", "unmapped")):
             pc = YELLOW
-        elif any(term in category for term in ("high", "poor", "strongly reduced")):
+        elif any(term in category for term in ("high", "poor")):
             pc = RED
         elif "non-expressor" in category:
             pc = DIM

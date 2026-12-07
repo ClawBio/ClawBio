@@ -92,9 +92,6 @@ PGX_SNPS = {
     # CYP1A2
     "rs762551":   {"gene": "CYP1A2", "allele": "*1F", "effect": "increased_function"},
     "rs2069514":  {"gene": "CYP1A2", "allele": "*1C", "effect": "decreased_function"},
-    # MTHFR
-    "rs1801133":  {"gene": "MTHFR", "allele": "677T",  "effect": "decreased_function"},
-    "rs1801131":  {"gene": "MTHFR", "allele": "1298C", "effect": "decreased_function"},
 }
 
 # ---------------------------------------------------------------------------
@@ -105,7 +102,7 @@ PGX_SNPS = {
 # against CPIC. The CPIC API serves the live database and reports no release
 # number, so the query date is the version. DPYD uses star names, not CPIC's
 # HGVS form, so it was checked against CPIC's DPYD diplotype table file, which
-# is dated. Not covered: CYP1A2 and MTHFR (no CPIC guideline).
+# is dated. Not covered: CYP1A2 (no CPIC guideline).
 CPIC_TABLES_CHECKED = (
     "api.cpicpgx.org, 2026-10-05; DPYD against CPIC DPYD_Diplotype_Phenotype_Table.xlsx generated 2026-08-07"
 )
@@ -305,24 +302,6 @@ GENE_DEFS = {
             "Normal Metabolizer":       ["*1/*1", "*1/*1F"],
             "Intermediate Metabolizer": ["*1/*1C", "*1C/*1F"],
             "Poor Metabolizer":         ["*1C/*1C"],
-        },
-    },
-    "MTHFR": {
-        "name": "Methylenetetrahydrofolate Reductase",
-        "function": "Folate metabolism; affects methotrexate toxicity",
-        "type": "mthfr",
-        "rsid_677": "rs1801133",
-        "rsid_1298": "rs1801131",
-        "variants": {
-            "rs1801133": {"allele": "677T",  "alt": "T", "effect": "decreased_function"},
-            "rs1801131": {"allele": "1298C", "alt": "C", "effect": "decreased_function"},
-        },
-        "phenotypes": {
-            # Activity labels follow DPWG MTHFR nomenclature with genotype detail
-            "Normal MTHFR enzyme activity (677CC)":          ["677CC/1298AA", "677CC/1298NOT_TESTED",
-                                                              "677NOT_TESTED/1298AA"],
-            "Reduced MTHFR enzyme activity (677CT)":         ["677CT/1298AA", "677CC/1298AC"],
-            "Strongly reduced MTHFR enzyme activity (677TT)": ["677TT/1298AA", "677CT/1298AC"],
         },
     },
 }
@@ -723,15 +702,6 @@ GUIDELINES = {
             "intermediate_metabolizer": "standard", "poor_metabolizer": "caution",
         },
     },
-    # --- MTHFR drug ---
-    "Methotrexate": {
-        "brand": "Rheumatrex / Trexall", "class": "DMARD / Antineoplastic", "gene": "MTHFR",
-        "recs": {
-            "normal_activity": "standard",
-            "intermediate_activity": "caution",
-            "reduced_activity": "caution",
-        },
-    },
     # --- Additional CYP2C9 NSAIDs ---
     "Diclofenac": {
         "brand": "Voltaren", "class": "NSAID", "gene": "CYP2C9",
@@ -1049,7 +1019,6 @@ _PGX_BUILD_POSITIONS = {
     "rs3892097":  {"chrom": "22", "GRCh37": 42524947, "GRCh38": 42128945},  # CYP2D6*4
     "rs1799853":  {"chrom": "10", "GRCh37": 96702047, "GRCh38": 94942290},  # CYP2C9*2
     "rs9923231":  {"chrom": "16", "GRCh37": 31107689, "GRCh38": 31096368},  # VKORC1 -1639G>A
-    "rs1801133":  {"chrom": "1",  "GRCh37": 11856378, "GRCh38": 11796321},  # MTHFR C677T
 }
 
 # Backwards-compatible view: GRCh38 coordinates only.
@@ -1162,41 +1131,6 @@ def parse_file(path):
 
 def call_diplotype(gene, pgx_snps):
     gdef = GENE_DEFS[gene]
-
-    if gdef.get("type") == "mthfr":
-        # Build combined diplotype: "677{CT}/1298{AC}" using CPIC gene-strand notation.
-        # MTHFR is on the minus strand. The coding strand alleles are:
-        #   rs1801133 (C677T): C (ref) > T (risk)
-        #   rs1801131 (A1298C): A (ref) > C (risk)
-        # The plus strand complement would be G>A and T>G respectively.
-        # Auto-detect strand: if genotype contains C or T for rs1801133,
-        # it is already on the coding strand and should NOT be flipped.
-        # If it contains G or A, it is on the plus strand and needs flipping.
-        rsid_677  = gdef["rsid_677"]
-        rsid_1298 = gdef["rsid_1298"]
-        gt_677  = pgx_snps[rsid_677]["genotype"]  if rsid_677  in pgx_snps else "NOT_TESTED"
-        gt_1298 = pgx_snps[rsid_1298]["genotype"] if rsid_1298 in pgx_snps else "NOT_TESTED"
-        if gt_677 == "NOT_TESTED" and gt_1298 == "NOT_TESTED":
-            return "NOT_TESTED"
-        if gt_677 != "NOT_TESTED":
-            # Auto-detect strand for rs1801133 (C677T):
-            # Coding strand alleles are C and T. Plus strand alleles are G and A.
-            alleles_677 = set(gt_677.upper())
-            on_plus_strand = alleles_677 <= {"G", "A"}
-            if on_plus_strand:
-                gt_677 = "".join(sorted(flip_genotype(gt_677)))
-            else:
-                gt_677 = "".join(sorted(gt_677.upper()))
-        if gt_1298 != "NOT_TESTED":
-            # Auto-detect strand for rs1801131 (A1298C):
-            # Coding strand alleles are A and C. Plus strand alleles are T and G.
-            alleles_1298 = set(gt_1298.upper())
-            on_plus_strand = alleles_1298 <= {"T", "G"}
-            if on_plus_strand:
-                gt_1298 = "".join(sorted(flip_genotype(gt_1298)))
-            else:
-                gt_1298 = "".join(sorted(gt_1298.upper()))
-        return f"677{gt_677}/1298{gt_1298}"
 
     if gdef.get("type") == "genotype":
         rsid = gdef["rsid"]
@@ -1384,10 +1318,6 @@ def phenotype_to_key(phenotype_desc):
         "CYP3A5 Expressor": "extensive_metabolizer",
         "Intermediate Expressor": "intermediate_metabolizer",
         "CYP3A5 Non-expressor": "poor_metabolizer",
-        # MTHFR activity labels (DPWG nomenclature with genotype detail)
-        "Normal MTHFR enzyme activity (677CC)": "normal_activity",
-        "Reduced MTHFR enzyme activity (677CT)": "intermediate_activity",
-        "Strongly reduced MTHFR enzyme activity (677TT)": "reduced_activity",
     }
     # Try exact match first, then strip qualifiers like "(inferred)"
     key = mapping.get(phenotype_desc)
@@ -1745,12 +1675,8 @@ def _variant_effect(rsid, info):
     if not vdef:
         return info["effect"]
     gt = info.get("genotype", "").upper()
-    # MTHFR and VKORC1 inputs can arrive on either strand; normalise to alt's strand.
-    if (
-        (rsid == "rs1801133" and set(gt) <= {"G", "A"})
-        or (rsid == "rs1801131" and set(gt) <= {"T", "G"})
-        or (rsid == "rs9923231" and set(gt) <= {"C", "T"})
-    ):
+    # VKORC1 inputs can arrive on either strand; normalise to alt's strand.
+    if rsid == "rs9923231" and set(gt) <= {"C", "T"}:
         gt = flip_genotype(gt)
     return info["effect"] if vdef["alt"].upper() in gt else "not carried"
 
@@ -1990,7 +1916,7 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
     lines.append("- Corpas, M. (2026). ClawBio. https://github.com/ClawBio/ClawBio")
     lines.append("- CPIC. Clinical Pharmacogenetics Implementation Consortium. https://cpicpgx.org/")
     lines.append(f"- Diplotype-to-phenotype tables checked against CPIC ({CPIC_TABLES_CHECKED});"
-                 " CYP1A2 and MTHFR not covered (no CPIC guideline).")
+                 " CYP1A2 not covered (no CPIC guideline).")
     lines.append("- Caudle, K.E. et al. (2014). Standardizing terms for clinical pharmacogenetic test results. Genet Med, 16(9), 655-663.")
     lines.append("- PharmGKB. https://www.pharmgkb.org/")
     lines.append("")

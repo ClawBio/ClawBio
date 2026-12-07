@@ -56,9 +56,9 @@ def test_detect_format_23andme():
 def test_parse_file_finds_all_pgx_snps():
     fmt, total_snps, pgx_snps, _ref = parse_file(str(DEMO))
     assert fmt == "23andme"
-    assert total_snps == 23  # 23 PGx SNPs present on the 23andMe v5 chip (Corpasome, incl. MTHFR)
-    assert len(pgx_snps) == 23, (
-        f"Expected 23 PGx SNPs (Corpasome v5 chip coverage), got {len(pgx_snps)}"
+    assert total_snps == 21  # 21 PGx SNPs present on the 23andMe v5 chip (Corpasome)
+    assert len(pgx_snps) == 21, (
+        f"Expected 21 PGx SNPs (Corpasome v5 chip coverage), got {len(pgx_snps)}"
     )
 
 
@@ -201,37 +201,6 @@ def test_slco1b1_normal():
 def test_cyp3a5_nonexpressor():
     p = _profiles()
     assert p["CYP3A5"]["phenotype"] == "CYP3A5 Non-expressor"
-
-
-def test_mthfr_forward_strand_conversion_hom_1298():
-    """677GG/1298GG (raw 23andMe fwd-strand) → CPIC 677CC/1298CC."""
-    pgx = {
-        "rs1801133": {"genotype": "GG", "gene": "MTHFR", "allele": "677T", "effect": "decreased_function"},
-        "rs1801131": {"genotype": "GG", "gene": "MTHFR", "allele": "1298C", "effect": "decreased_function"},
-    }
-    diplotype = call_diplotype("MTHFR", pgx)
-    assert diplotype == "677CC/1298CC", f"Expected 677CC/1298CC, got {diplotype}"
-
-
-def test_mthfr_forward_strand_conversion_corpas():
-    """Manuel Corpas fwd-strand rs1801133=GG, rs1801131=GT → CPIC 677CC/1298AC → Intermediate Activity."""
-    pgx = {
-        "rs1801133": {"genotype": "GG", "gene": "MTHFR", "allele": "677T", "effect": "decreased_function"},
-        "rs1801131": {"genotype": "GT", "gene": "MTHFR", "allele": "1298C", "effect": "decreased_function"},
-    }
-    diplotype = call_diplotype("MTHFR", pgx)
-    assert diplotype == "677CC/1298AC", f"Expected 677CC/1298AC, got {diplotype}"
-    assert call_phenotype("MTHFR", diplotype) == "Reduced MTHFR enzyme activity (677CT)"
-
-
-def test_mthfr_level2_reduced():
-    """MTHFR 677TT/1298AA: DPWG guideline: Strongly reduced MTHFR enzyme activity."""
-    assert call_phenotype("MTHFR", "677TT/1298AA") == "Strongly reduced MTHFR enzyme activity (677TT)"
-
-
-def test_mthfr_level2_intermediate():
-    """MTHFR 677CT/1298AA: DPWG guideline: Reduced MTHFR enzyme activity."""
-    assert call_phenotype("MTHFR", "677CT/1298AA") == "Reduced MTHFR enzyme activity (677CT)"
 
 
 def test_dpyd_normal_or_indeterminate():
@@ -491,14 +460,11 @@ def test_variant_table_marks_uncarried_alleles_not_carried():
             rows[cells[0]] = cells
 
     assert rows["rs4986893"][4] == "not carried"
-    assert rows["rs1801133"][4] == "not carried"
     assert rows["rs4244285"][4] == "no_function"
     assert rows["rs776746"][4] == "no_function"
     assert rows["rs9923231"][4] == "decreased_expression"
-    assert rows["rs1801131"][4] == "decreased_function"
 
     assert "<td>rs4986893</td><td>CYP2C19</td><td>*3</td><td>GG</td><td>not carried</td>" in html
-    assert "<td>rs1801133</td><td>MTHFR</td><td>677T</td><td>GG</td><td>not carried</td>" in html
 
 
 @settings(deadline=None)
@@ -525,11 +491,7 @@ def test_variant_table_never_pairs_hom_ref_with_variant_effect(rsid, a1, a2):
 
     comp = {"A": "T", "T": "A", "C": "G", "G": "C"}
     norm_gt = gt
-    if (
-        (rsid == "rs1801133" and set(gt) <= {"G", "A"})
-        or (rsid == "rs1801131" and set(gt) <= {"T", "G"})
-        or (rsid == "rs9923231" and set(gt) <= {"C", "T"})
-    ):
+    if rsid == "rs9923231" and set(gt) <= {"C", "T"}:
         norm_gt = "".join(comp[b] for b in gt)
 
     if alt in norm_gt:
@@ -857,7 +819,6 @@ _BUILD_TRUTH = {
     "rs3892097":  ("22", 42524947, 42128945),   # CYP2D6*4
     "rs1799853":  ("10", 96702047, 94942290),   # CYP2C9*2
     "rs9923231":  ("16", 31107689, 31096368),   # VKORC1 -1639G>A
-    "rs1801133":  ("1",  11856378, 11796321),   # MTHFR C677T
 }
 
 
@@ -1011,7 +972,7 @@ def test_confident_phenotype_accounts_for_every_detected_allele():
 
     failures = []
     for gene, gdef in GENE_DEFS.items():
-        if gdef.get("type") in ("genotype", "mthfr"):
+        if gdef.get("type") == "genotype":
             continue
         variants = list(gdef["variants"].items())
         for copies in product((0, 1, 2), repeat=len(variants)):
@@ -1400,11 +1361,11 @@ def test_demo_output_matches_snapshot(tmp_path):
 **Date**: <TIMESTAMP> UTC
 **Input**: `demo_patient.txt`
 **Format detected**: 23andme
-**Checksum (SHA-256)**: `ffe44b340edfbb21abf648f00c2ce68715f5c9453a590caef753bc25e316c5cc`
-**Total SNPs in file**: 23
-**Pharmacogenomic SNPs found**: 23/33
-**Genes profiled**: 13
-**Drugs assessed**: 59
+**Checksum (SHA-256)**: `a66f0ba27f29b000fde458faa5118ccacf2c8928fde51b35a83b984715f9b3cd`
+**Total SNPs in file**: 21
+**Pharmacogenomic SNPs found**: 21/31
+**Genes profiled**: 12
+**Drugs assessed**: 58
 
 ---
 
@@ -1422,7 +1383,7 @@ def test_demo_output_matches_snapshot(tmp_path):
 
 ## Panel Limitations
 
-This report uses **SNP-based genotyping only** from a panel of 33 pharmacogenomic variants. The following cannot be detected:
+This report uses **SNP-based genotyping only** from a panel of 31 pharmacogenomic variants. The following cannot be detected:
 
 - **Copy number variants (CNVs)**: Gene deletions (e.g. CYP2D6\\*5) and duplications (e.g. CYP2D6\\*1xN, \\*2xN)
 - **Structural variants**: CYP2D6-CYP2D7 hybrid alleles (e.g. \\*13, \\*36)
@@ -1452,7 +1413,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | Category | Count |
 |----------|-------|
 | Standard dosing | 31 |
-| Use with caution | 10 |
+| Use with caution | 9 |
 | Avoid / use alternative | 1 |
 | Insufficient data | 17 |
 
@@ -1470,7 +1431,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 - **Piroxicam** (Feldene) [CYP2C9]
 - **Meloxicam** (Mobic) [CYP2C9]
 - **Efavirenz** (Sustiva) [CYP2B6]
-- **Methotrexate** (Rheumatrex / Trexall) [MTHFR]
 - **Ibuprofen** (Advil / Motrin) [CYP2C9]
 - **Naproxen** (Aleve / Naprosyn) [CYP2C9]
 - **Methadone** (Dolophine) [CYP2B6]
@@ -1493,7 +1453,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | CYP2B6 | Cytochrome P450 2B6 | *1/*9 | Intermediate Metabolizer |
 | NUDT15 | Nudix Hydrolase 15 | *1/*1 (1/2 SNPs tested) | Indeterminate (incomplete coverage: 1/2 SNPs tested) |
 | CYP1A2 | Cytochrome P450 1A2 | *1/*1F | Normal Metabolizer |
-| MTHFR | Methylenetetrahydrofolate Reductase | 677CC/1298AC | Reduced MTHFR enzyme activity (677CT) |
 | HLA-B | HLA-B*57:01 | Not assessed | Indeterminate (not in panel) |
 | MT-RNR1 | MT-RNR1 (mitochondrial) | Not assessed | Indeterminate (not in panel) |
 | G6PD | Glucose-6-Phosphate Dehydrogenase | Not assessed | Indeterminate (not in panel) |
@@ -1518,8 +1477,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | rs776746 | CYP3A5 | *3 | GG | no_function |
 | rs3918290 | DPYD | *2A | CC | not carried |
 | rs67376798 | DPYD | D949V | TT | not carried |
-| rs1801133 | MTHFR | 677T | GG | not carried |
-| rs1801131 | MTHFR | 1298C | GT | decreased_function |
 | rs116855232 | NUDT15 | *3 | CC | not carried |
 | rs4149056 | SLCO1B1 | *5 | TT | not carried |
 | rs1800460 | TPMT | *3B | CC | not carried |
@@ -1540,7 +1497,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | Ibuprofen | Advil / Motrin | NSAID | CYP2C9 | CAUTION |
 | Meloxicam | Mobic | NSAID | CYP2C9 | CAUTION |
 | Methadone | Dolophine | Opioid Analgesic | CYP2B6 | CAUTION |
-| Methotrexate | Rheumatrex / Trexall | DMARD / Antineoplastic | MTHFR | CAUTION |
 | Naproxen | Aleve / Naprosyn | NSAID | CYP2C9 | CAUTION |
 | Phenytoin | Dilantin | Antiepileptic | CYP2C9 | CAUTION |
 | Piroxicam | Feldene | NSAID | CYP2C9 | CAUTION |
@@ -1615,13 +1571,13 @@ Pharmacogenomic recommendations are based on CPIC guidelines (cpicpgx.org). DTC 
 python pharmgx_reporter.py --input demo_patient.txt --output report
 ```
 
-**Input checksum**: `ffe44b340edfbb21abf648f00c2ce68715f5c9453a590caef753bc25e316c5cc`
+**Input checksum**: `a66f0ba27f29b000fde458faa5118ccacf2c8928fde51b35a83b984715f9b3cd`
 
 ## References
 
 - Corpas, M. (2026). ClawBio. https://github.com/ClawBio/ClawBio
 - CPIC. Clinical Pharmacogenetics Implementation Consortium. https://cpicpgx.org/
-- Diplotype-to-phenotype tables checked against CPIC (api.cpicpgx.org, 2026-10-05; DPYD against CPIC DPYD_Diplotype_Phenotype_Table.xlsx generated 2026-08-07); CYP1A2 and MTHFR not covered (no CPIC guideline).
+- Diplotype-to-phenotype tables checked against CPIC (api.cpicpgx.org, 2026-10-05; DPYD against CPIC DPYD_Diplotype_Phenotype_Table.xlsx generated 2026-08-07); CYP1A2 not covered (no CPIC guideline).
 - Caudle, K.E. et al. (2014). Standardizing terms for clinical pharmacogenetic test results. Genet Med, 16(9), 655-663.
 - PharmGKB. https://www.pharmgkb.org/
 """, 'result.json': """\
@@ -1629,7 +1585,7 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
   "skill": "pharmgx",
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
-  "input_checksum": "sha256:ffe44b340edfbb21",
+  "input_checksum": "sha256:a66f0ba27f29b000",
   "datasets": [
     {
       "namespace": "https://api.cpicpgx.org",
@@ -1643,13 +1599,13 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
     }
   ],
   "summary": {
-    "total_snps_in_file": 23,
-    "pgx_snps_found": 23,
-    "pgx_snps_total": 33,
-    "genes_profiled": 13,
-    "drugs_assessed": 59,
+    "total_snps_in_file": 21,
+    "pgx_snps_found": 21,
+    "pgx_snps_total": 31,
+    "genes_profiled": 12,
+    "drugs_assessed": 58,
     "drugs_standard": 31,
-    "drugs_caution": 10,
+    "drugs_caution": 9,
     "drugs_avoid": 1,
     "drugs_indeterminate": 17,
     "clinpgx_enriched": 0
@@ -1703,10 +1659,6 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
       "CYP1A2": {
         "diplotype": "*1/*1F",
         "phenotype": "Normal Metabolizer"
-      },
-      "MTHFR": {
-        "diplotype": "677CC/1298AC",
-        "phenotype": "Reduced MTHFR enzyme activity (677CT)"
       }
     },
     "drug_recommendations": {
@@ -1970,13 +1922,6 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
           "brand": "Sustiva",
           "class": "Antiretroviral",
           "gene": "CYP2B6",
-          "classification": "caution"
-        },
-        {
-          "drug": "Methotrexate",
-          "brand": "Rheumatrex / Trexall",
-          "class": "DMARD / Antineoplastic",
-          "gene": "MTHFR",
           "classification": "caution"
         },
         {
