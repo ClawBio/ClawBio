@@ -46,11 +46,11 @@ dependencies = [
     "conda-lock>=4.1.0",
     "matplotlib>=3.11.2",
     "numpy>=2.5.5",
-    "openai>=3.58.0",
+    "openai>=3.60.0",
     "opentelemetry-sdk>=1.45.2,<2",
-    "pandas>=3.1.1",
+    "pandas>=3.1.2",
     "pyyaml>=6.0.4",
-    "pydeseq2>=0.6.0",
+    "pydeseq2>=0.7.0",
     "rocrate>=0.16.0",
     "scikit-learn>=1.9.1",
     "scipy>=1.18.1",
@@ -59,8 +59,8 @@ dependencies = [
 
 [project.optional-dependencies]
 just-prs = [
-    "fastmcp>=4.2.5,<5",
-    "typer>=0.29.2,<1",
+    "fastmcp>=4.2.6,<5",
+    "typer>=0.29.3,<1",
 ]
 # SuShiE fine-mapping engine (jax-based) for skills/fine-mapping.
 # sushie pulls glimix-core itself; see the liknorm override under [tool.uv]
@@ -83,7 +83,7 @@ region-fetch = ["pysam>=0.22"]
 # deliberately absent, because torch's default Linux wheels pull the CUDA
 # runtime into every matrix job; the four tests that need it skip instead.
 cell-detection = [
-    "tifffile>=2026.11.16",
+    "tifffile>=2026.11.26",
     "scikit-image>=0.24",
 ]
 # Imported lazily by these skills but previously undeclared, so `uv.lock` never
@@ -118,7 +118,7 @@ bigquery = [
 
 # PDF rendering in prs-abstain; the skill degrades to markdown-only without them.
 prs-abstain = [
-    "reportlab>=5.1.0,<6",
+    "reportlab>=5.1.2,<6",
     "pillow>=13.0.0,<14",
 ]
 
@@ -152,11 +152,11 @@ Issues = "https://github.com/ClawBio/ClawBio/issues"
 
 [dependency-groups]
 dev = [
-    "hypothesis>=6.170.17",
+    "hypothesis>=6.170.27",
     "pytest>=9.2.0",
     "skills-ref>=0.1.1,<1",
     # prs-abstain tests inspect the rendered PDFs.
-    "pypdf>=7.1.1,<8",
+    "pypdf>=7.2.0,<8",
     "inline-snapshot>=0.37.0",
     "pytest-xdist>=3.8.0",
 ]
