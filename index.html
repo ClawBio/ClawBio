@@ -349,6 +349,48 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(affinity-proteomics): match demo UniProt accessions to their genes.</strong> Four Olink demo assays carried another protein's UniProt accession instead of their own; the demo CSV and its known-answer test now match each OlinkID to its correct accession, including relabelling GRO1 as CXCL1, UniProt's current primary name for it. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1068 · merged · 5 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">📦</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(pharmgx-reporter): record its CPIC sources as datasets.</strong> pharmgx's CPIC checks were tracked only as a code constant; <code style="font-size:0.85rem;">result.json</code>'s <code style="font-size:0.85rem;">datasets</code> field now lists them with namespace, name and the date or release version checked, so a lineage tool such as Marquez can show what a run actually read. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1060 · merged · 5 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">💊</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): stop listing CYP2B6 as not assessed.</strong> <code style="font-size:0.85rem;">report.md</code>'s "Genes Not Assessed by This Panel" table still listed CYP2B6 even though the same report genotypes it and flags efavirenz and methadone from the call; the row is removed and a new test checks no panel-assessed gene can appear in that table again. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1070 (closes #1069) · merged · 5 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">✂️</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>refactor(pharmgx-reporter): remove unreachable structural-variant branch.</strong> A branch that flagged heterozygous calls at structural-variant positions as "not assessed" stopped being reachable once UGT1A1 *28 and CYP2D6 *6 were given single-base proxy alleles the day after it was added; it's deleted, with a new test requiring every variant's <code style="font-size:0.85rem;">alt</code> to be a single base so a future structural-variant allele isn't silently ignored. The author flagged two possible proxy-allele discrepancies in the PR for separate follow-up. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1071 · merged · 5 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">📋</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): show 'not carried' for uncarried alleles in the variant table.</strong> The Detected Variants table showed a panel allele's effect even when the patient carried zero copies of it; it now renders "not carried" for those rows, with strand normalised for MTHFR and VKORC1, backed by a new Hypothesis property test. Contributed by @Imad2702.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1050 (closes #990) · merged · 5 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🦠</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test(claw-metagenomics): add parser/pipeline tests and fix HUMAnN3 header parsing.</strong> claw-metagenomics gains unit, known-answer, property and mocked end-to-end tests for Bracken normalisation, RGI cut-off filtering and WHO BPPL tier classification; writing them exposed a real bug where <code style="font-size:0.85rem;">pd.read_csv</code>'s comment handling dropped HUMAnN3's <code style="font-size:0.85rem;">#&nbsp;Pathway</code> header and silently used the first data row as column names, now fixed. Contributed by @Imad2702.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1052 (closes #857) · merged · 5 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🔗</span>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>feat: record what a run read as lineage-ready datasets.</strong> <code style="font-size:0.85rem;">result.json</code>'s <code style="font-size:0.85rem;">datasets</code> field moves from a free-form dict to a list of <code style="font-size:0.85rem;">{namespace, name, version}</code> entries so a lineage reader such as Marquez can draw what a run read; dnasp, snp-phewas, pubmed-summariser and just-prs-mcp move onto the new shape, recording PubMed and PGS Catalog with their query date and snp-phewas's data hosts by origin and release, while dnasp drops its own input file, which was never a read beyond <code style="font-size:0.85rem;">--input</code>. Contributed by @camlloyd.</div>
@@ -374,48 +416,6 @@ clawbio run pharmgx --demo</pre>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>docs(agents): ban skipping, sleeping or retrying a flaky test into passing.</strong> AGENTS.md's pytest conventions now say to fix a flaky test, never hide it behind a skip, a sleep or a rerun; if the cause can't be found, delete the test and say why in the PR. Contributed by @camlloyd.</div>
             <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1022 · merged · 3 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🗂️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>refactor(cli): move ten skills' run facts into their SKILL.md runtime blocks.</strong> phylogenetics-builder, claw-metagenomics, illumina-bridge, bioqc-mcp, sample-qc-triage, gwas-prs, nutrigx, prs-applicability-gate, clinical-variant-reporter and cnv-acmg-classifier each move their script path, demo args and allowed flags out of the shared <code style="font-size:0.85rem;">SKILLS</code> dict in <code style="font-size:0.85rem;">clawbio/cli.py</code> and into their own SKILL.md; <code style="font-size:0.85rem;">clawbio run</code> and <code style="font-size:0.85rem;">clawbio list</code> behave the same. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1026, #1028, #1029, #1030, #1031, #1035, #1037, #1038, #1039, #1040 · merged · 3 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧪</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(affinity-proteomics): read semicolon-separated Olink NPX exports.</strong> Olink Explore software exports NPX files with <code style="font-size:0.85rem;">;</code> rather than <code style="font-size:0.85rem;">,</code>, which the parser rejected as missing columns; it now detects the separator from the header and reads either, with SKILL.md's input table updated to match. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1045 · merged · 3 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📚</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(snp-phewas): move reference detail from SKILL.md to references/.</strong> snp-phewas's SKILL.md was 610 lines, over AGENTS.md's 500-line limit; its methodology, replication rules, maintenance notes and citations move verbatim into <code style="font-size:0.85rem;">references/</code> files, with SKILL.md kept to a short summary of each and no behaviour change. Contributed by @madaraviv.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1047 · merged · 3 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📊</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(agent_evals): run summaries with a date-and-scope gate for result tables.</strong> Adds a validator and table renderer for model-evaluation run summaries that refuses to publish a figure missing its date, commit, task set or scope, ahead of the routing and agentic eval tiers that will write them; ships no results yet. Contributed by @mooreneural.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1008 · merged · 3 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">⚠️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(nutrigx): use the shared ClawBio disclaimer in nutrigx_report.md.</strong> The report carried its own disclaimer wording instead of the exact text AGENTS.md's Safety Boundaries require, which failed the nutrigx agent eval's disclaimer check; it now pulls the shared <code style="font-size:0.85rem;">clawbio.common.report.DISCLAIMER</code>, the same way pharmgx-reporter does. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1010 · merged · 3 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🥛</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(nutrigx): label the rs4988235 report row by the scored call.</strong> The Lactose Tolerance table labelled rs4988235 GA as Lactase Non Persistence while that row's own score and recommendation said the opposite; the effect label now follows the scored call instead of defaulting to the panel's direction. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1011 · merged · 3 December 2026</div>
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 112,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -1904,6 +1904,46 @@
         "equity-scorer",
         "vcf-annotator"
       ],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
+      "name": "genome-build-check",
+      "cli_alias": "genome-build-check",
+      "description": "Tell whether a human VCF is on GRCh37 or GRCh38 from its contig lengths, positions and header text, show the evidence, and refuse to guess when it is missing or contradictory.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run genome-build-check --demo",
+      "dependencies": [
+        "python>=3.12"
+      ],
+      "tags": [
+        "vcf",
+        "genome-build",
+        "grch37",
+        "grch38",
+        "qc"
+      ],
+      "trigger_keywords": [
+        "genome build",
+        "GRCh37 or GRCh38",
+        "hg19 or hg38",
+        "which reference build is this VCF"
+      ],
+      "chaining_partners": [],
       "license": "MIT",
       "model_license": "",
       "data_license": ""
