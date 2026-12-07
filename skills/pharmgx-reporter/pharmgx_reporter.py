@@ -1279,7 +1279,47 @@ def call_diplotype(gene, pgx_snps):
     a1 = a1_parts[0] if a1_parts else gdef["ref"]
     a2 = a2_parts[0] if a2_parts else gdef["ref"]
     alleles = sorted([a1, a2])
+    # A call released from the phase rule is written in CPIC star order
+    # (*2/*17, not *17/*2). Other diplotypes keep their existing labels.
+    if _released_phase_pair(gene, pgx_snps):
+        alleles = sorted(alleles, key=lambda a: int(a.lstrip("*")))
     return "/".join(alleles)
+
+
+def _released_phase_pair(gene, pgx_snps):
+    """Return (no-function, other) variants when the gene's genotype is exactly one
+    heterozygous no-function allele plus one heterozygous normal/increased-function
+    allele: unphased, but the phenotype is the same in cis or trans. Else None."""
+    gdef = GENE_DEFS.get(gene, {})
+    if gdef.get("type") or "variants" not in gdef:
+        return None
+    detected = []
+    for rsid, vdef in gdef["variants"].items():
+        if rsid in pgx_snps:
+            copies = pgx_snps[rsid]["genotype"].count(vdef["alt"].upper())
+            if copies:
+                detected.append({"rsid": rsid, "allele": vdef["allele"],
+                                 "copies": copies, "effect": vdef["effect"]})
+    if len(detected) != 2 or any(v["copies"] != 1 for v in detected):
+        return None
+    no_fn = [v for v in detected if v["effect"] == "no_function"]
+    other = [v for v in detected if v["effect"] in ("normal_function", "increased_function")]
+    if len(no_fn) == 1 and len(other) == 1:
+        return no_fn[0], other[0]
+    return None
+
+
+def _phase_note(gene, pgx_snps, profiles):
+    """One-line cis/trans caveat for a call released by _released_phase_pair, else None."""
+    if profiles.get(gene, {"diplotype": "Indeterminate"})["diplotype"].startswith("Indeterminate"):
+        return None
+    pair = _released_phase_pair(gene, pgx_snps)
+    if pair is None:
+        return None
+    a, b = sorted((v["allele"] for v in pair), key=lambda x: int(x.lstrip("*")))
+    return (f"{gene} {a}/{b}: genotype data cannot tell whether {a} and {b} are in cis or trans; "
+            f"in cis the alleles would be {GENE_DEFS[gene]['ref']} plus a no-function haplotype "
+            f"carrying both. The reported phenotype is the same either way.")
 
 
 # CPIC DPYD activity values per allele and phenotype bands
@@ -1931,6 +1971,11 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
     for gene_sym, full_name, dip, pheno in _out_of_panel:
         lines.append(f"| {gene_sym} | {full_name} | {dip} | {pheno} |")
     lines.append("")
+    for gene in GENE_DEFS:
+        note = _phase_note(gene, pgx_snps, profiles)
+        if note:
+            lines.append("**Phase note**: " + note.replace("*", "\\*"))
+            lines.append("")
 
     # Detected variants
     lines.append("## Detected Variants")
@@ -2173,6 +2218,10 @@ def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_r
         + "\n".join(gene_rows_html)
         + "</tbody></table></div>"
     )
+    for gene in GENE_DEFS:
+        note = _phase_note(gene, pgx_snps, profiles)
+        if note:
+            gene_table_html += f"<p><strong>Phase note</strong>: {_html.escape(note)}</p>"
     b.add_details("Gene Profiles (click to expand)", gene_table_html)
 
     # ── Detected variants (collapsible) ──

@@ -88,7 +88,7 @@ def _profiles():
 def test_cyp2c19_diplotype():
     """Demo patient: rs4244285 AG (*2 het) + rs12248560 CT (*17 het) → *2/*17."""
     p = _profiles()
-    assert p["CYP2C19"]["diplotype"] == "*17/*2"
+    assert p["CYP2C19"]["diplotype"] == "*2/*17"  # CPIC star order, not *17/*2
 
 
 def test_cyp2d6_diplotype():
@@ -128,9 +128,9 @@ def test_cyp2c19_intermediate():
 # Expected values from api.cpicpgx.org/v1/diplotype (generesult), e.g.
 # genesymbol=eq.CYP2C19&diplotype=eq.*2/*17 -> "Intermediate Metabolizer".
 @pytest.mark.parametrize("gene, genotypes, diplotype, phenotype", [
-    ("CYP2C19", {"rs4244285": "AG", "rs12248560": "CT"}, "*17/*2", "Intermediate Metabolizer"),
-    ("CYP2C19", {"rs4986893": "AG", "rs12248560": "CT"}, "*17/*3", "Intermediate Metabolizer"),
-    ("CYP2C19", {"rs28399504": "AG", "rs12248560": "CT"}, "*17/*4", "Intermediate Metabolizer"),
+    ("CYP2C19", {"rs4244285": "AG", "rs12248560": "CT"}, "*2/*17", "Intermediate Metabolizer"),
+    ("CYP2C19", {"rs4986893": "AG", "rs12248560": "CT"}, "*3/*17", "Intermediate Metabolizer"),
+    ("CYP2C19", {"rs28399504": "AG", "rs12248560": "CT"}, "*4/*17", "Intermediate Metabolizer"),
     ("CYP2D6", {"rs3892097": "CT", "rs16947": "AG"}, "*2/*4", "Intermediate Metabolizer"),
     ("CYP2D6", {"rs5030655": "AC", "rs16947": "AG"}, "*2/*6", "Intermediate Metabolizer"),
 ])
@@ -139,6 +139,40 @@ def test_no_function_with_normal_or_increased_het_takes_cpic_call(gene, genotype
     d = call_diplotype(gene, {r: {"genotype": g} for r, g in genotypes.items()})
     assert d == diplotype
     assert call_phenotype(gene, d) == phenotype
+
+
+def _reports_for(genotypes):
+    pgx = {r: {**PGX_SNPS[r], "genotype": g} for r, g in genotypes.items()}
+    p = {}
+    for gene in GENE_DEFS:
+        d = call_diplotype(gene, pgx)
+        p[gene] = {"diplotype": d, "phenotype": call_phenotype(gene, d)}
+    results = lookup_drugs(p)
+    return (generate_report(str(DEMO), "23andme", len(pgx), pgx, p, results),
+            generate_html_report(str(DEMO), "23andme", len(pgx), pgx, p, results))
+
+
+@pytest.mark.parametrize("genotypes, note", [
+    ({"rs4244285": "AG", "rs12248560": "CT"}, "CYP2C19 \\*2/\\*17: genotype data cannot tell"),
+    ({"rs3892097": "CT", "rs16947": "AG"}, "CYP2D6 \\*2/\\*4: genotype data cannot tell"),
+])
+def test_phase_note_beside_released_het_het_call(genotypes, note):
+    """A released het/het call carries a cis/trans note in both reports (#989)."""
+    md, html = _reports_for(genotypes)
+    assert f"**Phase note**: {note}" in md
+    assert note.replace("\\", "") in html
+
+
+@pytest.mark.parametrize("genotypes", [
+    {"rs4244285": "AG", "rs12248560": "TT"},   # CYP2C19 *17 hom + *2 het
+    {"rs3892097": "CT", "rs16947": "AA"},      # CYP2D6 *2 hom + *4 het
+    {"rs4244285": "AG"},                       # CYP2C19 *1/*2
+])
+def test_no_phase_note_without_het_het_release(genotypes):
+    """Homozygous-plus-heterozygous and ordinary calls get no phase note."""
+    md, html = _reports_for(genotypes)
+    assert "Phase note" not in md
+    assert "Phase note" not in html
 
 
 @pytest.mark.parametrize("gene, genotypes", [
@@ -1454,7 +1488,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 
 | Gene | Full Name | Diplotype | Phenotype |
 |------|-----------|-----------|-----------|
-| CYP2C19 | Cytochrome P450 2C19 | *17/*2 | Intermediate Metabolizer |
+| CYP2C19 | Cytochrome P450 2C19 | *2/*17 | Intermediate Metabolizer |
 | CYP2D6 | Cytochrome P450 2D6 | *2/*41 | Normal Metabolizer |
 | CYP2C9 | Cytochrome P450 2C9 | *1/*2 | Intermediate Metabolizer |
 | VKORC1 | Vitamin K Epoxide Reductase | TT | High Warfarin Sensitivity |
@@ -1471,6 +1505,8 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | MT-RNR1 | MT-RNR1 (mitochondrial) | Not assessed | Indeterminate (not in panel) |
 | G6PD | Glucose-6-Phosphate Dehydrogenase | Not assessed | Indeterminate (not in panel) |
 | HLA-A | HLA-A*31:01 | Not assessed | Indeterminate (not in panel) |
+
+**Phase note**: CYP2C19 \\*2/\\*17: genotype data cannot tell whether \\*2 and \\*17 are in cis or trans; in cis the alleles would be \\*1 plus a no-function haplotype carrying both. The reported phenotype is the same either way.
 
 ## Detected Variants
 
@@ -1630,7 +1666,7 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
   "data": {
     "gene_profiles": {
       "CYP2C19": {
-        "diplotype": "*17/*2",
+        "diplotype": "*2/*17",
         "phenotype": "Intermediate Metabolizer"
       },
       "CYP2D6": {

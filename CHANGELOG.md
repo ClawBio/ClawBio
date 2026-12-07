@@ -65,6 +65,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   no-function allele with an increased- or normal-function one (CYP2C19 \*2/\*17, \*3/\*17, \*4/\*17;
   CYP2D6 \*2/\*4, \*2/\*6) gives the same phenotype in either phase, so these now get the CPIC call.
   The rule stays conservative when both heterozygous variants are no- or decreased-function.
+  Released calls use CPIC star order (\*2/\*17), and when the genotype is one heterozygous
+  no-function allele plus one heterozygous normal- or increased-function allele, the Markdown and
+  HTML reports add a phase note: in cis the alleles would be \*1 plus a no-function haplotype, with
+  the same phenotype.
 - **The test suite no longer rewrites drug-repurposing-screen's demo data.** A fixture regenerated
   the bundle into the checked-in `demo/`, so every run modified three CSVs (pandas 3 writes some floats
   one digit shorter). `generate_demo_bundle.py` takes `--output-dir`, and the fixture uses a temporary one.
