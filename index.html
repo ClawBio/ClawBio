@@ -349,6 +349,34 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧪</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): bound DPYD phenotype when HapB3 or another reduced-function allele is detected with untested SNPs.</strong> A partially genotyped DPYD call with at least one detected decreased- or no-function allele collapsed to "Indeterminate" instead of using the activity score CPIC can still reach; <code style="font-size:0.85rem;">Normal/HapB3</code> with <code style="font-size:0.85rem;">*13</code> untested now reports "Intermediate or Poor Metabolizer (*13 not tested)" and routes fluorouracil and capecitabine to a caution dosing note, backed by a new Hypothesis property test. Contributed by @Imad2702.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1033 (closes #991) · merged · 6 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🌍</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(genome-compare): correct AIMs panel and withhold unconverged ancestry.</strong> The ancestry-informative-markers panel is corrected against 1000 Genomes Phase 3 superpopulation frequencies, dropping 7 markers that could not be matched reliably; the skill now reports ancestry as not estimated when the EM step fails to converge, instead of printing unfinished proportions, backed by a new known-answer test against the bundled ground truth. Contributed by @Imad2702.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1079 (closes #995) · merged · 6 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔌</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(just-prs-mcp): pin the server's Python and fastmcp major at launch.</strong> Every live run was failing with "Connection closed" because the unpinned launch command let <code style="font-size:0.85rem;">uvx</code> resolve a newer fastmcp that just-prs-mcp 0.3.1 refuses to start under; the launch command now pins Python 3.13 and <code style="font-size:0.85rem;">fastmcp&lt;4</code> explicitly. Contributed by @olesoloviov.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1077 (closes #1076) · merged · 6 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧱</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(genome-build-check): evidence-based GRCh37/GRCh38 check for human VCFs.</strong> A new skill reads contig lengths, the highest position per chromosome and any reference text in a VCF to call it GRCh37 or GRCh38, returning "indeterminate" or "conflicting" rather than guessing; meant to run ahead of tools such as clinical-variant-reporter and pharmgx-reporter that assume a build. Contributed by @m4cherif.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1083 · merged · 6 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>fix(affinity-proteomics): match demo UniProt accessions to their genes.</strong> Four Olink demo assays carried another protein's UniProt accession instead of their own; the demo CSV and its known-answer test now match each OlinkID to its correct accession, including relabelling GRO1 as CXCL1, UniProt's current primary name for it. Contributed by @camlloyd.</div>
@@ -388,34 +416,6 @@ clawbio run pharmgx --demo</pre>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>test(claw-metagenomics): add parser/pipeline tests and fix HUMAnN3 header parsing.</strong> claw-metagenomics gains unit, known-answer, property and mocked end-to-end tests for Bracken normalisation, RGI cut-off filtering and WHO BPPL tier classification; writing them exposed a real bug where <code style="font-size:0.85rem;">pd.read_csv</code>'s comment handling dropped HUMAnN3's <code style="font-size:0.85rem;">#&nbsp;Pathway</code> header and silently used the first data row as column names, now fixed. Contributed by @Imad2702.</div>
             <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1052 (closes #857) · merged · 5 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔗</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat: record what a run read as lineage-ready datasets.</strong> <code style="font-size:0.85rem;">result.json</code>'s <code style="font-size:0.85rem;">datasets</code> field moves from a free-form dict to a list of <code style="font-size:0.85rem;">{namespace, name, version}</code> entries so a lineage reader such as Marquez can draw what a run read; dnasp, snp-phewas, pubmed-summariser and just-prs-mcp move onto the new shape, recording PubMed and PGS Catalog with their query date and snp-phewas's data hosts by origin and release, while dnasp drops its own input file, which was never a read beyond <code style="font-size:0.85rem;">--input</code>. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1059, #1061, #1062, #1063, #1064 · merged · 4 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🗺️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(github): ask new-skill PRs for a Mermaid diagram.</strong> The pull request template now asks new-skill submissions for a Mermaid flowchart of inputs &rarr; steps &rarr; outputs, matching what the new-skill issue template already asks for; the section is deleted on every other PR. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1058 · merged · 4 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(audit): record each forwarded flag on the skill_run span.</strong> <code style="font-size:0.85rem;">skill_run</code> trace spans now carry one <code style="font-size:0.85rem;">clawbio.parameter.&lt;name&gt;</code> attribute per CLI flag a run was given, so a trace viewer such as Phoenix can show and filter on what shaped the run; a flag's path or ID value is redacted the same way the input file already is when <code style="font-size:0.85rem;">OPENINFERENCE_HIDE_INPUTS</code> is set. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1024 · merged · 4 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🚫</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(agents): ban skipping, sleeping or retrying a flaky test into passing.</strong> AGENTS.md's pytest conventions now say to fix a flaky test, never hide it behind a skip, a sleep or a rerun; if the cause can't be found, delete the test and say why in the PR. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1022 · merged · 3 December 2026</div>
           </div>
         </div>
       </div>
