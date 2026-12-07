@@ -2,14 +2,17 @@
 test_repro_bundle.py — Tests for the NutriGx reproducibility bundle.
 
 The bundle must reuse the shared clawbio.common reproducibility layer
-(write_commands_sh, write_environment_yml, write_checksums, sha256_file)
+(write_portable_commands_sh, write_environment_yml, write_checksums, sha256_file)
 and write artefacts into <output_dir>/reproducibility/ following the
 ClawBio-wide convention.
 """
 
 import json
+import subprocess
 import sys
 from pathlib import Path
+
+import yaml
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -46,9 +49,15 @@ def test_commands_sh_in_reproducibility_dir(tmp_path):
     cmd_path = output_dir / "reproducibility" / "commands.sh"
     assert cmd_path.exists()
     content = cmd_path.read_text()
+    flat = content.replace(" \\\n  ", " ")
     assert content.startswith("#!/usr/bin/env bash")
+    assert "CLAWBIO_ROOT" in content
     assert "nutrigx.py" in content
-    assert "--input" in content
+    assert '--input "$INPUT_FILE"' in flat
+    assert '--output "$OUTPUT_DIR"' in flat
+    assert '"${PYTHON:-python3}"' in content
+    assert not any(line.startswith("python ") for line in content.splitlines())
+    assert str(SKILL_DIR.parents[1]) not in content
     assert cmd_path.stat().st_mode & 0o111, "commands.sh must be executable"
 
 
@@ -59,7 +68,9 @@ def test_environment_yml_in_reproducibility_dir(tmp_path):
     content = env_path.read_text()
     assert "name: nutrigx" in content
     assert "python=3.12" in content
-    assert "clawbio==0.1.0" in content
+    assert "clawbio" not in content
+    parsed = yaml.safe_load(content)
+    assert parsed["name"] == "nutrigx"
 
 
 def test_checksums_are_outputs_only_and_resolve_from_output_dir(tmp_path):
@@ -75,16 +86,87 @@ def test_checksums_are_outputs_only_and_resolve_from_output_dir(tmp_path):
         assert common_sha256_file(target) == digest
     labels = [line.split("  ", 1)[1] for line in lines]
     assert "nutrigx_report.md" in labels
+    assert "reproducibility/commands.sh" in labels
+    assert "reproducibility/environment.yml" in labels
+    assert "reproducibility/provenance.json" in labels
     # Inputs are attested in provenance.json, not the sha256sum manifest.
     assert SYNTHETIC.name not in labels
     assert PANEL.name not in labels
 
 
-def test_commands_sh_verify_step_resolves(tmp_path):
-    output_dir = make_bundle(tmp_path)
-    content = (output_dir / "reproducibility" / "commands.sh").read_text()
-    assert "sha256sum -c reproducibility/checksums.sha256" in content
-    assert "sha256sum -c checksums.sha256" not in content
+def test_checksums_cover_result_json_and_figures_when_present(tmp_path):
+    output_dir = tmp_path / "out"
+    output_dir.mkdir()
+    (output_dir / "nutrigx_report.md").write_text("# report\n")
+    (output_dir / "result.json").write_text("{}\n")
+    (output_dir / "nutrigx_radar.png").write_bytes(b"radar")
+    (output_dir / "nutrigx_heatmap.png").write_bytes(b"heatmap")
+    repro_bundle.create_reproducibility_bundle(
+        input_file=str(SYNTHETIC),
+        output_dir=str(output_dir),
+        panel_path=str(PANEL),
+        args={"input": str(SYNTHETIC), "output": str(output_dir)},
+    )
+    lines = (output_dir / "reproducibility" / "checksums.sha256").read_text().strip().splitlines()
+    labels = {line.split("  ", 1)[1] for line in lines}
+    assert labels == {
+        "nutrigx_report.md",
+        "result.json",
+        "nutrigx_radar.png",
+        "nutrigx_heatmap.png",
+        "reproducibility/commands.sh",
+        "reproducibility/environment.yml",
+        "reproducibility/provenance.json",
+    }
+
+
+def test_checksums_skip_figures_when_no_figures_is_set(tmp_path):
+    output_dir = tmp_path / "out"
+    output_dir.mkdir()
+    (output_dir / "nutrigx_report.md").write_text("# report\n")
+    (output_dir / "result.json").write_text("{}\n")
+    (output_dir / "nutrigx_radar.png").write_bytes(b"stale")
+    repro_bundle.create_reproducibility_bundle(
+        input_file=str(SYNTHETIC),
+        output_dir=str(output_dir),
+        panel_path=str(PANEL),
+        args={"input": str(SYNTHETIC), "output": str(output_dir), "no_figures": True},
+    )
+    lines = (output_dir / "reproducibility" / "checksums.sha256").read_text().strip().splitlines()
+    labels = {line.split("  ", 1)[1] for line in lines}
+    assert "nutrigx_radar.png" not in labels
+    assert "result.json" in labels
+
+
+def test_cli_run_writes_result_json_before_checksums(tmp_path):
+    out_dir = tmp_path / "cli_out"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(SKILL_DIR / "nutrigx.py"),
+            "--input",
+            str(SYNTHETIC),
+            "--output",
+            str(out_dir),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+    checksum_path = out_dir / "reproducibility" / "checksums.sha256"
+    lines = checksum_path.read_text().strip().splitlines()
+    by_label = dict(reversed(line.split("  ", 1)) for line in lines)
+    for expected in (
+        "nutrigx_report.md",
+        "result.json",
+        "nutrigx_radar.png",
+        "nutrigx_heatmap.png",
+        "reproducibility/commands.sh",
+        "reproducibility/environment.yml",
+        "reproducibility/provenance.json",
+    ):
+        assert expected in by_label, f"{expected} missing from checksums.sha256"
+        assert common_sha256_file(out_dir / expected) == by_label[expected]
 
 
 def test_missing_report_raises(tmp_path):
@@ -139,8 +221,9 @@ def test_commands_sh_is_valid_bash_and_takes_input_from_a_variable(tmp_path):
     output_dir = make_bundle(tmp_path)
     script = output_dir / "reproducibility" / "commands.sh"
     content = script.read_text()
+    flat = content.replace(" \\\n  ", " ")
     assert "<your_genetic_file>" not in content, "angle brackets are shell redirections"
-    assert '--input "$INPUT_FILE"' in content
+    assert '--input "$INPUT_FILE"' in flat
     assert "--panel" not in content, "no custom panel was used"
     subprocess.run(["bash", "-n", str(script)], check=True)
 
@@ -156,7 +239,8 @@ def test_commands_sh_requires_panel_when_a_custom_panel_was_used(tmp_path):
         args={"input": str(SYNTHETIC), "output": str(output_dir), "panel": str(PANEL)},
     )
     content = (output_dir / "reproducibility" / "commands.sh").read_text()
-    assert '--panel "$PANEL_FILE"' in content
+    flat = content.replace(" \\\n  ", " ")
+    assert '--panel "$PANEL_FILE"' in flat
     assert str(PANEL) not in content, "the panel path must not be recorded"
 
 
