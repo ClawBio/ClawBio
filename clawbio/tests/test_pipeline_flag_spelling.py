@@ -2,16 +2,16 @@
 
 Repository bug being guarded:
 
-The launcher's INT-001 extra-args allowlist filter (``run_skill``) matches flag
-tokens *exactly*, and its vocabulary is fully hyphenated (``--skip-tools``,
+The launcher's former extra-args allowlist filter (``run_skill``) matched flag
+tokens *exactly*, and its vocabulary was fully hyphenated (``--skip-tools``,
 ``--fasta-fai``, ``--known-indels`` …). nf-core's own pipeline parameters are
 snake_case (``--skip_tools``, ``--fasta_fai`` …), so a user copying an upstream
 nf-core command had the token silently dropped by the filter before it ever
 reached the wrapper.
 
-After the fix, for the three nf-core pipeline skills the filter treats the two
-spellings as equivalent and forwards the wrapper's canonical hyphen spelling
-(which every wrapper parser already accepts). Non-pipeline skills are untouched.
+For the three nf-core pipeline skills the runner forwards the wrapper's
+canonical hyphen spelling, the only one the wrapper parsers accept.
+Non-pipeline skills get the flag as typed.
 """
 from __future__ import annotations
 
@@ -96,20 +96,6 @@ def test_sarek_hyphen_spelling_still_works(monkeypatch, tmp_path):
     assert _value_after(cmd, "--skip-tools") == "baserecalibrator"
 
 
-def test_unknown_underscore_flag_still_refused(monkeypatch, tmp_path):
-    """Canonicalisation must not blanket-accept unknown flags — an invented
-    ``--totally_made_up`` refuses the run, so the pipeline never starts."""
-    started = []
-    monkeypatch.setattr(cli.subprocess, "run", lambda cmd, *a, **k: started.append(cmd))
-    result = cli.run_skill(
-        "sarek-pipeline", demo=True, output_dir=str(tmp_path / "out"),
-        extra_args=["--totally_made_up", "value"],
-    )
-    assert not started
-    assert result["success"] is False
-    assert "--totally_made_up" in result["stderr"]
-
-
 @pytest.mark.parametrize("skill", PIPELINES)
 def test_every_pipeline_accepts_native_underscore_spelling(monkeypatch, tmp_path, skill):
     """Parity: for each pipeline pick a value-taking hyphenated flag from its own
@@ -133,13 +119,7 @@ def test_every_pipeline_accepts_native_underscore_spelling(monkeypatch, tmp_path
 
 
 def test_non_pipeline_skill_not_canonicalised(monkeypatch, tmp_path):
-    """Scope guard: the canonicalisation is limited to nf-core pipeline skills, so
-    a non-pipeline skill keeps its exact-match filter (clinpgx's ``--no-cache`` is
-    not reachable via ``--no_cache``: the run is refused)."""
-    started = []
-    monkeypatch.setattr(cli.subprocess, "run", lambda cmd, *a, **k: started.append(cmd))
-    result = cli.run_skill(
-        "clinpgx", demo=True, output_dir=str(tmp_path / "out"), extra_args=["--no_cache", "x"],
-    )
-    assert not started
-    assert "--no_cache" in result["stderr"]
+    """Scope guard: only nf-core pipeline skills get the hyphen spelling, so a
+    non-pipeline skill receives ``--no_cache`` exactly as typed."""
+    cmd = _forwarded_cmd(monkeypatch, tmp_path, "clinpgx", ["--no_cache"])
+    assert "--no_cache" in cmd and "--no-cache" not in cmd

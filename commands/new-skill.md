@@ -165,7 +165,7 @@ skill to AGENTS.md by hand.
 - Make sure `trigger_keywords` in the skill's SKILL.md frontmatter cover the phrases
   users will actually type (minimum 3), since that is what agents route on
 - Register the script in the `SKILLS` dict in `clawbio/cli.py` (script path, demo_args,
-  description, allowed_extra_flags). The catalog takes the skill's `cli_alias` from there,
+  description). The catalog takes the skill's `cli_alias` from there,
   and its `demo_command` becomes `python clawbio.py run <alias> --demo`
 - Run `python scripts/generate_catalog.py`
 - Confirm the new entry appears with the right `cli_alias` and `demo_command`:

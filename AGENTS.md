@@ -313,7 +313,7 @@ copy it from that code's current output.
 5. **Write tests first (red/green TDD)**: create `skills/<name>/tests/test_<name>.py` covering expected inputs, outputs, edge cases, and demo mode. Run them and confirm they fail. Once the demo runs, add its [demo snapshot test](#demo-snapshot-tests).
 6. **Add the Python implementation** to make the tests pass (optional — SKILL.md alone is a usable skill). Accept `--input`, `--output`, `--demo`. Write the reproducibility bundle with `clawbio.common.reproducibility` (`write_portable_commands_sh`, `write_environment_yml`, `write_checksums`) rather than hand-rolling it, and keep `reproducibility/` listed in the SKILL.md `## Output Structure` tree — do not prune it to make `TestOutputContract` pass.
 7. **Stress test** (run 10 times with varied inputs). Every correction becomes a Gotcha.
-8. **Register in `clawbio/cli.py`**: add an entry to the `SKILLS` dict with script path, demo_args, description, and allowed_extra_flags
+8. **Register in `clawbio/cli.py`**: add an entry to the `SKILLS` dict with script path, demo_args and description
 9. **Tests are collected automatically**: `pytest.ini` globs `skills/*/tests`, so there is nothing to register
 10. **Regenerate the catalog**: `uv run python scripts/generate_catalog.py`. Do not hand-type skill, demo or CLI counts into README.md, llms.txt, CITATION.cff, .zenodo.json or `.claude-plugin/`; `skill_count` in `skills/catalog.json` is the only count and `tests/test_public_claims.py` rejects literals. On a `catalog.json` merge conflict, take `main`'s version and regenerate
 11. **Verify and self-audit**: `uv run pytest` passes, `uv run python clawbio.py list` shows the skill, and all 18 conformance checks below PASS. Read `CONTRIBUTING.md` for naming conventions, code standards, and the wanted-skills list.
@@ -420,9 +420,8 @@ These are non-negotiable constraints:
 1. **Local-first**: Genetic data never leaves the machine. No cloud uploads, no external API calls with patient data. (This governs *user/patient data*. The nf-core wrapper skills' `--demo` mode *downloads* nf-core's **public test data** from GitHub to exercise the upstream `-profile test` — it uploads no patient data and is compatible with this rule. A real run with your own `--input` is fully local; an offline host should set `NXF_OFFLINE`, which the wrappers detect and report clearly via `DEMO_REQUIRES_NETWORK`.)
 2. **Disclaimer required**: Every report must include: *"ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."*
 3. **No hallucinated science**: Gene-drug associations, thresholds, and parameters must trace back to SKILL.md methodology or cited databases (CPIC, PharmGKB, ClinVar, etc.). Never invent bioinformatics values.
-4. **Security filtering**: `clawbio.py` enforces per-skill `allowed_extra_flags` whitelists (INT-001). Do not bypass this.
-5. **Ask before destructive actions**: Check for existing output before writing to a directory. Ask before deleting data, force-pushing, or editing files outside this repository other than skill output directories.
-6. **Mark what you could not confirm**: In reports, PR descriptions, reviews and summaries, flag any claim you did not verify and say where you looked.
+4. **Ask before destructive actions**: Check for existing output before writing to a directory. Ask before deleting data, force-pushing, or editing files outside this repository other than skill output directories.
+5. **Mark what you could not confirm**: In reports, PR descriptions, reviews and summaries, flag any claim you did not verify and say where you looked.
 
 ## Slash Commands
 

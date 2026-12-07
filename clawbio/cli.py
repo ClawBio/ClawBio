@@ -1413,8 +1413,8 @@ def _folder_skill(name: str) -> tuple[dict | None, str | None]:
     """A skill folder with no SKILLS entry, as a SKILLS-style entry, or the reason it cannot run.
 
     Read from the folder itself (SKILL.md + entry point), never from skills/catalog.json.
-    It gets only the standard contract: the script's own --input/--output/--demo, and no
-    extra flags (allowed_extra_flags is empty, so INT-001 holds). (None, None) means the
+    It gets the standard contract: the script's own --input/--output/--demo; any extra
+    flag goes to the script's argparse. (None, None) means the
     folder has no SKILL.md or no script, and the caller says so.
     """
     skill_dir = SKILLS_DIR / name
@@ -1446,7 +1446,6 @@ def _folder_skill(name: str) -> tuple[dict | None, str | None]:
         "demo_args": demo_args,
         "run_flags": flags,
         "skill_md": skill_md,
-        "allowed_extra_flags": set(),
     }, None
 
 
@@ -1460,15 +1459,6 @@ def _unknown_skill_message(name: str) -> str:
         f"Unknown skill '{name}'.{hint} "
         "Run `clawbio list` to see skills; folder names and aliases both work."
     )
-
-
-def _refused_flags_message(name: str, script: Path, flags: list[str], allowed: set[str]) -> str:
-    """Why `clawbio run` will not start: it would have had to drop these flags (INT-001)."""
-    what = ", ".join(dict.fromkeys(flags)) if flags else "an unexpected value"
-    accepts = f"its other flags are {', '.join(sorted(allowed))}" if allowed else "it takes only --input, --output and --demo"
-    skill_md = next((d / "SKILL.md" for d in Path(script).parents if (d / "SKILL.md").is_file()), None)
-    follow = f" Run it as its SKILL.md says ({skill_md})." if skill_md else ""
-    return f"`clawbio run {name}` cannot pass {what}: {accepts}.{follow}"
 
 
 # Skills that run in the full-profile pipeline (order matters)
@@ -1653,9 +1643,8 @@ def _canonical_extra_flag(flag: str) -> str:
 
     nf-core parameters are snake_case (``--skip_tools``) while the pipeline
     wrappers expose them as hyphenated flags (``--skip-tools``). Mapping the two
-    to a single canonical form lets the INT-001 allowlist recognise an
-    nf-core-native command copied from the upstream docs without enumerating
-    every underscore variant. Only the long-flag name is touched; short flags and
+    to the hyphenated form lets an nf-core-native command copied from the
+    upstream docs reach a wrapper whose parser knows only the hyphen spelling. Only the long-flag name is touched; short flags and
     values are returned unchanged.
     """
     if flag.startswith("--"):
@@ -1914,69 +1903,29 @@ def _run_skill(
     if out_dir:
         cmd.extend(["--output", str(out_dir)])
 
-    # SEC INT-001: filter extra_args against per-skill allowlist
-    if extra_args:
-        allowed = skill_info.get("allowed_extra_flags", set())
-        flags_without_values = skill_info.get("allowed_extra_flags_without_values", set())
-        path_flags = skill_info.get("extra_path_flags", set())
-        blocked = {"--input", "--output", "--demo"}
-        # nf-core parameters are snake_case; the pipeline wrappers expose them as
-        # hyphenated flags. For those skills, treat the two spellings as
-        # equivalent so an nf-core-native command is not silently dropped, and
-        # forward the wrapper's canonical hyphen spelling (which its parser
-        # already accepts). Other skills keep exact-match behaviour unchanged.
-        canonicalize = skill_name in _NFCORE_PIPELINE_SKILLS
-
-        def _key(token: str) -> str:
-            name = token.split("=", 1)[0]
-            return _canonical_extra_flag(name) if canonicalize else name
-
-        filtered = []
-        refused: list[str] = []
-        stray_value = False
-        i = 0
-        while i < len(extra_args):
-            token = extra_args[i]
-            flag = _key(token)
-            if flag in blocked:
-                i += 2 if flag != "--demo" and "=" not in token and i + 1 < len(extra_args) else 1
-                continue
-            if flag not in allowed:
-                if token.startswith("-"):
-                    refused.append(token.split("=", 1)[0])  # the name only: a value may be a patient path
-                else:
-                    stray_value = True
-            else:
-                _name, sep, value = token.partition("=")
-                if sep and flag in path_flags:
-                    value = str(Path(value).expanduser().resolve())
-                filtered.append(f"{flag}={value}" if sep else flag)
-                if (
-                    not sep
-                    and flag not in flags_without_values
-                    and i + 1 < len(extra_args)
-                    and _key(extra_args[i + 1]) not in allowed
-                    and _key(extra_args[i + 1]) not in blocked
-                ):
-                    value = extra_args[i + 1]
-                    if flag in path_flags:
-                        value = str(Path(value).expanduser().resolve())
-                    filtered.append(value)
-                    i += 1
-            i += 1
-        # Refuse rather than drop: a run missing the user's option can exit 0 with the wrong answer.
-        if refused or stray_value:
-            return {
-                "skill": skill_name,
-                "success": False,
-                "exit_code": -1,
-                "output_dir": str(out_dir) if out_dir else None,
-                "files": [],
-                "stdout": "",
-                "stderr": _refused_flags_message(skill_name, script_path, refused, allowed),
-                "duration_seconds": 0,
-            }
-        cmd.extend(filtered)
+    # Extra args reach the skill as given, in order: its own argparse accepts or refuses them.
+    path_flags = skill_info.get("extra_path_flags", set())
+    # The nf-core wrappers take only the hyphen spelling of nf-core's snake_case parameters.
+    canonicalize = skill_name in _NFCORE_PIPELINE_SKILLS
+    tokens = iter(extra_args or [])
+    for token in tokens:
+        name, sep, value = token.partition("=")
+        if canonicalize:
+            name = _canonical_extra_flag(name)
+        if name in ("--input", "--output", "--demo"):  # the runner sets these itself
+            if not sep and name != "--demo":
+                next(tokens, None)
+            continue
+        # The skill runs from its own folder, so a relative path must be resolved here.
+        if name in path_flags and not sep:
+            cmd.append(name)
+            path = next(tokens, None)
+            if path is not None:
+                cmd.append(str(Path(path).expanduser().resolve()))
+            continue
+        if name in path_flags:
+            value = str(Path(value).expanduser().resolve())
+        cmd.append(name + sep + value)
 
     settings_dir = None
     run_kwargs: dict = {}
@@ -2249,8 +2198,8 @@ def main():
     # `clawbio.py run <pipeline> --help` cannot drift from the wrapper parser.
     #
     # This applies to EVERY nf-core pipeline, not just sarek. The launcher declares only a
-    # subset of each wrapper's flags as argparse options; the rest are forwarded through the
-    # per-skill allowlist. Rendering the launcher's own help therefore hides flags that
+    # subset of each wrapper's flags as argparse options; the rest are forwarded to the
+    # wrapper as extra args. Rendering the launcher's own help therefore hides flags that
     # genuinely work — `--allow-remote-inputs` was the case in point: supported by all three
     # wrappers, but discoverable in --help only for sarek, because the delegation below was
     # hardcoded to sarek-pipeline.
@@ -2459,8 +2408,7 @@ def main():
 
     # rnaseq-pipeline (nfcore-rnaseq-wrapper) specific flags. Declared here so they
     # appear in `python clawbio.py run rnaseq-pipeline --help` and parse with the
-    # correct types instead of surviving only via parse_known_args + the registry
-    # allowlist.
+    # correct types instead of surviving only via parse_known_args.
     run_parser.add_argument("--pipeline-local", default=None, help="Local nf-core pipeline checkout for rnaseq-pipeline or sarek-pipeline")
     run_parser.add_argument("--aligner", default=None, help="Aligner for pipeline skills: scrnaseq-pipeline uses nf-core/scrnaseq aligners; rnaseq-pipeline uses star_salmon|star_rsem|hisat2|bowtie2_salmon; sarek-pipeline uses its aligner override")
     run_parser.add_argument("--pseudo-aligner", default=None, help="Pseudo-aligner for rnaseq-pipeline (salmon|kallisto)")

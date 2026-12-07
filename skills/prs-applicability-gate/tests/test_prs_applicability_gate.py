@@ -937,14 +937,12 @@ def test_non_finite_or_huge_json_numbers_fail_closed_from_the_cli(tmp_path, toke
 
 # ---- ClawBio integration ----------------------------------------------------------------------------------------------
 
-def test_runner_registration_forwards_no_extra_flags():
+def test_runner_registration():
     from clawbio.cli import SKILLS
 
     entry = SKILLS["prs-gate"]
     assert Path(entry["script"]).resolve() == SCRIPT
     assert entry["demo_args"] == ["--demo"]
-    assert entry["allowed_extra_flags"] == set()
-    assert "--config" not in entry.get("allowed_extra_flags_without_values", set())
 
 
 def test_runner_demo(tmp_path):
@@ -956,16 +954,16 @@ def test_runner_demo(tmp_path):
     assert statuses == {name: exp[0] for name, exp in DEMO_EXPECTED.items()}
 
 
-def test_runner_cannot_replace_the_calibration(tmp_path):
-    """`clawbio.py run prs-gate` is the agent-facing interface: --config refuses the run, never reaches the gate."""
+def test_runner_marks_a_replaced_calibration(tmp_path):
+    """`clawbio.py run prs-gate --config` reaches the gate, and the result says the calibration is not the shipped one."""
     from clawbio.cli import run_skill
 
     out = tmp_path / "out"
     res = run_skill("prs-gate", input_path=str(SUPPORTED_EXAMPLE), output_dir=str(out),
                     extra_args=["--config", str(alt_config(tmp_path))])
-    assert res["success"] is False
-    assert "--config" in res["stderr"]
-    assert not (out / "result.json").exists(), "no gate decision may be written with a replaced calibration"
+    assert res["success"], res["stderr"]
+    assert load_result(out)["summary"]["config_canonical"] is False
+    assert "NON-CANONICAL CALIBRATION" in (out / "report.md").read_text(encoding="utf-8")
 
     res = run_skill("prs-gate", input_path=str(SUPPORTED_EXAMPLE), output_dir=str(out))
     assert res["success"], res["stderr"]

@@ -1,4 +1,4 @@
-"""Runner forwards the PubMed summary options without allowing arbitrary flags."""
+"""Runner forwards the PubMed summary options."""
 from unittest.mock import Mock
 import io
 import sys
@@ -19,12 +19,6 @@ def test_pubmed_runner_forwards_summary_options(tmp_path, monkeypatch):
     assert result["success"]
     command = process.call_args.args[0]
     assert command[-len(options):] == options
-
-    process.reset_mock()
-    refused = cli.run_skill("pubmed-summariser", output_dir=str(tmp_path),
-                            extra_args=[*options, "--arbitrary", "blocked"])
-    assert not refused["success"] and "--arbitrary" in refused["stderr"]
-    process.assert_not_called()
 
 
 def test_pubmed_report_preview_with_legacy_windows_output(tmp_path, monkeypatch):

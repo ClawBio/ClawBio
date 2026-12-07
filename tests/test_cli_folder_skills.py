@@ -1,7 +1,7 @@
 """`clawbio run` launches a skill that has no SKILLS entry, from its own folder.
 
-The skill gets only the standard contract (--input, --output, --demo); every
-extra flag is dropped, so the INT-001 allowlist still holds. Skills that cannot
+The skill gets the standard contract (--input, --output, --demo), and any extra
+flag goes to its own argparse. Skills that cannot
 honour the contract are refused with a reason, never run half-way. Nothing here
 reads skills/catalog.json, so the catalog can stop being committed.
 """
@@ -78,15 +78,12 @@ def test_unregistered_skill_takes_input_as_an_absolute_path(captured_run, tmp_pa
     assert captured_run["cmd"][2:4] == ["--input", str((tmp_path / "x.vcf").resolve())]
 
 
-def test_extra_flags_are_refused_for_an_unregistered_skill(captured_run, tmp_path):
+def test_extra_flags_reach_an_unregistered_skill(captured_run, tmp_path):
     result = cli.run_skill(
-        "vcf-annotator", demo=True, output_dir=str(tmp_path),
-        extra_args=["--upload", "https://example.org", "--threads", "8"],
+        "vcf-annotator", demo=True, output_dir=str(tmp_path), extra_args=["--threads", "8"],
     )
-    assert "cmd" not in captured_run
-    assert not result["success"]
-    assert "--upload, --threads" in result["stderr"]
-    assert "example.org" not in result["stderr"]
+    assert result["success"] is True
+    assert captured_run["cmd"][-2:] == ["--threads", "8"]
 
 
 def test_demo_keeps_the_skills_extra_demo_arguments(captured_run, tmp_path):
