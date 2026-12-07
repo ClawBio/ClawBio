@@ -1341,6 +1341,21 @@ SKILLS = {
         },
         "accepts_genotypes": False,
     },
+    "perturb-audit": {
+        "script": SKILLS_DIR / "perturb-audit" / "perturb_audit.py",
+        "demo_args": ["--demo"],
+        "description": "Perturbation Response Audit — cross-dataset agreement, shared patterns, specificity and signed cancellation",
+        "allowed_extra_flags": {
+            "--no-plots", "--no-pca", "--resume", "--checkpoint-dir", "--seed",
+            "--checkpoint-queries", "--null-batch-size", "--pca-parallel-threshold",
+            "--min-shared-genes", "--min-responding-genes", "--min-targets-for-decision",
+            "--null-targets-per-query", "--min-null-for-weight", "--null-plot-samples",
+            "--list-capabilities",
+        },
+        "allowed_extra_flags_without_values": {"--no-plots", "--no-pca", "--resume", "--list-capabilities"},
+        "extra_path_flags": {"--checkpoint-dir"},
+        "accepts_genotypes": False,
+    },
     "repurposing": {
         "script": SKILLS_DIR / "drug-repurposing-screen" / "drug_repurposing_screen.py",
         "demo_args": ["--demo"],

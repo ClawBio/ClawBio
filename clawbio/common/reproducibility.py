@@ -117,7 +117,7 @@ def write_portable_commands_sh(
         if arg.anchor in ("repo_root", "auto") and repo_root_resolved is not None:
             try:
                 rel = p.resolve().relative_to(repo_root_resolved)
-                return f'"$CLAWBIO_ROOT/{rel}"'
+                return f'"$CLAWBIO_ROOT/{rel.as_posix()}"'
             except ValueError:
                 pass
         if arg.anchor == "output_dir":
@@ -125,13 +125,13 @@ def write_portable_commands_sh(
                 return '"$OUTPUT_DIR"'
             try:
                 rel = p.relative_to(output_dir)
-                return f'"$OUTPUT_DIR/{rel}"'
+                return f'"$OUTPUT_DIR/{rel.as_posix()}"'
             except ValueError:
                 pass
-        return f'"{p}"'
+        return f'"{p.as_posix()}"'
 
     rendered = [render_arg(a) for a in command.args]
-    script_ref = f'"$CLAWBIO_ROOT/{command.script_path}"'
+    script_ref = f'"$CLAWBIO_ROOT/{command.script_path.as_posix()}"'
 
     parts = [f'"${{PYTHON:-python3}}" {script_ref}'] + rendered
     if len(parts) <= 2:
