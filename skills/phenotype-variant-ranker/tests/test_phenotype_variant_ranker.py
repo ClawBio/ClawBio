@@ -295,6 +295,19 @@ def test_candidates_missing_gene_column_is_rejected(tmp_path):
         pvr.load_candidates(p)
 
 
+def test_reference_with_wrong_delimiter_gives_clear_error(tmp_path):
+    import gzip
+    p = tmp_path / "phenomix_results.tsv.gz"
+    with gzip.open(p, "wt", encoding="utf-8") as f:  # tab-separated, but .gz files are read as comma
+        f.write("ctd\tmodel_id\thpo_id\tCellType\testimate\tp\tq\n")
+    with pytest.raises(ValueError, match="missing column"):
+        pvr._read_phenomix(p, None)
+    g = tmp_path / "genes_to_phenotype.txt"
+    g.write_text("gene_symbol,hpo_id,hpo_name,frequency,disease_id\n")
+    with pytest.raises(ValueError, match="missing column"):
+        pvr._read_g2p(g)
+
+
 # --------------------------------------------------------------------------- #
 # End to end
 # --------------------------------------------------------------------------- #

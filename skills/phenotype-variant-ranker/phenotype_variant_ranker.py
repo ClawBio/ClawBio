@@ -263,12 +263,27 @@ def ensure_reference_file(source: dict, cache_dir: Path) -> Path:
     return target
 
 
+def _require_columns(path: Path, found: list[str] | None, required: tuple[str, ...], delimiter: str) -> None:
+    missing = [c for c in required if c not in (found or [])]
+    if missing:
+        name = "tab" if delimiter == "\t" else "comma"
+        raise ValueError(
+            f"{path.name}: missing column(s) {', '.join(missing)} when read as {name}-separated. "
+            "The file format may have changed upstream; check the delimiter and header."
+        )
+
+
 def _read_phenomix(path: Path, terms: set[str] | None) -> list[dict]:
+    # The upstream release file phenomix_results.tsv.gz (MSTExplorer v0.1.10) is comma-separated
+    # despite its .tsv name. The bundled demo slice (.tsv, not gzipped) is tab-separated.
     gz = path.suffix == ".gz"
     opener = gzip.open if gz else open
+    delimiter = "," if gz else "\t"
     rows = []
     with opener(path, "rt", encoding="utf-8", newline="") as f:
-        for r in csv.DictReader(f, delimiter="," if gz else "\t"):
+        reader = csv.DictReader(f, delimiter=delimiter)
+        _require_columns(path, reader.fieldnames, PHENOMIX_FIELDS, delimiter)
+        for r in reader:
             if terms is None or r["hpo_id"] in terms:
                 rows.append({k: r[k] for k in PHENOMIX_FIELDS})
     return rows
@@ -278,6 +293,7 @@ def _read_g2p(path: Path) -> list[dict]:
     rows = []
     with open(path, encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f, delimiter="\t")
+        _require_columns(path, reader.fieldnames, G2P_FIELDS, "\t")
         has_line = "source_line" in (reader.fieldnames or [])
         for i, r in enumerate(reader):
             row = {k: r[k] for k in G2P_FIELDS}
