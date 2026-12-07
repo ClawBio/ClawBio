@@ -51,9 +51,6 @@ metadata:
     alias: prs-gate
     demo_args:
     - --demo
-    # No allowed_extra_flags, deliberately: the gate's --config (an alternative
-    # calibration) is not forwarded, so a run through `clawbio run` always uses the
-    # shipped config/calibration.yaml and an agent cannot swap its thresholds.
     accepts_genotypes: false
   openclaw:
     requires:
@@ -186,10 +183,9 @@ python clawbio.py run prs-gate --demo
 Exit status is 0 whenever a decision was written, ABSTAIN included; usage errors (missing input file, unusable
 `--config`) exit 2 without writing a decision.
 
-`--config` (an alternative calibration file) exists only on the direct script, for expert calibration research.
-Its results carry `config_canonical: false`, a NON-CANONICAL CALIBRATION banner in `report.md` and a warning on
-stderr. It is deliberately **not** forwarded by `clawbio.py run prs-gate`, the interface an agent uses: the alias
-has an empty `allowed_extra_flags`, so the runner drops the flag, and a test proves the shipped calibration is used.
+`--config` (an alternative calibration file) is for expert calibration research. Its results carry
+`config_canonical: false`, a NON-CANONICAL CALIBRATION banner in `report.md` and a warning on stderr, whether the
+gate is run directly or through `clawbio.py run prs-gate`. Without `--config` the shipped calibration is used.
 
 ## Demo
 

@@ -174,7 +174,7 @@ These are intentional design decisions that eliminate entire vulnerability class
 
 | Severity | ID | Category | Finding | File | Lines | Recommendation |
 |----------|-----|----------|---------|------|-------|----------------|
-| ~~**HIGH**~~ **FIXED** | INT-001 | Command Injection | `extra_args` passes arbitrary CLI flags to subprocess unfiltered | clawbio.py | 174-175 | **Fixed**: per-skill `allowed_extra_flags` allowlist; core flags (`--input`, `--output`, `--demo`) always blocked |
+| ~~**HIGH**~~ **FIXED** | INT-001 | Command Injection | `extra_args` passes arbitrary CLI flags to subprocess unfiltered | clawbio.py | 174-175 | **Fixed**: per-skill `allowed_extra_flags` allowlist; core flags (`--input`, `--output`, `--demo`) always blocked. **Allowlist removed 2026-12-07**: skills run from an argv list with no shell, so a flag cannot inject a command; the network callers (Telegram bot, MCP server) are gone; each skill's own argparse now accepts or refuses extra flags. Core flags are still dropped |
 | ~~**HIGH**~~ **FIXED** | INT-002 | Path Traversal | Orchestrator `--skill` arg concatenated to path without validation | orchestrator.py | 199 | **Fixed**: rejects `/`, `\`, `..` in skill name + `resolve()` check that path stays within `SKILLS_DIR` |
 | **MEDIUM** | INT-003 | Info Disclosure | Error messages include full filesystem paths, sent to Telegram | clawbio.py | 129, 138, 209 | Sanitize paths before returning to external channels |
 | LOW | INT-004 | Keyword Collision | `"compare"` and `"ibs"` are overly broad orchestrator keywords | orchestrator.py | 67-72 | Use multi-word keywords; add word-boundary matching |
