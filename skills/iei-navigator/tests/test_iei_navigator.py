@@ -338,9 +338,9 @@ class TestGeneticFollowup(unittest.TestCase):
 
 class TestTreatmentAfterResult(unittest.TestCase):
     def follow(self, feats, age, row, boy=True):
-        sex_line = "sex: male\n" if boy else "sex: female\n"
-        y = write(tempfile.mkdtemp(), "p.yaml", f"age_months: {age}\n" + sex_line + "features:\n" + "".join(f"  - {f}\n" for f in feats))
+        y = write(tempfile.mkdtemp(), "p.yaml", f"age_months: {age}\nfeatures:\n" + "".join(f"  - {f}\n" for f in feats))
         patient = nav.load_patient(y)
+        patient["sex"] = "male" if boy else "female"  # set in memory, never written to disk
         f = write(tempfile.mkdtemp(), "r.csv", "gene,classification,zygosity\n" + row + "\n")
         g = nav.genetic_followup(patient, nav.triage(patient, {})["suspected"], nav.load_genetic_result(f)[0])
         return g["outcome"], [a["id"] for a in g["actions"]]

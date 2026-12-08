@@ -3,6 +3,7 @@
 They need pytest, Hypothesis and inline-snapshot, so they are skipped when the skill runs on its own with
 `python3 -m unittest discover -s tests` (standard library only).
 """
+import math
 import sys
 import tempfile
 import unittest
@@ -62,7 +63,7 @@ def test_an_implausible_or_non_finite_value_is_never_scored(test, value):
     labs, warnings = load([(test, value, unit)])
     if test in labs:
         v = labs[test]
-        assert v == v and v <= nav.PLAUSIBLE_MAX[test]  # finite and plausible
+        assert math.isfinite(v) and v <= nav.PLAUSIBLE_MAX[test]  # finite and plausible
     else:
         assert warnings
 
