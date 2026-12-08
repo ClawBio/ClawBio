@@ -64,8 +64,9 @@ def _read(path: Path):
                 chrom = _chrom(ident.group(1)) if ident else None
                 if chrom and length:
                     contigs.setdefault(chrom, set()).add(int(length.group(1)))
-                if "assembly=" in line:
-                    hint_lines.append(re.search(r"assembly=([^,>]+)", line).group(1))
+                assembly = re.search(r"assembly=([^,>]+)", line)
+                if assembly:  # an empty assembly= carries no hint
+                    hint_lines.append(assembly.group(1))
             elif line.startswith(("##reference=", "##assembly=")):
                 hint_lines.append(line.split("=", 1)[1].strip())
             elif not line.startswith("#") and line.strip():
