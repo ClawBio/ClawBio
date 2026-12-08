@@ -11,7 +11,6 @@ import sys
 from itertools import combinations
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 SKILL_DIR = Path(__file__).resolve().parent

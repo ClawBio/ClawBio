@@ -575,11 +575,17 @@ def test_engine_runs_after_copy_to_unrelated_directory_without_project_imports(t
     script = tmp_path / "perturb_audit_engine.py"
     shutil.copyfile(portable.__file__, script)
     output = tmp_path / "demo_report"
+    isolated_code = """
+import runpy
+import sys
+
+module = runpy.run_path(sys.argv[1])
+effects, contexts = module["make_demo_inputs"]()
+report = module["compare_paired_sources"](effects, contexts, compute_pca=False)
+module["save_paired_source_report"](report, sys.argv[2])
+"""
     completed = subprocess.run(
-        [sys.executable, "-I", "-c",
-         "import runpy,sys; m=runpy.run_path(sys.argv[1]); e,c=m['make_demo_inputs'](); "
-         "r=m['compare_paired_sources'](e,c,compute_pca=False); m['save_paired_source_report'](r,sys.argv[2])",
-         str(script), str(output)],
+        [sys.executable, "-I", "-c", isolated_code, str(script), str(output)],
         cwd=tmp_path, capture_output=True, text=True, timeout=120,
     )
     assert completed.returncode == 0, completed.stdout + completed.stderr
