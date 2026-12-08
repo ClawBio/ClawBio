@@ -18,20 +18,20 @@ FX = Path(__file__).resolve().parent / "fixtures"
 STANDING = [
     "Results describe classified reads only. A group with a lower classified share has less complete profiles.",
     "No covariate or batch adjustment. Results are associations only.",
-    "Database coverage. Taxa absent from the reference are invisible, and capped Kraken2 indexes such as "
-    "Standard-8 trade some sensitivity and accuracy for size.",
-    "Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle Eastern) "
-    "microbiomes. This is a team statement, no source yet.",
-    "Alpha diversity uses a single rarefaction draw, which adds sampling noise (rarefying: Weiss et al. 2017; "
-    "caveats: McMurdie & Holmes 2014).",
-    "The 50,000 gate is adapted from Ferretti et al. 2018, who gated post-QC reads. Here it counts summed Bracken "
-    "new_est_reads, a different quantity.",
-    "Differential abundance uses one simplified CLR (pseudocount 0.5), not ALDEx2. CLR values are relative to "
-    "each sample's geometric mean, not absolute abundances.",
-    "The minimum group size and the negative-control placeholder rule are proposed defaults. No negative-control "
-    "failure limit is set yet. See Defaults awaiting sign-off.",
-    "Independence was checked only through subject_id. Samples with different subject_ids are assumed "
-    "independent.",
+    ("Database coverage. Taxa absent from the reference are invisible, and capped Kraken2 indexes such as "
+    "Standard-8 trade some sensitivity and accuracy for size."),
+    ("Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle Eastern) "
+    "microbiomes. This is a team statement, no source yet."),
+    ("Alpha diversity uses a single rarefaction draw, which adds sampling noise (rarefying: Weiss et al. 2017; "
+    "caveats: McMurdie & Holmes 2014)."),
+    ("The 50,000 gate is adapted from Ferretti et al. 2018, who gated post-QC reads. Here it counts summed Bracken "
+    "new_est_reads, a different quantity."),
+    ("Differential abundance uses one simplified CLR (pseudocount 0.5), not ALDEx2. CLR values are relative to "
+    "each sample's geometric mean, not absolute abundances."),
+    ("The minimum group size and the negative-control placeholder rule are proposed defaults. No negative-control "
+    "failure limit is set yet. See Defaults awaiting sign-off."),
+    ("Independence was checked only through subject_id. Samples with different subject_ids are assumed "
+    "independent."),
     "Results apply to this cohort only and do not transfer to other populations.",
     "No health claim about any participant follows from any species or diversity difference.",
     "No health claim follows from any species or diversity difference.",

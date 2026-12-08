@@ -20,10 +20,10 @@ SPREAD = SKILL_DIR / "examples" / "unequal_spread"
 
 DEMO_WARNINGS = [
     "1 sample(s) excluded: A07: reads < 50,000 (summed new_est_reads = 30,000)",
-    "Negative control NC1 flagged by the placeholder rule (proposed default), no failure limit set yet. It has "
+    ("Negative control NC1 flagged by the placeholder rule (proposed default), no failure limit set yet. It has "
     "4,000 classified reads vs median passing-sample depth 122,959 (3.3%). Top species: Cutibacterium acnes "
     "(69.3%); Enterobacter cloacae (1.6%); Streptococcus salivarius (1.5%). Batch-level warning only. No samples "
-    "were excluded because of it",
+    "were excluded because of it"),
     'Group "C" has 2 passing samples (< 5): insufficient evidence, left out of all tests',
 ]
 
