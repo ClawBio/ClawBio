@@ -580,7 +580,7 @@ def test_runner_security_filter_preserves_allowed_value_starting_with_dash(
         stdout = ""
         stderr = ""
 
-    def fake_run(cmd, capture_output, text, timeout, cwd, env=None):
+    def fake_run(cmd, capture_output, text, timeout, cwd):
         captured["cmd"] = cmd
         return Proc()
 
