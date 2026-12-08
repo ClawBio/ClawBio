@@ -79,14 +79,10 @@ def test_demo_checksums_verify(tmp_path):
         assert subprocess.run(cmd, cwd=out, capture_output=True).returncode == 0
 
 
-@pytest.mark.skip(reason="left out on purpose: demo_outputs snapshots every text file, including reads/, and "
-                         "the read profiler's demo report records which of kraken2, bracken and fastp are on "
-                         "PATH and their versions (see that skill's own skipped snapshot). The merged "
-                         "report.md copies that text verbatim, so it differs between machines too "
-                         "(test_demo_report_changes_only_in_stage_1_text_when_tools_differ).")
-@pytest.mark.demo_snapshot
-def test_demo_output_matches_snapshot(tmp_path):  # pragma: no cover
-    pass
+# No demo snapshot test: the read profiler's demo report records which of kraken2, bracken and fastp are on
+# PATH and their versions, and the merged report.md copies that text verbatim, so a snapshot would differ
+# between machines. The demo is pinned instead by the three tests above: both stages run and rerun
+# identically, only the stage 1 tool text changes when the tools differ, and the checksums verify.
 
 
 _HAVE_TOOLS = bool(shutil.which("kraken2") and shutil.which("bracken") and os.environ.get("KRAKEN2_DB")
