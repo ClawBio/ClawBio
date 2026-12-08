@@ -9,6 +9,7 @@ import hashlib
 import importlib
 import json
 import sys
+import tempfile
 import time
 from collections import Counter
 from pathlib import Path
@@ -46,7 +47,8 @@ DEFAULT_BATCH_SIZE = 200
 DEFAULT_TIMEOUT = 30
 RATE_INTERVAL = 1.0 / 15.0
 DEFAULT_CACHE_TTL = 86400
-DEFAULT_CACHE_DIR = Path.home() / ".clawbio" / "variant_annotation_cache"
+# Temp, not ~/.clawbio: `clawbio run --sandbox` allows writes only to --output and temp.
+DEFAULT_CACHE_DIR = Path(tempfile.gettempdir()) / "clawbio_cache" / "variant_annotation"
 USER_AGENT = f"ClawBio-VariantAnnotation/{SKILL_VERSION}"
 
 CLINVAR_PATHOGENIC_TERMS = {

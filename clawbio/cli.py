@@ -249,8 +249,8 @@ def format_pharmgx_preview(report_text: str, report_path: str):
         if len(row) < 4:
             continue
         gene, _, diplotype, phenotype = row[:4]
-        # Split off "(X/Y SNPs tested)" qualifier from diplotype for cleaner display
-        dip_match = re.match(r'^(.+?)\s*(\(\d/\d SNPs tested\))?$', diplotype)
+        # Split off "(X/Y SNPs tested[; M not tested])" qualifier from diplotype for cleaner display
+        dip_match = re.match(r'^(.+?)\s*(\(\d+/\d+ SNPs tested(?:; [^()]+ not tested)?\))?$', diplotype)
         dip_core = dip_match[1] if dip_match else diplotype
         dip_note = f" {DIM}{dip_match[2]}{RESET}" if dip_match and dip_match[2] else ""
         # Preserve the report's phenotype, including uncertainty and coverage
@@ -341,6 +341,13 @@ SKILLS = {
         "script": SKILLS_DIR / "analyze-fasta" / "analyze_fasta.py",
         "demo_args": ["--demo"],
         "description": "Single FASTA analyzer (auto-detect nucleotide/protein, GC, ORFs, MW, pI, GRAVY)",
+        "allowed_extra_flags": set(),
+        "accepts_genotypes": False,
+    },
+    "genome-build-check": {
+        "script": SKILLS_DIR / "genome-build-check" / "genome_build_check.py",
+        "demo_args": ["--demo"],
+        "description": "Which build is a human VCF on (GRCh37/GRCh38)? Evidence-based, refuses to guess",
         "allowed_extra_flags": set(),
         "accepts_genotypes": False,
     },
@@ -1972,6 +1979,7 @@ def _run_skill(
         cmd.extend(filtered)
 
     settings_dir = None
+    run_kwargs: dict = {}
     if sandbox:
         srt = shutil.which("srt")
         if not srt:
@@ -1991,6 +1999,10 @@ def _run_skill(
         settings.write_text(json.dumps(_srt_settings(out_dir)), encoding="utf-8")
         # --debug is what names the blocked hosts; _split_srt_debug takes its lines back out.
         cmd = [srt, "--debug", "--settings", str(settings), "--", *cmd]
+        # numba caches beside the library's source (.venv), which srt keeps read-only.
+        env = {**os.environ}
+        env.setdefault("NUMBA_CACHE_DIR", str(Path(tempfile.gettempdir()) / "clawbio_cache" / "numba"))
+        run_kwargs["env"] = env
 
     # Run subprocess
     t0 = time.time()
@@ -2001,6 +2013,7 @@ def _run_skill(
             text=True,
             timeout=timeout,
             cwd=str(script_path.parent),
+            **run_kwargs,
         )
         duration = round(time.time() - t0, 2)
     except subprocess.TimeoutExpired:
