@@ -398,7 +398,6 @@ def test_demo_is_machine_independent(mrp, tools, fake_tools, fake_db, tmp_path, 
     assert res["data"]["parameters"]["threads"] == 1
     assert res["status"].startswith("not run") and not fake_tools.calls
     assert res["data"]["database"]["source"] == "not given"
-    import re
     assert re.search(r"--threads[\s\\]+1\b", (out / "reproducibility" / "commands.sh").read_text())
 
 
@@ -719,26 +718,26 @@ def test_profiled_run_limitations_are_short(mrp, fake_tools_fastp, fake_db, pair
 
 STANDING = [
     "A high classified share does not mean the reads were classified correctly.",
-    "Higher thresholds raise precision but sharply lower the classified share on capped databases "
-    "(Wright et al. 2023). No published threshold exists for this database.",
-    "Database coverage. A capped Kraken2 database such as Standard-8 loses sensitivity, and taxa absent from the "
-    "reference are invisible.",
-    "Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle Eastern) "
-    "microbiomes. This is a team statement, no source yet.",
+    ("Higher thresholds raise precision but sharply lower the classified share on capped databases "
+    "(Wright et al. 2023). No published threshold exists for this database."),
+    ("Database coverage. A capped Kraken2 database such as Standard-8 loses sensitivity, and taxa absent from the "
+    "reference are invisible."),
+    ("Reference genomes under-represent infant, maternal/vaginal and non-Western (including Middle Eastern) "
+    "microbiomes. This is a team statement, no source yet."),
     "Not deduplicated. Duplicate reads in a metagenome can be real abundance.",
     "Some human reads stay unclassified. A capped database keeps only a subset of human minimizers.",
-    "Human reads can be assigned to microbial taxa whose reference genomes contain human contamination "
-    "(Gihawi et al. 2023).",
-    "Homo sapiens reads (Kraken2 estimate) is not an alignment-based host measure. It is estimated from this "
-    "run's reads, not taken from run metadata.",
-    "Hostile host-read removal not run. Host reads stay in the FASTQ, and only the Homo sapiens row is dropped "
-    "from bracken/.",
-    "Kraken2 confidence, Bracken threshold, read-length rule and both warn-only read QC gates are proposed "
-    "defaults. See Defaults awaiting sign-off.",
+    ("Human reads can be assigned to microbial taxa whose reference genomes contain human contamination "
+    "(Gihawi et al. 2023)."),
+    ("Homo sapiens reads (Kraken2 estimate) is not an alignment-based host measure. It is estimated from this "
+    "run's reads, not taken from run metadata."),
+    ("Hostile host-read removal not run. Host reads stay in the FASTQ, and only the Homo sapiens row is dropped "
+    "from bracken/."),
+    ("Kraken2 confidence, Bracken threshold, read-length rule and both warn-only read QC gates are proposed "
+    "defaults. See Defaults awaiting sign-off."),
     "No unclassified-share limit is set. No sample is excluded for a low classified share.",
     "Paired counts are fragments (read pairs). Single-end counts are reads.",
-    "The classified share still includes misassigned reads, and species with few reads are the most likely "
-    "false positives.",
+    ("The classified share still includes misassigned reads, and species with few reads are the most likely "
+    "false positives."),
 ]
 
 
