@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import html
 import importlib.metadata
+import math
 import shlex
 from pathlib import Path
 
@@ -42,7 +43,7 @@ def _fmt(x, nd: int = 3) -> str:
         return "-"
     if isinstance(x, (int, np.integer)):
         return f"{int(x)}"
-    if x != x:  # NaN
+    if math.isnan(x):
         return "NaN"
     return f"{x:.{nd}f}" if abs(x) >= 10 ** (-nd) or x == 0 else f"{x:.2e}"
 
@@ -178,9 +179,9 @@ def small_group_warnings(res: dict) -> list[str]:
 def design_warnings(res: dict) -> list[str]:
     if not res["design_abstain"]:
         return []
-    return ["insufficient evidence: paired/repeated design not supported in v0.1. subject_id repeats among "
+    return [("insufficient evidence: paired/repeated design not supported in v0.1. subject_id repeats among "
             f"the compared samples: {', '.join(res['repeats'])}. No comparison was tested, and no sample was "
-            "dropped to keep one per subject"]
+            "dropped to keep one per subject")]
 
 
 def beta_abstain_warnings(res: dict) -> list[str]:
@@ -260,10 +261,10 @@ UNRAREFIED_DA_TEXT = ("Differential abundance uses unrarefied counts, so deeper 
 ZERO_GUARD_TEXT = ("Sparse table. An absent group gets a zero-floor CLR value ranked by its other zeros, so the zero "
                    f"guard abstains on species seen in few samples. See {DEFAULTS_TITLE}.")
 PRESENCE_ABSENCE_TEXT = "Presence/absence calls report detection only. The gap between CLR medians is not an effect size."
-PERMDISP_TEXTS = ("PERMDISP abstention (p < {p:g}) is a conservative team rule, not a published one (basis: Anderson & "
-                  "Walsh 2013). With small groups, a non-significant PERMDISP does not show equal spread.",
-                  "PERMDISP blocks only the PERMANOVA verdict. Alpha-diversity and CLR results can still differ "
-                  "because of a spread difference alone.")
+PERMDISP_TEXTS = (("PERMDISP abstention (p < {p:g}) is a conservative team rule, not a published one (basis: Anderson & "
+                  "Walsh 2013). With small groups, a non-significant PERMDISP does not show equal spread."),
+                  ("PERMDISP blocks only the PERMANOVA verdict. Alpha-diversity and CLR results can still differ "
+                  "because of a spread difference alone."))
 # Method limits that hold on every run are documented once in SKILL.md ("Method limits (apply to every run)"),
 # not printed in each report (team decision, 5 Dec 2026); what no run assesses is listed in the run guide,
 # docs/microbiome-cohort-stats.md "Not assessed in any run" (6 Dec 2026; SKILL.md is at its 500-line limit).
@@ -648,9 +649,9 @@ def composition_intro(res: dict) -> list[str]:
     else:
         shown = (f"All {k} species have their own colour (no more than {top}, the display choice), so there is "
                  "no Other species bar.")
-    lines = [f"Species-level relative abundance in the {n} passing samples. Controls and excluded samples are "
+    lines = [(f"Species-level relative abundance in the {n} passing samples. Controls and excluded samples are "
              f"left out. {how} {shown} A group bar is the mean of its samples' percentages (mean of proportions, "
-             "not pooled reads)."]
+             "not pooled reads).")]
     small = [g for g, v in comp["group_means"].items() if v["below_min"]]
     if small:
         lines.append("Below the minimum group size, described only and hatched in the group figure: "
@@ -672,7 +673,7 @@ def composition_table(res: dict) -> tuple[list[str], list[list[str]]]:
         v = gm[g]
         return f"{g} (n={v['n']}, below minimum group size)" if v["below_min"] else f"{g} (n={v['n']})"
 
-    headers = ["Species", f"All passing samples (n={len(comp['per_sample'])})"] + [head(g) for g in gm]
+    headers = ["Species", (f"All passing samples (n={len(comp['per_sample'])})")] + [head(g) for g in gm]
     def pct(v: float) -> str:  # present but below the display precision is not shown as absent
         return "<0.1%" if 0 < v < 0.05 else f"{v:.1f}%"
 
@@ -693,13 +694,13 @@ def composition_markdown(res: dict) -> list[str]:
     comp = res["composition"]
     L = ["", f"## {COMP_TITLE}", ""]
     if comp.get("status") != "described":
-        return L + [f"Taxonomic composition: {comp['status']}."]
+        return L + [(f"Taxonomic composition: {comp['status']}.")]
     for line in composition_intro(res):
         L += [line, ""]
     L += [f"- {c}" for c in composition_caveats(res)] + [""]
     L += _md_table(*composition_table(res)) + [""]
     for name, cap in COMP_FIG_CAPTIONS.items():
-        L += [f"![{cap.format(top=comp['top_n'])}](figures/{name})", ""]
+        L += [(f"![{cap.format(top=comp['top_n'])}](figures/{name})"), ""]
     L.append("Every species per sample: tables/composition_relative_abundance.csv. Group means: "
              "tables/composition_group_mean.csv.")
     return L
@@ -955,7 +956,7 @@ def render_markdown(res: dict, summary: dict, items: dict, is_demo: bool,
     from datetime import datetime, timezone
 
     prm = res["params"]
-    L = [f"# {TITLE}", "", f"**Date**: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
+    L = [f"# {TITLE}", "", (f"**Date**: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}"),
          f"**Skill**: {SKILL_NAME} v{version}"]
     L += [f"**{k}**: {_md_note(v) if k.startswith('Cohort note') else v}" for k, v in items.items()]
     L += ["", "## Sample QC", ""]
@@ -978,8 +979,8 @@ def render_markdown(res: dict, summary: dict, items: dict, is_demo: bool,
     # alpha
     a = res["alpha"]
     if res["kind"] == "metaphlan":
-        L += ["", "## Alpha diversity", "", "Alpha diversity: not assessed (MetaPhlAn percentages are not read "
-              "counts and cannot be rarefied; v0.1)."]
+        L += ["", "## Alpha diversity", "", ("Alpha diversity: not assessed (MetaPhlAn percentages are not read "
+              "counts and cannot be rarefied; v0.1).")]
     elif "rarefaction_depth" in a:
         L += ["", f"## Alpha diversity (rarefied to {a['rarefaction_depth']:,} reads, one draw, seed {prm['seed']}; "
               "Gini-Simpson = 1 − Σp²)", "", rarefaction_depth_text(res), ""]
@@ -1006,7 +1007,7 @@ def render_markdown(res: dict, summary: dict, items: dict, is_demo: bool,
         else:
             L.append(f"Alpha diversity group test: {a['status']}.")
     else:
-        L += ["", "## Alpha diversity", "", f"Alpha diversity: {a['status']}."]
+        L += ["", "## Alpha diversity", "", (f"Alpha diversity: {a['status']}.")]
 
     # beta
     b = res["beta"]
@@ -1014,17 +1015,17 @@ def render_markdown(res: dict, summary: dict, items: dict, is_demo: bool,
     if b.get("status") == "tested":
         pc = b["pcoa"]
         axes = " / ".join(f"{v:.1f}%" for v in pc["percent_explained_axes_1_2"]) or "none (all distances 0)"
-        L += [f"## Beta diversity (Bray-Curtis; PCoA axes 1-2: {axes} of positive eigenvalues; "
-              f"{pc['n_negative_eigenvalues']} negative eigenvalues)", ""]
-        L += _md_table(["Test", "Groups", "PERMANOVA pseudo-F", f"p ({prm['permutations']} perm.)", "BH q",
+        L += [(f"## Beta diversity (Bray-Curtis; PCoA axes 1-2: {axes} of positive eigenvalues; "
+              f"{pc['n_negative_eigenvalues']} negative eigenvalues)"), ""]
+        L += _md_table(["Test", "Groups", "PERMANOVA pseudo-F", (f"p ({prm['permutations']} perm.)"), "BH q",
                         "PERMDISP F", "PERMDISP p (spatial median)", "Verdict"], beta_rows(res))
         L.append("")
         L += beta_notes(res, summary)
         if pcoa_not_drawn(res):
             L += ["", PCOA_NOT_DRAWN]
     else:
-        L += ["## Beta diversity", "", f"Beta diversity (PERMANOVA, PERMDISP; {prm['permutations']} permutations, "
-              f"seed {prm['seed']}, spatial median): {b['status']}."]
+        L += ["## Beta diversity", "", (f"Beta diversity (PERMANOVA, PERMDISP; {prm['permutations']} permutations, "
+              f"seed {prm['seed']}, spatial median): {b['status']}.")]
 
     # differential abundance
     da = res["da"]
@@ -1048,7 +1049,7 @@ def render_markdown(res: dict, summary: dict, items: dict, is_demo: bool,
         if da_figure_note(res):
             L += ["", da_figure_note(res)]
     else:
-        L += ["## Differential abundance", "", f"Differential abundance: {da['status']}."]
+        L += ["## Differential abundance", "", (f"Differential abundance: {da['status']}.")]
 
     L += ["", "## Methods and settings", ""] + [f"- {x}" for x in methods_items(res)]
     L += [""] + defaults_markdown(res)
@@ -1577,7 +1578,7 @@ def _html_beta(res: dict, summary: dict, figs: dict[str, Path]) -> str:
         parts.append(_p_html(f"Bray-Curtis; PCoA axes 1-2: {axes} of positive eigenvalues; "
                              f"{pc['n_negative_eigenvalues']} negative eigenvalues."))
         rows = [r[:-1] + [_Raw(_status_html(r[-1]))] for r in beta_rows(res)]
-        parts.append(_table("t-beta", ["Test", "Groups", "PERMANOVA pseudo-F", f"p ({prm['permutations']} perm.)",
+        parts.append(_table("t-beta", ["Test", "Groups", "PERMANOVA pseudo-F", (f"p ({prm['permutations']} perm.)"),
                                        "BH q", "PERMDISP F", "PERMDISP p (spatial median)", "Verdict"], rows,
                             num_cols=(2, 3, 4, 5, 6), cell_class={1: "nw", 7: "res"}))
         parts += [_p_html(x) for x in beta_notes(res, summary)]
@@ -1652,8 +1653,8 @@ def _html_da(res: dict, figs: dict[str, Path]) -> str:
 def _html_reproducibility(items: dict, version: str, tables: list[Path]) -> str:
     files = [("reproducibility/commands.sh", "replays this run: bash reproducibility/commands.sh"),
              ("reproducibility/environment.yml", "Python package versions used"),
-             ("reproducibility/checksums.sha256", "SHA-256 of every output file; verify with "
-              "cd <output folder> && sha256sum -c reproducibility/checksums.sha256")]
+             ("reproducibility/checksums.sha256", ("SHA-256 of every output file; verify with "
+              "cd <output folder> && sha256sum -c reproducibility/checksums.sha256"))]
     files += [(f"tables/{p.name}", "table") for p in sorted(tables, key=lambda p: p.name)]
     rows = "".join(f'<li><a href="{_e(f)}"><code>{_e(f)}</code></a> {_e(d)}</li>' for f, d in files)
     meta = (f'<dl class="mcs-meta"><dt>Skill</dt><dd>{_e(SKILL_NAME)} v{_e(version)}</dd>'

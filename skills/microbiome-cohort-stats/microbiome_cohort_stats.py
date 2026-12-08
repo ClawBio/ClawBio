@@ -863,10 +863,10 @@ def defaults_awaiting_signoff(res: dict) -> list[dict]:
         ("Minimum group size", f"{MIN_GROUP_SIZE} passing samples per group"),
         ("Negative-control flag rule (placeholder)", NEG_CONTROL_PLACEHOLDER_RULE.split(" (")[0]),
         ("Positive-control handling", POSITIVE_CONTROL_HANDLING),
-        ("Differential-abundance zero guard k", f"k = max({MIN_GROUP_SIZE}, ceil(n_higher / 2)) samples with "
-                                                f"count > 0 in the group called higher{k_run}"),
-        ("Classified-share gap for the coverage warning", f"{COVERAGE_GAP_PP:g} percentage points between "
-                                                          "group medians"),
+        ("Differential-abundance zero guard k", (f"k = max({MIN_GROUP_SIZE}, ceil(n_higher / 2)) samples with "
+                                                f"count > 0 in the group called higher{k_run}")),
+        ("Classified-share gap for the coverage warning", (f"{COVERAGE_GAP_PP:g} percentage points between "
+                                                          "group medians")),
         ("PERMDISP small-sample bias adjustment", "on" if PERMDISP_BIAS_ADJUST else "off"),
     ]
     with_basis = [

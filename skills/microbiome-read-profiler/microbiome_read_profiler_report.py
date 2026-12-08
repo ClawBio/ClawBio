@@ -207,8 +207,8 @@ def confidence_warnings(res: dict) -> list[str]:
     p = res["params"]
     if p["confidence"] == 0:
         return []
-    return [f"Kraken2 confidence {p['confidence']} differs from Kraken2's default 0; on a capped "
-            "database this can discard most reads. Check the classified share column."]
+    return [(f"Kraken2 confidence {p['confidence']} differs from Kraken2's default 0; on a capped "
+            "database this can discard most reads. Check the classified share column.")]
 
 
 def housekeeping_notices(res: dict) -> list[str]:
@@ -361,12 +361,12 @@ def confidence_caveats(res: dict) -> list[str]:
     p = res["params"]
     t = p["bracken_threshold"]
     if p["confidence"] == 0:
-        out = [f"Kraken2 confidence 0 (Kraken2's default; {PROPOSED}). No minimum share of a read's k-mers has to "
-               "support the assigned taxon.",
-               "The classified share is an upper bound that includes misassigned reads, and species with few "
-               "reads are the most likely false positives."]
+        out = [(f"Kraken2 confidence 0 (Kraken2's default; {PROPOSED}). No minimum share of a read's k-mers has to "
+               "support the assigned taxon."),
+               ("The classified share is an upper bound that includes misassigned reads, and species with few "
+               "reads are the most likely false positives.")]
     else:
-        out = [f"Kraken2 confidence {p['confidence']}, set by the user (the {PROPOSED} is 0)."]
+        out = [(f"Kraken2 confidence {p['confidence']}, set by the user (the {PROPOSED} is 0).")]
     ran = [r for r in res["records"] if r["species_taxa_kraken2"] is not None and r["species_taxa_bracken"] is not None]
     removed = [r for r in ran if r["species_taxa_kraken2"] > r["species_taxa_bracken"]]
     if len(ran) == 1 and removed:
@@ -417,8 +417,8 @@ def limitations(res: dict) -> list[str]:
             out.append(f"The bin-to-Q mapping is unverified, and the binned cut-off is a {PROPOSED}.")
         if any(r.get("quality_placeholder") for r in qc):
             out.append("Where quality scores are placeholders, fastp's quality filter is not meaningful.")
-        out += [f"fastp ran with its own defaults. Its minimum read length of 15 (fastp default, {PROPOSED}) is "
-                "below the k-mer length of standard Kraken2 builds.",
+        out += [(f"fastp ran with its own defaults. Its minimum read length of 15 (fastp default, {PROPOSED}) is "
+                "below the k-mer length of standard Kraken2 builds."),
                 f"polyG trimming {_polyg_counts(res)}. fastp's rule is in Read QC settings."]
         if any(r.get("total_fragments") is not None for r in qc):
             out.append("The Homo sapiens estimate is computed after fastp and depends on read QC.")
@@ -496,8 +496,8 @@ def render_markdown(res: dict, summary: dict, data: dict, items: dict, out_label
     L.append("")
     L += ["## Read QC (fastp)", "", f"Status: {read_qc_line(res)}. Not deduplicated.", ""]
     L += _md_table(QC_HEADERS, qc_rows(res)) + [""]
-    L += ["Pairs are read pairs (reads for single-end). fastp keeps a pair only when both mates pass. The Bracken "
-          "kmer_distrib is chosen from the read lengths after trimming when fastp ran.", ""]
+    L += [("Pairs are read pairs (reads for single-end). fastp keeps a pair only when both mates pass. The Bracken "
+          "kmer_distrib is chosen from the read lengths after trimming when fastp ran."), ""]
     if data["read_qc"]["settings"]:
         L += ["### Read QC settings", ""] + _md_table(["Setting", "Value", "Label", "Note"], settings_rows(data)) + [""]
     L += ["## Classification (Kraken2 + Bracken)", ""] + _md_table(CLASS_HEADERS, class_rows(res)) + [""]
@@ -648,7 +648,7 @@ def write_repro_bundle(out: Path, args, input_path: Path, sheet_path: Path | Non
                                               else None)
         conda.append(f"{t}={ver}" if ver else t)
     env = write_environment_yml(out, "clawbio-microbiome-read-profiler",
-                                pip_deps=[f"pandas=={_pkg_version('pandas')}"], conda_deps=conda,
+                                pip_deps=[(f"pandas=={_pkg_version('pandas')}")], conda_deps=conda,
                                 channels=["conda-forge", "bioconda"])
     checks = write_checksums([Path(x).resolve() for x in (*outputs, commands, env)], out, anchor=out)
     return [commands, env, checks]

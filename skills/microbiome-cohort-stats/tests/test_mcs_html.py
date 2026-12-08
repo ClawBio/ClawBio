@@ -82,7 +82,7 @@ def test_html_requests_no_external_resource(demo_out):
     assert not re.search(r"""\s(?:src|href|srcset|action|poster)\s*=\s*["']?\s*(?:https?:)?//""", h, re.I)
     assert not re.search(r"""url\(\s*["']?\s*(?:https?:)?//""", h, re.I)
     assert "@import" not in h and "@font-face" not in h
-    assert all(tag == "<script>" for tag in re.findall(r"<script[^>]*>", h)), "no script src"
+    assert all(tag.lower() == "<script>" for tag in re.findall(r"<script[^>]*>", h, re.I)), "no script src"
     assert re.findall(r"<link[^>]*>", h) == []
 
 

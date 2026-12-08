@@ -232,7 +232,7 @@ def detect_interleaved(path: Path, probe: int = INTERLEAVE_PROBE_RECORDS) -> boo
             if len(ids) >= probe:
                 break
     except FastqError:
-        pass
+        pass  # a broken file is reported by the full scan (scan_interleaved); decide on the records read so far
     usable = len(ids) - len(ids) % 2
     if usable < 2:
         return False
@@ -304,7 +304,7 @@ def quality_is_placeholder(paths: list[Path], probe: int = QUALITY_PROBE_RECORDS
                 if i + 1 >= probe:
                     break
         except FastqError:
-            pass
+            pass  # a broken file is reported by the full scan; use the records read before the error
     return len(chars) == 1
 
 
@@ -319,7 +319,7 @@ def quality_characters(paths: list[Path], probe: int = QUALITY_PROBE_RECORDS) ->
                 if i + 1 >= probe:
                     break
         except FastqError:
-            pass
+            pass  # a broken file is reported by the full scan; use the records read before the error
     return bytes(sorted(chars)).decode("ascii", errors="replace")
 
 

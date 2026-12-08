@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import math
-import shutil
 import sys
 from pathlib import Path
 
@@ -447,8 +446,8 @@ def test_standing_classified_reads_and_unrarefied_da_limits_live_in_skill_md_not
     in each report. The demo has no profiling record, so neither is triggered."""
     md, h = report(demo_out()), (demo_out() / "report.html").read_text()
     skill = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text()
-    for s in ("Results describe classified reads only. A group with a lower classified share has less complete "
-              "profiles.",
+    for s in (("Results describe classified reads only. A group with a lower classified share has less complete "
+              "profiles."),
               "Differential abundance uses unrarefied counts, so deeper samples detect more low-count species."):
         assert s not in md and s not in h
         assert s in skill

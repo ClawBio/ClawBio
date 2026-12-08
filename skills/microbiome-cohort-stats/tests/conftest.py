@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import os
 import shutil
 import sys
 from pathlib import Path
@@ -45,7 +44,7 @@ class _Lazy:
 
     def __getattr__(self, attr):
         if not self._path.exists():
-            raise FileNotFoundError(f"{self._path.name} does not exist yet (red phase)")
+            raise AttributeError(f"{self._path.name} does not exist yet (red phase)")
         return getattr(_load(self._name, self._path), attr)
 
 
