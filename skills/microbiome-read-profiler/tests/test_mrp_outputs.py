@@ -269,11 +269,27 @@ def test_datasets_record_database(mrp, fake_tools, fake_db, paired_dir, tmp_path
     assert params["confidence"] == 0.0 and params["bracken_threshold"] == 10 and params["bracken_level"] == "S"
 
 
-def test_next_step_command_printed(mrp, fake_tools, fake_db, paired_dir, tmp_path, capsys):
+def test_next_step_command_printed(mrp, fake_tools, fake_db, paired_dir, tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(mrp.report, "cohort_stats_installed", lambda: True)
     out = tmp_path / "o"
     _run(mrp, "--input", paired_dir, "--kraken2-db", fake_db, "--output", out)
     printed = capsys.readouterr().out
     assert "microbiome_cohort_stats.py" in printed and "--input" in printed and "bracken" in printed
+    assert "microbiome_cohort_stats.py" in (out / "report.md").read_text()
+
+
+def test_next_step_not_offered_without_cohort_stats(mrp, fake_tools, fake_db, paired_dir, tmp_path, capsys,
+                                                    monkeypatch):
+    """A checkout without microbiome-cohort-stats gets no command it cannot run (PR #1133 audit)."""
+    monkeypatch.setattr(mrp.report, "cohort_stats_installed", lambda: False)
+    out = tmp_path / "o"
+    _run(mrp, "--input", paired_dir, "--kraken2-db", fake_db, "--output", out)
+    printed = capsys.readouterr().out
+    md = (out / "report.md").read_text()
+    html = (out / "report.html").read_text()
+    for text in (printed, md, html):
+        assert "microbiome_cohort_stats.py" not in text
+        assert mrp.report.COHORT_NOT_INSTALLED in text
 
 
 def test_deterministic_outputs(mrp, fake_tools, fake_db, paired_dir, tmp_path):
@@ -303,11 +319,30 @@ def test_demo_files_are_regenerated_identically(tmp_path):
         assert (tmp_path / f.name).read_bytes() == f.read_bytes(), f.name
 
 
-@pytest.mark.skip(reason="left out on purpose: the demo report records which of kraken2, bracken and fastp are "
-                         "on PATH and their versions, so it differs between machines (CI has none of them)")
-@pytest.mark.demo_snapshot
-def test_demo_output_matches_snapshot(tmp_path):  # pragma: no cover
-    pass
+# No demo snapshot test: the demo report records which of kraken2, bracken and fastp are on PATH and their
+# versions, so a snapshot would differ between machines (CI has none of them). This test pins the parts of the
+# demo that are the same on every machine instead.
+def test_demo_outputs_that_do_not_depend_on_the_machine(mrp, tmp_path):
+    """Expected values come from the demo generator (microbiome_read_profiler_make_demo.py): demoA and demoB are
+    paired (200 and 150 pairs), demoC interleaved (120 pairs), demoD an interleaved file truncated on purpose.
+    --demo never uses a Kraken2 database, so no sample is profiled on any machine."""
+    out = tmp_path / "demo"
+    assert _run(mrp, "--demo", "--output", out) == 0
+    res = _result(out)
+    samples = {s["sample_id"]: s for s in res["data"]["samples"]}
+    assert sorted(samples) == ["demoA", "demoB", "demoC", "demoD"]
+    assert [samples[s]["layout"] for s in sorted(samples)] == ["paired", "paired", "interleaved", "interleaved"]
+    assert samples["demoD"]["status"] == "excluded" and samples["demoD"]["reason_code"] == "truncated_gzip"
+    assert all(samples[s]["status"] == "not run" for s in ("demoA", "demoB", "demoC"))
+    assert res["input_checksum"].startswith("sha256:") and len(res["input_checksum"]) == len("sha256:") + 64
+    md = (out / "report.md").read_text()
+    assert "SYNTHETIC random reads, not from any organism or person" in md
+    assert "| demoD |" in md and "excluded: truncated_gzip" in md
+    for name in ("commands.sh", "environment.yml", "checksums.sha256"):
+        assert (out / "reproducibility" / name).is_file()
+    for line in (out / "reproducibility" / "checksums.sha256").read_text().splitlines():
+        digest, rel = line.split(maxsplit=1)
+        assert hashlib.sha256((out / rel.lstrip("*")).read_bytes()).hexdigest() == digest, rel
 
 
 def test_no_classified_reads_skips_bracken(mrp, tools, fake_tools, fake_db, paired_dir, tmp_path, monkeypatch):
