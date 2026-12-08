@@ -54,10 +54,6 @@ uv run python clawbio.py run pharmgx --demo
 
 Library calls, slash commands, every demo, running on your own data, tests and per-skill dependencies: [docs/usage.md](docs/usage.md).
 
-<p align="center">
-  <img src="img/clawbio-demo.gif" alt="ClawBio GWAS Lookup demo — querying 9 genomic databases from the terminal" width="700">
-</p>
-
 ---
 
 <a id="what-clawbio-does-today"></a>
