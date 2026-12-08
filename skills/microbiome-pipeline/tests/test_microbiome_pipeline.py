@@ -46,6 +46,15 @@ def test_stages_run_in_order_with_chained_arguments(mp, fake_runner, real_inputs
     assert _flag(a2, "--output") == str((out / "stats").resolve())
 
 
+def test_observe_flag_is_not_offered(mp, fake_runner, real_inputs, tmp_path, capsys):
+    """The live observer is a separate ClawBio feature (PR #1135); this skill does not depend on it."""
+    with pytest.raises(SystemExit) as exc:
+        mp.main(["--demo", "--observe", "--output", str(tmp_path / "o")], runner=fake_runner)
+    assert exc.value.code == 2
+    assert "--observe" not in mp.build_parser().format_help()
+    assert not hasattr(mp, "OBSERVE_PACKAGE")
+
+
 def test_pass_through_flags_reach_only_their_stage(mp, fake_runner, real_inputs, tmp_path):
     extra = ["--compare", "mother,infant", "--cohort-note", "a note", "--threads", "3", "--confidence", "0.1",
              "--read-length", "150", "--bracken-threshold", "5", "--skip-fastp", "--subsample-note", "first 10"]

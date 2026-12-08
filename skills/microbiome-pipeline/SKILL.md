@@ -198,13 +198,10 @@ You are **Microbiome Pipeline**, a specialised ClawBio agent that chains two mic
 uv run python skills/microbiome-pipeline/microbiome_pipeline.py \
   --input <fastq_dir/> --metadata <sheet.csv> --kraken2-db <k2_db_dir> --output <dir> \
   [--compare A,B] [--cohort-note TEXT] [--threads N] [--confidence C] [--read-length N] \
-  [--bracken-threshold N] [--skip-fastp] [--subsample-note TEXT] [--check] [--observe]
+  [--bracken-threshold N] [--skip-fastp] [--subsample-note TEXT] [--check]
 
 uv run python clawbio.py run microbiome-pipeline --demo --output <dir>
-uv run python clawbio.py run microbiome-pipeline --demo --observe --output <dir>   # also opens the live observer page
 ```
-
-- **`--observe`** (presentation aid; changes no result): before stage 1, opens the live `clawbio observe` page (`http://127.0.0.1:8765/`, port from `CLAWBIO_OBSERVE_PORT`); starts `clawbio.py observe --web` only if nothing answers on that port. Not passed to any stage, not in the report, not in `reproducibility/commands.sh`. If the observer cannot start it prints "observer not available: <reason>" and the run goes on. Stop it with `pkill -f "clawbio.py observe --web"`. `CLAWBIO_DEMO_PACE=1` in front of the command holds each step for 1 s for an audience; `--observe` sets no pace.
 
 - Stage 1 receives `--metadata --kraken2-db --threads --confidence --read-length --bracken-threshold --skip-fastp --subsample-note --check`; stage 2 receives `--compare --cohort-note`. A flag the user did not give is not passed, so each stage keeps its own default. Without `--compare` nothing is chosen for the user: stage 2 applies its own rule for which groups to compare.
 - **Exit codes**: 0 = every stage that should run completed (also: no `--metadata`, so stage 2 was not needed; `--check` passed; `--demo`). 1 = a stage failed (non-zero exit, or no `result.json` of its own) or stage 2 could not run on stage 1's output (0 samples profiled, no sheet copy, no `bracken/`). 2 = bad command line (including a non-numeric `--threads`, `--confidence`, `--read-length` or `--bracken-threshold`, refused by argparse with the same types as stage 1), an unsafe `--output`, a stage that itself exited 2 (its usage error, e.g. an empty or invalid sample sheet, or an out-of-range flag value), or (`--check`) a sheet stage 2 cannot use. A report is written for 0 and 1, and for exit 2 when a stage exited 2 or `--check` found a sheet problem; not for a bad command line or an unsafe `--output` (nothing was run).
@@ -317,7 +314,6 @@ output_directory/
 - **You will want to write a missing section yourself.** When a stage report lacks an expected section the merged report says "section not present in stage report"; say that, do not fill it.
 - **You will want to delete an old output folder to start clean.** The pipeline never deletes; it refuses a folder that is not its own. Choose a new `--output`.
 - **You will want to look for a DATA QUALITY WARNING box.** There is none (team decision, 6 Dec 2026). Each stage's warnings are in `result.json` `data.stages[].warnings`; in the report they are the stages' Limitations / Not assessed bullets and table statuses. Repeat those; never call a run clean because there is no box.
-- **You will want to present the `--observe` page as part of the result.** It is a presentation aid: a separate local web server (127.0.0.1) that keeps running after the run until stopped (`pkill -f "clawbio.py observe --web"`), and it shows function names as steps, not scientific findings. The report and `result.json` are the result.
 - **You will want to pass `--database-name` to stage 2.** Not needed: `--profiler-record` carries the database name and version from stage 1.
 
 ## Safety

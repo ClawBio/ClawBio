@@ -391,9 +391,9 @@ SKILLS = {
         "extra_path_flags": {"--metadata", "--kraken2-db"},
         "allowed_extra_flags": {
             "--metadata", "--kraken2-db", "--compare", "--cohort-note", "--threads", "--confidence",
-            "--read-length", "--bracken-threshold", "--skip-fastp", "--subsample-note", "--check", "--observe",
+            "--read-length", "--bracken-threshold", "--skip-fastp", "--subsample-note", "--check",
         },
-        "allowed_extra_flags_without_values": {"--skip-fastp", "--check", "--observe"},
+        "allowed_extra_flags_without_values": {"--skip-fastp", "--check"},
         "accepts_genotypes": False,
     },
     "spatial": {

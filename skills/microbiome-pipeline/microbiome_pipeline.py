@@ -18,13 +18,10 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-import os
 import re
-import socket
 import subprocess
 import sys
 import time
-import webbrowser
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -44,11 +41,6 @@ STDERR_TAIL_LINES = 15
 OWN_FILES = ("report.md", "report.html", "result.json", "reproducibility/commands.sh",
              "reproducibility/environment.yml", "reproducibility/checksums.sha256")
 IGNORED_ENTRIES = (".DS_Store",)
-# --observe (presentation aid; changes no result): the live `clawbio observe` page, a separate local web server.
-OBSERVE_PACKAGE = REPO_ROOT / "clawbio" / "observe"
-OBSERVE_DEFAULT_PORT = 8765
-OBSERVE_WAIT_SECONDS = 3.0
-OBSERVE_STOP = 'pkill -f "clawbio.py observe --web"'
 
 
 class UsageError(ValueError):
@@ -446,8 +438,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--subsample-note", dest="subsample_note", help="Subsampling note (stage 1)")
     p.add_argument("--check", action="store_true",
                    help="Stage 1 --check plus a sample-sheet check for stage 2; runs no tool")
-    p.add_argument("--observe", action="store_true",
-                   help="Open the live clawbio observe page for this run (presentation aid; changes no result)")
     return p
 
 
@@ -467,67 +457,11 @@ def validate_args(args: argparse.Namespace) -> None:
         raise UsageError(f"sample sheet not found: {Path(args.metadata).name}")
 
 
-def _port_answers(port: int, timeout: float = 0.3) -> bool:
-    try:
-        with socket.create_connection(("127.0.0.1", port), timeout=timeout):
-            return True
-    except OSError:
-        return False
-
-
-def launch_observer_process(argv: list[str]) -> None:
-    """Start the observer as a detached process (no shell, no output to this terminal)."""
-    # CLAWBIO_OBSERVE=0: the observer is not part of the run. Traced, it showed on its own page as a step
-    # that never ended, so a finished run never showed as finished.
-    subprocess.Popen(argv, cwd=REPO_ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, start_new_session=True, env=dict(os.environ, CLAWBIO_OBSERVE="0"))
-
-
-def show_page(url: str) -> None:
-    """Open the observer page in the default browser (an observer that is already running opens no tab)."""
-    webbrowser.open(url)
-
-
-def _open_observer(launch: Callable[[list[str]], object]) -> None:
-    """--observe: make sure a `clawbio observe --web` page answers on 127.0.0.1 and say where. Never raises:
-    any problem is one printed line, and the pipeline goes on unchanged."""
-    raw = os.environ.get("CLAWBIO_OBSERVE_PORT", str(OBSERVE_DEFAULT_PORT))
-    try:
-        port = int(raw)
-        if not 0 < port < 65536:
-            raise ValueError
-    except ValueError:
-        print("observer not available: CLAWBIO_OBSERVE_PORT is not a port number")
-        return
-    if not OBSERVE_PACKAGE.is_dir():
-        print("observer not available: clawbio/observe/ not found in this ClawBio")
-        return
-    url = f"http://127.0.0.1:{port}/"
-    if _port_answers(port):
-        print(f"Live observer (already running): {url}")
-        try:
-            show_page(url)
-        except Exception:  # noqa: BLE001 - a presentation aid must never stop the pipeline
-            pass
-    else:
-        try:
-            launch([sys.executable, str(REPO_ROOT / "clawbio.py"), "observe", "--web", "--port", str(port)])
-        except Exception as exc:  # noqa: BLE001 - a presentation aid must never stop the pipeline
-            print(f"observer not available: {exc.__class__.__name__}: {exc}")
-            return
-        deadline = time.time() + OBSERVE_WAIT_SECONDS
-        while not _port_answers(port) and time.time() < deadline:
-            time.sleep(0.1)
-        state = "started" if _port_answers(port) else "starting, not answering yet"
-        print(f"Live observer ({state}; it keeps running after this run): {url}")
-    print(f"Stop it with: {OBSERVE_STOP}\n")
-
-
 def _load_report_module():
     return _load_module("microbiome_pipeline_report", SKILL_DIR / "microbiome_pipeline_report.py")
 
 
-def main(argv: list[str] | None = None, runner=None, observer=None) -> int:
+def main(argv: list[str] | None = None, runner=None) -> int:
     args = build_parser().parse_args(argv)
     runner = runner or run_stage_subprocess
     try:
@@ -542,8 +476,6 @@ def main(argv: list[str] | None = None, runner=None, observer=None) -> int:
         ctx.check_problem = sheet_problem_for_stage2(args)
     if args.demo:
         print("Running in demo mode: each stage runs its own bundled SYNTHETIC demo (not from any person)\n")
-    if args.observe:
-        _open_observer(observer or launch_observer_process)
 
     def _run(stage):
         print(f"Stage {stage.number}/{len(STAGES)}: {stage.title} ({stage.skill}) running ...", flush=True)
