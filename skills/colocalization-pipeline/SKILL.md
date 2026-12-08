@@ -4,7 +4,7 @@ description: Test whether GWAS and eQTL signals share the same causal variant us
 license: MIT
 metadata:
   version: "0.1.0"
-  author: ClawBio
+  author: Waleed Aamer
   domain: genomics
   tags:
     - colocalization

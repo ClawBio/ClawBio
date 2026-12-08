@@ -4,7 +4,7 @@ description: Validate rare disease trio samples (proband + mother + father) usin
 license: MIT
 metadata:
   version: "0.1.0"
-  author: ClawBio
+  author: Waleed Aamer
   domain: genomics
   tags:
     - quality-control

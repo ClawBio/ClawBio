@@ -4,7 +4,7 @@ description: Estimate SNP heritability (h2) and genetic correlations from GWAS s
 license: MIT
 metadata:
   version: "0.1.0"
-  author: ClawBio
+  author: Waleed Aamer
   domain: genomics
   tags:
     - heritability
