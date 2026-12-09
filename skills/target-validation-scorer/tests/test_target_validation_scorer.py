@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from hypothesis import given, example, strategies as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -463,3 +464,56 @@ Strong evidence in: disease association, druggability, chemical matter, clinical
   "retrieved_at": "<TIMESTAMP>"
 }\
 """})
+
+
+# Synthetic inputs; contract: SKILL.md "Safety Penalties (applied after scoring)".
+
+
+@given(st.floats(min_value=0, exclude_min=True, allow_infinity=False))
+@example(55.0)
+def test_positive_safety_penalty_rejected(penalty):
+    with pytest.raises(ValueError, match="penalty"):
+        validate_target({"target": "SYNTHETIC", "evidence": {
+            "disease_association": {"overall_score": 0.7},
+            "safety_signals": [{"penalty": penalty}],
+        }})
+
+
+@pytest.mark.parametrize("penalty", [float("nan"), float("inf"), -float("inf"), True, False, "-10", None])
+def test_invalid_safety_penalty_rejected(penalty):
+    with pytest.raises(ValueError, match="penalty"):
+        compute_safety_penalty([{"penalty": penalty}])
+
+
+@pytest.mark.parametrize("penalty, expected", [(0, 20), (-10, 10), (-0.5, 19.5), (-30, 0)])
+def test_valid_safety_deductions(penalty, expected):
+    """SKILL.md: association >=0.7 is 20; safety deductions reduce that score."""
+    result = validate_target({"target": "SYNTHETIC", "evidence": {
+        "disease_association": {"overall_score": 0.7},
+        "safety_signals": [{"penalty": penalty}],
+    }})
+    assert result["adjusted_score"] == pytest.approx(expected)
+    assert result["decision"] == "NO_GO"
+
+
+def test_positive_penalty_cannot_be_hidden_by_deduction():
+    with pytest.raises(ValueError, match="penalty"):
+        compute_safety_penalty([{"penalty": -100}, {"penalty": 55}])
+
+
+@pytest.mark.parametrize("penalty", [10, 55, 100])
+def test_cli_rejects_positive_penalty_without_report(tmp_path, penalty):
+    import subprocess
+    input_path = tmp_path / "input.json"
+    output = tmp_path / "report"
+    input_path.write_text(json.dumps({"target": "SYNTHETIC", "evidence": {
+        "disease_association": {"overall_score": 0.7},
+        "safety_signals": [{"penalty": penalty}],
+    }}))
+    script = Path(__file__).resolve().parents[1] / "target_validation_scorer.py"
+    run = subprocess.run([sys.executable, str(script), "--input", str(input_path),
+                          "--output", str(output)], capture_output=True, text=True)
+    assert run.returncode == 2
+    assert "penalty" in run.stderr
+    assert "Traceback" not in run.stderr
+    assert not output.exists()
