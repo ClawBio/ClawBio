@@ -1274,6 +1274,9 @@ SKILLS = {
             "--run-pipeline", "--run-samples", "--run-data", "--run-params",
             "--genome", "--json",
         },
+        # Every flag here must also be in allowed_extra_flags: this set only
+        # marks which allowed flags take one or more values (argparse nargs="+").
+        "allowed_extra_flags_with_several_values": {"--search-samples"},
         "no_input_required": True,
         "accepts_genotypes": False,
     },
@@ -1918,6 +1921,7 @@ def _run_skill(
     if extra_args:
         allowed = skill_info.get("allowed_extra_flags", set())
         flags_without_values = skill_info.get("allowed_extra_flags_without_values", set())
+        flags_with_several_values = skill_info.get("allowed_extra_flags_with_several_values", set())
         path_flags = skill_info.get("extra_path_flags", set())
         blocked = {"--input", "--output", "--demo"}
         # nf-core parameters are snake_case; the pipeline wrappers expose them as
@@ -1963,6 +1967,12 @@ def _run_skill(
                         value = str(Path(value).expanduser().resolve())
                     filtered.append(value)
                     i += 1
+                    # A flag that takes several values (flow --search-samples a=1 b=2)
+                    # keeps every token up to the next flag.
+                    if flag in flags_with_several_values:
+                        while i + 1 < len(extra_args) and not extra_args[i + 1].startswith("-"):
+                            filtered.append(extra_args[i + 1])
+                            i += 1
             i += 1
         # Refuse rather than drop: a run missing the user's option can exit 0 with the wrong answer.
         if refused or stray_value:
