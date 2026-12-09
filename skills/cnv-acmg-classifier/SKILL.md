@@ -60,6 +60,14 @@ metadata:
       description: Curated demonstration gene model (incl. a 40-gene cluster)
   endpoints:
     cli: python skills/cnv-acmg-classifier/cnv_acmg_classifier.py --input {input_file} --output {output_dir}
+  runtime:
+    alias: cnv-acmg
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --dosage-map
+    - --gene-model
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

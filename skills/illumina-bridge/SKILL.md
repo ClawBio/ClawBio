@@ -12,6 +12,18 @@ metadata:
   - tertiary-analysis
   - vcf
   - genomics
+  runtime:
+    alias: illumina
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --vcf
+    - --qc
+    - --sample-sheet
+    - --metadata-provider
+    - --ica-project-id
+    - --ica-run-id
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

@@ -29,7 +29,7 @@ metadata:
     format: json
     description: Machine-readable scoring output with evidence objects
   dependencies:
-    python: '>=3.11'
+    python: '>=3.12'
     packages:
     - pandas>=2.0
     - matplotlib>=3.7
@@ -173,6 +173,12 @@ validation considerations used in early-stage drug discovery.
 - Known toxicity or clinical safety signal from literature/trials: -10
 
 If a target has strong disease relevance but also major systemic safety liability, prefer CONDITIONAL_GO over GO.
+
+After standard JSON floating-point decoding, each supplied `penalty` must be a
+finite number less than or equal to zero. Extremely small JSON numbers may round
+to zero during decoding and then contribute no adjustment.
+Positive, non-finite, boolean, and non-numeric values are rejected before scoring
+or writing reports. An omitted penalty retains the default of zero.
 
 Safety penalties reduce the final score but do not change sub-scores.
 A target can score 80 on evidence but drop to 65 after safety adjustment.

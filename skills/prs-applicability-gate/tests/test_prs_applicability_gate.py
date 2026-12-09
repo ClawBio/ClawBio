@@ -957,17 +957,22 @@ def test_runner_demo(tmp_path):
 
 
 def test_runner_cannot_replace_the_calibration(tmp_path):
-    """`clawbio.py run prs-gate` is the agent-facing interface: --config must be dropped, not forwarded."""
+    """`clawbio.py run prs-gate` is the agent-facing interface: --config refuses the run, never reaches the gate."""
     from clawbio.cli import run_skill
 
     out = tmp_path / "out"
     res = run_skill("prs-gate", input_path=str(SUPPORTED_EXAMPLE), output_dir=str(out),
                     extra_args=["--config", str(alt_config(tmp_path))])
+    assert res["success"] is False
+    assert "--config" in res["stderr"]
+    assert not (out / "result.json").exists(), "no gate decision may be written with a replaced calibration"
+
+    res = run_skill("prs-gate", input_path=str(SUPPORTED_EXAMPLE), output_dir=str(out))
     assert res["success"], res["stderr"]
     summary = load_result(out)["summary"]
     assert summary["config_canonical"] is True
     assert summary["config_sha256"] == "sha256:" + sha256_of(SHIPPED_CONFIG)
-    assert [d["status"] for d in summary["decisions"]] == ["SUPPORTED"], "r_min 0.99 would have made this ABSTAIN"
+    assert [d["status"] for d in summary["decisions"]] == ["SUPPORTED"]
 
 
 def test_catalog_lists_the_skill_with_its_alias():

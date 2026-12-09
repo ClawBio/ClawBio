@@ -447,3 +447,17 @@ def test_a_finngen_only_read_offers_no_other_groups(offline_kwargs):
 
     res = lookup_variant("rs12740374", datasets="finngen_r12", **offline_kwargs)
     assert snp_phewas._other_groups_sentence(res) is None
+
+
+def test_demo_records_each_dataset_by_origin_host_and_release(demo_out):
+    """Known answer: hosts of data_base_url and the release pins in datasets.yaml."""
+    import json
+
+    res = json.loads((demo_out / "result.json").read_text())
+    assert res["datasets"] == [
+        {"namespace": "https://ftp.ebi.ac.uk", "name": "mvp_eur",
+         "version": "mvp_gwphewas_gwascatalog_2026-10-19"},
+        {"namespace": "https://pan-ukb-us-east-1.s3.amazonaws.com", "name": "pan_ukbb_eur",
+         "version": "pan_ukbb_2024_06_26"},
+        {"namespace": "https://storage.googleapis.com", "name": "finngen_r12", "version": "finngen_r12"},
+    ]

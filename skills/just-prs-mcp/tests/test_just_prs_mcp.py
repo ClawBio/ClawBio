@@ -74,6 +74,14 @@ def load_trait_report() -> dict[str, Any]:
 
 
 def test_server_launch_is_pinned_and_local(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The server launch pins its interpreter and fastmcp major, not just its version.
+
+    just-prs-mcp 0.3.1 declares Requires-Python >=3.13 (PyPI metadata), so a
+    uvx that falls back to a 3.12 default refuses to install it. It also leaves
+    fastmcp unbounded, and fastmcp 4.2.7 aborts its startup with "Task-enabled
+    tools ... require the tasks extension" (reproduced 2026-12-05, uv 0.13.13),
+    while fastmcp 3.4.13 starts it cleanly.
+    """
     monkeypatch.setenv("PRS_CACHE_DIR", "/tmp/clawbio-prs-cache")
     monkeypatch.setenv("UNRELATED_SERVICE_API_KEY", "must-not-reach-child")
     command = bridge.server_command()
@@ -81,6 +89,10 @@ def test_server_launch_is_pinned_and_local(monkeypatch: pytest.MonkeyPatch) -> N
 
     assert command == [
         "uvx",
+        "--python",
+        "3.13",
+        "--with",
+        "fastmcp<4",
         "just-prs-mcp@0.3.1",
         "stdio",
         "--mode",
@@ -862,10 +874,7 @@ Upstream engine: `just-prs-mcp==0.3.1` via local stdio.
   "version": "0.1.1",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:56eba18a865171bf2b87e6ff5f5735616bb40b036990ae9714a1ecdddc3a3835",
-  "datasets": {
-    "just-prs-mcp": "0.3.1",
-    "PGS Catalog": "cached synthetic fixture"
-  },
+  "datasets": [],
   "summary": {
     "trait": "type 2 diabetes mellitus",
     "trait_id": "EFO_0001360",
@@ -875,7 +884,8 @@ Upstream engine: `just-prs-mcp==0.3.1` via local stdio.
     "requested_superpopulation": "EUR",
     "superpopulation_defaulted": false,
     "reference_panel_ancestry": "EUR",
-    "demo": true
+    "demo": true,
+    "just_prs_mcp_version": "0.3.1"
   },
   "data": {
     "trait_id": "EFO_0001360",

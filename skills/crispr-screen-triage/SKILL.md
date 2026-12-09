@@ -97,6 +97,8 @@ One skill, one task. This skill ranks gene hits from guide-level screen counts a
 
 `essentiality` and `druggability` are user-supplied downstream annotations. This skill only averages and weights them after guide-level depletion is calculated.
 
+All counts and supplied annotation scores must be finite. Counts must be nonnegative; fractional counts remain accepted. Signed finite annotation scores are allowed because their scales are supplied by the caller. Invalid numeric input exits with code 2 before report generation.
+
 ## Workflow
 
 1. **Validate**: Confirm required columns and numeric counts/scores.
@@ -162,7 +164,7 @@ output_directory/
 
 ## Dependencies
 
-- Python 3.11+ and the standard library only.
+- Python 3.12+ and the standard library only.
 
 ## Gotchas
 

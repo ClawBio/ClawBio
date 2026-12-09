@@ -36,6 +36,11 @@ metadata:
       description: Synthetic five-sample QC metrics table
   endpoints:
     cli: python skills/sample-qc-triage/sample_qc_triage.py --input {input_file} --output {output_dir}
+  runtime:
+    alias: sample-qc
+    demo_args:
+    - --demo
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:
@@ -96,6 +101,8 @@ One skill, one task. This skill triages sample-level QC metrics and does not rea
 | Format | Extension | Required Fields | Example |
 |--------|-----------|-----------------|---------|
 | CSV | `.csv` | sample_id, batch, total_reads, mapped_pct, duplicate_pct, mitochondrial_pct, contamination_pct, complexity_score; optional expected_sex, observed_sex, fingerprint_match_pct | `demo_qc_metrics.csv` |
+
+All supplied numeric metrics, including optional fingerprint percentages, must be finite. Read counts must be nonnegative; fractional counts remain accepted. A blank optional fingerprint value remains untested. Invalid numeric input exits with code 2 before report generation.
 
 ## Workflow
 
@@ -161,7 +168,7 @@ output_directory/
 
 ## Dependencies
 
-- Python 3.11+ and the standard library only.
+- Python 3.12+ and the standard library only.
 
 ## Gotchas
 

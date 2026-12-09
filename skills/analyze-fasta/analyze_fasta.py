@@ -181,10 +181,10 @@ def analyze_protein(record):
 
         aa_pct = pa.amino_acids_percent
         charged = aa_pct.get("R", 0) + aa_pct.get("K", 0) + aa_pct.get("D", 0) + aa_pct.get("E", 0)
-        result["charged_residues_pct"] = round(charged * 100, 1)
+        result["charged_residues_pct"] = round(charged, 1)
 
         aromatic = aa_pct.get("F", 0) + aa_pct.get("W", 0) + aa_pct.get("Y", 0)
-        result["aromatic_residues_pct"] = round(aromatic * 100, 1)
+        result["aromatic_residues_pct"] = round(aromatic, 1)
 
     except Exception as e:
         result["analysis_error"] = str(e)
@@ -861,7 +861,6 @@ def write_clawbio_output(report, output_dir, input_file, demo=False):
         out,
         env_name="clawbio-analyze-fasta",
         pip_deps=["biopython"],
-        python_version="3.11",
     )
     write_portable_commands_sh(out, repro_command(input_file, out, demo), repo_root=_PROJECT_ROOT)
     repro = out / "reproducibility"

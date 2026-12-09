@@ -527,7 +527,7 @@ def test_demo_output_matches_snapshot(tmp_path):
   "version": "0.1.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:9c31204b4e054fa205fe5868d962cfbb8c3693317ad49897bd6a1aefb2755d45",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "mode": "bulk",
     "source_kind": "demo-bulk",

@@ -124,9 +124,10 @@ MVP_COLUMNS_BINARY = Columns("chromosome", "base_pair_location", "other_allele",
 #: (https://www.ebi.ac.uk/gwas/docs/methods/summary-statistics, read 2026-10-24). 1-8 and
 #: 10-13 are oriented records and keep their direction; 9 and 14-18 are records the
 #: harmonizer could NOT orient to the forward strand, so their direction is withheld, never
-#: guessed. The two MVP files read here carry only 5, 6 and 10-13 (see SKILL.md); the rule
-#: covers the codes they do not exercise, such as 9 (palindromic mode `drop`). A code
-#: outside this table, empty included, makes the record unparsable rather than silently kept.
+#: guessed. The two MVP files read here carry only 5, 6 and 10-13 (see
+#: references/methodology.md); the rule covers the codes they do not exercise, such as 9
+#: (palindromic mode `drop`). A code outside this table, empty included, makes the record
+#: unparsable rather than silently kept.
 HM_CODES: dict[str, tuple[str, bool]] = {
     "1": ("Palindromic; Infer strand; Forward strand; Alleles correct", False),
     "2": ("Palindromic; Infer strand; Forward strand; Flipped alleles", False),

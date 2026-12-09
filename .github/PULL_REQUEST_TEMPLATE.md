@@ -8,6 +8,10 @@ Closes #
 
 <!-- Which skill does this change? e.g. pharmgx-reporter, equity-scorer, or "new skill: my-skill-name" -->
 
+## Mermaid diagram
+
+<!-- New skills only: a Mermaid flowchart of inputs → steps → outputs. Delete this section otherwise. -->
+
 ## Checklist
 
 - [ ] I have searched for [existing PRs](https://github.com/ClawBio/ClawBio/pulls)
@@ -19,4 +23,4 @@ Closes #
 
 ## Test output
 
-<!-- Paste pytest output or describe how you tested -->
+<!-- Paste the pytest output and the commands you ran, with what they printed. Do not describe it from memory. -->

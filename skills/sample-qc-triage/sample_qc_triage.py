@@ -13,6 +13,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
+from clawbio.common.numeric import finite_float  # noqa: E402
 from clawbio.common.reproducibility import (  # noqa: E402
     ReproCommand,
     ReproPath,
@@ -53,17 +54,13 @@ def load_metrics(path: Path) -> list[dict[str, str | float]]:
         for raw in reader:
             row: dict[str, str | float] = {"sample_id": raw["sample_id"], "batch": raw["batch"]}
             for column in sorted(NUMERIC_COLUMNS):
-                try:
-                    row[column] = float(raw[column])
-                except (TypeError, ValueError) as exc:
-                    raise ValueError(f"Column {column} must be numeric") from exc
+                row[column] = finite_float(
+                    raw[column], column, minimum=0.0 if column == "total_reads" else None
+                )
             for column in sorted(OPTIONAL_NUMERIC_COLUMNS & fieldnames):
                 value = raw.get(column, "")
                 if value != "":
-                    try:
-                        row[column] = float(value)
-                    except (TypeError, ValueError) as exc:
-                        raise ValueError(f"Column {column} must be numeric") from exc
+                    row[column] = finite_float(value, column)
             for column in sorted(OPTIONAL_TEXT_COLUMNS & fieldnames):
                 row[column] = raw.get(column, "")
             rows.append(row)
@@ -158,7 +155,6 @@ def write_repro_bundle(input_path: Path, output_dir: Path, demo: bool) -> None:
         output_dir,
         env_name="clawbio-sample-qc-triage",
         pip_deps=[],
-        python_version="3.11",
     )
     write_portable_commands_sh(
         output_dir,
