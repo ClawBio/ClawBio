@@ -301,7 +301,7 @@ def differential_abundance(
         return []
 
     pvalues = [r["pvalue"] for r in results_raw]
-    reject, padj, _, _ = multipletests(pvalues, method="fdr_bh")
+    reject, padj, _, _ = multipletests(pvalues, alpha=fdr_threshold, method="fdr_bh")
 
     results: list[DiffAbundanceResult] = []
     for r, adj_p, sig in zip(results_raw, padj, reject):
