@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 112,
+  "skill_count": 113,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -3095,6 +3095,62 @@
         "GSE"
       ],
       "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
+      "name": "microbiome-cohort-stats",
+      "cli_alias": "microbiome-stats",
+      "description": "Compare microbiome species tables between groups of samples: QC gates (min reads, negative-control warnings), alpha diversity, Bray-Curtis PCoA, PERMANOVA with a PERMDISP check, and simplified CLR + Wilcoxon + BH differential abundance with a zero guard, from per-sample Bracken files or a merged MetaPhlAn table plus a sample sheet, with explicit \"insufficient evidence\" and \"not assessed\" abstentions.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run microbiome-stats --demo",
+      "dependencies": [
+        "python>=3.12",
+        "numpy",
+        "scipy",
+        "pandas",
+        "matplotlib"
+      ],
+      "tags": [
+        "microbiome",
+        "metagenomics",
+        "bracken",
+        "metaphlan",
+        "alpha-diversity",
+        "beta-diversity",
+        "permanova",
+        "differential-abundance",
+        "womens-and-newborn-health"
+      ],
+      "trigger_keywords": [
+        "do the gut microbiomes of my groups differ",
+        "compare microbiome diversity between groups",
+        "which species differ between my two groups of microbiome samples",
+        "which of my microbiome samples are good enough to analyse",
+        "bracken species tables statistics",
+        "metaphlan profiles group comparison",
+        "alpha diversity shannon simpson",
+        "beta diversity bray-curtis pcoa",
+        "permanova microbiome",
+        "microbiome differential abundance"
+      ],
+      "chaining_partners": [
+        "claw-metagenomics"
+      ],
       "license": "MIT",
       "model_license": "",
       "data_license": ""

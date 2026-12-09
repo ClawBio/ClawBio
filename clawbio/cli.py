@@ -359,6 +359,17 @@ SKILLS = {
         "allowed_extra_flags": {"--input2", "--n-reads", "--fraction", "--seed"},
         "accepts_genotypes": False,
     },
+    "microbiome-stats": {
+        "script": SKILLS_DIR / "microbiome-cohort-stats" / "microbiome_cohort_stats.py",
+        "demo_args": ["--demo"],
+        "description": "Microbiome cohort statistics on Bracken/MetaPhlAn species profiles (QC gate, alpha/beta diversity, PERMANOVA + PERMDISP, CLR differential abundance with abstention)",
+        "extra_path_flags": {"--metadata", "--profiler-record"},
+        "allowed_extra_flags": {
+            "--metadata", "--compare", "--database-name", "--database-version",
+            "--profiler-record", "--cohort-note",
+        },
+        "accepts_genotypes": False,
+    },
     "spatial": {
         "script": SKILLS_DIR / "spatial-transcriptomics" / "spatial_transcriptomics.py",
         "demo_args": ["--demo"],
