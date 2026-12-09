@@ -102,6 +102,8 @@ One skill, one task. This skill triages sample-level QC metrics and does not rea
 |--------|-----------|-----------------|---------|
 | CSV | `.csv` | sample_id, batch, total_reads, mapped_pct, duplicate_pct, mitochondrial_pct, contamination_pct, complexity_score; optional expected_sex, observed_sex, fingerprint_match_pct | `demo_qc_metrics.csv` |
 
+All supplied numeric metrics, including optional fingerprint percentages, must be finite. Read counts must be nonnegative; fractional counts remain accepted. A blank optional fingerprint value remains untested. Invalid numeric input exits with code 2 before report generation.
+
 ## Workflow
 
 1. **Validate**: Confirm required columns and numeric metric fields.
