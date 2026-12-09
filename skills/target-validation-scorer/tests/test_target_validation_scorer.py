@@ -18,7 +18,10 @@ from target_validation_scorer import (
     decide,
     build_rationale,
     validate_target,
+    validate_input,
+    InvalidInputError,
     generate_report,
+    main,
     DEMO_DATA,
 )
 
@@ -319,6 +322,61 @@ class TestGenerateReport:
         out = tmp_path / "new_dir"
         path = generate_report(result, out)
         assert path.exists()
+
+
+# ---------------------------------------------------------------------------
+# validate_input (required input)
+# ---------------------------------------------------------------------------
+
+class TestValidateInput:
+    def test_empty_object_raises(self):
+        with pytest.raises(InvalidInputError, match="`target` is required"):
+            validate_input({})
+
+    def test_missing_target_raises(self):
+        with pytest.raises(InvalidInputError, match="`target` is required"):
+            validate_input({"evidence": {"druggability": {"target_class": "kinase"}}})
+
+    def test_unknown_target_raises(self):
+        with pytest.raises(InvalidInputError, match="not `unknown`"):
+            validate_input({"target": "unknown", "evidence": {"druggability": {"target_class": "kinase"}}})
+
+    def test_missing_evidence_raises(self):
+        with pytest.raises(InvalidInputError, match="`evidence` is required"):
+            validate_input({"target": "TGFBR1"})
+
+    def test_empty_evidence_raises(self):
+        with pytest.raises(InvalidInputError, match="at least one of"):
+            validate_input({"target": "TGFBR1", "evidence": {}})
+
+    def test_metadata_only_evidence_raises(self):
+        data = {
+            "target": "TGFBR1",
+            "evidence": {"druggability": {"source": "ChEMBL", "detail": "", "tier": "T1"}},
+        }
+        with pytest.raises(InvalidInputError, match="not just empty containers"):
+            validate_input(data)
+
+    def test_unrecognized_category_raises(self):
+        data = {"target": "TGFBR1", "evidence": {"unrelated": {"overall_score": 0.9}}}
+        with pytest.raises(InvalidInputError, match="not just empty containers"):
+            validate_input(data)
+
+    def test_demo_input_accepted(self):
+        assert validate_input(json.loads(DEMO_DATA.read_text()))["target"] == "TGFBR1"
+
+    def test_one_usable_dimension_is_enough(self):
+        data = {"target": "TGFBR1", "evidence": {"druggability": {"target_class": "kinase"}}}
+        assert validate_input(data) is data
+
+    def test_cli_refuses_empty_json(self, tmp_path):
+        input_path = tmp_path / "empty.json"
+        input_path.write_text("{}\n")
+        output_dir = tmp_path / "out"
+        with pytest.raises(SystemExit) as exc:
+            main(["--input", str(input_path), "--output", str(output_dir)])
+        assert exc.value.code == 2
+        assert not output_dir.exists()
 
 
 @pytest.mark.demo_snapshot
