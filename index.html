@@ -349,73 +349,73 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🛡️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(affinity-proteomics): match demo UniProt accessions to their genes.</strong> Four Olink demo assays carried another protein's UniProt accession instead of their own; the demo CSV and its known-answer test now match each OlinkID to its correct accession, including relabelling GRO1 as CXCL1, UniProt's current primary name for it. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1068 · merged · 5 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(sandbox): point numba's cache at temp for sandboxed runs.</strong> numba caches compiled functions beside its own source inside <code style="font-size:0.85rem;">.venv</code>, which <code style="font-size:0.85rem;">--sandbox</code> can't write to, so fine-mapping and spatial-transcriptomics crashed there; sandboxed runs now point <code style="font-size:0.85rem;">NUMBA_CACHE_DIR</code> at temp unless the caller already set one. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1120 · merged · 7 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📦</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🌐</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(pharmgx-reporter): record its CPIC sources as datasets.</strong> pharmgx's CPIC checks were tracked only as a code constant; <code style="font-size:0.85rem;">result.json</code>'s <code style="font-size:0.85rem;">datasets</code> field now lists them with namespace, name and the date or release version checked, so a lineage tool such as Marquez can show what a run actually read. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1060 · merged · 5 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test(network): find request URLs assigned to any name.</strong> The sandbox host scan only recognised a column-0 UPPERCASE constant or a URL passed straight to a fetch call, so omics-target-evidence-mapper, pubmed-summariser and proteomics-clock couldn't declare their hosts; the scan now also catches lowercase, underscored and f-string assignments. Test-only. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1121 · merged · 7 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">📸</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test: snapshot the demo outputs for six more skills.</strong> clinpgx, gwas-prs, target-validation-scorer, ukb-navigator, ukb-ppp-region-fetch and xena-tcga-gene-query each gain a demo snapshot test pinning their <code style="font-size:0.85rem;">--demo</code> output per AGENTS.md's "Demo snapshot tests", part of the wider effort to pin every skill's demo numbers. Test-only. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1100, #1104, #1106, #1108, #1110, #1112 · merged · 7 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">💾</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(variant-annotation): keep the VEP cache in temp so --sandbox runs.</strong> variant-annotation cached VEP responses under <code style="font-size:0.85rem;">~/.clawbio</code>, which the sandbox can't write to, so its demo failed before doing any work; the default cache now lives in temp, and <code style="font-size:0.85rem;">--cache-dir</code>/<code style="font-size:0.85rem;">--no-cache</code> are unchanged. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1118 · merged · 7 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔌</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(flow-bio): declare app.flow.bio as the host it fetches from.</strong> flow-bio's demo calls the live Flow API without declaring the host in SKILL.md <code style="font-size:0.85rem;">compatibility</code>, so the sandbox allow-list couldn't be built for it and it had no demo snapshot test; <code style="font-size:0.85rem;">app.flow.bio</code>, the default base URL the demo actually uses, is now declared. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1116 · merged · 7 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧹</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>refactor(fine-mapping): remove SuSiE-inf.</strong> The skill's CLI never ran SuSiE-inf, only the in-repo and external benchmarks did; its <code style="font-size:0.85rem;">cred_inf</code> zeroed the LD diagonal before taking min|r|, so every multi-variant credible set failed the purity filter with no test catching it. ABF and SuSiE (sushie) are unaffected. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1098 · merged · 7 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🩹</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(genome-build-check): ignore an empty assembly= in ##contig lines.</strong> A <code style="font-size:0.85rem;">##contig</code> line with an empty <code style="font-size:0.85rem;">assembly=</code> value made the skill's regex match return <code style="font-size:0.85rem;">None</code>, raising an uncaught <code style="font-size:0.85rem;">AttributeError</code> instead of reading the file; an empty value now simply carries no header hint. Found in review of the skill's introducing PR. Contributed by @m4cherif.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1122 · merged · 7 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔐</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test(agent_evals): eval whether a pharmgx request puts input genotypes in the model's context.</strong> A new opt-in live agent eval checks whether asking for a pharmgx report leaks the user's raw genotype rows into the model's context; it fails on main today by design, as the regression check for the report and hook fixes that follow it, and found Haiku opening the raw input itself in most trials before those fixes. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1126 · merged · 7 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">💊</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): stop listing CYP2B6 as not assessed.</strong> <code style="font-size:0.85rem;">report.md</code>'s "Genes Not Assessed by This Panel" table still listed CYP2B6 even though the same report genotypes it and flags efavirenz and methadone from the call; the row is removed and a new test checks no panel-assessed gene can appear in that table again. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1070 (closes #1069) · merged · 5 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): keep CYP2D6 *41/*10 ahead of the *2 backbone marker.</strong> Decreased-function CYP2D6 *41 and *10 were dropped whenever the *2 backbone marker was also present, so *41/*41 was miscalled *2/*2 Normal Metabolizer and all 14 CYP2D6 intermediate-metabolizer caution drugs read STANDARD instead of CAUTION; normal-function alleles now sort after decreased-function ones when filling the two chromosome copies. Contributed by @Imad2702.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1128 (closes #1080) · merged · 7 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">✂️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📝</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>refactor(pharmgx-reporter): remove unreachable structural-variant branch.</strong> A branch that flagged heterozygous calls at structural-variant positions as "not assessed" stopped being reachable once UGT1A1 *28 and CYP2D6 *6 were given single-base proxy alleles the day after it was added; it's deleted, with a new test requiring every variant's <code style="font-size:0.85rem;">alt</code> to be a single base so a future structural-variant allele isn't silently ignored. The author flagged two possible proxy-allele discrepancies in the PR for separate follow-up. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1071 · merged · 5 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📋</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): show 'not carried' for uncarried alleles in the variant table.</strong> The Detected Variants table showed a panel allele's effect even when the patient carried zero copies of it; it now renders "not carried" for those rows, with strand normalised for MTHFR and VKORC1, backed by a new Hypothesis property test. Contributed by @Imad2702.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1050 (closes #990) · merged · 5 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🦠</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(claw-metagenomics): add parser/pipeline tests and fix HUMAnN3 header parsing.</strong> claw-metagenomics gains unit, known-answer, property and mocked end-to-end tests for Bracken normalisation, RGI cut-off filtering and WHO BPPL tier classification; writing them exposed a real bug where <code style="font-size:0.85rem;">pd.read_csv</code>'s comment handling dropped HUMAnN3's <code style="font-size:0.85rem;">#&nbsp;Pathway</code> header and silently used the first data row as column names, now fixed. Contributed by @Imad2702.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1052 (closes #857) · merged · 5 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔗</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat: record what a run read as lineage-ready datasets.</strong> <code style="font-size:0.85rem;">result.json</code>'s <code style="font-size:0.85rem;">datasets</code> field moves from a free-form dict to a list of <code style="font-size:0.85rem;">{namespace, name, version}</code> entries so a lineage reader such as Marquez can draw what a run read; dnasp, snp-phewas, pubmed-summariser and just-prs-mcp move onto the new shape, recording PubMed and PGS Catalog with their query date and snp-phewas's data hosts by origin and release, while dnasp drops its own input file, which was never a read beyond <code style="font-size:0.85rem;">--input</code>. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1059, #1061, #1062, #1063, #1064 · merged · 4 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🗺️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(github): ask new-skill PRs for a Mermaid diagram.</strong> The pull request template now asks new-skill submissions for a Mermaid flowchart of inputs &rarr; steps &rarr; outputs, matching what the new-skill issue template already asks for; the section is deleted on every other PR. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1058 · merged · 4 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(audit): record each forwarded flag on the skill_run span.</strong> <code style="font-size:0.85rem;">skill_run</code> trace spans now carry one <code style="font-size:0.85rem;">clawbio.parameter.&lt;name&gt;</code> attribute per CLI flag a run was given, so a trace viewer such as Phoenix can show and filter on what shaped the run; a flag's path or ID value is redacted the same way the input file already is when <code style="font-size:0.85rem;">OPENINFERENCE_HIDE_INPUTS</code> is set. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1024 · merged · 4 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🚫</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(agents): ban skipping, sleeping or retrying a flaky test into passing.</strong> AGENTS.md's pytest conventions now say to fix a flaky test, never hide it behind a skip, a sleep or a rerun; if the cause can't be found, delete the test and say why in the PR. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1022 · merged · 3 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(multiqc-reporter): write report.md as UTF-8 and keep input paths out of it.</strong> multiqc-reporter wrote <code style="font-size:0.85rem;">report.md</code> in the platform locale, so <code style="font-size:0.85rem;">clawbio run</code> died reading it back as UTF-8 on Windows; outputs are now explicit UTF-8, no longer record an input directory's absolute path, and escape markdown table cells so a sample name can't break the per-sample table. Contributed by @olesoloviov.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1131 · merged · 7 December 2026</div>
           </div>
         </div>
       </div>
