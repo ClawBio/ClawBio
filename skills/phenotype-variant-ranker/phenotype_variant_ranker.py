@@ -27,7 +27,6 @@ import os
 import re
 import shutil
 import sys
-import tempfile
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -101,7 +100,7 @@ G2P_FIELDS = ("gene_symbol", "hpo_id", "hpo_name", "frequency", "disease_id")
 # --------------------------------------------------------------------------- #
 
 def _data_lines(path: Path) -> list[str]:
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:  # -sig: a byte-order mark (Excel, Notepad) is dropped
         return [line.rstrip("\r\n") for line in f if line.strip() and not line.startswith("#")]
 
 
@@ -128,13 +127,18 @@ def load_candidates(path: Path) -> list[dict]:
     missing = [c for c in ("gene", "variant", "consequence") if c not in (reader.fieldnames or [])]
     if missing:
         raise ValueError(f"Candidate file needs columns gene, variant, consequence; missing: {', '.join(missing)}")
-    rows = []
+    rows, seen = [], set()
     for r in reader:
         gene = (r["gene"] or "").strip()
         if not gene:
             raise ValueError("Candidate row with an empty gene")
-        rows.append({"gene": gene, "variant": (r["variant"] or "").strip(),
-                     "consequence": (r["consequence"] or "").strip()})
+        variant = (r["variant"] or "").strip()
+        if (gene, variant) in seen:
+            raise ValueError(f"Candidate {gene} {variant} is listed more than once")
+        seen.add((gene, variant))
+        rows.append({"gene": gene, "variant": variant, "consequence": (r["consequence"] or "").strip()})
+    if not rows:
+        raise ValueError(f"No candidates found in {Path(path).name} (only a header)")
     return rows
 
 
@@ -162,6 +166,8 @@ class Ontology:
     parents: dict[str, set[str]]
     obsolete: set[str]
     release: str
+    alt_ids: dict[str, str] = field(default_factory=dict)  # merged (alt_id) term -> current term
+    replaced_by: dict[str, str] = field(default_factory=dict)  # obsolete term -> its replacement
     _children: dict[str, set[str]] | None = field(default=None, repr=False)
 
     def children(self) -> dict[str, set[str]]:
@@ -172,6 +178,15 @@ class Ontology:
                     kids.setdefault(p, set()).add(child)
             self._children = kids
         return self._children
+
+    def resolve(self, term: str) -> tuple[str, str] | None:
+        """A merged or replaced term's current ID and how it was found; None if the term has no current ID."""
+        if term in self.alt_ids:
+            return self.alt_ids[term], "alt_id"
+        new = self.replaced_by.get(term)
+        if term in self.obsolete and new in self.names and new not in self.obsolete:
+            return new, "replaced_by"
+        return None
 
     def descendants(self, term: str) -> set[str]:
         """The term and every term below it (is_a)."""
@@ -189,12 +204,14 @@ def parse_obo(path: Path) -> Ontology:
     names: dict[str, str] = {}
     parents: dict[str, set[str]] = {}
     obsolete: set[str] = set()
+    alt_ids: dict[str, str] = {}
+    replaced_by: dict[str, str] = {}
     release = ""
     current: str | None = None
     in_term = False
     with open(path, encoding="utf-8") as f:
         for raw in f:
-            line = raw.rstrip("\n")
+            line = raw.rstrip("\r\n")  # also a Windows line ending
             if line.startswith("data-version:") and not release:
                 release = "v" + line.split("releases/")[-1].strip()
             if line.startswith("["):
@@ -208,9 +225,13 @@ def parse_obo(path: Path) -> Ontology:
                 names[current] = line[6:].strip()
             elif current and line.startswith("is_a: "):
                 parents.setdefault(current, set()).add(line[6:].split("!")[0].strip())
+            elif current and line.startswith("alt_id: "):
+                alt_ids[line[8:].strip()] = current
+            elif current and line.startswith("replaced_by: "):
+                replaced_by[current] = line[13:].strip()
             elif current and line.strip() == "is_obsolete: true":
                 obsolete.add(current)
-    return Ontology(names, parents, obsolete, release or "unknown")
+    return Ontology(names, parents, obsolete, release or "unknown", alt_ids, replaced_by)
 
 
 def load_ontology_subset(path: Path, release: str) -> Ontology:
@@ -250,10 +271,14 @@ def ensure_reference_file(source: dict, cache_dir: Path) -> Path:
     target = cache_dir / source["file"]
     if not target.exists():
         print(f"Downloading {source['file']} ({source['release']}) to {cache_dir} ...", file=sys.stderr)
-        with (tempfile.NamedTemporaryFile(dir=cache_dir, delete=False) as tmp,
-              urllib.request.urlopen(source["url"], timeout=600) as resp):
-            shutil.copyfileobj(resp, tmp)
-        Path(tmp.name).replace(target)
+        part = target.with_name(target.name + ".part")
+        try:
+            with urllib.request.urlopen(source["url"], timeout=600) as resp, open(part, "wb") as out:
+                shutil.copyfileobj(resp, out)
+            part.replace(target)
+        except BaseException:
+            part.unlink(missing_ok=True)  # no half-downloaded file left in the cache
+            raise
     digest = sha256_file(target)
     if digest != source["sha256"]:
         raise RuntimeError(
@@ -283,8 +308,17 @@ def _read_phenomix(path: Path, terms: set[str] | None) -> list[dict]:
     with opener(path, "rt", encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f, delimiter=delimiter)
         _require_columns(path, reader.fieldnames, PHENOMIX_FIELDS, delimiter)
-        for r in reader:
+        for line_no, r in enumerate(reader, start=2):
             if terms is None or r["hpo_id"] in terms:
+                try:
+                    q = float(r["q"])
+                except ValueError:
+                    q = math.nan
+                if not 0 <= q <= 1:  # also catches NA, nan and inf: a q value must be a probability
+                    raise ValueError(
+                        f"{path.name}: column q is not a number between 0 and 1 on line {line_no} "
+                        f"(hpo_id {r['hpo_id']}, value {r['q']!r})."
+                    )
                 rows.append({k: r[k] for k in PHENOMIX_FIELDS})
     return rows
 
@@ -320,10 +354,13 @@ def load_reference_data(*, demo: bool = False, terms: list[str] | None = None,
     phenomix_path = phenomix_path or ensure_reference_file(PHENOMIX, cache)
     g2p_path = g2p_path or ensure_reference_file(G2P, cache)
     obo_path = obo_path or ensure_reference_file(HPO_OBO, cache)
+    ontology = parse_obo(Path(obo_path))
+    if term_set is not None:  # also read cell-type rows for the current IDs of merged or replaced terms
+        term_set |= {found[0] for t in list(term_set) if (found := ontology.resolve(t))}
     return ReferenceData(
         phenomix_rows=_read_phenomix(Path(phenomix_path), term_set),
         g2p_rows=_read_g2p(Path(g2p_path)),
-        ontology=parse_obo(Path(obo_path)),
+        ontology=ontology,
         datasets=[PHENOMIX["dataset"], G2P["dataset"], HPO_OBO["dataset"]],
     )
 
@@ -332,15 +369,31 @@ def load_reference_data(*, demo: bool = False, terms: list[str] | None = None,
 # Analysis
 # --------------------------------------------------------------------------- #
 
-def split_terms(terms: list[str], ontology: Ontology) -> tuple[list[str], list[dict]]:
-    usable, not_used = [], []
+def resolve_terms(terms: list[str], ontology: Ontology) -> tuple[list[str], list[dict], list[dict]]:
+    """Usable current IDs, terms not used (with a reason), and merged or replaced terms mapped to current IDs."""
+    usable, not_used, mapped = set(), [], []
     for t in sorted(set(terms)):
-        if t in ontology.obsolete:
+        if t in ontology.names and t not in ontology.obsolete:
+            usable.add(t)
+        elif found := ontology.resolve(t):
+            usable.add(found[0])
+            mapped.append({"hpo_id": t, "used_as": found[0], "via": found[1]})
+        elif t in ontology.obsolete:
             not_used.append({"hpo_id": t, "reason": f"obsolete in HPO {ontology.release}"})
-        elif t not in ontology.names:
-            not_used.append({"hpo_id": t, "reason": f"not in HPO {ontology.release}"})
         else:
-            usable.append(t)
+            not_used.append({"hpo_id": t, "reason": f"not in HPO {ontology.release}"})
+    # A term is implied by any more specific term the proband also has; counting both would score the
+    # same evidence twice, so only the most specific terms are used.
+    for t in sorted(usable):
+        below = sorted(u for u in usable if u != t and u in ontology.descendants(t))
+        if below:
+            not_used.append({"hpo_id": t, "reason": f"implied by the more specific {', '.join(below)}"})
+    usable -= {r["hpo_id"] for r in not_used}
+    return sorted(usable), sorted(not_used, key=lambda r: r["hpo_id"]), mapped
+
+
+def split_terms(terms: list[str], ontology: Ontology) -> tuple[list[str], list[dict]]:
+    usable, not_used, _ = resolve_terms(terms, ontology)
     return usable, not_used
 
 
@@ -390,7 +443,9 @@ def _best_disease(evidence: list[dict], stats: dict) -> dict:
         by_disease.setdefault(e["disease_id"], set()).add(e["proband_term"])
     scored = [(round(sum(_ic(stats, t) for t in ts), SCORE_DIGITS), d, sorted(ts)) for d, ts in by_disease.items()]
     score, disease, terms = min(scored, key=lambda x: (-x[0], x[1]))
-    return {"disease_id": disease, "matched_terms": terms, "score": score}
+    # The smallest ID is shown first; every other disease with the same score is named, as rank ties are.
+    tied = sorted(d for sc, d, _ in scored if sc == score and d != disease)
+    return {"disease_id": disease, "matched_terms": terms, "score": score, "tied_with": tied}
 
 
 def link_candidates(terms: list[str], candidates: list[dict], refs: ReferenceData, stats: dict):
@@ -421,6 +476,9 @@ def link_candidates(terms: list[str], candidates: list[dict], refs: ReferenceDat
             continue
         if c["gene"] not in rows_by_gene:
             code, reason = "gene_not_in_annotations", "Gene has no rows in the HPO gene annotations."
+            other_case = sorted(g for g in rows_by_gene if g.upper() == c["gene"].upper())
+            if other_case:  # symbols are matched exactly; point out a likely typo in letter case
+                reason += f" The annotations have {', '.join(other_case)} (different letter case)."
         elif excluded:
             code, reason = ("only_zero_frequency_annotations",
                             "Gene's only links to these terms were observed in zero patients.")
@@ -445,7 +503,7 @@ def rank(linked: list[dict]) -> list[dict]:
 
 def analyse(terms: list[str], candidates: list[dict], refs: ReferenceData,
             q_max: float = DEFAULT_Q_MAX) -> dict:
-    usable, not_used = split_terms(terms, refs.ontology)
+    usable, not_used, mapped = resolve_terms(terms, refs.ontology)
     if refs.term_stats is None:
         stats = compute_term_stats(usable, refs.ontology, refs.g2p_rows)
     else:
@@ -459,7 +517,7 @@ def analyse(terms: list[str], candidates: list[dict], refs: ReferenceData,
     linked, undecided = link_candidates(usable, candidates, refs, stats)
     ranked = rank(linked)
     undecided.sort(key=lambda r: (r["gene"], r["variant"]))
-    return {
+    result = {
         "hpo_terms": usable,
         "terms_not_used": not_used,
         "q_max": q_max,
@@ -469,6 +527,9 @@ def analyse(terms: list[str], candidates: list[dict], refs: ReferenceData,
         "cannot_decide": undecided,
         "top_is_tied": len([r for r in ranked if r["rank"] == 1]) > 1,
     }
+    if mapped:  # only present when a merged or replaced HPO ID was given
+        result["terms_mapped"] = mapped
+    return result
 
 
 # --------------------------------------------------------------------------- #
@@ -497,6 +558,8 @@ def _report(result: dict, header: str) -> str:
         s = stats["terms"][t]
         ic = f"{s['ic']:.3f}" if s["ic"] is not None else "-"
         lines.append(f"| {_label(t, stats)} | {s['genes']:,} | {ic} |")
+    for t in result.get("terms_mapped", []):
+        lines.append(f"\nMapped: {t['hpo_id']} is used as {t['used_as']} ({t['via']} in HPO).")
     for t in result["terms_not_used"]:
         lines.append(f"\nNot used: {t['hpo_id']} ({t['reason']}).")
     if stats["genes_matching_all_terms"] is not None:
@@ -511,7 +574,8 @@ def _report(result: dict, header: str) -> str:
     for r in result["ranked"]:
         bd = r["best_disease"]
         lines.append(f"| {r['rank']} | {r['gene']} | {r['variant']} | {r['consequence']} | {r['score']:.3f} | "
-                     f"{len(r['matched_terms'])} of {k} | {bd['disease_id']} ({len(bd['matched_terms'])} of {k}) |")
+                     f"{len(r['matched_terms'])} of {k} | {bd['disease_id']} ({len(bd['matched_terms'])} of {k})"
+                     + (f"; tied with {', '.join(bd['tied_with'])}" if bd["tied_with"] else "") + " |")
     if not result["ranked"]:
         lines.append("No candidate gene is annotated to any of these terms.")
     if result["top_is_tied"]:
@@ -566,10 +630,11 @@ def write_outputs(result: dict, output_dir: Path, input_files: list[Path], demo:
     tables = output_dir / "tables"
     _write_tsv(tables / "ranked_variants.tsv",
                ["rank", "gene", "variant", "consequence", "score", "matched_terms", "best_disease",
-                "best_disease_terms", "tied_with"],
+                "best_disease_terms", "best_disease_tied_with", "tied_with"],
                [[r["rank"], r["gene"], r["variant"], r["consequence"], f"{r['score']:.6f}",
                  ",".join(r["matched_terms"]), r["best_disease"]["disease_id"],
-                 ",".join(r["best_disease"]["matched_terms"]), ",".join(r["tied_with"]) or "-"]
+                 ",".join(r["best_disease"]["matched_terms"]), ",".join(r["best_disease"]["tied_with"]) or "-",
+                 ",".join(r["tied_with"]) or "-"]
                 for r in result["ranked"]])
     ev_rows = []
     for r in result["ranked"] + result["cannot_decide"]:

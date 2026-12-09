@@ -176,6 +176,52 @@ def test_unknown_or_obsolete_term_is_reported_not_used():
     ]
 
 
+def test_parse_obo_reads_alt_id_and_replaced_by(tmp_path):
+    obo = tmp_path / "hp.obo"
+    obo.write_text(
+        "format-version: 1.2\ndata-version: hp/releases/2026-01-01\n\n"
+        "[Term]\nid: HP:0000001\nname: Root\n\n"
+        "[Term]\nid: HP:0000002\nname: A\nalt_id: HP:0000009\nis_a: HP:0000001 ! Root\n\n"
+        "[Term]\nid: HP:0000005\nname: Old\nis_obsolete: true\nreplaced_by: HP:0000002\n",
+        encoding="utf-8")
+    onto = pvr.parse_obo(obo)
+    assert onto.alt_ids == {"HP:0000009": "HP:0000002"}
+    assert onto.replaced_by == {"HP:0000005": "HP:0000002"}
+    assert onto.resolve("HP:0000009") == ("HP:0000002", "alt_id")
+    assert onto.resolve("HP:0000005") == ("HP:0000002", "replaced_by")
+    assert onto.resolve("HP:9999999") is None
+
+
+def test_merged_or_replaced_term_is_mapped_and_kept_in_the_score():
+    onto = pvr.Ontology(names={"HP:0000001": "Root", "HP:0000002": "A", "HP:0000005": "Old", "HP:0000006": "Gone"},
+                        parents={"HP:0000002": {"HP:0000001"}}, obsolete={"HP:0000005", "HP:0000006"},
+                        release="v-test", alt_ids={"HP:0000009": "HP:0000002"},
+                        replaced_by={"HP:0000005": "HP:0000002"})
+    g2p = [{"source_line": 2, "gene_symbol": "G1", "hpo_id": "HP:0000002", "hpo_name": "A",
+            "frequency": "1/2", "disease_id": "D1"}]
+    cands = [{"gene": "G1", "variant": "SYN-G1", "consequence": "missense_variant"}]
+    refs = pvr.ReferenceData(phenomix_rows=[], g2p_rows=g2p, ontology=onto, term_stats=None, datasets=[])
+    result = pvr.analyse(["HP:0000009", "HP:0000005", "HP:0000006"], cands, refs)
+    assert result["hpo_terms"] == ["HP:0000002"]
+    assert result["terms_mapped"] == [
+        {"hpo_id": "HP:0000005", "used_as": "HP:0000002", "via": "replaced_by"},
+        {"hpo_id": "HP:0000009", "used_as": "HP:0000002", "via": "alt_id"},
+    ]
+    assert result["terms_not_used"] == [{"hpo_id": "HP:0000006", "reason": "obsolete in HPO v-test"}]
+    assert [r["gene"] for r in result["ranked"]] == ["G1"]
+    assert "Mapped: HP:0000009 is used as HP:0000002 (alt_id in HPO)." in pvr._report(result, "# t")
+
+
+@pytest.mark.parametrize("bad_q", ["NA", "nan", "inf", "-0.1", "1.5", ""])
+def test_invalid_q_names_column_and_line(tmp_path, bad_q):
+    p = tmp_path / "phenomix_subset.tsv"
+    p.write_text("ctd\tmodel_id\thpo_id\tCellType\testimate\tp\tq\n"
+                 "A\tm\tHP:0000002\tT\t1\t0.1\t0.01\n"
+                 f"A\tm\tHP:0000002\tU\t1\t0.1\t{bad_q}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="column q is not a number between 0 and 1 on line 3"):
+        pvr._read_phenomix(p, {"HP:0000002"})
+
+
 def test_term_without_published_cell_types_says_so(demo_refs):
     refs = pvr.ReferenceData(phenomix_rows=[], g2p_rows=demo_refs.g2p_rows, ontology=demo_refs.ontology,
                              term_stats=demo_refs.term_stats, datasets=[])
@@ -288,6 +334,65 @@ def test_bad_hpo_id_is_rejected(tmp_path):
         pvr.load_hpo_terms(p)
 
 
+def test_input_files_saved_with_a_byte_order_mark_are_read(tmp_path):
+    hpo = tmp_path / "hpo.txt"
+    hpo.write_text("HP:0001250\n", encoding="utf-8-sig")
+    cands = tmp_path / "cands.tsv"
+    cands.write_text("gene\tvariant\tconsequence\nKCNT1\tSYN-1\tmissense_variant\n", encoding="utf-8-sig")
+    assert pvr.load_hpo_terms(hpo) == ["HP:0001250"]
+    assert pvr.load_candidates(cands)[0]["gene"] == "KCNT1"
+
+
+def test_duplicate_candidate_is_rejected(tmp_path):
+    p = tmp_path / "cands.tsv"
+    p.write_text("gene\tvariant\tconsequence\nKCNT1\tSYN-1\tmissense_variant\nKCNT1\tSYN-1\tmissense_variant\n",
+                 encoding="utf-8")
+    with pytest.raises(ValueError, match="more than once"):
+        pvr.load_candidates(p)
+
+
+def test_gene_in_wrong_letter_case_gets_a_hint():
+    g2p = [{"source_line": 2, "gene_symbol": "KCNT1", "hpo_id": "HP:0000002", "hpo_name": "A",
+            "frequency": "1/2", "disease_id": "D1"}]
+    cands = [{"gene": "kcnt1", "variant": "SYN-1", "consequence": "missense_variant"}]
+    result = pvr.analyse(["HP:0000002"], cands, _refs(g2p))
+    row = result["cannot_decide"][0]
+    assert row["reason_code"] == "gene_not_in_annotations"
+    assert "KCNT1 (different letter case)" in row["reason"]
+
+
+def test_term_implied_by_a_more_specific_term_is_not_counted_twice():
+    onto = pvr.Ontology(names={"HP:0000001": "Root", "HP:0000002": "A", "HP:0000003": "A child"},
+                        parents={"HP:0000002": {"HP:0000001"}, "HP:0000003": {"HP:0000002"}},
+                        obsolete=set(), release="v-test")
+    g2p = [{"source_line": 2, "gene_symbol": "G1", "hpo_id": "HP:0000003", "hpo_name": "A child",
+            "frequency": "1/2", "disease_id": "D1"},
+           {"source_line": 3, "gene_symbol": "G2", "hpo_id": "HP:0000002", "hpo_name": "A",
+            "frequency": "1/2", "disease_id": "D2"}]
+    cands = [{"gene": "G1", "variant": "SYN-1", "consequence": "x"}, {"gene": "G2", "variant": "SYN-2", "consequence": "x"}]
+    refs = pvr.ReferenceData(phenomix_rows=[], g2p_rows=g2p, ontology=onto, term_stats=None, datasets=[])
+    both = pvr.analyse(["HP:0000002", "HP:0000003"], cands, refs)
+    only_child = pvr.analyse(["HP:0000003"], cands, refs)
+    assert both["hpo_terms"] == ["HP:0000003"]
+    assert both["terms_not_used"] == [{"hpo_id": "HP:0000002", "reason": "implied by the more specific HP:0000003"}]
+    assert [(r["gene"], r["score"]) for r in both["ranked"]] == [(r["gene"], r["score"]) for r in only_child["ranked"]]
+
+
+def test_candidate_file_with_only_a_header_is_rejected(tmp_path):
+    p = tmp_path / "cands.tsv"
+    p.write_text("gene\tvariant\tconsequence\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="only a header"):
+        pvr.load_candidates(p)
+
+
+def test_best_disease_ties_are_named():
+    stats = {"terms": {"HP:0000002": {"ic": 1.0}}}
+    ev = [{"disease_id": d, "proband_term": "HP:0000002"} for d in ("ORPHA:9", "OMIM:2", "OMIM:1")]
+    bd = pvr._best_disease(ev, stats)
+    assert bd["disease_id"] == "OMIM:1"
+    assert bd["tied_with"] == ["OMIM:2", "ORPHA:9"]
+
+
 def test_candidates_missing_gene_column_is_rejected(tmp_path):
     p = tmp_path / "c.tsv"
     p.write_text("symbol\tvariant\tconsequence\nA\tB\tC\n")
@@ -355,8 +460,11 @@ def test_ranked_table_columns(tmp_path):
     with open(out / "tables" / "ranked_variants.tsv", newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
     assert list(rows[0]) == ["rank", "gene", "variant", "consequence", "score", "matched_terms",
-                             "best_disease", "best_disease_terms", "tied_with"]
+                             "best_disease", "best_disease_terms", "best_disease_tied_with", "tied_with"]
     assert {rows[0]["gene"], rows[1]["gene"]} == {"STXBP1", "KCNT1"}
+    tsc2 = next(r for r in rows if r["gene"] == "TSC2")
+    assert tsc2["best_disease"] == "OMIM:607341"
+    assert tsc2["best_disease_tied_with"] == "OMIM:613254,ORPHA:538,ORPHA:805"
 
 
 # --------------------------------------------------------------------------- #
@@ -429,7 +537,7 @@ Score = sum of IC over the proband's terms the gene is annotated to (or below). 
 | 1 | STXBP1 | SYN-0002 | frameshift_variant | 4.160 | 4 of 4 | ORPHA:495818 (3 of 4) |
 | 3 | ASPM | SYN-0006 | stop_gained | 3.169 | 3 of 4 | ORPHA:2512 (2 of 4) |
 | 4 | PCDH19 | SYN-0003 | missense_variant | 2.855 | 3 of 4 | ORPHA:33069 (2 of 4) |
-| 5 | TSC2 | SYN-0008 | splice_donor_variant | 0.925 | 1 of 4 | OMIM:607341 (1 of 4) |
+| 5 | TSC2 | SYN-0008 | splice_donor_variant | 0.925 | 1 of 4 | OMIM:607341 (1 of 4); tied with OMIM:613254, ORPHA:538, ORPHA:805 |
 
 **Cannot separate the top candidates (KCNT1, STXBP1):** they share the highest score on phenotype evidence. The best single disease column shows which one disease explains the most terms.
 
@@ -675,10 +783,10 @@ TSC2	HP:0001250	descendant	HP:0012469	Infantile spasms	OMIM:613254	43/76	164807	
 TSC2	HP:0001250	descendant	HP:0012469	Infantile spasms	ORPHA:805	HP:0040282	164808	counted
 FOXL2	HP:0000252	direct	HP:0000252	Microcephaly	OMIM:110100	0/4	13987	excluded_zero_frequency
 """, 'tables/ranked_variants.tsv': """\
-rank	gene	variant	consequence	score	matched_terms	best_disease	best_disease_terms	tied_with
-1	KCNT1	SYN-0004	missense_variant	4.160342	HP:0000252,HP:0001250,HP:0001252,HP:0001263	OMIM:614959	HP:0000252,HP:0001250,HP:0001252,HP:0001263	STXBP1:SYN-0002
-1	STXBP1	SYN-0002	frameshift_variant	4.160342	HP:0000252,HP:0001250,HP:0001252,HP:0001263	ORPHA:495818	HP:0000252,HP:0001250,HP:0001252	KCNT1:SYN-0004
-3	ASPM	SYN-0006	stop_gained	3.169418	HP:0000252,HP:0001250,HP:0001263	ORPHA:2512	HP:0000252,HP:0001263	-
-4	PCDH19	SYN-0003	missense_variant	2.855357	HP:0001250,HP:0001252,HP:0001263	ORPHA:33069	HP:0001250,HP:0001252	-
-5	TSC2	SYN-0008	splice_donor_variant	0.925237	HP:0001250	OMIM:607341	HP:0001250	-
+rank	gene	variant	consequence	score	matched_terms	best_disease	best_disease_terms	best_disease_tied_with	tied_with
+1	KCNT1	SYN-0004	missense_variant	4.160342	HP:0000252,HP:0001250,HP:0001252,HP:0001263	OMIM:614959	HP:0000252,HP:0001250,HP:0001252,HP:0001263	-	STXBP1:SYN-0002
+1	STXBP1	SYN-0002	frameshift_variant	4.160342	HP:0000252,HP:0001250,HP:0001252,HP:0001263	ORPHA:495818	HP:0000252,HP:0001250,HP:0001252	-	KCNT1:SYN-0004
+3	ASPM	SYN-0006	stop_gained	3.169418	HP:0000252,HP:0001250,HP:0001263	ORPHA:2512	HP:0000252,HP:0001263	-	-
+4	PCDH19	SYN-0003	missense_variant	2.855357	HP:0001250,HP:0001252,HP:0001263	ORPHA:33069	HP:0001250,HP:0001252	-	-
+5	TSC2	SYN-0008	splice_donor_variant	0.925237	HP:0001250	OMIM:607341	HP:0001250	OMIM:613254,ORPHA:538,ORPHA:805	-
 """})

@@ -140,12 +140,12 @@ You are **Phenotype Variant Ranker**, a specialised ClawBio agent for rare paedi
 
 ## Workflow
 
-1. **Validate** *(prescriptive)*: every HPO ID matches `HP:` plus seven digits; the candidate file has `gene`, `variant`, `consequence`. Obsolete or unknown terms are reported and not used.
+1. **Validate** *(prescriptive)*: every HPO ID matches `HP:` plus seven digits; the candidate file has `gene`, `variant`, `consequence`. A merged term (`alt_id`) or an obsolete term with a `replaced_by` is mapped to its current ID and reported; other obsolete or unknown terms are reported and not used.
 2. **Load reference data** *(prescriptive)*: download once to `~/.cache/clawbio/phenotype-variant-ranker/` (or `$CLAWBIO_CACHE`); stop if a SHA-256 differs from the pinned release. `--demo` uses the bundled slices and no network.
 3. **Link** *(prescriptive)*: for each candidate gene and proband term, collect `genes_to_phenotype.txt` rows annotated to the term or a descendant in `hp.obo`; rows with zero frequency are kept as excluded evidence, not counted.
 4. **Score** *(prescriptive)*: sum of IC over matched terms; IC = -ln(n/N), n = genes with a counted annotation to the term or below, N = genes with any counted annotation.
 5. **Rank** *(prescriptive)*: sort by score, then gene; equal scores share a rank and are named in `tied_with`.
-6. **Best single disease** *(prescriptive)*: per gene, the disease whose counted annotations give the highest IC sum; ties go to the smallest disease ID.
+6. **Best single disease** *(prescriptive)*: per gene, the disease whose counted annotations give the highest IC sum; ties show the smallest disease ID first and name the others in `best_disease_tied_with`.
 7. **Cannot decide** *(prescriptive)*: `gene_not_in_annotations`, `only_zero_frequency_annotations` or `no_matching_terms`.
 8. **Cell types** *(prescriptive)*: for each term, rows of `phenomix_results` with `q < 0.05`, sorted by q.
 9. **Report** *(flexible)*: write `report.md`, `result.json`, tables, then the reproducibility bundle last.
@@ -178,12 +178,12 @@ The proband and candidate list are synthetic, with placeholder variant IDs. The 
 
 ## Algorithm / Methodology
 
-1. Read the proband's HPO terms; drop obsolete or unknown terms with a reason.
+1. Read the proband's HPO terms; map merged or replaced terms to their current IDs, drop other obsolete or unknown terms with a reason, and keep only the most specific terms (a term implied by a more specific one is reported, not counted twice).
 2. For each term T, D(T) = T and all its `is_a` descendants in `hp.obo`.
 3. A gene matches T when it has a `genes_to_phenotype.txt` row with `hpo_id` in D(T) whose frequency is not zero (`0/n`, `0%`, HP:0040285).
 4. IC(T) = -ln(n_T / N): n_T genes match T, N genes have any counted annotation (information content as used for HPO-based ranking: Köhler et al. 2009).
 5. `score = sum of IC(T)` over matched terms; competition ranking (1, 1, 3) on score; ties named in `tied_with`.
-6. Best single disease: the disease ID whose counted rows give the highest IC sum.
+6. Best single disease: the disease ID whose counted rows give the highest IC sum; diseases with the same sum are named.
 7. Genes with no counted match go to cannot-decide.
 8. For each term, cell types with `q < q_max` in `phenomix_results`, sorted by q, then atlas, then cell type.
 
@@ -214,7 +214,7 @@ The proband and candidate list are synthetic, with placeholder variant IDs. The 
 | 1 | STXBP1 | SYN-0002 | frameshift_variant | 4.160 | 4 of 4 | ORPHA:495818 (3 of 4) |
 | 3 | ASPM | SYN-0006 | stop_gained | 3.169 | 3 of 4 | ORPHA:2512 (2 of 4) |
 | 4 | PCDH19 | SYN-0003 | missense_variant | 2.855 | 3 of 4 | ORPHA:33069 (2 of 4) |
-| 5 | TSC2 | SYN-0008 | splice_donor_variant | 0.925 | 1 of 4 | OMIM:607341 (1 of 4) |
+| 5 | TSC2 | SYN-0008 | splice_donor_variant | 0.925 | 1 of 4 | OMIM:607341 (1 of 4); tied with OMIM:613254, ORPHA:538, ORPHA:805 |
 
 - **PCDH19**: HP:0001250 via HP:0025190 Bilateral tonic-clonic seizure with generalized onset (line 274364, OMIM:300088; +34 more); ...
 
@@ -233,7 +233,7 @@ output_directory/
 ├── report.md                    # Ranked candidates, evidence, cannot-decide, cell types per term
 ├── result.json                  # Machine-readable results
 ├── tables/
-│   ├── ranked_variants.tsv      # rank, gene, variant, consequence, score, matched_terms, best_disease, best_disease_terms, tied_with
+│   ├── ranked_variants.tsv      # rank, gene, variant, consequence, score, matched_terms, best_disease, best_disease_terms, best_disease_tied_with, tied_with
 │   ├── evidence.tsv             # every counted and excluded annotation line behind each gene
 │   ├── celltypes_per_term.tsv   # hpo_id, status, atlas, cell_type, q, model_id
 │   └── cannot_decide.tsv        # gene, variant, consequence, reason_code, reason
@@ -260,6 +260,8 @@ output_directory/
 - **Ties are real**: the model will want to name one winner. Do not. 793 of 5,277 annotated genes match all four demo terms; equal scores share a rank, the report says the top cannot be separated, and the best-single-disease column is evidence, not a tie-breaker.
 - **Cell types describe the phenotype, not the gene**: the model will want to say a gene "acts in" the listed cell types. Do not. Cell types come from the phenotype's gene set and do not change the score.
 - **No link is not benign**: the model will want to call a cannot-decide gene irrelevant. Do not. It means the HPO annotations hold no direct link to these terms, nothing more.
+- **Gene symbols match exactly**: the model will want to assume an old or lower-case gene symbol was found. Do not. Symbols are matched exactly against the HPO annotations; previous symbols and aliases are not mapped, and a letter-case mismatch is pointed out in the cannot-decide reason.
+- **One symptom, counted once**: the model will want to score "Seizure" and "Focal-onset seizure" as two findings. Do not. The parent is implied by the child, so only the more specific term is scored and the parent is reported as implied.
 - **Pinned files**: the model will want to fetch the "latest" HPO release. Do not. A different release changes the links; the SHA-256 check stops the run instead.
 
 ## Safety
