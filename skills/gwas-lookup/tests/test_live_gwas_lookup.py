@@ -2,7 +2,7 @@
 
 The offline suite runs on pre-fetched fixtures, so it cannot see an upstream
 API changing its schema (Open Targets, HTTP 400) or retiring (eQTL Catalogue,
-HTTP 410). This test can. Gated by @pytest.mark.live and RUN_LIVE_TESTS=1 so
+HTTP 410). This test can. Gated by @pytest.mark.network and RUN_LIVE_TESTS=1 so
 the offline suite stays network-free.
 
 Run locally with:
@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import gwas_lookup  # noqa: E402
 
-pytestmark = pytest.mark.live
+pytestmark = pytest.mark.network
 
 
 @pytest.mark.skipif(

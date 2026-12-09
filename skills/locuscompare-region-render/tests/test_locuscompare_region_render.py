@@ -3,7 +3,7 @@
 Verifies the CLI contract (argument parsing, config loading, output
 directory creation, helpful error messages) without exercising the full
 fetch / harmonise / render pipeline. End-to-end tests with real network
-calls live in test_live_locuscompare_region_render.py (marked @pytest.mark.live).
+calls are covered by the opt-in network test in test_ot_credible_set.py.
 """
 from __future__ import annotations
 

@@ -357,7 +357,7 @@ def test_qtl_kind_map_matches_the_renderer():
 
 
 # --------------------------------------------------------------------------- live
-@pytest.mark.live
+@pytest.mark.network
 @pytest.mark.skipif(os.environ.get("RUN_LIVE_TESTS") != "1", reason="set RUN_LIVE_TESTS=1")
 def test_live_open_targets_and_gwas_catalog(capsys):
     """Open Targets GraphQL + GWAS Catalog FTP: the IL23R x IBD page still resolves."""
