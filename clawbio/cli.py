@@ -359,6 +359,43 @@ SKILLS = {
         "allowed_extra_flags": {"--input2", "--n-reads", "--fraction", "--seed"},
         "accepts_genotypes": False,
     },
+    "microbiome-stats": {
+        "script": SKILLS_DIR / "microbiome-cohort-stats" / "microbiome_cohort_stats.py",
+        "demo_args": ["--demo"],
+        "description": "Microbiome cohort statistics on Bracken/MetaPhlAn species profiles (QC gate, alpha/beta diversity, PERMANOVA + PERMDISP, CLR differential abundance with abstention)",
+        "extra_path_flags": {"--metadata", "--profiler-record"},
+        "allowed_extra_flags": {
+            "--metadata", "--compare", "--database-name", "--database-version",
+            "--profiler-record", "--cohort-note",
+        },
+        "accepts_genotypes": False,
+    },
+    "read-profiler": {
+        "script": SKILLS_DIR / "microbiome-read-profiler" / "microbiome_read_profiler.py",
+        "demo_args": ["--demo"],
+        "description": "Shotgun metagenomic FASTQ to species profiles (fastp read QC, Kraken2 + Bracken, per-sample abstention), ready for microbiome-stats",
+        "default_timeout_seconds": 3600,
+        "extra_path_flags": {"--metadata", "--kraken2-db"},
+        "allowed_extra_flags": {
+            "--metadata", "--kraken2-db", "--confidence", "--read-length", "--bracken-threshold",
+            "--threads", "--skip-fastp", "--subsample-note", "--check",
+        },
+        "allowed_extra_flags_without_values": {"--skip-fastp", "--check"},
+        "accepts_genotypes": False,
+    },
+    "microbiome-pipeline": {
+        "script": SKILLS_DIR / "microbiome-pipeline" / "microbiome_pipeline.py",
+        "demo_args": ["--demo"],
+        "description": "Shotgun FASTQ to cohort comparison in one command: runs read-profiler, then microbiome-stats on its species tables, and reports both stages",
+        "default_timeout_seconds": 7200,
+        "extra_path_flags": {"--metadata", "--kraken2-db"},
+        "allowed_extra_flags": {
+            "--metadata", "--kraken2-db", "--compare", "--cohort-note", "--threads", "--confidence",
+            "--read-length", "--bracken-threshold", "--skip-fastp", "--subsample-note", "--check",
+        },
+        "allowed_extra_flags_without_values": {"--skip-fastp", "--check"},
+        "accepts_genotypes": False,
+    },
     "spatial": {
         "script": SKILLS_DIR / "spatial-transcriptomics" / "spatial_transcriptomics.py",
         "demo_args": ["--demo"],

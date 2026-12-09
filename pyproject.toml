@@ -121,6 +121,9 @@ prs-abstain = [
     "reportlab>=5.1.0,<6",
     "pillow>=13.0.0,<14",
 ]
+microbiome-cohort-stats = [
+    "scikit-bio>=0.7.4",
+]
 
 [tool.uv]
 # glimix-core (a hard dependency of sushie) requires liknorm, and liknorm 2.0.0

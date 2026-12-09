@@ -1,0 +1,25 @@
+name	taxonomy_id	taxonomy_lvl	kraken_assigned_reads	added_reads	new_est_reads	fraction_total_reads
+Bifidobacterium breve	900002	S	34698	3855	38553	0.25184
+Veillonella parvula	900011	S	33228	3692	36920	0.24117
+Akkermansia muciniphila	900014	S	9337	1037	10374	0.06777
+Klebsiella pneumoniae	900005	S	8779	975	9754	0.06372
+Lacticaseibacillus rhamnosus	900023	S	8506	945	9451	0.06174
+Bacteroides thetaiotaomicron	900008	S	7462	829	8291	0.05416
+Citrobacter freundii	900021	S	5734	637	6371	0.04162
+Cutibacterium acnes	900024	S	4840	538	5378	0.03513
+Clostridium perfringens	900010	S	4640	515	5155	0.03367
+Streptococcus salivarius	900012	S	3840	427	4267	0.02787
+Bifidobacterium longum	900001	S	2434	271	2705	0.01767
+Enterobacter cloacae	900022	S	2359	262	2621	0.01712
+Blautia obeum	900016	S	2300	255	2555	0.01669
+Phocaeicola vulgatus	900009	S	2069	230	2299	0.01502
+Escherichia coli	900004	S	1532	170	1702	0.01112
+Bacteroides fragilis	900007	S	1374	153	1527	0.00997
+Eggerthella lenta	900019	S	1255	139	1394	0.00911
+Bifidobacterium bifidum	900003	S	1251	139	1390	0.00908
+Mediterraneibacter gnavus	900017	S	868	97	965	0.00630
+Faecalibacterium prausnitzii	900015	S	453	50	503	0.00329
+Enterococcus faecalis	900006	S	297	33	330	0.00216
+Collinsella aerofaciens	900020	S	231	26	257	0.00168
+Parabacteroides distasonis	900018	S	167	19	186	0.00122
+Staphylococcus epidermidis	900013	S	123	14	137	0.00089
