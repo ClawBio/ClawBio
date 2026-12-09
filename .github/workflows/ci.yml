@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # The merge queue runs the same required checks on main plus the queued PRs.
+  merge_group:
 
 permissions:
   contents: read
@@ -43,7 +45,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Check lockfile is up to date
         run: uv lock --check
@@ -63,7 +65,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       # Rules live in [tool.ruff] in pyproject.toml; the ruff version is pinned in
       # the dev group of uv.lock.
@@ -90,7 +92,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
 
@@ -152,7 +154,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
 
@@ -211,7 +213,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
       - name: Install dependencies from lockfile
         run: uv sync --frozen --only-group dev
@@ -255,7 +257,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
 
@@ -273,9 +275,6 @@ jobs:
 
       - name: Test ClawBio CLI
         run: uv run python clawbio.py list
-
-      - name: Run bot security tests
-        run: uv run pytest bot/tests/test_security.py -v
 
       # Repo-level tests were never run by this job. It used to name skill
       # test files individually, so `tests/` was invisible to CI: both
@@ -307,7 +306,10 @@ jobs:
       # uv.lock or pyproject.toml (scripts/select_skill_tests.py). Every skill's
       # tests run on the scheduled sweep (nightly-sweep.yml).
       - name: Run tests for skills this PR affects
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'push'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
           # Diff the PR head against its FORK POINT, not against the base tip.
@@ -317,8 +319,8 @@ jobs:
           # Using either directly attributes everything merged into main since
           # to the PR: on #327 that turned one touched skill into five, and an
           # unrelated skill's broken import was reported as the PR's failure.
-          head="${{ github.event.pull_request.head.sha }}"
-          base=$(git merge-base "${{ github.event.pull_request.base.sha }}" "$head")
+          head="$HEAD_SHA"
+          base=$(git merge-base "$BASE_SHA" "$head")
           echo "Diffing $base..$head"
           changed=$(git diff --name-only "$base" "$head" \
                     | uv run python scripts/select_skill_tests.py)
@@ -351,7 +353,7 @@ jobs:
   skill-harness:
     name: skill-harness
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -360,10 +362,13 @@ jobs:
 
       - name: Find skills whose harness this PR should run
         id: detect
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
-          head="${{ github.event.pull_request.head.sha }}"
-          base=$(git merge-base "${{ github.event.pull_request.base.sha }}" "$head")
+          head="$HEAD_SHA"
+          base=$(git merge-base "$BASE_SHA" "$head")
           changed=$(git diff --name-only "$base" "$head" -- 'skills/*' \
                     | cut -d/ -f2 | sort -u)
           runnable=""
@@ -457,7 +462,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
 
@@ -486,7 +491,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
 

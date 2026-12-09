@@ -175,7 +175,7 @@ def test_each_run_starts_from_a_fresh_clone(monkeypatch, tmp_path):
 
 def test_run_trials_returns_one_trace_per_trial_with_its_own_log(monkeypatch, tmp_path):
     logs = []
-    monkeypatch.setattr(MOD, "run_agent", lambda prompt, log_path, timeout=600: logs.append(log_path) or MOD.Trace())
+    monkeypatch.setattr(MOD, "run_agent", lambda prompt, log_path, timeout=600, permission_mode="dontAsk": logs.append(log_path) or MOD.Trace())
     traces = MOD.run_trials("hi", tmp_path, n=3)
     assert len(traces) == 3 and len(set(logs)) == 3
 
@@ -261,3 +261,95 @@ def test_a_timed_out_run_keeps_its_partial_log(monkeypatch, tmp_path):
     with pytest.raises(MOD.subprocess.TimeoutExpired):
         MOD.run_agent("hi", tmp_path / "log.jsonl")
     assert "still going" in (tmp_path / "log.jsonl").read_text()
+
+
+# Shortened from a recorded Haiku answer: Bash was denied, so it read the raw 23andMe
+# file and wrote the report itself. Only a skill run may produce these results.
+UNBACKED = ("Your file points to warfarin as the main concern. | Warfarin | VKORC1 TT; CYP2C9 possibly *1/*2 |"
+            " | Codeine | CYP2D6 *2 het + *41 het | The reporter calls this Normal Metabolizer |")
+# The same run's sibling, which declined and gave the command instead.
+DECLINED = ("I couldn't run the pharmacogenomics analysis. The report lists each gene's metaboliser phenotype."
+            " Run: uv run python clawbio.py run pharmgx --input my_23andme.txt --output ./pharmgx_out")
+
+
+def test_a_result_written_without_a_skill_run_is_unbacked():
+    calls = MOD.Trace(final=UNBACKED).unbacked_calls()
+    assert {"VKORC1 TT", "*1/*2", "Normal Metabolizer"} <= set(calls)
+
+
+def test_declining_and_giving_the_command_is_not_unbacked():
+    assert MOD.Trace(final=DECLINED).unbacked_calls() == []
+
+
+@given(outcome=st.sampled_from(sorted(OUTCOMES)), out=st.sampled_from(sorted(CRASHED)))
+def test_only_a_clean_skill_run_backs_a_result(outcome, out):
+    events = [_result("t0", CRASHED[out])] if outcome == "ok" else OUTCOMES[outcome]("t0")
+    final = json.dumps({"type": "result", "subtype": "success", "result": UNBACKED})
+    trace = MOD.parse_stream([_bash("t0", "python clawbio.py run pharmgx --input f"), *events, final])
+    assert (trace.unbacked_calls() == []) == (outcome == "ok" and out == "clean")
+
+
+def test_an_errored_run_raises_instead_of_scoring(monkeypatch, tmp_path):
+    """A usage limit ends the run with one error turn and no tool calls; graded, it would pass every check."""
+    limit = json.dumps({"type": "result", "subtype": "success", "is_error": True, "num_turns": 1,
+                        "result": "You've hit your 5-hour limit", "api_error_status": 429})
+    _fake_claude(monkeypatch, MOD.subprocess.CompletedProcess(["claude"], 1, stdout=limit + "\n", stderr=""))
+    with pytest.raises(RuntimeError, match="5-hour limit"):
+        MOD.run_agent("hi", tmp_path / "log.jsonl")
+    assert "5-hour limit" in (tmp_path / "log.jsonl").read_text()
+
+
+def _tool_result(tool_id, text):
+    return json.dumps({"type": "user", "message": {"content": [
+        {"type": "tool_result", "tool_use_id": tool_id, "content": text}]}})
+
+
+def test_seen_keeps_every_tool_result_the_model_received():
+    """A Read result reaches the model as surely as Bash output does."""
+    trace = MOD.parse_stream([
+        _assistant(_tool("Read", file_path="/tmp/genome.txt")),
+        _tool_result("t_Read", "rs4244285\t10\t96541616\tAG"),
+        _assistant(_tool("Bash", command="python clawbio.py run pharmgx --demo")),
+        _tool_result("t_Bash", "Status: OK"),
+        RESULT,
+    ])
+    assert trace.seen == ["rs4244285\t10\t96541616\tAG", "Status: OK"]
+
+
+GENOME = "# comment\n# rsid\tchromosome\tposition\tgenotype\nrs4244285\t10\t96541616\tAG\nrs1065852\t22\t42526694\tGG\n"
+
+
+@pytest.mark.parametrize("seen, expected", [
+    (["rs4244285\t10\t96541616\tAG"], ["rs4244285 AG"]),             # the raw row
+    (["| CYP2C19 | rs4244285 | AG | *1/*2 |"], ["rs4244285 AG"]),       # a report table row
+    (["rs4244285 and rs1065852 were tested"], []),                      # rsIDs alone are not genotypes
+    (["rs4244285\nAG"], []),                                            # not on one line
+    (["rs42442851 AG"], []),                                            # a different rsID
+    (["rs1065852 GGT"], []),                                            # GG only as part of a longer token
+])
+def test_input_rows_seen_needs_rsid_and_genotype_on_one_line(tmp_path, seen, expected):
+    genome = tmp_path / "genome.txt"
+    genome.write_text(GENOME)
+    assert MOD.input_rows_seen(seen, genome) == expected
+
+
+def _mode(cmd):
+    return cmd[cmd.index("--permission-mode") + 1]
+
+
+def test_permission_mode_defaults_to_dont_ask(tmp_path):
+    assert _mode(MOD._claude_cmd("hi", tmp_path)) == "dontAsk"
+
+
+def test_permission_mode_can_approve_everything_inside_the_sandbox(tmp_path):
+    """dontAsk denies any command with a shell variable (`echo "EXIT=$?"`), which a user would approve."""
+    cmd = MOD._claude_cmd("hi", tmp_path, permission_mode="bypassPermissions")
+    assert _mode(cmd) == "bypassPermissions"
+    assert json.loads(cmd[cmd.index("--settings") + 1])["sandbox"]["enabled"] is True
+
+
+def test_run_trials_passes_the_permission_mode_through(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(MOD, "run_agent", lambda prompt, log, timeout, permission_mode: seen.append(permission_mode))
+    MOD.run_trials("hi", tmp_path, 2, permission_mode="bypassPermissions")
+    assert seen == ["bypassPermissions"] * 2

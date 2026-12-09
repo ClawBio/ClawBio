@@ -8,6 +8,7 @@ description: >-
   write a harmonised metadata.tsv, and build an nf-core/rnaseq or
   nf-core/scrnaseq samplesheet.csv from the SDRF.
 license: MIT
+compatibility: "Needs network access to www.ebi.ac.uk, ftp.ebi.ac.uk"
 metadata:
   version: "0.1.0"
   author: Nikolai Hecker, UK Dementia Research Institute

@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from datetime import datetime, timezone
@@ -131,8 +132,13 @@ def compute_safety_penalty(signals):
         return 0, []
     total = 0
     flags = []
-    for sig in signals:
+    for index, sig in enumerate(signals):
         p = sig.get("penalty", 0)
+        if (isinstance(p, bool) or not isinstance(p, (int, float))
+                or (isinstance(p, float) and not math.isfinite(p)) or p > 0):
+            raise ValueError(
+                f"safety_signals[{index}].penalty must be a finite number <= 0"
+            )
         total += p
         flags.append({
             "risk": sig.get("risk", "unknown"),
@@ -196,6 +202,8 @@ def validate_target(data):
     disease = data.get("disease")
     ev = data.get("evidence", {})
 
+    penalty, safety_flags = compute_safety_penalty(ev.get("safety_signals", []))
+
     sub_scores = {
         "disease_association": score_disease_association(ev.get("disease_association")),
         "druggability": score_druggability(ev.get("druggability")),
@@ -205,7 +213,6 @@ def validate_target(data):
     }
 
     raw_score = sum(v["score"] for v in sub_scores.values() if v["score"] is not None)
-    penalty, safety_flags = compute_safety_penalty(ev.get("safety_signals", []))
     adjusted = max(0, raw_score + penalty)
     decision, meaning = decide(adjusted)
     rationale = build_rationale(target, disease, sub_scores, safety_flags, decision)
@@ -425,7 +432,10 @@ def main(argv=None):
         data = json.load(f)
 
     print(f"Validating target: {data.get('target', 'unknown')}")
-    result = validate_target(data)
+    try:
+        result = validate_target(data)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     # Write JSON report
     args.output.mkdir(parents=True, exist_ok=True)

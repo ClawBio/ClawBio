@@ -24,8 +24,8 @@ uv run python clawbio.py list               # List all skills
 uv run python clawbio.py run pharmgx --demo # Run flagship skill demo
 ```
 
-Run every `python` command in this file and in `skills/catalog.json` through `uv run`:
-a bare `python` may be missing or older than 3.12.
+Run every `python` command you find in this repo (this file, `skills/catalog.json`, `commands/`,
+each `SKILL.md`) through `uv run`: a bare `python` may be missing or older than 3.12.
 
 ## Commands
 
@@ -56,14 +56,19 @@ To route a request:
    in `skills/catalog.json`. `uv run python clawbio.py list` prints the same set.
 2. **Confirm** by reading `skills/<name>/SKILL.md` — its `## Trigger` section says
    when to fire and, just as importantly, when not to.
-3. **Run** it, using the catalog entry:
-   - `cli_alias` set → `uv run python clawbio.py run <name> --input <file> --output <dir>`,
-     where `<name>` is the skill's folder name or its `cli_alias` (both resolve)
-   - `cli_alias` null but `has_script: true` → run the script directly:
-     `uv run python skills/<name>/<script>.py --input <file> --output <dir>`
+3. **Run** it with `uv run python clawbio.py run <name> --input <file> --output <dir>`,
+   where `<name>` is the skill's folder name or its `cli_alias` (both resolve). This works
+   for every skill with a Python script, registered or not, and records the run in the
+   audit log.
+   - If `clawbio run` refuses the skill (for example, its script has no `--output`), the
+     refusal names its SKILL.md: run it as that SKILL.md says.
    - `has_script: false` → no Python yet. Apply the SKILL.md methodology with your
      own capabilities, follow its output format, and say so explicitly:
      "I'm applying the claw-ancestry-pca methodology from SKILL.md."
+   - `has_script: true` but the run is denied or fails → stop there. Do not read the
+     user's data and work out the results yourself: no genotypes, star alleles,
+     phenotypes or drug advice. The script is the methodology. Say why it didn't run
+     and give the user the exact command.
 4. **Show** the user the output — open any generated figures and explain the results.
 
 Never invent an alias, a flag, or a demo path. If it is not in `skills/catalog.json`
@@ -72,14 +77,14 @@ run the script with `--help`.
 
 ## Running a Demo
 
-**DEMO FALLBACK (MANDATORY):** if the user has no input file, do not refuse and do
-not just ask for one. Run the demo. Say something like "I'll run a demo with
+**Demo fallback:** if the user has no input file, run the demo instead of refusing
+or only asking for one. Say something like "I'll run a demo with
 synthetic data so you can see the report — here it is!" and then run it.
 
-Every skill's ready-to-run demo is the `demo_command` field of its catalog entry —
-either `uv run python clawbio.py run <alias> --demo` or a direct script call. Add
-`--output <dir>` to keep the report. Where `demo_command` is `null` the skill is
-spec-only — walk the SKILL.md methodology instead.
+Run a skill's demo with `uv run python clawbio.py run <name> --demo --output <dir>`.
+If `clawbio run` refuses the skill, use the `demo_command` field of its catalog entry.
+Where `demo_command` is `null` the skill is spec-only — walk the SKILL.md methodology
+instead.
 
 ## Non-obvious Invocations
 
@@ -91,6 +96,7 @@ the catalog and SKILL.md `--help` do not make obvious:
 | `just-prs`, `fine-mapping` (SuSiE) | Optional extras: `uv sync --extra just-prs` / `--extra fine-mapping`, then `uv run --extra <name> ...` |
 | nf-core wrappers (`sarek-pipeline`, `rnaseq-pipeline`, `scrnaseq-pipeline`) | `--check` validates the run plan without executing; `--demo` pulls nf-core's public test data (needs network; `NXF_OFFLINE` is detected and reported) |
 | `flow-bio`, `protocols-io`, `labstep`, `galaxy-bridge` | Credentials via env vars or `--login`; see the skill's SKILL.md |
+| Any skill with no network (`clawbio run <skill> --sandbox`) | Needs srt: `npm install -g @anthropic-ai/sandbox-runtime`. Writes go only to `--output` and temp. `CLAWBIO_SANDBOX=1` turns it on for every run. A skill can still exit 0 with its sources blocked: read `blocked_hosts` in the result |
 
 ## Shared Demo Data
 
@@ -137,6 +143,8 @@ Step 2 without step 1 hides the tests everywhere. Run `uv sync --all-extras` to 
 
 - Use `tmp_path` for temporary inputs and outputs instead of fixed shared paths or custom temporary-directory helpers. It provides a unique `pathlib.Path` directory per test; it does not change cwd.
 - Use `monkeypatch` for environment variables, attributes and cwd changes. Prefer `monkeypatch.chdir(tmp_path)` to manual `os.chdir()` / `try/finally` cleanup; pytest restores changes after the test. Patch names where the code looks them up.
+- Mark a test `@pytest.mark.slow` if it takes 5 seconds or more on your machine; `uv run pytest skills/<name>/tests/ --durations=0` shows each test's time. `uv run pytest -m "not slow"` is then a quick local loop. CI still runs slow tests.
+- Fix a flaky test; never skip, sleep or retry it into passing. If you cannot find the cause, delete it and say why in the PR.
 
 ### Demo snapshot tests
 
@@ -167,10 +175,11 @@ fails every PR.
 
 - **Python**: 3.12+ (type hints encouraged, `X | None` syntax over `Optional[X]`)
 - **Paths**: Always use `pathlib.Path`. Derive from `Path(__file__).resolve().parent`. Never hardcode absolute paths.
+- **Paths in outputs**: Reports and `result.json` must not contain the absolute path of an input. Record the file name, or a path relative to the working directory. Reports are shared, and an absolute path carries the user's name and folder layout. `reproducibility/commands.sh` is the exception: replay needs real paths.
 - **Naming**: Skill folders use lowercase-hyphens (`gwas-lookup`). Python files use lowercase_underscores (`gwas_lookup.py`).
 - **Imports**: Sibling modules loaded via `importlib.util.spec_from_file_location` — no package structure. Bare-name imports (`import foo`) share `sys.modules` across skills, so give skill-level modules names unique across skills (`nutrigx_repro_bundle.py`, not `repro_bundle.py`).
 - **CLI**: Every skill script accepts `--input`, `--output`, and `--demo`. Use `argparse`. Write only under `--output`, never the current directory or the skill folder; the nightly sweep runs every demo with `--output` and fails if anything lands in the checkout.
-- **Output**: Skills write to `<output_dir>/report.md` (primary), plus `figures/` and `tables/` subdirectories as needed. Return a `result.json` with structured findings.
+- **Output**: Skills write to `<output_dir>/report.md` (primary), plus `figures/` and `tables/` subdirectories as needed. Return a `result.json` with structured findings. Record what the run read beyond its `--input` (a service, a bundled reference table) as `datasets=[Dataset(namespace, name, version)]` in `write_result_json`: namespace is the data's origin as scheme and host, version its release or the ISO date it was queried or checked.
 - **Reproducibility**: Every skill with a Python implementation writes `<output_dir>/reproducibility/` (`commands.sh`, `environment.yml`, `checksums.sha256`) using `clawbio.common.reproducibility` — `write_portable_commands_sh`, `write_environment_yml`, `write_checksums`. Do not hand-roll these writers. Use `write_portable_commands_sh` with a `ReproCommand`, not `write_commands_sh`: it runs the script from `$CLAWBIO_ROOT` and passes the output directory as `ReproPath(output_dir, anchor="output_dir")`, so `bash reproducibility/commands.sh` replays from any directory and into a copied bundle; `write_commands_sh` records the command verbatim, so its replay works only from the repo root. Write the bundle last, after `result.json`, so the checksums cover every output. Label checksums relative to the output directory (`anchor=output_dir`) so `cd <output_dir> && sha256sum -c reproducibility/checksums.sha256` resolves.
 - **Dependencies**: Add core deps with `uv add <package>` (updates `pyproject.toml`; commit `uv.lock`). Skill-specific heavy deps go in the skill's SKILL.md YAML `install` section.
 
@@ -207,7 +216,6 @@ ClawBio/
 ├── GENOMEBOOK/             # Synthetic-genetics sandbox data and reports
 ├── corpas-30x/             # Corpas 30x WGS reference genome and benchmark inputs
 ├── docs/                   # Tutorials and reference docs
-├── bot/                    # RoboTerri Telegram integration
 ├── pyproject.toml          # Dependencies and optional extras (pinned by uv.lock)
 ├── pytest.ini              # Test configuration
 ├── Makefile                # Convenience targets
@@ -232,7 +240,7 @@ Even skills without Python scripts are usable — an AI agent reads the SKILL.md
 ## Development Rules (STRICT)
 
 **All skill development and modification MUST use red/green TDD:**
-1. Write tests first that define the expected behaviour (for maths and parsing, include a property test; see below)
+1. Write tests first that define the expected behaviour (for maths and parsing, include a property test; for scores and classifications, a known-answer test; see below)
 2. Run the tests and watch them fail (red)
 3. Implement the code to make the tests pass (green)
 4. Run the tests again and confirm they pass
@@ -268,6 +276,23 @@ Keep strategies small and domain-shaped (`st.sampled_from("ACGT")`). Bounded
 `| st.just(float("nan"))` when the code must handle them. Use
 `@settings(deadline=None)` for properties that run a skill end to end;
 Hypothesis's default 200 ms deadline otherwise makes them flaky in CI.
+
+### Known-answer tests for scores and classifications
+
+A property shows the results are consistent with each other, not that the method
+is right. When the code and its tests share a misreading of the source, both agree
+on the wrong answer. For skill code that scores, classifies or calls variants, add
+at least one test whose expected value comes from outside the repo:
+
+| Where the answer comes from | Example |
+|---|---|
+| A table or worked example in the cited method | ClinGen haploinsufficiency score 40 means "dosage sensitivity unlikely", yet `>= 3` let deleting such a gene score Riggs 2020 2A and come out Pathogenic (cnv-acmg-classifier) |
+| A real response from the service, saved with its URL and capture date | FinnGen R12 returns its rows under `results`, but the client read `phenos`. No test fed it a real response, so every lookup reported 0 rows as `OK` (#947) |
+| The function's own documented contract | `parse_vcf_matrix` promises dosages of 0 to 2, but `1/2` gave 3 (#963) |
+
+Cite the source in the test's docstring: the paper and table, the record ID, or
+the URL and date. Never compute the expected value with the code under test or
+copy it from that code's current output.
 
 ## How to Add a New Skill
 
@@ -347,7 +372,9 @@ uv run python tests/benchmark/mock_api_server.py &
 ## Git Workflow
 
 - **Claim an issue before you start work on it**: follow [Working on an Issue](CONTRIBUTING.md#working-on-an-issue).
+- **Filing a bug**: use `.github/ISSUE_TEMPLATE/bug_report.md` as the body and fill in every section. Report only what you ran, never what you read in the code.
 - Branch from `main` in a new git worktree and run `uv sync` in it (each worktree needs its own `.venv`), so agents can work in parallel — name branches `feat/<skill-name>` or `fix/<skill-name>`
+- Open PRs against `ClawBio/ClawBio`: `gh pr create --repo ClawBio/ClawBio --head <your-user>:<branch>`
 - **One skill per PR** — keep changes focused
 - Update `skills/catalog.json` if you changed any SKILL.md YAML frontmatter
 - Tests must pass on Python 3.12, 3.13 and 3.14
@@ -365,8 +392,8 @@ uv run python tests/benchmark/mock_api_server.py &
   `uv run python scripts/generate_catalog.py`, run the gate, then revert.
 - Say what each result rests on. **Reproduced live**: real data or the real service.
   **Reproduced synthetic**: a mock, fixture or fault injection; it shows what the code does if
-  the condition happens, not that it happens. **Read-only**: from reading the code; say what
-  would confirm it.
+  the condition happens, not that it happens. A claim you have only read in the code is not a
+  result: run it or leave it out.
 - Rate severity from that evidence. A failure shown only with synthetic input is a robustness
   note, not a bug, until you show the condition occurs: live, or documented by the upstream
   service. For code that calls an external API, run it against the real API before calling it

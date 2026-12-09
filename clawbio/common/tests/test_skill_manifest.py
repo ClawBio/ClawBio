@@ -1,5 +1,6 @@
 """Tests for clawbio.common.skill_manifest: the one reader of SKILL.md frontmatter."""
 
+import re
 import sys
 from pathlib import Path
 
@@ -109,3 +110,56 @@ def test_folds_a_block_scalar_description(tmp_path):
     m = read_skill_manifest(_skill(tmp_path, "name: demo\ndescription: >-\n  First line\n  second line\nmetadata:\n  tags: [one, two]"))
     assert m.description == "First line second line"
     assert m.tags == ("one", "two")
+
+
+# --- network hosts, declared in the spec's free-text `compatibility` field ---
+
+HOST = st.from_regex(r"(\*\.)?[a-z][a-z0-9-]{0,8}(\.[a-z][a-z0-9-]{0,8}){1,3}(:[1-9][0-9]{1,4})?", fullmatch=True)
+# srt allow-list syntax: a hostname, optionally `*.` in front and `:port` behind.
+_HOSTNAME = re.compile(r"(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(:\d{1,5})?")
+
+
+def test_reads_network_hosts_from_compatibility(tmp_path):
+    folder = _skill(tmp_path, 'name: demo\ncompatibility: "Needs network access to a.org, *.b.org, c.org:8443"\n'
+                              "metadata:\n  version: 1.0.0")
+    assert read_skill_manifest(folder).network_hosts == ("a.org", "*.b.org", "c.org:8443")
+
+
+def test_no_compatibility_means_no_network_hosts(tmp_path):
+    assert read_skill_manifest(_skill(tmp_path, "name: demo\nmetadata:\n  version: 1.0.0")).network_hosts == ()
+
+
+def test_network_sentence_can_sit_among_other_requirements(tmp_path):
+    folder = _skill(tmp_path, 'name: demo\ncompatibility: "Needs Rscript on PATH; Needs network access to a.org, b.org."\n'
+                              "metadata:\n  version: 1.0.0")
+    assert read_skill_manifest(folder).network_hosts == ("a.org", "b.org")
+
+
+@given(hosts=st.lists(HOST, min_size=1, max_size=6, unique=True), before=st.booleans(), after=st.booleans(),
+       period=st.booleans())
+def test_network_hosts_round_trip_through_the_sentence(tmp_path_factory, hosts, before, after, period):
+    sentence = "Needs network access to " + ", ".join(hosts) + ("." if period else "")
+    parts = (["Needs Rscript on PATH"] if before else []) + [sentence] + (["Runs on Linux and macOS"] if after else [])
+    folder = _skill(tmp_path_factory.mktemp("s"),
+                    f'name: demo\ncompatibility: "{"; ".join(parts)}"\nmetadata:\n  version: 1.0.0')
+    assert read_skill_manifest(folder).network_hosts == tuple(hosts)
+
+
+def _skill_folders():
+    return sorted(d for d in SKILLS_DIR.iterdir() if (d / "SKILL.md").is_file())
+
+
+@pytest.mark.parametrize("folder", _skill_folders(), ids=lambda d: d.name)
+def test_every_declared_network_host_is_a_hostname_srt_accepts(folder):
+    m = read_skill_manifest(folder)
+    assert all(_HOSTNAME.fullmatch(h) for h in m.network_hosts), m.network_hosts
+    # A compatibility line that talks about the network but parses to no hosts is a typo in the sentence.
+    raw = (folder / "SKILL.md").read_text(encoding="utf-8").split("---")[1]
+    compat = next((l for l in raw.splitlines() if l.startswith("compatibility:")), "")
+    assert "network" not in compat.lower() or m.network_hosts, f"{folder.name}: {compat!r} names no host"
+
+
+def test_clinical_trial_finder_declares_every_host_its_code_fetches():
+    # constants.CT_API, constants.EUCTR_API, gwas_bridge._GWAS_API, opentargets.OT_GRAPHQL
+    assert set(read_skill_manifest(SKILLS_DIR / "clinical-trial-finder").network_hosts) == {
+        "clinicaltrials.gov", "www.clinicaltrialsregister.eu", "www.ebi.ac.uk", "api.platform.opentargets.org"}

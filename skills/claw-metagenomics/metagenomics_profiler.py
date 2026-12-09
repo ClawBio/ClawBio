@@ -63,10 +63,8 @@ WHO_PRIORITY_ARGS: Dict[str, Dict[str, Any]] = {
     "Critical": {
         "pathogens": [
             "Acinetobacter baumannii",
-            "Pseudomonas aeruginosa",
-            "Enterobacteriaceae",
-            "Escherichia coli",
-            "Klebsiella pneumoniae",
+            "Enterobacterales",
+            "Mycobacterium tuberculosis",
         ],
         "drug_classes": ["carbapenem", "cephalosporin"],
         "arg_families": [
@@ -76,12 +74,13 @@ WHO_PRIORITY_ARGS: Dict[str, Dict[str, Any]] = {
     },
     "High": {
         "pathogens": [
+            "Salmonella Typhi",
+            "Shigella",
             "Enterococcus faecium",
-            "Staphylococcus aureus",
-            "Helicobacter pylori",
-            "Campylobacter",
-            "Salmonella",
+            "Pseudomonas aeruginosa",
+            "Non-typhoidal Salmonella",
             "Neisseria gonorrhoeae",
+            "Staphylococcus aureus",
         ],
         "drug_classes": [
             "vancomycin", "methicillin", "clarithromycin",
@@ -94,9 +93,10 @@ WHO_PRIORITY_ARGS: Dict[str, Dict[str, Any]] = {
     },
     "Medium": {
         "pathogens": [
+            "Group A streptococci",
             "Streptococcus pneumoniae",
             "Haemophilus influenzae",
-            "Shigella",
+            "Group B streptococci",
         ],
         "drug_classes": ["penicillin", "ampicillin"],
         "arg_families": ["PBP", "TEM", "ROB"],
@@ -1247,7 +1247,7 @@ def run_pipeline(args: argparse.Namespace) -> None:
         if not humann_skipped:
             pw_output = run_humann3(r1, r2, output_dir, threads, humann_db)
             if pw_output is not None and pw_output.exists():
-                pw_df = pd.read_csv(pw_output, sep="\t", comment="#")
+                pw_df = pd.read_csv(pw_output, sep="\t")
                 pw_df.to_csv(tables_dir / "pathway_abundance.tsv", sep="\t", index=False)
                 print(f"  Pathways: {len(pw_df)}\n")
             else:

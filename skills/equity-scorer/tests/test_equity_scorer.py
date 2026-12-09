@@ -522,7 +522,7 @@ python equity_scorer.py --input demo_populations.vcf --output demo_output
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:f847bb32a384508cd062bda6caac0979297dbef3fe14d7e645c2b21f1f9f7c68",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "heim_score": 76.2,
     "rating": "Good",

@@ -461,7 +461,7 @@ S-EPMC5123046    An ethnically relevant consensus Korean reference genome is a s
   "version": "0.1.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "accession": "S-BSST2074",
     "commands": [
