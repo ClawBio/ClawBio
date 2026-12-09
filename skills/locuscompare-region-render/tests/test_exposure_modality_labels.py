@@ -166,20 +166,16 @@ def test_ukb_ppp_replay_is_a_pqtl_on_every_label(tmp_path, drawn):
     assert block["exposure_quant_method"] is None
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "the eQTL Catalogue fetcher's release record does not carry the study "
-        "type (single-cell vs bulk) yet, so a single-cell study is still titled "
-        "as bulk expression"
-    ),
-)
 def test_onek1k_single_cell_dataset_is_titled_sceqtl(tmp_path, drawn):
     cassette = _load_eqtl_cassette()
     cassette.release.study_label = "OneK1K"
     cassette.release.sample_group = "CD14_monocyte"
     cassette.release.quant_method = "ge"
-    composer.render_locuscompare_for_lead(
+    # Official r7 metadata identifies OneK1K as single-cell; labels are not inferred.
+    from eqtl_catalogue_region_fetch import EQTLCatalogueClient
+    metadata = EQTLCatalogueClient().fetch_dataset_metadata("QTD000606")
+    cassette.release.study_type = metadata.get("study_type")
+    result = composer.render_locuscompare_for_lead(
         spec=_eqtl_spec(),
         eqtl_client=_CassetteEQTLClient(cassette),  # type: ignore[arg-type]
         gwas_client=_CassetteGWASClient(_load_gwas_cassette()),  # type: ignore[arg-type]
@@ -187,6 +183,9 @@ def test_onek1k_single_cell_dataset_is_titled_sceqtl(tmp_path, drawn):
         out_path=tmp_path / "onek1k.png",
     )
     assert drawn["inp"].exposure_short_label.startswith("Exposure (sceQTL): ")
+    assert drawn["lc_xlabel"] == "−log10 p (sceQTL / exposure)"
+    assert drawn["es_xlabel"] == "β (sceQTL / exposure)"
+    assert result.manifest_block["exposure_modality"] == "sceqtl"
 
 
 def _run_example_01(
@@ -273,3 +272,19 @@ def test_example_01_unknown_quant_method_is_refused_not_relabelled(tmp_path, mon
     err = capsys.readouterr().err
     assert "'gene_expr' is not a known quantification code" in err
     assert not (tmp_path / "out" / "manifest.yaml").exists()
+
+
+@pytest.mark.parametrize("study_type,tag,code", [("single-cell", "sceQTL", "sceqtl"), ("bulk", "eQTL", "eqtl"), (None, "eQTL", "eqtl")])
+def test_prefetched_study_type_labels(tmp_path, monkeypatch, drawn, study_type, tag, code):
+    block, _ = _run_example_01(tmp_path, monkeypatch,
+        extra_exposure={"quant_method": "ge", "study_type": study_type})
+    assert drawn["inp"].exposure_short_label.startswith(f"Exposure ({tag}): ")
+    assert drawn["lc_xlabel"] == f"−log10 p ({tag} / exposure)"
+    assert drawn["es_xlabel"] == f"β ({tag} / exposure)"
+    assert block["exposure_modality"] == code
+
+
+def test_prefetched_unknown_study_type_is_rejected(tmp_path, monkeypatch, capsys):
+    _run_example_01(tmp_path, monkeypatch,
+        extra_exposure={"quant_method": "ge", "study_type": "singel-cell"}, expect_rc=2)
+    assert "exposure.study_type" in capsys.readouterr().err

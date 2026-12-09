@@ -198,8 +198,7 @@ def exposure_modality(
     A UKB-PPP exposure is a protein QTL whatever else is passed. Otherwise the
     eQTL Catalogue quantification code decides; an unknown or absent code gives
     `("qtl", "QTL", ...)`. `study_type == "single-cell"` turns an expression QTL
-    into a single-cell expression QTL (the fetcher does not carry the study type
-    today, so callers pass None until it does).
+    into a single-cell expression QTL. Missing study type does not imply single-cell.
     """
     if exposure_kind == EXPOSURE_KIND_UKB_PPP:
         code = "pqtl"
