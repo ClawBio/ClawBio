@@ -379,3 +379,38 @@ def test_missing_input_returns_error(tmp_path: Path) -> None:
     exit_code = pe.main(["--input", str(tmp_path / "nonexistent.txt"),
                          "--output", str(tmp_path / "out")])
     assert exit_code == 1
+
+
+@pytest.mark.parametrize("limit, expected_rows", [(1, 1), (2, 2), (10, 3), (None, 3)])
+def test_main_report_row_limit_preserves_results(tmp_path, limit, expected_rows):
+    """CLI contract: --top-n is the number of report terms per library (issue 1169)."""
+    import csv
+    mock_req = _make_mock_requests()
+    mock_req.get.return_value.json.return_value = MOCK_ENRICHR_RESPONSE
+    args = ["--demo", "--output", str(tmp_path), "--databases", "kegg"]
+    if limit is not None:
+        args += ["--top-n", str(limit)]
+    with patch.object(pe, "requests", mock_req), patch.object(pe, "time"), patch.object(pe, "HAS_VIZ", False):
+        assert pe.main(args) == 0
+    report = (tmp_path / "report.md").read_text()
+    table_rows = [line for line in report.splitlines() if line.startswith(("| 1 |", "| 2 |", "| 3 |"))]
+    assert len(table_rows) == expected_rows
+    assert "Alzheimer disease" in table_rows[0]
+    # The reporting limit must not discard exported evidence or change significance.
+    with (tmp_path / "tables/kegg_enrichment.csv").open() as handle:
+        assert len(list(csv.DictReader(handle))) == 3
+    result = json.loads((tmp_path / "result.json").read_text())
+    assert result["significant_counts"]["kegg"] == 2
+    assert len(result["top_results"]["kegg"]) == 2
+
+
+@given(limit=st.integers(min_value=1, max_value=30))
+def test_report_row_limit_applies_per_library(limit):
+    """The CLI help promises top terms per library, not a shared total."""
+    rows = [dict(rank=i, term=f"SYNTHETIC_{i}", adj_pvalue=0.01,
+                 combined_score=100-i, genes=["APP"]) for i in range(1, 21)]
+    report = pe.build_report(["APP"], {"kegg": rows, "reactome": rows},
+                             ["kegg", "reactome"], {}, Path("."), "synthetic", top_n=limit)
+    lines = [line for line in report.splitlines() if "| SYNTHETIC_" in line]
+    assert len(lines) == 2 * min(limit, 20)
+    assert len(rows) == 20
