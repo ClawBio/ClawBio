@@ -7,6 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from inline_snapshot import snapshot
+from clawbio.common import demo_runner
+
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPT = SKILL_DIR / "scripts" / "query_tcga_api.py"
 
@@ -368,3 +371,185 @@ def test_live_cli_cancers_with_output(tmp_path):
     report_md = (out / "report.md").read_text(encoding="utf-8")
     assert "LUAD" in report_md
     assert "BRCA" in report_md
+
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    assert demo_runner.demo_outputs("xena-tcga-gene-query", tmp_path) == snapshot({'report.md': """\
+# Xena TCGA Gene Query Report
+
+**Date**: <TIMESTAMP> UTC
+**API base URL**: http://biotree.top:38123/ucscxena/
+**Mode**: demo (synthetic data — no live API calls)
+**Queries**: diff-expr (TP53 in LUAD), corr (TP53 vs EGFR in LUAD), survival (TP53 in LUAD)
+
+*Results are computed by an author-hosted UCSCXenaToolsPy API service that queries public TCGA/UCSC Xena-derived datasets. Numerical statistics (fold change, p-values, survival associations) are calculated server-side and depend on the hosted service implementation and dataset version.*
+
+---
+
+## 1. Differential Expression — TP53 in LUAD
+
+**Gene**: TP53
+**Cancer**: LUAD (Lung Adenocarcinoma)
+**Tumor samples**: n = 515
+**Normal samples**: n = 59
+
+| Metric | Value |
+|--------|-------|
+| Tumor mean (log2) | 5.12 |
+| Normal mean (log2) | 4.87 |
+| log2 Fold Change | 0.25 |
+| Mann-Whitney p | 0.0034 |
+
+**Interpretation**: TP53 expression is modestly higher in LUAD tumor vs normal tissue (p = 0.0034). The difference (~0.25 log2 units) is statistically significant but biologically small.
+
+---
+
+## 2. Gene-Gene Correlation — TP53 vs EGFR in LUAD
+
+**Genes**: TP53, EGFR
+**Cancer**: LUAD (Lung Adenocarcinoma)
+**Primary tumor samples**: n = 508
+
+| Metric | Value |
+|--------|-------|
+| Spearman r | 0.18 |
+| p-value | 4.20e-05 |
+
+**Interpretation**: TP53 and EGFR show a weak positive rank correlation in LUAD primary tumors (Spearman r = 0.18, p = 4.20e-05). The correlation is statistically detectable but explains little variance.
+
+---
+
+## 3. Survival Association — TP53 in LUAD
+
+**Gene**: TP53
+**Cancer**: LUAD (Lung Adenocarcinoma)
+
+| Endpoint | n (total) | Events | Median-cutoff p | Optimal-cutoff p (exploratory) |
+|----------|-----------|--------|-----------------|-------------------------------|
+| OS | 504 | 189 | 0.042 | 0.0081 |
+| DSS | 494 | 142 | 0.11 | 0.021 |
+| DFI | 312 | 84 | 0.67 | 0.13 |
+| PFI | 504 | 218 | 0.031 | 0.0056 |
+
+Optimal-cutoff results are exploratory and not adjusted for multiple cutoff testing.
+
+**Interpretation**: Higher TP53 expression is associated with worse overall survival (OS) and progression-free interval (PFI) at the median split. Disease-specific survival (DSS) and disease-free interval (DFI) do not reach significance at the median cutoff. These are statistical associations; they do not prove TP53 is a causal driver of outcome.
+
+---
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
+""", 'result.json': """\
+{
+  "diff_expr": {
+    "gene": "TP53",
+    "gene_input": null,
+    "cancer": "LUAD",
+    "cancer_full_name": "Lung Adenocarcinoma",
+    "expression_scale": "log2(TPM + 0.001)",
+    "test": "Mann-Whitney U (two-sided)",
+    "tumor": {
+      "n": 515,
+      "mean": 5.12,
+      "median": 5.08,
+      "std": 0.89
+    },
+    "normal": {
+      "n": 59,
+      "mean": 4.87,
+      "median": 4.91,
+      "std": 0.76
+    },
+    "log2_fold_change": 0.25,
+    "p_value": 0.0034
+  },
+  "corr": {
+    "gene1": "TP53",
+    "gene2": "EGFR",
+    "gene1_input": null,
+    "gene2_input": null,
+    "cancer": "LUAD",
+    "cancer_full_name": "Lung Adenocarcinoma",
+    "expression_scale": "log2(TPM + 0.001)",
+    "n": 508,
+    "method": "Spearman rank correlation",
+    "spearman_r": 0.18,
+    "p_value": 4.2e-05
+  },
+  "survival": {
+    "gene": "TP53",
+    "cancer": "LUAD",
+    "cancer_full_name": "Lung Adenocarcinoma",
+    "expression_scale": "log2(TPM + 0.001)",
+    "survival": {
+      "OS": {
+        "n_total": 504,
+        "n_events": 189,
+        "median_cutoff": {
+          "p_value": 0.042,
+          "high_n": 252,
+          "low_n": 252,
+          "high_events": 108,
+          "low_events": 81,
+          "high_mean_survival_days": 890,
+          "low_mean_survival_days": 1120
+        },
+        "optimal_cutoff": {
+          "p_value": 0.0081,
+          "cutoff": 5.31,
+          "high_n": 178,
+          "low_n": 326,
+          "high_events": 82,
+          "low_events": 107,
+          "high_mean_survival_days": 720,
+          "low_mean_survival_days": 1250
+        },
+        "optimal_cutoff_note": "Exploratory. p-value is not adjusted for multiple cutoff testing."
+      },
+      "DSS": {
+        "n_total": 494,
+        "n_events": 142,
+        "median_cutoff": {
+          "p_value": 0.11,
+          "high_n": 247,
+          "low_n": 247,
+          "high_events": 79,
+          "low_events": 63
+        },
+        "optimal_cutoff": {
+          "p_value": 0.021,
+          "cutoff": 5.31
+        },
+        "optimal_cutoff_note": "Exploratory. p-value is not adjusted for multiple cutoff testing."
+      },
+      "DFI": {
+        "n_total": 312,
+        "n_events": 84,
+        "median_cutoff": {
+          "p_value": 0.67
+        },
+        "optimal_cutoff": {
+          "p_value": 0.13
+        },
+        "optimal_cutoff_note": "Exploratory. p-value is not adjusted for multiple cutoff testing."
+      },
+      "PFI": {
+        "n_total": 504,
+        "n_events": 218,
+        "median_cutoff": {
+          "p_value": 0.031,
+          "high_n": 252,
+          "low_n": 252,
+          "high_events": 122,
+          "low_events": 96
+        },
+        "optimal_cutoff": {
+          "p_value": 0.0056,
+          "cutoff": 5.31
+        },
+        "optimal_cutoff_note": "Exploratory. p-value is not adjusted for multiple cutoff testing."
+      }
+    }
+  }
+}\
+"""})
