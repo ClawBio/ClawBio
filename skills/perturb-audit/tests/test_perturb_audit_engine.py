@@ -26,7 +26,7 @@ from perturb_audit_engine import (
 )
 
 needs_pyarrow = pytest.mark.skipif(importlib.util.find_spec("pyarrow") is None,
-                                 reason="needs pyarrow (uv sync --extra perturb-audit)")
+                                 reason="needs pyarrow (uv sync --extra pyarrow)")
 
 
 def inputs(lines=("L", "L", "M"), vectors=None):

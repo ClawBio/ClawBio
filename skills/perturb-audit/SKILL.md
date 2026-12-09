@@ -54,8 +54,8 @@ metadata:
     - path: examples/synthetic_demo.json
       description: Synthetic demo configuration; generator supplies 24 interventions, 96 genes and three studies.
   endpoints:
-    cli: uv run --extra perturb-audit python skills/perturb-audit/perturb_audit.py --input {input_file} --output {output_dir}
-    cli_demo: uv run --extra perturb-audit python skills/perturb-audit/perturb_audit.py --demo --output {output_dir}
+    cli: uv run --extra pyarrow python skills/perturb-audit/perturb_audit.py --input {input_file} --output {output_dir}
+    cli_demo: uv run --extra pyarrow python skills/perturb-audit/perturb_audit.py --demo --output {output_dir}
   openclaw:
     requires:
       bins:
@@ -154,10 +154,10 @@ schema, CRISPRi eligibility, fraction baselines and `::` context parsing.
 ## CLI Reference
 
 ```bash
-uv sync --extra perturb-audit
-uv run --extra perturb-audit python clawbio.py run perturb-audit --demo --output output/perturb-demo
-uv run --extra perturb-audit python clawbio.py run perturb-audit --input audit.json --output output/perturb-run
-uv run --extra perturb-audit python skills/perturb-audit/perturb_audit.py --list-capabilities
+uv sync --extra pyarrow
+uv run --extra pyarrow python clawbio.py run perturb-audit --demo --output output/perturb-demo
+uv run --extra pyarrow python clawbio.py run perturb-audit --input audit.json --output output/perturb-run
+uv run --extra pyarrow python skills/perturb-audit/perturb_audit.py --list-capabilities
 ```
 
 See [Usage examples](references/usage.md), including the illustrative comparison
@@ -186,7 +186,7 @@ replaying outside a checkout.
 ## Demo
 
 ```bash
-uv run --extra perturb-audit python clawbio.py run perturb-audit --demo --output output/perturb-demo
+uv run --extra pyarrow python clawbio.py run perturb-audit --demo --output output/perturb-demo
 ```
 
 Offline and synthetic: 24 intervention identities × three sources, 96 outcome
@@ -262,7 +262,7 @@ tokens retain their documented legacy meanings. Public schema version is 1.
 ## Dependencies
 
 - NumPy, pandas, SciPy, Matplotlib: core dependencies in ClawBio's pyproject.toml.
-- PyArrow: `uv sync --extra perturb-audit`, required for Parquet/checkpoints.
+- PyArrow: `uv sync --extra pyarrow`, required for Parquet/checkpoints.
 - pytest, Hypothesis, inline-snapshot: repository development dependencies.
 - No originating repository, network service, credential, GPU or download.
 

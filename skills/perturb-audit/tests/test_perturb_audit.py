@@ -9,7 +9,7 @@ import pytest
 from hypothesis import HealthCheck, given, settings, strategies as st
 
 needs_pyarrow = pytest.mark.skipif(importlib.util.find_spec("pyarrow") is None,
-                                 reason="needs pyarrow (uv sync --extra perturb-audit)")
+                                 reason="needs pyarrow (uv sync --extra pyarrow)")
 
 
 def prepare(audit, bundle):

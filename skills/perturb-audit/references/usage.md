@@ -8,7 +8,7 @@ and [scientific context](scientific-context.md) for motivation.
 ## Usage
 
 ```bash
-uv run --extra perturb-audit python clawbio.py run perturb-audit \
+uv run --extra pyarrow python clawbio.py run perturb-audit \
   --demo --output output/perturb_demo
 ```
 
@@ -39,7 +39,7 @@ unit-appropriate thresholds required by the schema. Study names alone do not
 establish those declarations. Then run:
 
 ```bash
-uv run --extra perturb-audit python clawbio.py run perturb-audit \
+uv run --extra pyarrow python clawbio.py run perturb-audit \
   --input data/replogle_nadig/audit.json \
   --output output/replogle_nadig_audit
 ```
