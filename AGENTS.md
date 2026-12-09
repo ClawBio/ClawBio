@@ -372,6 +372,7 @@ uv run python tests/benchmark/mock_api_server.py &
 - **Claim an issue before you start work on it**: follow [Working on an Issue](CONTRIBUTING.md#working-on-an-issue).
 - **Filing a bug**: use `.github/ISSUE_TEMPLATE/bug_report.md` as the body and fill in every section. Report only what you ran, never what you read in the code.
 - Branch from `main` in a new git worktree and run `uv sync` in it (each worktree needs its own `.venv`), so agents can work in parallel — name branches `feat/<skill-name>` or `fix/<skill-name>`
+- Open PRs against `ClawBio/ClawBio`: `gh pr create --repo ClawBio/ClawBio --head <your-user>:<branch>`
 - **One skill per PR** — keep changes focused
 - Update `skills/catalog.json` if you changed any SKILL.md YAML frontmatter
 - Tests must pass on Python 3.12, 3.13 and 3.14
