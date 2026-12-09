@@ -1252,8 +1252,9 @@ def call_diplotype(gene, pgx_snps):
     # (copies==1) together with another heterozygous no/decreased-function
     # variant, flag as Indeterminate. For most genes cis vs trans changes the
     # phenotype here (e.g. CYP2C19 *2/*3 PM vs *1/(*2+*3) IM); for some pairs
-    # (e.g. CYP2D6 *4 + *10) both phases give the same phenotype, but the rule
-    # stays conservative for any two reduced-function variants.
+    # (e.g. CYP2D6 *4 + *10) both phases give the same phenotype, but a
+    # no_function allele with another no/decreased-function heterozygous
+    # variant is still withheld.
     # A no_function allele paired with a normal/increased-function allele
     # gives the same phenotype in cis or trans, so it takes the CPIC
     # diplotype call (e.g. CYP2C19 *2/*17 -> Intermediate Metabolizer).
