@@ -315,6 +315,23 @@ class TestPairing:
             n_excluded = sum(1 for e in paired.excluded if e["trait"] == trait)
             assert len(paired.keys) + n_excluded == n_read
 
+    def test_two_traits_with_one_label_and_an_excluded_row_still_run(self, tmp_path):
+        """Accounting grouped by label merged the two traits' exclusions when the
+        labels matched, and the run stopped on a pairing-accounting error."""
+        left = self._rows([
+            ("rs1", "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 500),
+            ("rs_left_only", "1", 300, "A", "G", 0.1, 0.02, None, 0.3, 500),
+        ])
+        right = left[:1]
+        run = skill.run_pair(left, right, trait1_type="quant", trait2_type="quant",
+                             label1="LDL", label2="LDL", sdY1=1.0, sdY2=1.0)
+        assert [(e["side"], e["trait"], e["variant_id"]) for e in run["paired"].excluded] == [
+            ("trait1", "LDL", "rs_left_only")]
+        skill.write_outputs(run, tmp_path, "test")
+        with (tmp_path / "tables" / "excluded_variants.tsv").open(newline="") as fh:
+            table = list(csv.DictReader(fh, delimiter="\t"))
+        assert [(r["side"], r["variant_id"]) for r in table] == [("trait1", "rs_left_only")]
+
     def test_a_multi_allelic_site_under_one_rsid_is_two_variants_and_keeps_pairing(self):
         """One rsID, two alleles: the alleles decide, and the key is reported.
 
@@ -667,7 +684,7 @@ class TestOutputContract:
         skill.main(["--demo", "--output", str(tmp_path)])
         text = (tmp_path / "tables" / "excluded_variants.tsv").read_text()
         assert text.splitlines()[0].split("\t") == [
-            "trait", "variant_id", "chromosome", "position", "ref", "alt", "reason"]
+            "side", "trait", "variant_id", "chromosome", "position", "ref", "alt", "reason"]
 
     def test_every_excluded_row_reaches_the_table(self, tmp_path):
         """A dropped variant is a row with a reason, not a number in a log."""

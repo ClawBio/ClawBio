@@ -366,8 +366,11 @@ def _usable(row: SumstatRow) -> str | None:
     return None
 
 
-def _excluded_record(trait: str, row: SumstatRow, reason: str) -> dict[str, Any]:
+def _excluded_record(side: str, trait: str, row: SumstatRow, reason: str) -> dict[str, Any]:
+    """One excluded row. `side` ("trait1" or "trait2") names the file it came from;
+    `trait` is the user's label, which two traits may share."""
     return {
+        "side": side,
         "trait": trait,
         "variant_id": row.variant_id,
         "chromosome": row.chromosome,
@@ -417,7 +420,7 @@ def _same_value(a: float | None, b: float | None) -> bool:
 
 
 def _index_one_trait(
-    trait: str, rows: Sequence[SumstatRow], excluded: list[dict[str, Any]]
+    side: str, trait: str, rows: Sequence[SumstatRow], excluded: list[dict[str, Any]]
 ) -> dict[str, SumstatRow]:
     """Index one trait's rows by variant, recording every row that is dropped.
 
@@ -430,11 +433,11 @@ def _index_one_trait(
     for row in rows:
         reason = _usable(row)
         if reason is not None:
-            excluded.append(_excluded_record(trait, row, reason))
+            excluded.append(_excluded_record(side, trait, row, reason))
             continue
         key = row.identity
         if key in by_variant:
-            excluded.append(_excluded_record(trait, row, EXCLUDED_DUPLICATE_ROW))
+            excluded.append(_excluded_record(side, trait, row, EXCLUDED_DUPLICATE_ROW))
             continue
         by_variant[key] = row
     return by_variant
@@ -454,16 +457,16 @@ def pair_region(
     partition what was read from each file.
     """
     excluded: list[dict[str, Any]] = []
-    by_variant1 = _index_one_trait(label1, rows1, excluded)
-    by_variant2 = _index_one_trait(label2, rows2, excluded)
+    by_variant1 = _index_one_trait("trait1", label1, rows1, excluded)
+    by_variant2 = _index_one_trait("trait2", label2, rows2, excluded)
 
     shared = [k for k in by_variant1 if k in by_variant2]
     for key, row in by_variant1.items():
         if key not in by_variant2:
-            excluded.append(_excluded_record(label1, row, EXCLUDED_NOT_SHARED))
+            excluded.append(_excluded_record("trait1", label1, row, EXCLUDED_NOT_SHARED))
     for key, row in by_variant2.items():
         if key not in by_variant1:
-            excluded.append(_excluded_record(label2, row, EXCLUDED_NOT_SHARED))
+            excluded.append(_excluded_record("trait2", label2, row, EXCLUDED_NOT_SHARED))
 
     # A variant keeps the identifier the first trait gave it, so the reported lead
     # comes back in the user's own terms; an identifier naming more than one
@@ -478,8 +481,9 @@ def pair_region(
         vid = by_variant1[key].variant_id
         display_ids.append(vid if _present(vid) and id_counts.get(vid) == 1 else key)
 
-    for trait, n_read in ((label1, len(rows1)), (label2, len(rows2))):
-        n_excluded = sum(1 for e in excluded if e["trait"] == trait)
+    # Accounted by side, not by label: two traits may carry the same label.
+    for side, trait, n_read in (("trait1", label1, len(rows1)), ("trait2", label2, len(rows2))):
+        n_excluded = sum(1 for e in excluded if e["side"] == side)
         if len(shared) + n_excluded != n_read:
             raise ColocError(
                 f"{trait}: {len(shared)} shared plus {n_excluded} excluded does not "
@@ -694,9 +698,10 @@ def write_outputs(run: dict[str, Any], output_dir: Path, invocation: str) -> dic
     excluded_tsv = output_dir / "tables" / "excluded_variants.tsv"
     with excluded_tsv.open("w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, delimiter="\t", lineterminator="\n")
-        w.writerow(["trait", "variant_id", "chromosome", "position", "ref", "alt", "reason"])
+        w.writerow(["side", "trait", "variant_id", "chromosome", "position", "ref", "alt",
+                    "reason"])
         for rec in paired.excluded:
-            w.writerow([rec["trait"], rec["variant_id"], rec["chromosome"],
+            w.writerow([rec["side"], rec["trait"], rec["variant_id"], rec["chromosome"],
                         rec["position"], rec["ref"], rec["alt"], rec["reason"]])
 
     figure = _write_sensitivity_figure(sens, output_dir / "figures" / "sensitivity_p12.png",

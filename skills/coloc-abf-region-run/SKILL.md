@@ -386,7 +386,7 @@ output_directory/
 ├── tables/
 │   ├── posteriors.tsv             # The five posteriors with their meanings
 │   ├── sensitivity_p12.tsv        # One row per swept p12
-│   └── excluded_variants.tsv      # Every variant that did not reach the computation
+│   └── excluded_variants.tsv      # Every variant that did not reach the computation, with its file (side) and reason
 └── reproducibility/
     ├── commands.sh                # The command that reproduces this run
     ├── environment.yml            # Conda environment for the skill
