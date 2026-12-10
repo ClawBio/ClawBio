@@ -193,6 +193,73 @@ def build_rationale(target, disease, sub_scores, safety_flags, decision):
 
 
 # ---------------------------------------------------------------------------
+# Input validation
+# ---------------------------------------------------------------------------
+
+EVIDENCE_DIMENSIONS = (
+    "disease_association",
+    "druggability",
+    "chemical_matter",
+    "clinical_precedent",
+    "structural_data",
+)
+
+# Keys that describe an evidence entry rather than carry a value for it.
+EVIDENCE_METADATA_KEYS = ("source", "detail", "tier")
+
+
+class InvalidInputError(ValueError):
+    """The input lacks the minimum needed to score a target."""
+
+
+def has_usable_values(entry):
+    """Whether an evidence entry carries at least one value, not just empty containers."""
+    if not isinstance(entry, dict):
+        return False
+    for key, value in entry.items():
+        if key in EVIDENCE_METADATA_KEYS:
+            continue
+        if value is None or value == "" or value == [] or value == {}:
+            continue
+        return True
+    return False
+
+
+def validate_input(data):
+    """Check the documented minimum before scoring.
+
+    The minimum is a target name and at least one recognized evidence dimension with
+    usable values. Without it the scorer would turn missing input into a NO_GO
+    decision, which reads as a negative finding about a target nobody described.
+    """
+    if not isinstance(data, dict):
+        raise InvalidInputError("input must be a JSON object")
+
+    target = data.get("target")
+    if not isinstance(target, str) or not target.strip():
+        raise InvalidInputError("`target` is required and must name the target")
+    if target.strip().lower() == "unknown":
+        raise InvalidInputError("`target` must name the target, not `unknown`")
+
+    evidence = data.get("evidence")
+    if not isinstance(evidence, dict):
+        raise InvalidInputError(
+            "`evidence` is required and must be an object with at least one of: "
+            + ", ".join(EVIDENCE_DIMENSIONS)
+        )
+
+    usable = [dim for dim in EVIDENCE_DIMENSIONS if has_usable_values(evidence.get(dim))]
+    if not usable:
+        raise InvalidInputError(
+            "`evidence` needs at least one of "
+            + ", ".join(EVIDENCE_DIMENSIONS)
+            + " with values in it, not just empty containers"
+        )
+
+    return data
+
+
+# ---------------------------------------------------------------------------
 # Main validation
 # ---------------------------------------------------------------------------
 
@@ -430,6 +497,11 @@ def main(argv=None):
     print(f"Reading: {input_path}")
     with open(input_path) as f:
         data = json.load(f)
+
+    try:
+        validate_input(data)
+    except InvalidInputError as exc:
+        parser.error(f"{input_path}: {exc}")
 
     print(f"Validating target: {data.get('target', 'unknown')}")
     try:
