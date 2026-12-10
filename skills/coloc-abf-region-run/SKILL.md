@@ -391,7 +391,7 @@ output_directory/
 │   ├── sensitivity_p12.tsv        # One row per swept p12
 │   └── excluded_variants.tsv      # Every variant that did not reach the computation, with its file (side) and reason
 └── reproducibility/
-    ├── commands.sh                # The command that reproduces this run
+    ├── commands.sh                # Reproduces this run into this directory; replays from any working directory
     ├── environment.yml            # Conda environment for the skill
     └── checksums.sha256           # SHA-256 of the outputs, relative to output_directory
 ```

@@ -40,7 +40,6 @@ import argparse
 import csv
 import json
 import math
-import shlex
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -59,9 +58,12 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from clawbio.common.report import skill_version  # noqa: E402
 from clawbio.common.reproducibility import (  # noqa: E402
+    ReproCommand,
+    ReproPath,
     write_checksums,
     write_commands_sh,
     write_environment_yml,
+    write_portable_commands_sh,
 )
 from coloc_abf_math import (  # noqa: E402
     DEFAULT_P1,
@@ -686,8 +688,15 @@ def hypothesis_labels(label1: str = "the first trait",
     }
 
 
-def write_outputs(run: dict[str, Any], output_dir: Path, invocation: str) -> dict[str, Path]:
-    """Write the report, the result, the tables, the figure and the bundle."""
+def write_outputs(run: dict[str, Any], output_dir: Path,
+                  invocation: ReproCommand | str) -> dict[str, Path]:
+    """Write the report, the result, the tables, the figure and the bundle.
+
+    `invocation` is the command written to reproducibility/commands.sh: a
+    `ReproCommand` (what the CLI passes) is rendered by ClawBio's portable
+    helper, so the replay finds the script and the inputs from any directory; a
+    plain string is written as given.
+    """
     output_dir = Path(output_dir)
     (output_dir / "tables").mkdir(parents=True, exist_ok=True)
     (output_dir / "figures").mkdir(parents=True, exist_ok=True)
@@ -781,7 +790,10 @@ def write_outputs(run: dict[str, Any], output_dir: Path, invocation: str) -> dic
     report_md = output_dir / "report.md"
     report_md.write_text(_render_report(run, payload), encoding="utf-8")
 
-    write_commands_sh(output_dir, invocation)
+    if isinstance(invocation, ReproCommand):
+        write_portable_commands_sh(output_dir.resolve(), invocation, repo_root=_PROJECT_ROOT)
+    else:
+        write_commands_sh(output_dir, invocation)
     write_environment_yml(
         output_dir,
         env_name="clawbio-coloc-abf-region-run",
@@ -943,7 +955,8 @@ def _load_config(path: Path) -> dict[str, Any]:
     return cfg
 
 
-def run_from_config(config_path: Path, output_dir: Path, invocation: str) -> dict[str, Any]:
+def run_from_config(config_path: Path, output_dir: Path,
+                    invocation: ReproCommand | str) -> dict[str, Any]:
     """Read a config, run the pair, write everything, and return the run."""
     cfg = _load_config(config_path)
     base = config_path.parent
@@ -976,6 +989,25 @@ def available_demos() -> dict[str, Path]:
 
 
 DEFAULT_DEMO = "sort1_eqtl_x_ldl_gwas"
+
+
+def replay_command(demo: str | None, config_path: Path, output_dir: Path) -> ReproCommand:
+    """The command reproducibility/commands.sh replays.
+
+    The script is anchored at the repository root and the config resolved to
+    where it was found, so the replay works from any directory, including when
+    the script was run by absolute path from a data directory. The output is the
+    directory commands.sh sits in.
+    """
+    output_dir = Path(output_dir).resolve()
+    args: list[str | ReproPath] = (
+        ["--demo", demo] if demo is not None
+        else ["--input", ReproPath(Path(config_path).resolve(), anchor="repo_root")])
+    return ReproCommand(
+        script_path=_SKILL_DIR.relative_to(_PROJECT_ROOT) / Path(__file__).name,
+        args=[*args, "--output", ReproPath(output_dir, anchor="output_dir")],
+        comment=f"Reproduce this {SKILL_NAME} run",
+    )
 
 
 def headline(run: dict[str, Any]) -> str:
@@ -1032,11 +1064,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.output is None:
         parser.error("--output is required")
 
-    invocation = shlex.join([
-        "python", f"skills/{_SKILL_DIR.name}/{Path(__file__).name}",
-        *(["--demo", args.demo] if args.demo is not None else ["--input", str(config_path)]),
-        "--output", str(args.output),
-    ])
+    invocation = replay_command(args.demo, config_path, args.output)
 
     try:
         run = run_from_config(config_path, args.output, invocation)

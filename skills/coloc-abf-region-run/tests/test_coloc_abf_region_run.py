@@ -626,6 +626,60 @@ class TestCli:
         assert "bad position" in capsys.readouterr().err
         assert not (tmp_path / "o" / "result.json").exists()
 
+    @pytest.mark.parametrize("replay_from", ["data", "elsewhere", "checkout"])
+    def test_the_replay_command_reproduces_a_run_started_outside_the_checkout(
+            self, tmp_path, replay_from):
+        """Run the script by absolute path from a data directory with relative
+        paths, then run the written commands.sh from the data directory, from an
+        unrelated directory and from the checkout. The replay used to name the
+        script relative to the checkout and the inputs relative to the data
+        directory, so no directory satisfied both."""
+        import os
+        import shutil
+        data = tmp_path / "data"
+        data.mkdir()
+        demo = SKILL_DIR / "examples"
+        shutil.copytree(demo / "sumstats", data / "sumstats")
+        shutil.copy(demo / "sort1_eqtl_x_ldl_gwas.yaml", data / "config.yaml")
+        # This interpreter under both names a replay may call, so a failure is
+        # about paths, not about which interpreter is installed.
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        for name in ("python", "python3"):
+            shim = bin_dir / name
+            shim.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding="utf-8")
+            shim.chmod(0o755)
+        env = {**os.environ, "PYTHON": sys.executable,
+               "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}
+        first = subprocess.run(
+            [sys.executable, str(SCRIPT), "--input", "config.yaml", "--output", "out"],
+            cwd=data, capture_output=True, text=True, env=env)
+        assert first.returncode == 0, first.stderr
+        original = tmp_path / "original"
+        shutil.copytree(data / "out", original)
+        # Replay from a moved copy holding only its reproducibility bundle, so every
+        # output found afterwards was written by the replay.
+        moved = tmp_path / "moved"
+        shutil.copytree(data / "out" / "reproducibility", moved / "reproducibility")
+        shutil.rmtree(data / "out")
+
+        cwd = {"data": data, "elsewhere": tmp_path / "elsewhere",
+               "checkout": SKILL_DIR.parents[1]}[replay_from]
+        cwd.mkdir(exist_ok=True)
+        replay = subprocess.run(["bash", str(moved / "reproducibility" / "commands.sh")],
+                                cwd=cwd, capture_output=True, text=True, env=env)
+        assert replay.returncode == 0, replay.stderr
+        # commands.sh writes into the output directory it sits in.
+        for table in ("posteriors.tsv", "sensitivity_p12.tsv", "excluded_variants.tsv"):
+            assert (moved / "tables" / table).read_bytes() == \
+                (original / "tables" / table).read_bytes(), table
+        replayed, first_result = (json.loads((d / "result.json").read_text())
+                                  for d in (moved, original))
+        replayed.pop("generated_utc")
+        first_result.pop("generated_utc")
+        assert replayed == first_result
+        assert not (data / "out").exists()
+
     def test_neither_input_nor_demo_is_an_argument_error(self):
         with pytest.raises(SystemExit):
             skill.main(["--output", "/tmp/whatever"])
