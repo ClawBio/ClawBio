@@ -158,7 +158,7 @@ dev = [
     "skills-ref>=0.1.1,<1",
     # prs-abstain tests inspect the rendered PDFs.
     "pypdf>=7.1.1,<8",
-    "inline-snapshot>=0.37.0",
+    "inline-snapshot[dirty-equals]>=0.37.0",
     "pytest-xdist>=3.8.0",
 ]
 
