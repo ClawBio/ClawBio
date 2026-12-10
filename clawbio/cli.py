@@ -1752,6 +1752,8 @@ _SRT_BLOCKED_RE = re.compile(r"^\[SandboxDebug\] Connection blocked to (\S+):\d+
 
 def _srt_settings(out_dir: Path | None) -> dict:
     """srt settings for a sandboxed run: no network; writes only to the output folder and temp."""
+    if out_dir is not None:
+        _validate_sandbox_output(out_dir)
     tmp = str(Path(tempfile.gettempdir()).resolve())
     writable = ([str(out_dir)] if out_dir else []) + [tmp, "/tmp", "/private/tmp"]
     return {
@@ -1759,7 +1761,7 @@ def _srt_settings(out_dir: Path | None) -> dict:
         "filesystem": {
             "denyRead": ["~/.ssh", "~/.aws", "~/.gnupg", "~/.config/gh"],
             "allowWrite": writable,
-            "denyWrite": [],
+            "denyWrite": [{"path": str(CLAWBIO_DIR.resolve()), "literal": True}],
         },
     }
 
@@ -1881,6 +1883,10 @@ def _run_skill(
     else:
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         out_dir = DEFAULT_OUTPUT_ROOT / f"{skill_name}_{ts}"
+    if sandbox and out_dir:
+        refusal = _sandbox_output_refusal(skill_name, out_dir)
+        if refusal:
+            return refusal
     if out_dir:
         output_error = _ensure_output_directory(out_dir)
         if output_error:
@@ -2091,6 +2097,30 @@ def _run_skill(
     return result
 
 
+def _validate_sandbox_output(out_dir: Path) -> None:
+    """Reject source overlaps before mkdir, including symlinked ancestors."""
+    output = out_dir.expanduser().resolve()
+    source = CLAWBIO_DIR.resolve()
+    if output.is_relative_to(source) or source.is_relative_to(output):
+        raise ValueError(
+            "Sandbox writes cannot overlap the source checkout. "
+            "Choose --output outside the checkout (for example ~/work/clawbio/run)."
+        )
+
+
+def _sandbox_output_refusal(skill_name: str, out_dir: Path) -> dict | None:
+    try:
+        _validate_sandbox_output(out_dir)
+    except (OSError, ValueError) as exc:
+        return {
+            "skill": skill_name, "success": False, "exit_code": -1,
+            "output_dir": str(out_dir), "files": [], "stdout": "",
+            "stderr": f"Sandbox policy setup failed; refusing unsandboxed execution: {exc}",
+            "duration_seconds": 0,
+        }
+    return None
+
+
 def _ensure_output_directory(out_dir: Path) -> dict[str, object] | None:
     if out_dir.exists() and not out_dir.is_dir():
         return {
@@ -2140,6 +2170,17 @@ def _run_full_profile(
             "duration_seconds": 0,
         }
 
+    # Validate the destination before profile creation or output writes.
+    if output_dir:
+        out_dir = Path(output_dir).expanduser().resolve()
+    else:
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        out_dir = DEFAULT_OUTPUT_ROOT / f"full_profile_{ts}"
+    if sandbox:
+        refusal = _sandbox_output_refusal("full-profile", out_dir)
+        if refusal:
+            return refusal
+
     # Create profile if only input was given
     if not profile_path and input_path:
         upload_result = upload_profile(input_path)
@@ -2156,12 +2197,6 @@ def _run_full_profile(
             }
         profile_path = upload_result["profile_path"]
 
-    # Setup output
-    if output_dir:
-        out_dir = Path(output_dir)
-    else:
-        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        out_dir = DEFAULT_OUTPUT_ROOT / f"full_profile_{ts}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     t0 = time.time()
