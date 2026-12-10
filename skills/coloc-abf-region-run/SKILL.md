@@ -217,8 +217,9 @@ give `beta` as log odds.
 4. **Resolve** each trait's prior effect variance: `(0.15 sdY)^2` for a
    quantitative trait, `0.2^2` for a case-control trait, estimating sdY when it
    was not supplied. Prescriptive: the estimate reads each trait's whole file,
-   before pairing, as R coloc does, and a file with a missing allele frequency or
-   one outside (0, 1) is refused, as R refuses it.
+   before pairing, as R coloc does. A file with a missing allele frequency or one
+   outside (0, 1), or a standard error that is not positive, on any row it reads
+   is refused, as R refuses it, and so is a variant whose rows disagree there.
 5. **Compute** each trait's per-variant approximate Bayes factor and combine them
    into PP.H0 to PP.H4 at the configured priors, lowered on a large region as R
    coloc lowers them. Prescriptive: when a prior is lowered, the report says so.
@@ -389,7 +390,7 @@ output_directory/
 ├── tables/
 │   ├── posteriors.tsv             # The five posteriors with their meanings
 │   ├── sensitivity_p12.tsv        # One row per swept p12
-│   └── excluded_variants.tsv      # Every variant that did not reach the computation, with its file (side) and reason
+│   └── excluded_variants.tsv      # Every variant that did not reach the computation: side (trait1 or trait2), label, reason
 └── reproducibility/
     ├── commands.sh                # Reproduces this run into this directory; replays from any working directory
     ├── environment.yml            # Conda environment for the skill

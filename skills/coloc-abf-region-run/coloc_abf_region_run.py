@@ -316,20 +316,30 @@ def variants_in_file(rows: Sequence[SumstatRow]) -> int:
     return len(_rows_as_r_reads_them(rows))
 
 
-def _rows_as_r_reads_them(rows: Sequence[SumstatRow]) -> list[SumstatRow]:
+def _rows_as_r_reads_them(rows: Sequence[SumstatRow], *,
+                          refuse_conflicts: bool = False) -> list[SumstatRow]:
     """The rows of one file that R coloc would be handed: every row with a beta
     and a standard error, an exact copy (same identifier, chromosome, position and
-    allele pair) taken once."""
+    allele pair) taken once. With `refuse_conflicts` (the sdY estimate), two such
+    rows that disagree on a field the calculation reads stop the run, so the row
+    order cannot pick the estimate."""
     seen: dict[tuple[str, str, int, frozenset[str]], SumstatRow] = {}
     for r in rows:
         if r.beta is None or r.se is None or math.isnan(r.beta) or math.isnan(r.se):
             continue
-        seen.setdefault((
+        first = seen.setdefault((
             r.variant_id,
             r.chromosome.lower().removeprefix("chr"),
             r.position,
             frozenset({r.ref.upper(), r.alt.upper()}),
         ), r)
+        differ = [f for f in _CALCULATION_FIELDS
+                  if refuse_conflicts and not _same_value(getattr(first, f), getattr(r, f))]
+        if differ:
+            raise ColocError(
+                f"variant {r.variant_id!r} at {r.chromosome}:{r.position} appears on two "
+                f"rows whose {', '.join(differ)} differ; the sdY estimate cannot choose "
+                "between them, so keep one row.")
     return list(seen.values())
 
 
@@ -344,7 +354,7 @@ def estimate_file_sdy(rows: Sequence[SumstatRow], n: float | None, label: str) -
     or one outside (0, 1), and so does this, rather than estimate from a subset.
     `n` from the config applies to every row; without it each row needs its own.
     """
-    kept = _rows_as_r_reads_them(rows)
+    kept = _rows_as_r_reads_them(rows, refuse_conflicts=True)
     bad = [r.variant_id or r.identity for r in kept
            if r.eaf is None or not 0.0 < r.eaf < 1.0]
     if bad:
@@ -412,12 +422,13 @@ def _refuse_conflicting_copies(trait: str, rows: Sequence[SumstatRow]) -> None:
 
     Keeping either copy would let the row order pick the answer (an estimated
     sdY reads the frequency and N), so there is no row to keep. Exact copies
-    pass. Checked over every row with a beta and an se, including rows that are
-    later excluded for their alleles, since the sdY estimate reads those too.
+    pass. Checked over the rows that can be paired (`_usable`): a row excluded for
+    a missing allele or statistic is recorded as excluded, as before, and the sdY
+    estimate checks its own rows (`_rows_as_r_reads_them`).
     """
     first: dict[str, SumstatRow] = {}
     for row in rows:
-        if row.beta is None or row.se is None:
+        if _usable(row) is not None:
             continue
         seen = first.setdefault(row.identity, row)
         differ = [f for f in _CALCULATION_FIELDS

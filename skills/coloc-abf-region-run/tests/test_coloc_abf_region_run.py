@@ -299,20 +299,45 @@ class TestPairing:
         with pytest.raises(ColocError, match="cannot choose"):
             skill.pair_region(left, left[:1])
 
-    @pytest.mark.parametrize("alt", ["G", "."])
     @pytest.mark.parametrize("second", [{"eaf": 0.4}, {"n": 2000}, {"se": 0.03}])
     def test_copies_of_one_variant_that_disagree_on_any_field_used_stop_the_run(
-            self, alt, second):
+            self, second):
         """Two copies with equal beta and se but a different frequency were one row,
         and which copy won depended on the row order (PP.H4 0.519082 or 0.514354 in
-        the review). The same holds for a copy the run later excludes for its alleles,
-        whose frequency the sdY estimate still reads."""
+        the review)."""
         import dataclasses
-        first = skill.SumstatRow("v2", "1", 200, "A", alt, 0.0, 0.025, None, 0.2, 1000)
+        first = skill.SumstatRow("v2", "1", 200, "A", "G", 0.0, 0.025, None, 0.2, 1000)
         left = [skill.SumstatRow("v1", "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 1000),
                 first, dataclasses.replace(first, **second)]
         with pytest.raises(ColocError, match="cannot choose"):
             skill.pair_region(left, left[:1])
+
+    @pytest.mark.parametrize("second", [{"eaf": 0.4}, {"n": 2000}])
+    def test_disagreeing_copies_of_an_excluded_row_stop_only_an_sdy_estimate(self, second):
+        """A row with a missing allele is excluded, not paired, so its copies do not stop
+        the pairing; the sdY estimate still reads them, and there they must agree."""
+        import dataclasses
+        first = skill.SumstatRow("v2", "1", 200, "A", ".", 0.0, 0.025, None, 0.2, 1000)
+        left = [skill.SumstatRow("v1", "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 1000),
+                skill.SumstatRow("v3", "1", 300, "A", "G", 0.0, 0.02, None, 0.3, 1000),
+                first, dataclasses.replace(first, **second)]
+        right = left[:2]
+        kw = dict(trait1_type="quant", trait2_type="quant", label1="a", label2="b", sdY2=1.0)
+        assert skill.run_pair(left, right, sdY1=1.0, **kw)["result"].n_snps == 2
+        with pytest.raises(ColocError, match="cannot choose"):
+            skill.run_pair(left, right, n1=1000, **kw)
+
+    def test_rows_with_a_missing_allele_and_different_ids_still_run(self):
+        """The review of this fix: rs1 and rs2 at 1:100 with an empty alternate allele
+        and different betas used to be excluded and the run went ahead (R accepts the
+        same data); the conflict check must not stop it."""
+        left = [skill.SumstatRow("rs1", "1", 100, "A", "", 0.1, 0.02, None, 0.3, 1000),
+                skill.SumstatRow("rs2", "1", 100, "A", "", 0.2, 0.03, None, 0.3, 1000),
+                skill.SumstatRow("s2", "1", 200, "A", "G", 0.18, 0.025, None, 0.3, 1000)]
+        right = [left[2]]
+        run = skill.run_pair(left, right, trait1_type="quant", trait2_type="quant",
+                             label1="a", label2="b", sdY1=1.0, sdY2=1.0)
+        assert run["result"].n_snps == 1
 
     def test_exact_copies_collapse_whichever_comes_first(self):
         import dataclasses
