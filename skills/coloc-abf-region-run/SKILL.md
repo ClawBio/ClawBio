@@ -403,6 +403,9 @@ output_directory/
 - `matplotlib` >= 3.7; the sensitivity figure
 - `pyyaml` >= 6.0; reading the config
 
+**Tests only**: `hypothesis`, for the property tests; it is in ClawBio's `dev`
+dependency group.
+
 **Not a dependency**: the R `coloc` package, an offline reference only (Safety).
 
 ## Gotchas
