@@ -202,7 +202,10 @@ give `beta` as log odds.
 
 1. **Read** both summary-statistics files, mapping header aliases to canonical
    columns. Prescriptive: a file missing a required column stops the run and the
-   error names the column.
+   error names the column, and so does a position that is not a finite whole
+   number (`100.0` is read as 100; `100.9`, `inf` and `nan` are refused, never
+   truncated) or an `n` that is not finite. `n` may be fractional, as an
+   effective sample size is.
 2. **Pair** the variants on chromosome, position and the allele pair, never on
    the identifier alone. Prescriptive: one variant written in either allele order
    is one variant; two alleles at one position are two variants.

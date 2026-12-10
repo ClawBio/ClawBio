@@ -125,6 +125,33 @@ class TestLoading:
         assert rows[0].beta is None
         assert rows[1].se is None
 
+    @pytest.mark.parametrize("position", ["100.9", "inf", "-inf", "nan", "1e400"])
+    def test_a_fractional_or_non_finite_position_is_an_input_error(self, tmp_path, position):
+        """int(float(position)) truncated 100.9 to 100, pairing it with the other
+        file's variant at 100, and 'inf' raised an uncaught OverflowError."""
+        path = _write_tsv(tmp_path / "a.tsv", [
+            _row("rs1", position, "A", "G", 0.1, 0.02),
+            _row("rs2", 200, "C", "T", 0.1, 0.02)])
+        with pytest.raises(skill.ColocInputError, match="line 2: bad position: must be a "
+                                                        "finite whole number"):
+            skill.load_regional_sumstats(path)
+
+    def test_a_whole_number_written_with_a_decimal_point_is_read(self, tmp_path):
+        path = _write_tsv(tmp_path / "a.tsv", [_row("rs1", "100.0", "A", "G", 0.1, 0.02)])
+        assert skill.load_regional_sumstats(path)[0].position == 100
+
+    @pytest.mark.parametrize("n", ["inf", "-inf"])
+    def test_a_non_finite_n_is_an_input_error(self, tmp_path, n):
+        path = _write_tsv(tmp_path / "a.tsv", [_row("rs1", 100, "A", "G", 0.1, 0.02, n=n)])
+        with pytest.raises(skill.ColocInputError, match="bad n: must be a finite number"):
+            skill.load_regional_sumstats(path)
+
+    def test_a_fractional_effective_n_is_kept(self, tmp_path):
+        """An effective N may be fractional, and R accepts it."""
+        path = _write_tsv(tmp_path / "a.tsv", [_row("rs1", 100, "A", "G", 0.1, 0.02,
+                                                    n=15234.6)])
+        assert skill.load_regional_sumstats(path)[0].n == 15234.6
+
     def test_a_missing_file_says_so(self, tmp_path):
         with pytest.raises(skill.ColocInputError, match="not found"):
             skill.load_regional_sumstats(tmp_path / "absent.tsv")
@@ -581,6 +608,23 @@ class TestCli:
         assert skill.main(["--input", str(config), "--output", str(out)]) == 0
         payload = json.loads((out / "result.json").read_text())
         assert payload["sensitivity"]["rule"] == "PP.H4 >= 0.999"
+
+    @pytest.mark.parametrize("position", ["100.9", "inf"])
+    def test_a_malformed_position_stops_the_run_rather_than_pairing(self, tmp_path,
+                                                                    position, capsys):
+        """100.9 used to be paired with the other file's variant at 100."""
+        _write_tsv(tmp_path / "t1.tsv", [_row("rs1", position, "A", "G", 0.18, 0.025),
+                                         _row("rs2", 200, "C", "T", 0.0, 0.025)])
+        _write_tsv(tmp_path / "t2.tsv", [_row("rs1", 100, "A", "G", 0.18, 0.025),
+                                         _row("rs2", 200, "C", "T", 0.0, 0.025)])
+        config = tmp_path / "c.json"
+        config.write_text(json.dumps({
+            "trait1": {"sumstats": "t1.tsv", "trait_type": "quant", "sdY": 1.0},
+            "trait2": {"sumstats": "t2.tsv", "trait_type": "quant", "sdY": 1.0},
+        }), encoding="utf-8")
+        assert skill.main(["--input", str(config), "--output", str(tmp_path / "o")]) == 2
+        assert "bad position" in capsys.readouterr().err
+        assert not (tmp_path / "o" / "result.json").exists()
 
     def test_neither_input_nor_demo_is_an_argument_error(self):
         with pytest.raises(SystemExit):

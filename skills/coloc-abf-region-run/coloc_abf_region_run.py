@@ -197,6 +197,17 @@ def _to_float(value: str | None) -> float | None:
     return None if math.isnan(f) else f
 
 
+def _whole_number(value: str | None) -> int:
+    """A coordinate written as a whole number ("100", or "100.0"). A fraction is
+    refused rather than truncated, which would move the row onto another variant,
+    and so is a non-finite value."""
+    text = (value or "").strip()
+    f = float(text)
+    if not math.isfinite(f) or not f.is_integer():
+        raise ValueError(f"must be a finite whole number, got {text!r}")
+    return int(f)
+
+
 def load_regional_sumstats(path: str | Path) -> list[SumstatRow]:
     """Read a regional summary-statistics table into rows.
 
@@ -238,9 +249,16 @@ def load_regional_sumstats(path: str | Path) -> list[SumstatRow]:
         if eaf is None:
             eaf = _to_float(row.get("maf"))
         try:
-            position = int(float(row["position"]))
+            position = _whole_number(row["position"])
         except (TypeError, ValueError) as exc:
             raise ColocInputError(f"{path} line {line_no}: bad position: {exc}") from exc
+        # N may be fractional (an effective sample size, which R accepts); it must
+        # be finite.
+        n = _to_float(row.get("n"))
+        if n is not None and not math.isfinite(n):
+            raise ColocInputError(
+                f"{path} line {line_no}: bad n: must be a finite number, "
+                f"got {row['n'].strip()!r}")
         rows.append(SumstatRow(
             variant_id=(row.get("variant_id") or "").strip(),
             chromosome=str(row.get("chromosome") or "").strip(),
@@ -251,7 +269,7 @@ def load_regional_sumstats(path: str | Path) -> list[SumstatRow]:
             se=_to_float(row.get("se")),
             p_value=_to_float(row.get("p_value")),
             eaf=eaf,
-            n=_to_float(row.get("n")),
+            n=n,
         ))
 
     if not rows:
