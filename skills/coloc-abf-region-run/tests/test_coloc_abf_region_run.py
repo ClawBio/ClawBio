@@ -272,6 +272,33 @@ class TestPairing:
         with pytest.raises(ColocError, match="cannot choose"):
             skill.pair_region(left, left[:1])
 
+    @pytest.mark.parametrize("alt", ["G", "."])
+    @pytest.mark.parametrize("second", [{"eaf": 0.4}, {"n": 2000}, {"se": 0.03}])
+    def test_copies_of_one_variant_that_disagree_on_any_field_used_stop_the_run(
+            self, alt, second):
+        """Two copies with equal beta and se but a different frequency were one row,
+        and which copy won depended on the row order (PP.H4 0.519082 or 0.514354 in
+        the review). The same holds for a copy the run later excludes for its alleles,
+        whose frequency the sdY estimate still reads."""
+        import dataclasses
+        first = skill.SumstatRow("v2", "1", 200, "A", alt, 0.0, 0.025, None, 0.2, 1000)
+        left = [skill.SumstatRow("v1", "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 1000),
+                first, dataclasses.replace(first, **second)]
+        with pytest.raises(ColocError, match="cannot choose"):
+            skill.pair_region(left, left[:1])
+
+    def test_exact_copies_collapse_whichever_comes_first(self):
+        import dataclasses
+        a = skill.SumstatRow("v2", "1", 200, "A", "G", 0.0, 0.025, None, 0.2, 1000)
+        b = dataclasses.replace(a, variant_id="v2_again")
+        left = [skill.SumstatRow("v1", "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 1000)]
+        right = [left[0], dataclasses.replace(a, beta=0.0)]
+        kw = dict(trait1_type="quant", trait2_type="quant", label1="a", label2="b",
+                  sdY2=1.0, n1=1000)
+        pp = [skill.run_pair(left + order, right, **kw)["result"].pp
+              for order in ([a, b], [b, a])]
+        assert pp[0] == pp[1]
+
     def test_kept_and_excluded_account_for_every_row_read(self):
         left = self._rows([
             ("rs1", "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 500),

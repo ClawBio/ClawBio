@@ -444,9 +444,10 @@ output_directory/
 
 - **Expecting a pairwise judgement from one file of many traits**: a table with
   several transcripts, splicing events or molecular traits of one gene repeats
-  each variant, once per trait. Two rows for one variant whose statistics differ
-  stop the run rather than being silently reduced to one, because there is no
-  basis for choosing. Split the rows by molecular trait and colocalise each
+  each variant, once per trait. Two rows for one variant that differ in beta,
+  standard error, allele frequency or sample size stop the run rather than being
+  silently reduced to one, because there is no basis for choosing and the row
+  order would otherwise pick the answer. Exact copies are collapsed. Split the rows by molecular trait and colocalise each
   against the GWAS.
 
 ## Safety

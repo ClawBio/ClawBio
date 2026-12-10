@@ -378,16 +378,54 @@ def _excluded_record(trait: str, row: SumstatRow, reason: str) -> dict[str, Any]
     }
 
 
+# The fields of a row the calculation reads: beta and se for the Bayes factor,
+# frequency and N for an estimated sdY. Two copies of a variant must agree on all.
+_CALCULATION_FIELDS = ("beta", "se", "eaf", "n")
+
+
+def _refuse_conflicting_copies(trait: str, rows: Sequence[SumstatRow]) -> None:
+    """Stop the run when two rows for one variant disagree on a field the
+    calculation reads.
+
+    Keeping either copy would let the row order pick the answer (an estimated
+    sdY reads the frequency and N), so there is no row to keep. Exact copies
+    pass. Checked over every row with a beta and an se, including rows that are
+    later excluded for their alleles, since the sdY estimate reads those too.
+    """
+    first: dict[str, SumstatRow] = {}
+    for row in rows:
+        if row.beta is None or row.se is None:
+            continue
+        seen = first.setdefault(row.identity, row)
+        differ = [f for f in _CALCULATION_FIELDS
+                  if not _same_value(getattr(seen, f), getattr(row, f))]
+        if differ:
+            raise ColocError(
+                f"{trait}: variant {row.identity} appears on two rows whose "
+                f"{', '.join(differ)} differ (identifiers {seen.variant_id!r} and "
+                f"{row.variant_id!r}). coloc.abf needs one row per variant and cannot "
+                "choose between them, so keep one row, or split the rows by molecular "
+                "trait if they belong to different transcripts or splicing events."
+            )
+
+
+def _same_value(a: float | None, b: float | None) -> bool:
+    """Equal, with two missing values (None, or NaN) counted as equal."""
+    a_missing = a is None or math.isnan(a)
+    b_missing = b is None or math.isnan(b)
+    return a_missing and b_missing if (a_missing or b_missing) else a == b
+
+
 def _index_one_trait(
     trait: str, rows: Sequence[SumstatRow], excluded: list[dict[str, Any]]
 ) -> dict[str, SumstatRow]:
     """Index one trait's rows by variant, recording every row that is dropped.
 
-    Two rows for one variant carrying the same statistics are a duplicated row,
-    so the second is dropped and recorded. Two rows for one variant whose
-    statistics differ cannot be reconciled here, so the run stops: picking one
-    would silently choose an answer.
+    Two rows for one variant that disagree stop the run first
+    (`_refuse_conflicting_copies`), so any further row for a variant already
+    indexed is an exact copy: it is dropped and recorded as a duplicated row.
     """
+    _refuse_conflicting_copies(trait, rows)
     by_variant: dict[str, SumstatRow] = {}
     for row in rows:
         reason = _usable(row)
@@ -395,20 +433,10 @@ def _index_one_trait(
             excluded.append(_excluded_record(trait, row, reason))
             continue
         key = row.identity
-        seen = by_variant.get(key)
-        if seen is None:
-            by_variant[key] = row
-            continue
-        if (seen.beta, seen.se) == (row.beta, row.se):
+        if key in by_variant:
             excluded.append(_excluded_record(trait, row, EXCLUDED_DUPLICATE_ROW))
             continue
-        raise ColocError(
-            f"{trait}: variant {key} appears on two rows whose beta or standard error "
-            f"differ (identifiers {seen.variant_id!r} and {row.variant_id!r}). "
-            "coloc.abf needs one row per variant and cannot choose between them, so "
-            "keep one row, or split the rows by molecular trait if they belong to "
-            "different transcripts or splicing events."
-        )
+        by_variant[key] = row
     return by_variant
 
 
