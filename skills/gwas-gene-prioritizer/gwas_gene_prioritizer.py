@@ -573,9 +573,9 @@ def write_outputs(res: dict, cfg: dict, out: Path, command: ReproCommand, extra:
         L += ["", f"Gene × tissue tests: {tested} tested, {nt} not tested (no eQTL data or too few shared variants).",
               "Low PP.H4 with H0/H1/H2 dominating means **not detected; not evidence of absence**.", ""]
     else:
-        L += ["", "No GWAS variant in this window reaches genome-wide significance, so there is no locus "
-              "to prioritise. Colocalisation was **not tested**; this is not evidence that any gene is "
-              "uninvolved.", ""]
+        L += ["", ("No GWAS variant in this window reaches genome-wide significance, so there is no locus "
+                   "to prioritise. Colocalisation was **not tested**; this is not evidence that any gene is "
+                   "uninvolved."), ""]
     if extra.get("lookups"):
         L += ["## Variant-of-interest lookups", "", "| Variant | Dataset | Gene | β | SE | P | Carriers | Category |",
               "|---|---|---|---|---|---|---|---|"]
@@ -722,6 +722,7 @@ def main(argv: list[str] | None = None) -> int:
         res = run(cfg, Path(a.data_dir), out, cmd)
     else:
         ap.error("use --demo, or --input with --data-dir")
+        return 2  # not reached: ap.error exits; makes `res` visibly bound on every path
     loc = res["locus"]
     print(json.dumps({"status": loc["status"], "top_gene": loc.get("top_gene"), "nearest_gene": loc.get("nearest_gene"),
                       "ranking": [(e.symbol, e.tier) for e in res["genes"][:8]]}, indent=1))
