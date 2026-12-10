@@ -1,0 +1,13 @@
+# Two quantitative traits on unequal variant sets, no sdY supplied: each sdY is
+# estimated from its own whole file, as R coloc does. R's numbers are in
+# r_reference.json (tests/capture_r_reference_unequal_sets.R).
+trait1:
+  sumstats: trait1.tsv
+  trait_type: quant
+  n: 10000
+  label: synthetic trait 1
+trait2:
+  sumstats: trait2.tsv
+  trait_type: quant
+  n: 10000
+  label: synthetic trait 2

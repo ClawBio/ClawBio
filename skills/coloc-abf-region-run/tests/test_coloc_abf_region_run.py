@@ -361,6 +361,56 @@ class TestRunPair:
                            label1="expression", label2="a trait", sdY2=1.0, n1=500)
 
 
+_UNEQUAL = Path(__file__).parent / "fixtures" / "unequal_sets_sdy"
+_UNEQUAL_R = json.loads((_UNEQUAL / "r_reference.json").read_text())
+
+
+class TestSdyFromTheWholeFile:
+    """An unsupplied sdY is estimated from each whole file, before the two traits
+    are paired, as R coloc does; the numbers come from a real R run
+    (capture_r_reference_unequal_sets.R), not from a fixture that supplies sdY."""
+
+    def test_sdy_and_posteriors_match_r_on_unequal_variant_sets(self, tmp_path):
+        run = skill.run_from_config(_UNEQUAL / "config.yaml", tmp_path, "test")
+        result = run["result"]
+        assert result.n_snps == _UNEQUAL_R["nsnps"]
+        assert result.sdy_estimated == {"trait1": True, "trait2": True}
+        for side in ("trait1", "trait2"):
+            assert result.sdy_used[side] == pytest.approx(_UNEQUAL_R["sdY"][side], rel=1e-9)
+        for h, v in _UNEQUAL_R["pp"].items():
+            assert result.pp[h] == pytest.approx(v, rel=1e-6, abs=1e-12), h
+
+    def test_the_review_three_variant_example_matches_r(self, tmp_path):
+        """Trait 1 has three variants and no sdY, trait 2 two of them and sdY 1.
+        Estimating over the two shared rows gave sdY 0.409878 and PP.H4 0.517234."""
+        t1 = _write_tsv(tmp_path / "t1.tsv", [
+            _row(f"s{p}", p, "A", "G", b, s, eaf=0.3, n=1000)
+            for p, b, s in ((1, 0.056, 0.02), (2, 0, 0.02), (3, 0, 0.005))])
+        t2 = _write_tsv(tmp_path / "t2.tsv", [
+            _row(f"s{p}", p, "A", "G", b, 0.025) for p, b in ((1, 0.18), (2, 0))])
+        run = skill.run_pair(skill.load_regional_sumstats(t1), skill.load_regional_sumstats(t2),
+                             trait1_type="quant", trait2_type="quant",
+                             label1="trait 1", label2="trait 2", sdY2=1.0)
+        ref = _UNEQUAL_R["review_example"]
+        assert run["result"].sdy_used["trait1"] == pytest.approx(ref["sdY_trait1"], rel=1e-9)
+        assert run["result"].pp["PP.H4"] == pytest.approx(ref["PP.H4"], rel=1e-6)
+
+    @pytest.mark.parametrize("eaf", ["NA", "0", "1", "1.2"])
+    def test_a_bad_frequency_anywhere_in_the_file_refuses_the_estimate(self, tmp_path, eaf):
+        """R refuses the whole dataset ('MAF contains missing values', 'MAF should be
+        a numeric, strictly >0 & <1'), even on a row the other trait does not share."""
+        t1 = _write_tsv(tmp_path / "t1.tsv", [
+            _row("s1", 1, "A", "G", 0.056, 0.02, n=1000),
+            _row("s2", 2, "A", "G", 0, 0.02, n=1000),
+            _row("s3", 3, "A", "G", 0, 0.005, eaf=eaf, n=1000)])
+        t2 = _write_tsv(tmp_path / "t2.tsv", [
+            _row(f"s{p}", p, "A", "G", b, 0.025) for p, b in ((1, 0.18), (2, 0))])
+        with pytest.raises(ColocError, match="allele frequency strictly between 0 and 1"):
+            skill.run_pair(skill.load_regional_sumstats(t1), skill.load_regional_sumstats(t2),
+                           trait1_type="quant", trait2_type="quant",
+                           label1="trait 1", label2="trait 2", sdY2=1.0)
+
+
 # ---------------------------------------------------------------------------
 # The demos
 # ---------------------------------------------------------------------------

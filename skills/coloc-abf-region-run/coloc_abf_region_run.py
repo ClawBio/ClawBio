@@ -72,6 +72,7 @@ from coloc_abf_math import (  # noqa: E402
     ColocError,
     aligned_log_abf,
     coloc_sensitivity,
+    estimate_sdy,
     format_prior_change,
     run_coloc_abf,
 )
@@ -284,17 +285,62 @@ def variants_in_file(rows: Sequence[SumstatRow]) -> int:
     identifier outright, where this runner drops or collapses those rows, so for
     such a file the count is this rule rather than R's.
     """
-    seen: set[tuple[str, str, int, frozenset[str]]] = set()
+    return len(_rows_as_r_reads_them(rows))
+
+
+def _rows_as_r_reads_them(rows: Sequence[SumstatRow]) -> list[SumstatRow]:
+    """The rows of one file that R coloc would be handed: every row with a beta
+    and a standard error, an exact copy (same identifier, chromosome, position and
+    allele pair) taken once."""
+    seen: dict[tuple[str, str, int, frozenset[str]], SumstatRow] = {}
     for r in rows:
         if r.beta is None or r.se is None or math.isnan(r.beta) or math.isnan(r.se):
             continue
-        seen.add((
+        seen.setdefault((
             r.variant_id,
             r.chromosome.lower().removeprefix("chr"),
             r.position,
             frozenset({r.ref.upper(), r.alt.upper()}),
-        ))
-    return len(seen)
+        ), r)
+    return list(seen.values())
+
+
+def estimate_file_sdy(rows: Sequence[SumstatRow], n: float | None, label: str) -> float:
+    """Estimate a quantitative trait's sdY from one whole input file.
+
+    R coloc estimates an unsupplied sdY from each dataset as it is handed in
+    (`sdY.est` over that dataset's varbeta, MAF and N) and only then merges the
+    two traits, so the estimate reads every row of the file, not only the
+    variants the other trait shares. It reads the rows `variants_in_file`
+    counts. R refuses the whole dataset when any of them has a missing frequency
+    or one outside (0, 1), and so does this, rather than estimate from a subset.
+    `n` from the config applies to every row; without it each row needs its own.
+    """
+    kept = _rows_as_r_reads_them(rows)
+    bad = [r.variant_id or r.identity for r in kept
+           if r.eaf is None or not 0.0 < r.eaf < 1.0]
+    if bad:
+        raise ColocError(
+            f"{label}: a quantitative trait without sdY needs an allele frequency "
+            f"strictly between 0 and 1 on every variant in its file so that sdY can be "
+            f"estimated, and {len(bad)} lack one (e.g. {bad[:3]}). Supply sdY in the "
+            "config instead, or the frequencies. (R coloc refuses the same file.)"
+        )
+    if n is None:
+        if any(r.n is None for r in kept):
+            raise ColocError(
+                f"{label}: a quantitative trait without sdY needs a sample size, "
+                "either as n in the config or as an n column with a value on every row."
+            )
+        n_arr: float | np.ndarray = np.asarray([r.n for r in kept], dtype=float)
+    else:
+        n_arr = float(n)
+    eaf = np.asarray([r.eaf for r in kept], dtype=float)
+    try:
+        return estimate_sdy(np.asarray([r.se for r in kept], dtype=float),
+                            np.minimum(eaf, 1.0 - eaf), n_arr)
+    except ColocError as exc:
+        raise ColocError(f"{label}: {exc}") from exc
 
 
 def _usable(row: SumstatRow) -> str | None:
@@ -421,8 +467,14 @@ def dataset_from_rows(
     label: str,
     sdY: float | None,
     n: float | None,
+    sdY_estimated: bool = False,
 ) -> ColocDataset:
-    """Build a dataset for the computation, folding EAF to MAF when sdY is absent."""
+    """Build a dataset for the computation, folding EAF to MAF when sdY is absent.
+
+    `run_pair` estimates an absent sdY from the whole file first and passes it in
+    with `sdY_estimated=True`; estimating here, from `rows` alone, is only right
+    when `rows` is the whole file.
+    """
     maf = None
     if trait_type == "quant" and sdY is None:
         eafs = [r.eaf for r in rows]
@@ -450,6 +502,7 @@ def dataset_from_rows(
         sdY=sdY,
         maf=maf,
         n=n,
+        sdY_estimated=sdY_estimated,
     )
 
 
@@ -523,10 +576,17 @@ def run_pair(
 ) -> dict[str, Any]:
     """Pair, colocalise, sweep p12, and return everything the writers need."""
     paired = pair_region(rows1, rows2, label1=label1, label2=label2)
+    # An unsupplied sdY comes from each whole file, before the merge, as in R.
+    est1 = trait1_type == "quant" and sdY1 is None
+    est2 = trait2_type == "quant" and sdY2 is None
+    if est1:
+        sdY1 = estimate_file_sdy(rows1, n1, label1)
+    if est2:
+        sdY2 = estimate_file_sdy(rows2, n2, label2)
     d1 = dataset_from_rows(paired.keys, paired.rows1, trait1_type,
-                           label=label1, sdY=sdY1, n=n1)
+                           label=label1, sdY=sdY1, n=n1, sdY_estimated=est1)
     d2 = dataset_from_rows(paired.keys, paired.rows2, trait2_type,
-                           label=label2, sdY=sdY2, n=n2)
+                           label=label2, sdY=sdY2, n=n2, sdY_estimated=est2)
 
     aligned = aligned_log_abf(d1, d2, n_full=(paired.n_counted1, paired.n_counted2))
     result = run_coloc_abf(d1, d2, p1=p1, p2=p2, p12=p12, aligned=aligned)

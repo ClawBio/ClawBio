@@ -13,7 +13,7 @@ description: |
 license: MIT
 metadata:
   author: Aviv Madar
-  version: 0.1.0
+  version: 0.1.1
   domain: statistical-genetics
   tags:
     - colocalisation
@@ -148,8 +148,9 @@ evidence favours one shared causal variant or two different ones.
   the candidate shared variant, and a statement of whether the call survives the
   prior it is most sensitive to.
 - **Why ClawBio**: the arithmetic is written from Wakefield 2009 and
-  Giambartolomei 2014, it is pinned against R coloc's own output on four frozen
-  examples, and every claim it refuses to make is in the report.
+  Giambartolomei 2014, it is pinned against R coloc's own output on five frozen
+  examples (one with sdY estimated from unequal variant sets), and every claim it
+  refuses to make is in the report.
 
 ## Core Capabilities
 
@@ -210,7 +211,9 @@ give `beta` as log odds.
    measure. Each one is written out with its reason.
 4. **Resolve** each trait's prior effect variance: `(0.15 sdY)^2` for a
    quantitative trait, `0.2^2` for a case-control trait, estimating sdY when it
-   was not supplied.
+   was not supplied. Prescriptive: the estimate reads each trait's whole file,
+   before pairing, as R coloc does, and a file with a missing allele frequency or
+   one outside (0, 1) is refused, as R refuses it.
 5. **Compute** each trait's per-variant approximate Bayes factor and combine them
    into PP.H0 to PP.H4 at the configured priors, lowered on a large region as R
    coloc lowers them. Prescriptive: when a prior is lowered, the report says so.
@@ -275,7 +278,9 @@ fixed seed; a test regenerates them and requires a byte-for-byte match.
    `lABF = 0.5 (log(1-r) + r z^2)`.
 2. **sdY estimation** when a quantitative trait does not supply it.
    `2 N MAF (1-MAF)` is linear in `1/Var(beta)` through the origin with slope
-   `sdY^2`, so sdY is the square root of the least-squares slope.
+   `sdY^2`, so sdY is the square root of the least-squares slope. It is fitted
+   over every row of the trait's own file, not only the variants the two traits
+   share, because R coloc estimates it before merging the datasets.
 3. **Posterior combine** (Giambartolomei 2014) over the variants both traits
    measured, with `logsum` the log-sum-exp:
    `lH1 = log(p1) + logsum(l1)`; `lH2 = log(p2) + logsum(l2)`;
@@ -449,7 +454,7 @@ output_directory/
 - **Licence boundary**: the R `coloc` package is GPL and ClawBio is MIT, so it is
   never installed, imported, vendored or invoked. The arithmetic is a clean-room
   implementation from Wakefield 2009 and Giambartolomei 2014; the large-region
-  prior adjustment is matched to R's behaviour. The two `tests/capture_r_reference*.R`
+  prior adjustment is matched to R's behaviour. The `tests/capture_r_reference*.R`
   scripts let anyone re-derive the reference numbers in an environment of their
   own; the test suite does not run them.
 - **Disclaimer**: every report carries the ClawBio medical disclaimer.
