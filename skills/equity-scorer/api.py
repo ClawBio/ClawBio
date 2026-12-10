@@ -37,7 +37,7 @@ def run(input_path: str, options: dict | None = None) -> dict[str, Any]:
     """Run equity scoring on a VCF or ancestry CSV.
 
     Args:
-        input_path: Path to VCF (.vcf) or ancestry CSV (.csv/.tsv) file.
+        input_path: Path to VCF (.vcf/.vcf.gz) or ancestry CSV (.csv/.tsv) file.
         options: Optional configuration dict with keys:
             - ``pop_map``: Path to population map CSV (only for VCF inputs).
             - ``output``: Output directory path (default: temp directory).
@@ -65,14 +65,14 @@ def run(input_path: str, options: dict | None = None) -> dict[str, Any]:
 
     # Detect file type and run appropriate pipeline
     suffix = input_path.suffix.lower()
-    if suffix in (".vcf",):
+    if suffix == ".vcf" or input_path.name.endswith(".vcf.gz"):
         pop_map_path = Path(options["pop_map"]) if options.get("pop_map") else None
         heim_result = run_vcf_pipeline(input_path, pop_map_path, output_dir, weights)
     elif suffix in (".csv", ".tsv"):
         heim_result = run_csv_pipeline(input_path, output_dir, weights)
     else:
         raise ValueError(
-            "Unsupported file type '%s'. Provide a .vcf or .csv file." % suffix
+            "Unsupported file type '%s'. Provide a .vcf, .vcf.gz, .csv or .tsv file." % suffix
         )
 
     return {
