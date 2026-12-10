@@ -251,6 +251,25 @@ def test_reads_region_skill_formats():
     assert len(gw) == syn.N_SNPS and gw[0].variant_id.startswith("syn1_")
 
 
+def test_old_layout_data_dir_stops_with_a_clear_message(tmp_path, capsys):
+    # A v0.1.0 folder (gwas.tsv, eqtl_<id>.tsv) instead of the region-skill layout.
+    old = tmp_path / "case"
+    old.mkdir()
+    for name in ("gwas.tsv", "eqtl_QTD000574.tsv", "genes.tsv"):
+        (old / name).write_text("x\n", encoding="utf-8")
+    cfg_path = tmp_path / "case.json"
+    cfg_path.write_text(json.dumps({"gwas": {"trait_type": "cc"}, "eqtl": []}), encoding="utf-8")
+    with pytest.raises(gp.DataLayoutError) as err:
+        gp.check_data_layout(json.loads(cfg_path.read_text(encoding="utf-8")), old)
+    msg = str(err.value)
+    assert str((old / "gwas" / "variants.tsv").resolve()) in msg  # the exact missing path, for debugging
+    assert "genes.tsv" in msg and "pre-0.2.0 layout" in msg
+    assert gp.main(["--input", str(cfg_path), "--data-dir", str(old), "--output", str(tmp_path / "out")]) == 2
+    assert "input error" in capsys.readouterr().err
+    assert not (tmp_path / "out" / "report.md").exists()
+    gp.check_data_layout(json.loads((gp.DEMO_DIR / "config.json").read_text(encoding="utf-8")), gp.DEMO_DIR)
+
+
 def test_variant_lookup_by_position():
     cfg = json.loads((gp.DEMO_DIR / "config.json").read_text(encoding="utf-8"))
     gwas = gp.cr.load_regional_sumstats(gp.DEMO_DIR / "gwas" / "variants.tsv")

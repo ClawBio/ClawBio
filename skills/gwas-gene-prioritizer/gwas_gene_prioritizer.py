@@ -636,8 +636,42 @@ def _heatmap(res: dict, path: Path, synthetic: bool) -> None:
 DEMO_DIR = SCRIPT_DIR / "examples" / "synthetic_locus"
 
 
+class DataLayoutError(FileNotFoundError):
+    """--data-dir lacks a file the analysis cannot run without (layout in SKILL.md, Input Formats)."""
+
+
+def check_data_layout(cfg: dict, data_dir: Path) -> None:
+    """Raise DataLayoutError, naming every missing required file and what the folder holds.
+
+    Only the inputs the analysis cannot run without are required. A missing eQTL or LD file is not an
+    error: it is reported in the outputs as "not tested" / LD_NOT_TESTED, as part of the method.
+    """
+    data_dir = Path(data_dir)
+    required = [("GWAS slice (gwas-catalog-region-fetch format)", cfg["gwas"].get("path", "gwas/variants.tsv")),
+                ("candidate gene list", cfg.get("genes_path", "genes.tsv"))]
+    if cfg.get("de_path"):
+        required.append(("DE table named in the config", cfg["de_path"]))
+    missing = [(label, (data_dir / rel).resolve()) for label, rel in required if not (data_dir / rel).is_file()]
+    if not missing:
+        return
+    lines = [f"--data-dir {data_dir.resolve()} is missing {len(missing)} required file(s):"]
+    lines += [f"  - {label}: {path}" for label, path in missing]
+    if data_dir.is_dir():
+        found = sorted(p.name + ("/" if p.is_dir() else "") for p in data_dir.iterdir())
+        lines.append(f"  folder contains: {', '.join(found[:20]) or '(nothing)'}"
+                     + (f" (+{len(found) - 20} more)" if len(found) > 20 else ""))
+        if (data_dir / "gwas.tsv").is_file() or any(data_dir.glob("eqtl_*.tsv")):
+            lines.append("  This looks like the pre-0.2.0 layout (gwas.tsv, eqtl_<id>.tsv). Fetch the locus again "
+                         "with prioritizer_fetch.py into a new folder.")
+    else:
+        lines.append("  the folder does not exist; fetch the locus with prioritizer_fetch.py first")
+    lines.append("  Expected layout: SKILL.md, Input Formats.")
+    raise DataLayoutError("\n".join(lines))
+
+
 def run(cfg: dict, data_dir: Path, out: Path, command: ReproCommand) -> dict:
     """Read the region skills' files under data_dir (layout in SKILL.md), rank, write outputs."""
+    check_data_layout(cfg, data_dir)
     manifest = json.loads((data_dir / "manifest.json").read_text(encoding="utf-8")) \
         if (data_dir / "manifest.json").exists() else {}
     g = cfg["gwas"]
@@ -719,7 +753,11 @@ def main(argv: list[str] | None = None) -> int:
         res = run_demo(out, cmd)
     elif a.input and a.data_dir:
         cfg = json.loads(Path(a.input).read_text(encoding="utf-8"))
-        res = run(cfg, Path(a.data_dir), out, cmd)
+        try:
+            res = run(cfg, Path(a.data_dir), out, cmd)
+        except DataLayoutError as exc:  # only this one; every other error keeps its traceback
+            print(f"gwas-gene-prioritizer: input error (config {Path(a.input).resolve()})\n{exc}", file=sys.stderr)
+            return 2
     else:
         ap.error("use --demo, or --input with --data-dir")
         return 2  # not reached: ap.error exits; makes `res` visibly bound on every path

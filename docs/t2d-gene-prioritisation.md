@@ -74,32 +74,32 @@ Run from the repository root on the `feat/gwas-gene-prioritizer` branch. Steps 1
 .\.venv\Scripts\python.exe -m pytest -p no:zarr -q skills/gwas-gene-prioritizer/tests skills/coloc-abf-region-run/tests
 ```
 
-**4. Fetch public data for one locus (~4–5 min each; do this before the talk).** Add `--raw-dir <folder>` to reuse slices fetched earlier.
+**4. Fetch public data for one locus (~4–5 min each; do this before the talk).** Add `--raw-dir <folder>` to reuse slices fetched earlier. Use a new folder: data folders from v0.1.0 use an older layout, and the skill stops with a message naming the missing files if pointed at one.
 
 ```powershell
-.\.venv\Scripts\python.exe skills\gwas-gene-prioritizer\prioritizer_fetch.py --case skills\gwas-gene-prioritizer\case_studies\case_b_adcy5.json --output ..\case_study_data\case_b_adcy5
+.\.venv\Scripts\python.exe skills\gwas-gene-prioritizer\prioritizer_fetch.py --case skills\gwas-gene-prioritizer\case_studies\case_b_adcy5.json --output ..\gwas_prioritizer_data\case_b_adcy5
 ```
 
 ```powershell
-.\.venv\Scripts\python.exe skills\gwas-gene-prioritizer\prioritizer_fetch.py --case skills\gwas-gene-prioritizer\case_studies\case_b_stard10.json --output ..\case_study_data\case_b_stard10
+.\.venv\Scripts\python.exe skills\gwas-gene-prioritizer\prioritizer_fetch.py --case skills\gwas-gene-prioritizer\case_studies\case_b_stard10.json --output ..\gwas_prioritizer_data\case_b_stard10
 ```
 
 ```powershell
-.\.venv\Scripts\python.exe skills\gwas-gene-prioritizer\prioritizer_fetch.py --case skills\gwas-gene-prioritizer\case_studies\case_a_rs143508949.json --output ..\case_study_data\case_a_rs143508949
+.\.venv\Scripts\python.exe skills\gwas-gene-prioritizer\prioritizer_fetch.py --case skills\gwas-gene-prioritizer\case_studies\case_a_rs143508949.json --output ..\gwas_prioritizer_data\case_a_rs143508949
 ```
 
 **5. Prioritise the real loci (~10–30 s each; offline).**
 
 ```powershell
-.\.venv\Scripts\python.exe clawbio.py run gwas-gene-prioritizer --input skills\gwas-gene-prioritizer\case_studies\case_b_adcy5.json --data-dir ..\case_study_data\case_b_adcy5 --output demo_out\case_b_adcy5
+.\.venv\Scripts\python.exe clawbio.py run gwas-gene-prioritizer --input skills\gwas-gene-prioritizer\case_studies\case_b_adcy5.json --data-dir ..\gwas_prioritizer_data\case_b_adcy5 --output demo_out\case_b_adcy5
 ```
 
 ```powershell
-.\.venv\Scripts\python.exe clawbio.py run gwas-gene-prioritizer --input skills\gwas-gene-prioritizer\case_studies\case_b_stard10.json --data-dir ..\case_study_data\case_b_stard10 --output demo_out\case_b_stard10
+.\.venv\Scripts\python.exe clawbio.py run gwas-gene-prioritizer --input skills\gwas-gene-prioritizer\case_studies\case_b_stard10.json --data-dir ..\gwas_prioritizer_data\case_b_stard10 --output demo_out\case_b_stard10
 ```
 
 ```powershell
-.\.venv\Scripts\python.exe clawbio.py run gwas-gene-prioritizer --input skills\gwas-gene-prioritizer\case_studies\case_a_rs143508949.json --data-dir ..\case_study_data\case_a_rs143508949 --output demo_out\case_a_rs143508949
+.\.venv\Scripts\python.exe clawbio.py run gwas-gene-prioritizer --input skills\gwas-gene-prioritizer\case_studies\case_a_rs143508949.json --data-dir ..\gwas_prioritizer_data\case_a_rs143508949 --output demo_out\case_a_rs143508949
 ```
 
 **6. Compare Case B with answers written down before any run.**
