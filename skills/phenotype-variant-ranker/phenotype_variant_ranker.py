@@ -8,7 +8,7 @@ term is weighted by its information content, so a rare phenotype counts for more
 common one. Every rank lists the annotation lines behind it, the best single disease is
 shown, ties are named, and genes with no link go to a "cannot decide" list.
 
-For each HPO term the skill also lists the significant cell types (q < 0.05) from the
+For each HPO term the skill also lists the enriched cell types (q < 0.05, positive estimate) from the
 published phenotype-cell type associations of Schilder et al. 2026 (Genome Med,
 doi:10.1186/s13073-026-01692-0).
 
@@ -319,6 +319,15 @@ def _read_phenomix(path: Path, terms: set[str] | None) -> list[dict]:
                         f"{path.name}: column q is not a number between 0 and 1 on line {line_no} "
                         f"(hpo_id {r['hpo_id']}, value {r['q']!r})."
                     )
+                try:
+                    estimate = float(r["estimate"])
+                except ValueError:
+                    estimate = math.nan
+                if not math.isfinite(estimate):
+                    raise ValueError(
+                        f"{path.name}: column estimate is not a finite number on line {line_no} "
+                        f"(hpo_id {r['hpo_id']}, value {r['estimate']!r})."
+                    )
                 rows.append({k: r[k] for k in PHENOMIX_FIELDS})
     return rows
 
@@ -382,14 +391,7 @@ def resolve_terms(terms: list[str], ontology: Ontology) -> tuple[list[str], list
             not_used.append({"hpo_id": t, "reason": f"obsolete in HPO {ontology.release}"})
         else:
             not_used.append({"hpo_id": t, "reason": f"not in HPO {ontology.release}"})
-    # A term is implied by any more specific term the proband also has; counting both would score the
-    # same evidence twice, so only the most specific terms are used.
-    for t in sorted(usable):
-        below = sorted(u for u in usable if u != t and u in ontology.descendants(t))
-        if below:
-            not_used.append({"hpo_id": t, "reason": f"implied by the more specific {', '.join(below)}"})
-    usable -= {r["hpo_id"] for r in not_used}
-    return sorted(usable), sorted(not_used, key=lambda r: r["hpo_id"]), mapped
+    return sorted(usable), not_used, mapped
 
 
 def split_terms(terms: list[str], ontology: Ontology) -> tuple[list[str], list[dict]]:
@@ -423,13 +425,17 @@ def cell_types_for_terms(terms: list[str], phenomix_rows: list[dict], q_max: flo
     out = {}
     for term in terms:
         rows = by_term[term]
+        # Only significant rows with a positive estimate (enriched) are listed as behind the phenotype;
+        # significant rows with a negative estimate are depleted cell types and are counted, not listed.
         sig = sorted(
             ({"atlas": r["ctd"], "cell_type": r["CellType"], "q": float(r["q"]), "model_id": r["model_id"]}
-             for r in rows if float(r["q"]) < q_max),
+             for r in rows if float(r["q"]) < q_max and float(r["estimate"]) > 0),
             key=lambda x: (x["q"], x["atlas"], x["cell_type"]),
         )
+        depleted = sum(1 for r in rows if float(r["q"]) < q_max and float(r["estimate"]) <= 0)
         status = "not_in_published_results" if not rows else ("significant" if sig else "no_significant_cell_type")
-        out[term] = {"status": status, "tested_rows": len(rows), "cell_types": sig}
+        out[term] = {"status": status, "tested_rows": len(rows), "cell_types": sig,
+                     "significant_depleted_rows": depleted}
     return out
 
 
@@ -437,11 +443,19 @@ def _ic(stats: dict, term: str) -> float:
     return stats["terms"][term]["ic"] or 0.0
 
 
-def _best_disease(evidence: list[dict], stats: dict) -> dict:
+def _most_specific(terms: set[str], desc: dict[str, set[str]] | None) -> list[str]:
+    """Matched terms minus any that a more specific matched term already implies, so a symptom scores once."""
+    if not desc:
+        return sorted(terms)
+    return sorted(t for t in terms if not any(u != t and u in desc.get(t, ()) for u in terms))
+
+
+def _best_disease(evidence: list[dict], stats: dict, desc: dict[str, set[str]] | None = None) -> dict:
     by_disease: dict[str, set[str]] = {}
     for e in evidence:
         by_disease.setdefault(e["disease_id"], set()).add(e["proband_term"])
-    scored = [(round(sum(_ic(stats, t) for t in ts), SCORE_DIGITS), d, sorted(ts)) for d, ts in by_disease.items()]
+    scored = [(round(sum(_ic(stats, t) for t in _most_specific(ts, desc)), SCORE_DIGITS), d, sorted(ts))
+              for d, ts in by_disease.items()]
     score, disease, terms = min(scored, key=lambda x: (-x[0], x[1]))
     # The smallest ID is shown first; every other disease with the same score is named, as rank ties are.
     tied = sorted(d for sc, d, _ in scored if sc == score and d != disease)
@@ -469,9 +483,10 @@ def link_candidates(terms: list[str], candidates: list[dict], refs: ReferenceDat
         excluded.sort(key=order)
         if evidence:
             matched = sorted({e["proband_term"] for e in evidence})
-            linked.append({**c, "matched_terms": matched,
-                           "score": round(sum(_ic(stats, t) for t in matched), SCORE_DIGITS),
-                           "best_disease": _best_disease(evidence, stats),
+            scored = _most_specific(set(matched), desc)  # a parent implied by a matched child is not added again
+            linked.append({**c, "matched_terms": matched, "scored_terms": scored,
+                           "score": round(sum(_ic(stats, t) for t in scored), SCORE_DIGITS),
+                           "best_disease": _best_disease(evidence, stats, desc),
                            "evidence": evidence, "excluded_evidence": excluded})
             continue
         if c["gene"] not in rows_by_gene:
@@ -603,18 +618,21 @@ def _report(result: dict, header: str) -> str:
             lines.append(f"| {r['gene']} | {r['variant']} | {r['reason']}{note} |")
     else:
         lines.append("None.")
-    lines += ["", f"## Cell types behind each phenotype (q < {result['q_max']})", "",
-              ("From the published phenotype-cell type associations (Schilder et al. 2026). Top five per term; "
-              "all rows are in tables/celltypes_per_term.tsv."), ""]
+    lines += ["", f"## Cell types behind each phenotype (q < {result['q_max']}, enriched)", "",
+              ("From the published phenotype-cell type associations (Schilder et al. 2026). Only enriched cell "
+              "types (positive estimate) are listed; significantly depleted ones are counted, not listed. "
+              "Top five per term; all listed rows are in tables/celltypes_per_term.tsv."), ""]
     for t, v in result["cell_types"].items():
         if v["status"] == "not_in_published_results":
             lines.append(f"- **{_label(t, stats)}**: not in the published results; cannot decide.")
         elif v["status"] == "no_significant_cell_type":
-            lines.append(f"- **{_label(t, stats)}**: no cell type at q < {result['q_max']} "
-                         f"({v['tested_rows']} tested); cannot decide.")
+            lines.append(f"- **{_label(t, stats)}**: no enriched cell type at q < {result['q_max']} "
+                         f"({v['tested_rows']} tested, {v['significant_depleted_rows']} significantly depleted); "
+                         "cannot decide.")
         else:
             top = ", ".join(f"{c['cell_type']} ({c['atlas']}, q={c['q']:.2g})" for c in v["cell_types"][:5])
-            lines.append(f"- **{_label(t, stats)}**: {len(v['cell_types'])} significant. {top}")
+            lines.append(f"- **{_label(t, stats)}**: {len(v['cell_types'])} enriched"
+                         f" ({v['significant_depleted_rows']} significantly depleted, not listed). {top}")
     lines += ["", "## Method and limits", "",
               ("- Gene-term links follow the HPO hierarchy: an annotation to a more specific term counts for the "
               "broader proband term, never the reverse."),

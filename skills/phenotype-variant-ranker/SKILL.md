@@ -124,7 +124,7 @@ You are **Phenotype Variant Ranker**, a specialised ClawBio agent for rare paedi
 4. **Best single disease**: for each gene, the one disease that explains the most of the proband's terms.
 5. **Honest ties and specificity**: equal scores share a rank and are named; the report states how many genes genome-wide match all the proband's terms.
 6. **Cannot decide**: genes with no counted link are listed with the reason, never ranked.
-7. **Cell types per phenotype**: significant cell types (q < 0.05) for each HPO term from Schilder et al. 2026.
+7. **Cell types per phenotype**: enriched cell types (q < 0.05, positive estimate) for each HPO term from Schilder et al. 2026.
 8. **Reproducibility bundle**: `commands.sh`, `environment.yml`, `checksums.sha256`; reference files pinned by release and SHA-256.
 
 ## Scope
@@ -143,11 +143,11 @@ You are **Phenotype Variant Ranker**, a specialised ClawBio agent for rare paedi
 1. **Validate** *(prescriptive)*: every HPO ID matches `HP:` plus seven digits; the candidate file has `gene`, `variant`, `consequence`. A merged term (`alt_id`) or an obsolete term with a `replaced_by` is mapped to its current ID and reported; other obsolete or unknown terms are reported and not used.
 2. **Load reference data** *(prescriptive)*: download once to `~/.cache/clawbio/phenotype-variant-ranker/` (or `$CLAWBIO_CACHE`); stop if a SHA-256 differs from the pinned release. `--demo` uses the bundled slices and no network.
 3. **Link** *(prescriptive)*: for each candidate gene and proband term, collect `genes_to_phenotype.txt` rows annotated to the term or a descendant in `hp.obo`; rows with zero frequency are kept as excluded evidence, not counted.
-4. **Score** *(prescriptive)*: sum of IC over matched terms; IC = -ln(n/N), n = genes with a counted annotation to the term or below, N = genes with any counted annotation.
+4. **Score** *(prescriptive)*: sum of IC over matched terms, leaving out a matched term already implied by a more specific matched term; IC = -ln(n/N), n = genes with a counted annotation to the term or below, N = genes with any counted annotation.
 5. **Rank** *(prescriptive)*: sort by score, then gene; equal scores share a rank and are named in `tied_with`.
 6. **Best single disease** *(prescriptive)*: per gene, the disease whose counted annotations give the highest IC sum; ties show the smallest disease ID first and name the others in `best_disease_tied_with`.
 7. **Cannot decide** *(prescriptive)*: `gene_not_in_annotations`, `only_zero_frequency_annotations` or `no_matching_terms`.
-8. **Cell types** *(prescriptive)*: for each term, rows of `phenomix_results` with `q < 0.05`, sorted by q.
+8. **Cell types** *(prescriptive)*: for each term, rows of `phenomix_results` with `q < 0.05` and a positive `estimate`, sorted by q; significant rows with a negative estimate are counted as depleted, not listed.
 9. **Report** *(flexible)*: write `report.md`, `result.json`, tables, then the reproducibility bundle last.
 
 ## CLI Reference
@@ -178,11 +178,11 @@ The proband and candidate list are synthetic, with placeholder variant IDs. The 
 
 ## Algorithm / Methodology
 
-1. Read the proband's HPO terms; map merged or replaced terms to their current IDs, drop other obsolete or unknown terms with a reason, and keep only the most specific terms (a term implied by a more specific one is reported, not counted twice).
+1. Read the proband's HPO terms; map merged or replaced terms to their current IDs, and drop other obsolete or unknown terms with a reason.
 2. For each term T, D(T) = T and all its `is_a` descendants in `hp.obo`.
 3. A gene matches T when it has a `genes_to_phenotype.txt` row with `hpo_id` in D(T) whose frequency is not zero (`0/n`, `0%`, HP:0040285).
 4. IC(T) = -ln(n_T / N): n_T genes match T, N genes have any counted annotation (information content as used for HPO-based ranking: Köhler et al. 2009).
-5. `score = sum of IC(T)` over matched terms; competition ranking (1, 1, 3) on score; ties named in `tied_with`.
+5. `score = sum of IC(T)` over matched terms (a term implied by a more specific matched term is not added again); competition ranking (1, 1, 3) on score; ties named in `tied_with`.
 6. Best single disease: the disease ID whose counted rows give the highest IC sum; diseases with the same sum are named.
 7. Genes with no counted match go to cannot-decide.
 8. For each term, cell types with `q < q_max` in `phenomix_results`, sorted by q, then atlas, then cell type.
@@ -261,7 +261,8 @@ output_directory/
 - **Cell types describe the phenotype, not the gene**: the model will want to say a gene "acts in" the listed cell types. Do not. Cell types come from the phenotype's gene set and do not change the score.
 - **No link is not benign**: the model will want to call a cannot-decide gene irrelevant. Do not. It means the HPO annotations hold no direct link to these terms, nothing more.
 - **Gene symbols match exactly**: the model will want to assume an old or lower-case gene symbol was found. Do not. Symbols are matched exactly against the HPO annotations; previous symbols and aliases are not mapped, and a letter-case mismatch is pointed out in the cannot-decide reason.
-- **One symptom, counted once**: the model will want to score "Seizure" and "Focal-onset seizure" as two findings. Do not. The parent is implied by the child, so only the more specific term is scored and the parent is reported as implied.
+- **One symptom, counted once**: the model will want to score "Seizure" and "Focal-onset seizure" as two findings for a gene annotated to focal seizures. Do not. Every term is still used for matching, so a gene annotated only to "Seizure" is ranked, but when one gene matches both a term and its more specific child, only the child is scored (`scored_terms`).
+- **Enriched, not depleted**: the model will want to list every cell type with q < 0.05. Do not. A significant row with a negative estimate means the cell type is depleted for the phenotype; only positive-estimate rows are listed, and depleted ones are counted.
 - **Pinned files**: the model will want to fetch the "latest" HPO release. Do not. A different release changes the links; the SHA-256 check stops the run instead.
 
 ## Safety

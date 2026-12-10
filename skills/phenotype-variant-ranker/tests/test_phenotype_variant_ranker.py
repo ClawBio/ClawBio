@@ -59,21 +59,26 @@ def _ranked(result):
 # --------------------------------------------------------------------------- #
 
 def test_known_answer_seizure_top_cell_type(demo_result):
-    """Seizure (HP:0001250): 27 cell types at q < 0.05; top Excitatory_neurons, DescartesHuman,
+    """Seizure (HP:0001250): 23 enriched cell types (q < 0.05, estimate > 0; 4 more significant rows are
+    depleted); top Excitatory_neurons, DescartesHuman, estimate 0.150,
     q = 3.354114e-23. Source: phenomix_results.tsv.gz, MSTExplorer v0.1.10; Schilder BM, Murphy KB,
     Dash H, et al., Genome Med 2026, doi:10.1186/s13073-026-01692-0 (significance at FDR < 0.05)."""
     seizure = demo_result["cell_types"][SEIZURE]
     assert seizure["status"] == "significant"
-    assert len(seizure["cell_types"]) == 27
+    assert len(seizure["cell_types"]) == 23
+    assert seizure["significant_depleted_rows"] == 4
     top = seizure["cell_types"][0]
     assert (top["atlas"], top["cell_type"]) == ("DescartesHuman", "Excitatory_neurons")
     assert top["q"] == pytest.approx(3.354114e-23, rel=1e-5)
 
 
 def test_known_answer_significant_counts_per_term(demo_result):
-    """q < 0.05 rows per term in phenomix_results v0.1.10: Seizure 27, Hypotonia 27, GDD 26, Microcephaly 13."""
+    """q < 0.05 rows per term in phenomix_results v0.1.10, enriched (estimate > 0) / depleted (estimate < 0):
+    Seizure 23/4, Hypotonia 22/5, GDD 22/4, Microcephaly 12/1 (27, 27, 26 and 13 significant in total)."""
     counts = {t: len(v["cell_types"]) for t, v in demo_result["cell_types"].items()}
-    assert counts == {SEIZURE: 27, HYPOTONIA: 27, GDD: 26, MICRO: 13}
+    depleted = {t: v["significant_depleted_rows"] for t, v in demo_result["cell_types"].items()}
+    assert counts == {SEIZURE: 23, HYPOTONIA: 22, GDD: 22, MICRO: 12}
+    assert depleted == {SEIZURE: 4, HYPOTONIA: 5, GDD: 4, MICRO: 1}
 
 
 def test_known_answer_information_content(demo_result):
@@ -361,21 +366,55 @@ def test_gene_in_wrong_letter_case_gets_a_hint():
     assert "KCNT1 (different letter case)" in row["reason"]
 
 
-def test_term_implied_by_a_more_specific_term_is_not_counted_twice():
+def _parent_child_refs():
     onto = pvr.Ontology(names={"HP:0000001": "Root", "HP:0000002": "A", "HP:0000003": "A child"},
                         parents={"HP:0000002": {"HP:0000001"}, "HP:0000003": {"HP:0000002"}},
                         obsolete=set(), release="v-test")
-    g2p = [{"source_line": 2, "gene_symbol": "G1", "hpo_id": "HP:0000003", "hpo_name": "A child",
+    g2p = [{"source_line": 2, "gene_symbol": "PARENT_ONLY", "hpo_id": "HP:0000002", "hpo_name": "A",
             "frequency": "1/2", "disease_id": "D1"},
-           {"source_line": 3, "gene_symbol": "G2", "hpo_id": "HP:0000002", "hpo_name": "A",
-            "frequency": "1/2", "disease_id": "D2"}]
-    cands = [{"gene": "G1", "variant": "SYN-1", "consequence": "x"}, {"gene": "G2", "variant": "SYN-2", "consequence": "x"}]
-    refs = pvr.ReferenceData(phenomix_rows=[], g2p_rows=g2p, ontology=onto, term_stats=None, datasets=[])
-    both = pvr.analyse(["HP:0000002", "HP:0000003"], cands, refs)
-    only_child = pvr.analyse(["HP:0000003"], cands, refs)
-    assert both["hpo_terms"] == ["HP:0000003"]
-    assert both["terms_not_used"] == [{"hpo_id": "HP:0000002", "reason": "implied by the more specific HP:0000003"}]
-    assert [(r["gene"], r["score"]) for r in both["ranked"]] == [(r["gene"], r["score"]) for r in only_child["ranked"]]
+           {"source_line": 3, "gene_symbol": "CHILD", "hpo_id": "HP:0000003", "hpo_name": "A child",
+            "frequency": "1/2", "disease_id": "D2"},
+           {"source_line": 4, "gene_symbol": "OTHER", "hpo_id": "HP:0000001", "hpo_name": "Root",
+            "frequency": "1/2", "disease_id": "D3"}]
+    return pvr.ReferenceData(phenomix_rows=[], g2p_rows=g2p, ontology=onto, term_stats=None, datasets=[])
+
+
+def test_parent_and_child_terms_both_match_and_each_symptom_scores_once():
+    refs = _parent_child_refs()
+    cands = [{"gene": "PARENT_ONLY", "variant": "SYN-1", "consequence": "x"},
+             {"gene": "CHILD", "variant": "SYN-2", "consequence": "x"}]
+    result = pvr.analyse(["HP:0000002", "HP:0000003"], cands, refs)
+    assert result["hpo_terms"] == ["HP:0000002", "HP:0000003"]
+    assert result["terms_not_used"] == []
+    rows = {r["gene"]: r for r in result["ranked"]}
+    ic = {t: result["term_stats"]["terms"][t]["ic"] for t in ("HP:0000002", "HP:0000003")}
+    # a gene annotated only to the broader term still matches and is ranked
+    assert rows["PARENT_ONLY"]["matched_terms"] == ["HP:0000002"]
+    assert rows["PARENT_ONLY"]["score"] == round(ic["HP:0000002"], pvr.SCORE_DIGITS)
+    # a gene annotated to the child explains both terms, but the symptom scores once (the child only)
+    assert rows["CHILD"]["matched_terms"] == ["HP:0000002", "HP:0000003"]
+    assert rows["CHILD"]["scored_terms"] == ["HP:0000003"]
+    assert rows["CHILD"]["score"] == round(ic["HP:0000003"], pvr.SCORE_DIGITS)
+    assert rows["CHILD"]["best_disease"]["score"] == rows["CHILD"]["score"]
+
+
+def test_significant_depleted_cell_type_is_not_listed_behind_the_phenotype(demo_refs):
+    cells = pvr.cell_types_for_terms(["HP:0001250"], demo_refs.phenomix_rows, 0.05)["HP:0001250"]
+    listed = {(c["atlas"], c["cell_type"]) for c in cells["cell_types"]}
+    assert ("DescartesHuman", "Ciliated_epithelial_cells") not in listed
+    assert cells["significant_depleted_rows"] == 4
+    rows = [r for r in demo_refs.phenomix_rows if r["hpo_id"] == "HP:0001250"]
+    assert all(float(r["estimate"]) > 0 for r in rows
+               if (r["ctd"], r["CellType"]) in listed and float(r["q"]) < 0.05)
+
+
+@pytest.mark.parametrize("bad_estimate", ["NA", "nan", "inf", ""])
+def test_invalid_estimate_names_column_and_line(tmp_path, bad_estimate):
+    p = tmp_path / "phenomix_subset.tsv"
+    p.write_text("ctd\tmodel_id\thpo_id\tCellType\testimate\tp\tq\n"
+                 f"A\tm\tHP:0000002\tU\t{bad_estimate}\t0.1\t0.01\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="column estimate is not a finite number on line 2"):
+        pvr._read_phenomix(p, {"HP:0000002"})
 
 
 def test_candidate_file_with_only_a_header_is_rejected(tmp_path):
@@ -559,14 +598,14 @@ Every line number refers to genes_to_phenotype.txt (all rows in tables/evidence.
 | FOXL2 | SYN-0007 | Gene's only links to these terms were observed in zero patients. (line 13987: HP:0000252 Microcephaly, 0/4) |
 | OR4F5 | SYN-0005 | Gene has no rows in the HPO gene annotations. |
 
-## Cell types behind each phenotype (q < 0.05)
+## Cell types behind each phenotype (q < 0.05, enriched)
 
-From the published phenotype-cell type associations (Schilder et al. 2026). Top five per term; all rows are in tables/celltypes_per_term.tsv.
+From the published phenotype-cell type associations (Schilder et al. 2026). Only enriched cell types (positive estimate) are listed; significantly depleted ones are counted, not listed. Top five per term; all listed rows are in tables/celltypes_per_term.tsv.
 
-- **HP:0000252 Microcephaly**: 13 significant. Adult_Neutrophil_(RPS_high) (HumanCellLandscape, q=4e-09), Excitatory_neurons (DescartesHuman, q=2e-07), Granule_neurons (DescartesHuman, q=1.2e-05), Amacrine_cells (DescartesHuman, q=2.3e-05), ENS_glia (DescartesHuman, q=5.8e-05)
-- **HP:0001250 Seizure**: 27 significant. Excitatory_neurons (DescartesHuman, q=3.4e-23), Limbic_system_neurons (DescartesHuman, q=9.9e-18), SATB2_LRRC7_positive_cells (DescartesHuman, q=5.5e-15), Amacrine_cells (DescartesHuman, q=1.1e-13), SLC24A4_PEX5L_positive_cells (DescartesHuman, q=1.1e-08)
-- **HP:0001252 Hypotonia**: 27 significant. Excitatory_neurons (DescartesHuman, q=6.7e-14), SATB2_LRRC7_positive_cells (DescartesHuman, q=1.3e-10), Granule_neurons (DescartesHuman, q=1.8e-08), Limbic_system_neurons (DescartesHuman, q=3.4e-07), Amacrine_cells (DescartesHuman, q=4.6e-07)
-- **HP:0001263 Global developmental delay**: 26 significant. Excitatory_neurons (DescartesHuman, q=2.6e-13), Amacrine_cells (DescartesHuman, q=2.6e-11), SATB2_LRRC7_positive_cells (DescartesHuman, q=2.9e-11), Granule_neurons (DescartesHuman, q=7e-11), Limbic_system_neurons (DescartesHuman, q=1.4e-08)
+- **HP:0000252 Microcephaly**: 12 enriched (1 significantly depleted, not listed). Adult_Neutrophil_(RPS_high) (HumanCellLandscape, q=4e-09), Excitatory_neurons (DescartesHuman, q=2e-07), Granule_neurons (DescartesHuman, q=1.2e-05), Amacrine_cells (DescartesHuman, q=2.3e-05), ENS_glia (DescartesHuman, q=5.8e-05)
+- **HP:0001250 Seizure**: 23 enriched (4 significantly depleted, not listed). Excitatory_neurons (DescartesHuman, q=3.4e-23), Limbic_system_neurons (DescartesHuman, q=9.9e-18), SATB2_LRRC7_positive_cells (DescartesHuman, q=5.5e-15), Amacrine_cells (DescartesHuman, q=1.1e-13), SLC24A4_PEX5L_positive_cells (DescartesHuman, q=1.1e-08)
+- **HP:0001252 Hypotonia**: 22 enriched (5 significantly depleted, not listed). Excitatory_neurons (DescartesHuman, q=6.7e-14), SATB2_LRRC7_positive_cells (DescartesHuman, q=1.3e-10), Granule_neurons (DescartesHuman, q=1.8e-08), Limbic_system_neurons (DescartesHuman, q=3.4e-07), Amacrine_cells (DescartesHuman, q=4.6e-07)
+- **HP:0001263 Global developmental delay**: 22 enriched (4 significantly depleted, not listed). Excitatory_neurons (DescartesHuman, q=2.6e-13), Amacrine_cells (DescartesHuman, q=2.6e-11), SATB2_LRRC7_positive_cells (DescartesHuman, q=2.9e-11), Granule_neurons (DescartesHuman, q=7e-11), Limbic_system_neurons (DescartesHuman, q=1.4e-08)
 
 ## Method and limits
 
@@ -595,7 +634,6 @@ HP:0000252	significant	DescartesHuman	SATB2_LRRC7_positive_cells	7.615e-05	model
 HP:0000252	significant	HumanCellLandscape	HESC_Proliferating_T_cell	0.001913	model209_36f86156cdcc70
 HP:0000252	significant	DescartesHuman	Unipolar_brush_cells	0.004113	model209_2c36ba7ff55dfe
 HP:0000252	significant	DescartesHuman	Limbic_system_neurons	0.004181	model209_2c36ba7c714c65
-HP:0000252	significant	DescartesHuman	Ciliated_epithelial_cells	0.02635	model209_2c36ba17d353ea
 HP:0000252	significant	HumanCellLandscape	Fetus_AT2_cell	0.02846	model209_36f861ec29ffd
 HP:0000252	significant	HumanCellLandscape	Fetus_Erythroid_progenitor_cell_(RP_high)	0.0289	model209_36f86157bed52f
 HP:0000252	significant	HumanCellLandscape	Fetus_Neutrophil_(RPS_high)	0.02997	model209_36f86177c65dde
@@ -614,15 +652,11 @@ HP:0001250	significant	HumanCellLandscape	Adult_Astrocyte	7.763e-06	model939_37a
 HP:0001250	significant	DescartesHuman	Inhibitory_interneurons	1.811e-05	model939_2cedb837676a8a
 HP:0001250	significant	DescartesHuman	Unipolar_brush_cells	0.0006172	model939_2cedb823798109
 HP:0001250	significant	DescartesHuman	Astrocytes	0.001559	model939_2cedb874964aca
-HP:0001250	significant	DescartesHuman	Ciliated_epithelial_cells	0.001988	model939_2cedb82afa2cc0
 HP:0001250	significant	DescartesHuman	Visceral_neurons	0.003673	model939_2cedb879881b59
 HP:0001250	significant	DescartesHuman	Oligodendrocytes	0.004882	model939_2cedb8126727f5
 HP:0001250	significant	HumanCellLandscape	Adult_Fetal_fibroblast	0.006082	model939_37aee13c714d4b
 HP:0001250	significant	DescartesHuman	ENS_neurons	0.007229	model939_2cedb82368a03f
 HP:0001250	significant	DescartesHuman	ENS_glia	0.0106	model939_2cedb82a3fa9f7
-HP:0001250	significant	HumanCellLandscape	Adult_Fibroblast	0.01281	model939_37aee1531cd155
-HP:0001250	significant	HumanCellLandscape	Adult_Stratified_epithelial_cell	0.01851	model939_37aee13770fba9
-HP:0001250	significant	DescartesHuman	Skeletal_muscle_cells	0.02194	model939_2cedb844807899
 HP:0001250	significant	DescartesHuman	Bipolar_cells	0.02523	model939_2cedb825fcd8d9
 HP:0001250	significant	DescartesHuman	Schwann_cells	0.02911	model939_2cedb86f4638a
 HP:0001250	significant	HumanCellLandscape	Fetus_AT2_cell	0.04577	model939_37aee15be37399
@@ -639,20 +673,15 @@ HP:0001252	significant	DescartesHuman	Unipolar_brush_cells	0.0003301	model941_2c
 HP:0001252	significant	DescartesHuman	Purkinje_neurons	0.0003821	model941_2cedf93cc5f9fd
 HP:0001252	significant	DescartesHuman	SKOR2_NPSR1_positive_cells	0.0007333	model941_2cedf9a68c463
 HP:0001252	significant	DescartesHuman	Oligodendrocytes	0.0009099	model941_2cedf9126727f5
-HP:0001252	significant	DescartesHuman	Ciliated_epithelial_cells	0.001306	model941_2cedf92afa2cc0
 HP:0001252	significant	HumanCellLandscape	HESC_Proliferating_T_cell	0.004183	model941_37af61124b668
 HP:0001252	significant	DescartesHuman	ENS_neurons	0.005305	model941_2cedf92368a03f
 HP:0001252	significant	DescartesHuman	Schwann_cells	0.008535	model941_2cedf96f4638a
 HP:0001252	significant	DescartesHuman	PDE11A_FAM19A2_positive_cells	0.009807	model941_2cedf9713b0b67
-HP:0001252	significant	DescartesHuman	Lymphoid_cells	0.01215	model941_2cedf92fa501a7
-HP:0001252	significant	DescartesHuman	Antigen_presenting_cells	0.01937	model941_2cedf93e604c9e
 HP:0001252	significant	HumanCellLandscape	Adult_Astrocyte	0.02038	model941_37af61583a5369
 HP:0001252	significant	DescartesHuman	ENS_glia	0.02186	model941_2cedf92a3fa9f7
 HP:0001252	significant	DescartesHuman	Chromaffin_cells	0.02496	model941_2cedf94ea6169e
-HP:0001252	significant	DescartesHuman	Hepatoblasts	0.0251	model941_2cedf9619e68a8
 HP:0001252	significant	DescartesHuman	Inhibitory_interneurons	0.03644	model941_2cedf937676a8a
 HP:0001252	significant	DescartesHuman	Sympathoblasts	0.03927	model941_2cedf9349a3b89
-HP:0001252	significant	DescartesHuman	Myeloid_cells	0.04096	model941_2cedf9560e9a4f
 HP:0001263	significant	DescartesHuman	Excitatory_neurons	2.623e-13	model949_2cf0384b8aee96
 HP:0001263	significant	DescartesHuman	Amacrine_cells	2.623e-11	model949_2cf0384c6d1508
 HP:0001263	significant	DescartesHuman	SATB2_LRRC7_positive_cells	2.946e-11	model949_2cf0386dee9058
@@ -664,20 +693,16 @@ HP:0001263	significant	DescartesHuman	Inhibitory_neurons	1.128e-05	model949_2cf0
 HP:0001263	significant	DescartesHuman	SLC24A4_PEX5L_positive_cells	9.87e-05	model949_2cf0382633e4a2
 HP:0001263	significant	DescartesHuman	Oligodendrocytes	0.0006516	model949_2cf038126727f5
 HP:0001263	significant	DescartesHuman	Inhibitory_interneurons	0.0008451	model949_2cf03837676a8a
-HP:0001263	significant	DescartesHuman	Ciliated_epithelial_cells	0.001507	model949_2cf0382afa2cc0
-HP:0001263	significant	DescartesHuman	Skeletal_muscle_cells	0.002773	model949_2cf03844807899
 HP:0001263	significant	DescartesHuman	Purkinje_neurons	0.003364	model949_2cf0383cc5f9fd
 HP:0001263	significant	DescartesHuman	SKOR2_NPSR1_positive_cells	0.005718	model949_2cf038a68c463
 HP:0001263	significant	DescartesHuman	Astrocytes	0.02552	model949_2cf03874964aca
 HP:0001263	significant	DescartesHuman	Chromaffin_cells	0.02999	model949_2cf0384ea6169e
 HP:0001263	significant	HumanCellLandscape	Adult_Astrocyte	0.03146	model949_37b1a059d43e6f
-HP:0001263	significant	HumanCellLandscape	Adult_Stratified_epithelial_cell	0.03318	model949_37b1a042437666
 HP:0001263	significant	HumanCellLandscape	Fetus_Fetal_acinar_cell	0.03481	model949_37b1a094ec8a6
 HP:0001263	significant	DescartesHuman	ENS_glia	0.03732	model949_2cf0382a3fa9f7
 HP:0001263	significant	HumanCellLandscape	Adult_Neutrophil_(RPS_high)	0.04015	model949_37b1a044a6687c
 HP:0001263	significant	DescartesHuman	Retinal_progenitors_and_Muller_glia	0.04054	model949_2cf03823c66dd9
 HP:0001263	significant	HumanCellLandscape	HESC_Fetal_epithelial_progenitor	0.04533	model949_37b1a0516a86ad
-HP:0001263	significant	HumanCellLandscape	Adult_Fetal_epithelial_progenitor	0.04823	model949_37b1a035d14fd
 HP:0001263	significant	HumanCellLandscape	Adult_Fetal_fibroblast	0.04921	model949_37b1a07820af3f
 """, 'tables/evidence.tsv': """\
 gene	proband_term	relation	annotated_term	annotated_name	disease_id	frequency	source_line	status
