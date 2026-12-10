@@ -233,6 +233,26 @@ class TestPairing:
         assert any(e["reason"] == skill.EXCLUDED_MISSING_ALLELES
                    for e in paired.excluded)
 
+    @pytest.mark.parametrize("token", [".", "NA", "na", "NULL", "nan", ""])
+    def test_a_missing_allele_does_not_establish_a_shared_variant(self, tmp_path, token):
+        """Two rows at one position with ref A and alt '.' were paired as one variant
+        (PP.H4 0.9999999986 in the review). A real variant keeps the run alive."""
+        path = _write_tsv(tmp_path / "a.tsv", [
+            _row("v1", 100, "A", token, 0.18, 0.025),
+            _row("v2", 200, "A", "G", 0.0, 0.025)])
+        rows = skill.load_regional_sumstats(path)
+        run = skill.run_pair(rows, rows, trait1_type="quant", trait2_type="quant",
+                             label1="a", label2="b", sdY1=1.0, sdY2=1.0)
+        assert run["paired"].keys == ["1_200_A_G"]
+        assert [(e["variant_id"], e["reason"]) for e in run["paired"].excluded] == [
+            ("v1", skill.EXCLUDED_MISSING_ALLELES)] * 2
+
+    @pytest.mark.parametrize("token", [".", "NA"])
+    def test_a_missing_value_identifier_is_never_reported_as_the_lead(self, token):
+        """An identifier written '.' names no variant, so the lead is reported by key."""
+        rows = self._rows([(token, "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 500)])
+        assert skill.pair_region(rows, rows).display_ids == ["1_100_A_G"]
+
     def test_a_duplicated_row_is_dropped_and_recorded(self):
         """One variant written twice with the same numbers is a duplicated row."""
         left = self._rows([

@@ -208,7 +208,9 @@ give `beta` as log odds.
    is one variant; two alleles at one position are two variants.
 3. **Account** for every row that will not be used: missing or degenerate
    statistics, no alleles, a duplicated row, or a variant the other trait did not
-   measure. Each one is written out with its reason.
+   measure. Each one is written out with its reason. Prescriptive: a missing-value
+   token (empty, `NA`, `NAN`, `NULL` or `.`, any case) is not an allele and not an
+   identifier, so it never makes two rows one variant.
 4. **Resolve** each trait's prior effect variance: `(0.15 sdY)^2` for a
    quantitative trait, `0.2^2` for a case-control trait, estimating sdY when it
    was not supplied. Prescriptive: the estimate reads each trait's whole file,

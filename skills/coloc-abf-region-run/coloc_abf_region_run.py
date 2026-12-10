@@ -95,6 +95,11 @@ EXCLUDED_MISSING_ALLELES = "missing_chromosome_position_or_alleles"
 EXCLUDED_DUPLICATE_ROW = "duplicate_row_same_statistics"
 EXCLUDED_NOT_SHARED = "variant_not_present_in_the_other_trait"
 
+# What a summary-statistics file writes for a value it does not have, compared
+# case-insensitively. One set, read the same way for a number, an allele, a
+# chromosome and an identifier: a missing allele or identifier names no variant.
+MISSING_VALUE_TOKENS = frozenset({"", "NA", "NAN", "NULL", "."})
+
 _REQUIRED_COLUMNS = ("variant_id", "chromosome", "position", "ref", "alt", "beta", "se")
 
 # Header aliases, matched case-insensitively, so a file straight out of a region
@@ -175,12 +180,15 @@ def _canonical(column: str) -> str:
     return _ALIASES.get(c, c)
 
 
+def _present(value: str | None) -> bool:
+    """True when `value` is there, not absent or a missing-value token."""
+    return value is not None and str(value).strip().upper() not in MISSING_VALUE_TOKENS
+
+
 def _to_float(value: str | None) -> float | None:
-    if value is None:
+    if not _present(value):
         return None
     v = value.strip()
-    if v == "" or v.upper() in {"NA", "NAN", "NULL", "."}:
-        return None
     try:
         f = float(v)
     except ValueError:
@@ -344,8 +352,12 @@ def estimate_file_sdy(rows: Sequence[SumstatRow], n: float | None, label: str) -
 
 
 def _usable(row: SumstatRow) -> str | None:
-    """The exclusion reason for a row, or None when it can be used."""
-    if not (row.chromosome and row.ref and row.alt) or row.position <= 0:
+    """The exclusion reason for a row, or None when it can be used.
+
+    An allele written as a missing-value token ('.', 'NA') is absent: two rows at
+    one position with ref A and alt '.' are not shown to be the same variant.
+    """
+    if not all(_present(v) for v in (row.chromosome, row.ref, row.alt)) or row.position <= 0:
         return EXCLUDED_MISSING_ALLELES
     if row.beta is None or row.se is None:
         return EXCLUDED_MISSING_STATS
@@ -427,7 +439,8 @@ def pair_region(
 
     # A variant keeps the identifier the first trait gave it, so the reported lead
     # comes back in the user's own terms; an identifier naming more than one
-    # variant falls back to the key, which names exactly one.
+    # variant, or a missing-value token naming none, falls back to the key, which
+    # names exactly one.
     id_counts: dict[str, int] = {}
     for key in by_variant1:
         vid = by_variant1[key].variant_id
@@ -435,7 +448,7 @@ def pair_region(
     display_ids = []
     for key in shared:
         vid = by_variant1[key].variant_id
-        display_ids.append(vid if vid and id_counts.get(vid) == 1 else key)
+        display_ids.append(vid if _present(vid) and id_counts.get(vid) == 1 else key)
 
     for trait, n_read in ((label1, len(rows1)), (label2, len(rows2))):
         n_excluded = sum(1 for e in excluded if e["trait"] == trait)
