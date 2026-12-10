@@ -979,15 +979,12 @@
       "name": "fine-mapping",
       "slug": "fine-mapping",
       "license": "MIT",
-      "description": "Statistical fine-mapping of GWAS loci using SuSiE, SuSiE-inf, and Approximate Bayes Factors to identify credible sets and posterior inclusion probabilities (PIPs) for causal variant discovery. SuSiE-inf adds an infinitesimal polygenic component for improved calibration at well-powered loci.",
-      "version": "0.3.0",
+      "description": "Statistical fine-mapping of GWAS loci using SuSiE and Approximate Bayes Factors to identify credible sets and posterior inclusion probabilities (PIPs) for causal variant discovery.",
+      "version": "0.4.0",
       "trigger_keywords": [
         "fine-mapping",
         "finemapping",
         "susie",
-        "susie-inf",
-        "susieinf",
-        "infinitesimal fine-mapping",
         "credible set",
         "posterior inclusion probability",
         "PIP",
@@ -1063,6 +1060,26 @@
         "genomics",
         "proteomics",
         "metagenomics"
+      ]
+    },
+    {
+      "name": "genome-build-check",
+      "slug": "genome-build-check",
+      "license": "MIT",
+      "description": "Tell whether a human VCF is on GRCh37 or GRCh38 from its contig lengths, positions and header text, show the evidence, and refuse to guess when it is missing or contradictory.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "genome build",
+        "GRCh37 or GRCh38",
+        "hg19 or hg38",
+        "which reference build is this VCF"
+      ],
+      "tags": [
+        "vcf",
+        "genome-build",
+        "grch37",
+        "grch38",
+        "qc"
       ]
     },
     {

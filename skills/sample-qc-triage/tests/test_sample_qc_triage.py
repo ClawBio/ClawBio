@@ -348,3 +348,57 @@ CB_QC_003,A,flagged,low_complexity,F,F,98.9,22000000.0,88.5,44.0,13.2,0.8,0.42,-
 CB_QC_004,B,flagged,contamination,M,M,98.2,51000000.0,91.0,16.0,7.4,8.5,0.82,6.25
 CB_QC_005,C,flagged,sex_mismatch,F,M,91.4,15000000.0,72.0,28.0,18.5,2.1,0.65,-68.75
 """})
+
+
+# Issue #1162: count fields are nonnegative and every supplied numeric value
+# is finite. Synthetic inputs; no biological threshold assumptions.
+_NUMERIC_ROW = {'sample_id': 'synthetic', 'batch': 'A', 'total_reads': 1000, 'mapped_pct': 95, 'duplicate_pct': 10, 'mitochondrial_pct': 2, 'contamination_pct': 0, 'complexity_score': 0.9, 'fingerprint_match_pct': 99}
+_NUMERIC_COLUMNS = ['total_reads', 'mapped_pct', 'duplicate_pct', 'mitochondrial_pct', 'contamination_pct', 'complexity_score', 'fingerprint_match_pct']
+_COUNT_COLUMNS = ['total_reads']
+
+def _numeric_input(tmp_path, **changes):
+    import csv
+    path = tmp_path / "numeric.csv"
+    row = {**_NUMERIC_ROW, **changes}
+    with path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=row)
+        writer.writeheader()
+        writer.writerow(row)
+    return path
+
+
+@pytest.mark.parametrize("column", _NUMERIC_COLUMNS)
+@pytest.mark.parametrize("value", ["NaN", "inf", "-Infinity", "1e999"])
+def test_loader_rejects_nonfinite_numeric_fields(tmp_path, column, value):
+    """Issue #1162: non-finite CSV measurements must fail before classification."""
+    with pytest.raises(ValueError, match=f"Column {column} must be finite"):
+        load_module().load_metrics(_numeric_input(tmp_path, **{column: value}))
+
+
+@pytest.mark.parametrize("column", _COUNT_COLUMNS)
+@pytest.mark.parametrize("value", [-0.5, -1, -50])
+def test_loader_rejects_negative_counts(tmp_path, column, value):
+    """Issue #1162: counts cannot be negative, even if float() accepts them."""
+    with pytest.raises(ValueError, match=f"Column {column} must be >= 0"):
+        load_module().load_metrics(_numeric_input(tmp_path, **{column: value}))
+
+
+@pytest.mark.parametrize("value", [0, 0.5])
+def test_loader_preserves_nonnegative_fractional_counts(tmp_path, value):
+    changes = {column: value for column in _COUNT_COLUMNS}
+    row = load_module().load_metrics(_numeric_input(tmp_path, **changes))[0]
+    assert all(row[column] == value for column in _COUNT_COLUMNS)
+
+
+@pytest.mark.parametrize("column,value", [('total_reads', -1), ('total_reads', "NaN"), ('fingerprint_match_pct', "inf")])
+def test_cli_rejects_invalid_numeric_input_before_output(tmp_path, column, value):
+    """Issue #1162's CLI contract: error 2, named field, no traceback/report."""
+    output = tmp_path / "output"
+    completed = subprocess.run(
+        [sys.executable, str(MODULE_PATH), "--input", str(_numeric_input(tmp_path, **{column: value})), "--output", str(output)],
+        capture_output=True, text=True, check=False,
+    )
+    assert completed.returncode == 2
+    assert f"ERROR: Column {column}" in completed.stderr
+    assert "Traceback" not in completed.stderr
+    assert not output.exists()
