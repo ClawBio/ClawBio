@@ -52,7 +52,7 @@ def assert_replay(output: Path, *, python: Path = Path(sys.executable)) -> None:
     cwd = output.with_name(output.name + " unrelated cwd")
     cwd.mkdir()
     env = dict(os.environ, PYTHON=str(python), PYTHONNOUSERSITE="1",
-               CLAWBIO_ROOT=str(Path(__file__).resolve().parents[1]),
+               CLAWBIO_ROOT=str(Path(__file__).resolve().parents[3]),
                PATH=str(python.parent) + os.pathsep + os.environ["PATH"])
     for key in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV"):
         env.pop(key, None)

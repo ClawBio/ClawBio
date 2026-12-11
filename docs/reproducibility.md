@@ -124,7 +124,7 @@ and pass that directory to the shared check. For example, after the demo
 has written its outputs:
 
 ```python
-from tests.replay import assert_replay
+from clawbio.common.tests.replay import assert_replay
 
 assert_replay(tmp_path / "demo output")
 ```

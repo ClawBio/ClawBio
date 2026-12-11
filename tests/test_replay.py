@@ -4,7 +4,7 @@ import hashlib
 
 import pytest
 
-from tests.replay import assert_replay
+from clawbio.common.tests.replay import assert_replay
 
 
 def _bundle(tmp_path, *, recipe='dependencies: [python]', command='exit 0', result='{}'):

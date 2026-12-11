@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from tests.replay import assert_replay
-from tests.test_archive_command_coverage import SKILLS, _load_entry_point
+from clawbio.common.tests.replay import assert_replay
+from clawbio.common.tests.archive_skills import SKILLS, load_entry_point
 
 
 def _demo_app(skill: str, monkeypatch):
@@ -26,7 +26,7 @@ def _demo_app(skill: str, monkeypatch):
     attribute with monkeypatch makes pytest restore the real client at teardown,
     so a later test that patches urlopen still reaches it.
     """
-    app = _load_entry_point(skill)
+    app = load_entry_point(skill)
     monkeypatch.setattr(app.api, "http_get", app.api.http_get)
     return app
 
