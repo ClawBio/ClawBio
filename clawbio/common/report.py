@@ -194,5 +194,5 @@ def write_result_json(
     )
 
     result_path = output_dir / "result.json"
-    result_path.write_text(json.dumps(envelope, indent=2, default=str))
+    result_path.write_text(json.dumps(envelope, indent=2, default=str), encoding="utf-8", newline="\n")
     return result_path
