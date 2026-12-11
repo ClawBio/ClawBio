@@ -91,7 +91,8 @@ cell-detection = [
 labstep = ["labstep>=3.0"]
 galaxy-bridge = ["bioblend>=1.2"]
 affinity-proteomics = ["statsmodels>=0.14"]
-drug-repurposing-screen = ["pyarrow>=26.0.1"]
+# Shared Parquet I/O for skills that read or write Parquet (drug-repurposing-screen).
+pyarrow = ["pyarrow>=26.0.1"]
 # Scanpy/Leiden for skills/spatial-transcriptomics. Squidpy is not on this
 # extra: 1.4–1.6 all pull spatialdata + dask + s3fs into `uv sync --all-extras`
 # for every CI job. Spatial statistics (Moran's I, neighbourhood enrichment,
@@ -157,7 +158,7 @@ dev = [
     "skills-ref>=0.1.1,<1",
     # prs-abstain tests inspect the rendered PDFs.
     "pypdf>=7.1.1,<8",
-    "inline-snapshot>=0.37.0",
+    "inline-snapshot[dirty-equals]>=0.37.0",
     "pytest-xdist>=3.8.0",
 ]
 

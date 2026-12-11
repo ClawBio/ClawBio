@@ -13,6 +13,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
+from clawbio.common.numeric import finite_float  # noqa: E402
 from clawbio.common.reproducibility import (  # noqa: E402
     ReproCommand,
     ReproPath,
@@ -41,10 +42,9 @@ def load_spots(path: Path) -> list[dict[str, str | float]]:
         for raw in reader:
             row: dict[str, str | float] = {"spot_id": raw["spot_id"]}
             for column in sorted(REQUIRED_COLUMNS - {"spot_id"}):
-                try:
-                    row[column] = float(raw[column])
-                except (TypeError, ValueError) as exc:
-                    raise ValueError(f"Column {column} must be numeric") from exc
+                row[column] = finite_float(
+                    raw[column], column, minimum=None if column in {"x", "y"} else 0.0
+                )
             spots.append(row)
     if not spots:
         raise ValueError("Input contains no spots")
