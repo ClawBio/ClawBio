@@ -349,6 +349,41 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔒</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(sandbox): keep the source checkout read-only.</strong> A sandboxed skill run could still create, modify, delete, rename or symlink-write into the repository's own checkout; output paths are now rejected when they overlap source, including through a resolved symlink, and the sandbox denies writes to source outright while output and temp writes continue. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1192 · merged · 10 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">⚙️</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test: standardize network markers and run offline rendering by default.</strong> Eight skills used an unregistered <code style="font-size:0.85rem;">live</code> marker that silently skipped their external-service tests, and the same gap skipped a synthetic LocusCompare gene-track check that needed no network at all; all eight now share one <code style="font-size:0.85rem;">network</code> marker, opt-in via <code style="font-size:0.85rem;">RUN_LIVE_TESTS=1</code> is unchanged, and the offline check now runs in the default suite. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1189 · merged · 10 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🗜️</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(equity-scorer): accept gzip-compressed VCF inputs.</strong> Equity Scorer advertised <code style="font-size:0.85rem;">.vcf.gz</code> support, but both the CLI and the API rejected the <code style="font-size:0.85rem;">.gz</code> suffix before reaching the shared gzip-aware parser; compressed VCFs now route through the existing pipeline, checked byte-for-byte against a plain VCF on the bundled demo cohort and a public Zenodo GRCh38 subset. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1181 (closes #1179) · merged · 10 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">📊</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(affinity-proteomics): preserve custom options in demo replay.</strong> A custom demo run with a fold-change cutoff of 100 reported six significant proteins, but its saved reproducibility script silently reverted to the default cutoff and reported zero on replay; demo-mode analysis options are now recorded alongside file-input options, so the saved script reproduces the original results byte-for-byte. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1188 (closes #1185) · merged · 10 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🎯</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(target-validation-scorer): refuse input without a target and usable evidence.</strong> An empty <code style="font-size:0.85rem;">{}</code> input used to score silently as target "unknown" with decision NO_GO, reading as a real negative finding about nothing; the CLI now requires a named target and at least one evidence dimension that carries a value, and exits with a clear error before writing a report instead. Contributed by @MohamedO6.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1166 (closes #1164) · merged · 10 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🧩</span>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>feat(plugin): add the directory listing icon.</strong> The Claude plugin directory flagged ClawBio's listing for a missing icon and an incomplete install line; the plugin manifest now ships a 1024&times;1024 <code style="font-size:0.85rem;">icon.png</code> and the README's Claude Code install instructions add the missing <code style="font-size:0.85rem;">/plugin install clawbio@clawbio</code> step, clearing both <code style="font-size:0.85rem;">claude plugin validate --strict</code> warnings. Contributed by @camlloyd.</div>
@@ -381,41 +416,6 @@ clawbio run pharmgx --demo</pre>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>fix: correct Analyze FASTA protein percentage units.</strong> Analyze FASTA multiplied charged- and aromatic-residue percentages by 100 even though Biopython already returns them as percentages, so a protein with every standard amino acid once was reported as 2000% charged; the extra scaling is removed and the same sequence now reports 20% and 15%. Contributed by @camlloyd.</div>
             <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1174 (closes #1173) · merged · 9 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📸</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test: snapshot the demo outputs inline across six skills.</strong> xena-tcga-gene-query, clinpgx, ukb-ppp-region-fetch, ukb-navigator, gwas-prs and target-validation-scorer each gain the AGENTS.md "demo snapshot" test that pins <code style="font-size:0.85rem;">report.md</code> and <code style="font-size:0.85rem;">result.json</code>, so a future change that moves a demo value now fails CI instead of going unnoticed. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1100, #1104, #1106, #1108, #1110, #1112 · merged · 7 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">💊</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): keep CYP2D6 *41/*10 ahead of *2 backbone marker.</strong> A patient genotyped *41/*41 for CYP2D6 was called *2/*2 Normal Metabolizer because the decreased-function *41 and *10 markers were dropped whenever the *2 backbone marker was also present, so all 14 CYP2D6 intermediate-metabolizer caution drugs read STANDARD instead of CAUTION; normal-function alleles now fill a chromosome copy only after decreased-function ones. Contributed by @Imad2702.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1128 (closes #1080) · merged · 7 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔐</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(multiqc-reporter): write report.md as UTF-8 and keep input paths out of it.</strong> On Windows the skill wrote <code style="font-size:0.85rem;">report.md</code> in cp1252 and then crashed re-reading it as UTF-8; it is now written and read as UTF-8 with escaped table cells, and it no longer records an input directory's absolute path, only its name or a path relative to the working directory, per AGENTS.md. Contributed by @olesoloviov.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1131 · merged · 7 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">💊</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): bound DPYD phenotype when HapB3 or another reduced-function allele is detected with untested SNPs.</strong> A DPYD call with a detected decreased- or no-function allele but other untested markers collapsed to "Indeterminate" instead of reporting the activity score it could still reach; Normal/HapB3 with *13 untested now reports "Intermediate or Poor Metabolizer (*13 not tested)" and routes Fluorouracil and Capecitabine to CPIC's 50% dose-reduction caution. Contributed by @Imad2702.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1033 (closes #991) · merged · 6 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(genome-compare): correct AIMs panel and withhold unconverged ancestry.</strong> The ancestry-informative-markers panel is corrected against 1000 Genomes Phase 3 frequencies and 7 markers that couldn't be matched reliably are removed, taking the bundled demo's EUR estimate from 54.9% to 96.8% against a 97.7% European ground truth; the skill now reports ancestry as not estimated rather than printing unfinished proportions when the EM step doesn't converge. Contributed by @Imad2702.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1079 (closes #995) · merged · 6 December 2026</div>
           </div>
         </div>
       </div>
