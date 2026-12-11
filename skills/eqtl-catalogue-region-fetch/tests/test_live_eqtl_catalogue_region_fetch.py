@@ -1,4 +1,4 @@
-"""Live smoke tests: the real EBI FTP, gated by RUN_LIVE_TESTS=1 (or `pytest -m live`).
+"""Live smoke tests: the real EBI FTP, gated by RUN_LIVE_TESTS=1.
 
 These exist because the unit tests mock pysam, and a skill whose only tests are mocked
 can stay broken against its source for months with a green suite: that is what happened
@@ -19,7 +19,7 @@ from eqtl_catalogue_region_fetch import (  # noqa: E402
     load_dataset_index,
 )
 
-pytestmark = pytest.mark.live
+pytestmark = pytest.mark.network
 
 
 def test_bundled_demo_region_fetches_from_the_ftp():

@@ -2,7 +2,7 @@
 
 Hits the real Synapse listing endpoint + (optionally) the authenticated
 download path to fetch a small SORT1-locus window from UKB-PPP. Gated by
-@pytest.mark.live + RUN_LIVE_TESTS=1 + SYNAPSE_AUTH_TOKEN.
+@pytest.mark.network + RUN_LIVE_TESTS=1 + SYNAPSE_AUTH_TOKEN.
 
 The listing-only smoke is auth-free and verifies the index build still
 resolves SORT1; the full fetch smoke additionally requires a Synapse PAT
@@ -29,7 +29,7 @@ from ukb_ppp_region_fetch import (  # noqa: E402
 from ukb_ppp_region_fetch import _ProteinIndex  # noqa: E402
 
 
-pytestmark = pytest.mark.live
+pytestmark = pytest.mark.network
 
 
 @pytest.mark.skipif(

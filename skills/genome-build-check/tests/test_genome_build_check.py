@@ -157,3 +157,14 @@ def test_rerun_is_byte_identical_and_checksums_verify(tmp_path):
     for line in (a / "reproducibility" / "checksums.sha256").read_text().splitlines():
         digest, rel = line.split("  ")
         assert hashlib.sha256((a / rel).read_bytes()).hexdigest() == digest
+
+
+@pytest.mark.parametrize("value", ["", ","])
+def test_empty_assembly_value_does_not_crash(tmp_path, value):
+    # Reported in review of ClawBio#1083: an empty assembly= made re.search() return None,
+    # and .group(1) raised AttributeError, which main() does not catch.
+    line = f"##contig=<ID=1,length={PUBLISHED['GRCh37']['1']},assembly={value}>"
+    vcf = tmp_path / "a.vcf"
+    vcf.write_text("##fileformat=VCFv4.2\n" + line + "\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n", encoding="utf-8")
+    assert gbc.check(vcf)["verdict"] == "GRCh37"
+    assert gbc.main(["--input", str(vcf), "--output", str(tmp_path / "out")]) == 0

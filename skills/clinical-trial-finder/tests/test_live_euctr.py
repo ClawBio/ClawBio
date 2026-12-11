@@ -1,6 +1,6 @@
 """Live smoke test for EUCTR search in clinical-trial-finder.
 
-Gated by @pytest.mark.live and RUN_LIVE_TESTS=1 so the offline suite stays
+Gated by @pytest.mark.network and RUN_LIVE_TESTS=1 so the offline suite stays
 network-free. Run locally with:
 
     RUN_LIVE_TESTS=1 uv run pytest skills/clinical-trial-finder/tests/test_live_euctr.py
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import euctr  # noqa: E402
 
-pytestmark = pytest.mark.live
+pytestmark = pytest.mark.network
 
 
 @pytest.mark.skipif(

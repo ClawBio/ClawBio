@@ -115,6 +115,50 @@ def test_stray_value_after_a_valueless_flag_refuses(monkeypatch, tmp_path):
     assert "unexpected value" in message
 
 
+def test_a_flag_with_several_values_forwards_all_of_them(monkeypatch, tmp_path):
+    """flow --search-samples takes key=value filters up to the next flag (#1082)."""
+    extra = ["--search-samples", "tissue=blood", "assay=RNA-seq", "organism=human", "--json"]
+    cmd = _forwarded_cmd(monkeypatch, tmp_path, "flow", extra)
+    assert cmd[len(cmd) - len(extra):] == extra
+
+
+def test_a_flag_with_one_value_still_refuses_a_second(monkeypatch, tmp_path):
+    message = _refusal(monkeypatch, tmp_path, "flow", ["--search", "blood", "liver"])
+    assert "unexpected value" in message
+
+
+def test_several_values_stop_at_an_unlisted_flag(monkeypatch, tmp_path):
+    message = _refusal(monkeypatch, tmp_path, "flow", ["--search-samples", "tissue=blood", "--bogus", "x"])
+    assert "--bogus" in message
+
+
+def test_flags_with_several_values_are_allowlisted():
+    for name, info in cli.SKILLS.items():
+        several = set(info.get("allowed_extra_flags_with_several_values", ()))
+        assert several <= set(info.get("allowed_extra_flags", ())), name
+
+
+def test_the_cli_forwards_every_search_samples_filter(monkeypatch, tmp_path):
+    """Through `clawbio run flow`: the issue's command reaches the skill whole."""
+    captured: dict[str, list[str]] = {}
+
+    def fake_run(cmd, *args, **kwargs):
+        captured["cmd"] = list(cmd)
+        return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(cli.subprocess, "run", fake_run)
+    monkeypatch.setattr(
+        cli.sys,
+        "argv",
+        ["clawbio", "run", "flow", "--search-samples", "tissue=blood", "assay=RNA-seq", "--output", str(tmp_path / "out")],
+    )
+    with pytest.raises(SystemExit):
+        cli.main()
+    cmd = captured["cmd"]
+    start = cmd.index("--search-samples")
+    assert cmd[start : start + 3] == ["--search-samples", "tissue=blood", "assay=RNA-seq"]
+
+
 # Tokens for clinpgx, leaving out the runner-owned flags tested above.
 _CLINPGX_TOKENS = st.sampled_from(["--gene", "--drug=warfarin", "--no-cache", "--bogus", "CYP2D6", "x"])
 
