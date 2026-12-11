@@ -46,7 +46,7 @@ def test_demo_mode_end_to_end(tmp_path):
     assert result.returncode == 0, f"stderr: {result.stderr}"
     assert (tmp_path / "report.md").exists()
     assert (tmp_path / "result.json").exists()
-    assert (tmp_path / "reproducibility" / "command.sh").exists()
+    assert (tmp_path / "reproducibility" / "commands.sh").exists()
     body = json.loads((tmp_path / "result.json").read_text())
     assert body["summary"]["task"] == "promoter"
     assert body["summary"]["model"].startswith("g0-promoter")
