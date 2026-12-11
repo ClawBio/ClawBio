@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from clawbio.common.tests import replay
+
 
 def _load_csv_rows(path):
     with open(path, newline="") as fh:
@@ -112,11 +114,100 @@ class TestOutputHelpers:
         assert "\n## Parameters" in text
         assert "\n    # polars-bio" not in text
 
-    def test_write_reproducibility(self, tmp_path):
+    def test_partial_csv_does_not_survive_fallback(self, tmp_path):
+        class NestedTable:
+            def write_csv(self, path):
+                Path(path).write_text("partial")
+                raise ValueError("nested column")
+
+            def write_ndjson(self, path):
+                Path(path).write_text('{"items":[1,2]}\n')
+
+        assert _load_module()._write_result_table(NestedTable(), tmp_path) == "result.ndjson"
+        assert [p.name for p in tmp_path.iterdir()] == ["result.ndjson"]
+
+    def test_write_reproducibility(self, tmp_path, monkeypatch):
+        """Capture Bash arguments even when the optional native engine is absent."""
         m = _load_module()
-        args = build_parser_args(m, ["merge", "--a", "a.bed", "--output", str(tmp_path)])
-        m.write_reproducibility(args, tmp_path)
-        assert (tmp_path / "reproducibility" / "commands.sh").exists()
+        query = "SELECT '$HOME', 'a & b' FROM t"
+        source = tmp_path / "owner's $input.vcf"
+        monkeypatch.chdir(m.PROJECT_ROOT)
+        relative = os.path.relpath(source)
+        args = build_parser_args(m, ["sql", "--input", relative, "--query", query,
+                                     "--one-based", "--output", "old output"])
+        output = tmp_path / "replay output"
+        m.write_reproducibility(args, output)
+        shim = tmp_path / "show args"
+        shim.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+        shim.chmod(0o700)
+        checkout = tmp_path / "other checkout"
+        (checkout / "skills").mkdir(parents=True)
+        env = dict(os.environ, CLAWBIO_ROOT=str(checkout), PYTHON=str(shim))
+        proc = subprocess.run(["bash", str(output / "reproducibility/commands.sh")],
+                              env=env, cwd=tmp_path, capture_output=True, text=True, check=True)
+        script, *argv = proc.stdout.splitlines()
+        assert Path(script) == checkout / SCRIPT.relative_to(m.PROJECT_ROOT)
+        actual = build_parser_args(m, argv)
+        assert actual.output == str(output)
+        args.input = str(source)
+        actual.output = args.output
+        assert actual == args
+
+
+@pytest.mark.parametrize("case", ["demo", "nearest", "complement", "io", "describe", "sql", "pileup"])
+def test_moved_bundle_replays(tmp_path, monkeypatch, case):
+    pytest.importorskip("polars_bio")
+    original = tmp_path / "original output"
+    moved = tmp_path / "moved output"
+    bed = tmp_path / "my $study's intervals.bed"
+    bed.write_bytes((EX / "demo_a.bed").read_bytes())
+    genome = tmp_path / "genome bounds.txt"
+    genome.write_text("chr1\t35\nchr2\t60\n")
+    query = "SELECT chrom, start, '$HOME' AS label FROM t ORDER BY chrom, start"
+    args = {
+        "demo": ["--demo"],
+        "nearest": ["nearest", "--a", bed.name, "--b", str(EX / "demo_b.bed"),
+                    "--one-based", "--k", "2"],
+        "complement": ["complement", "--a", bed.name, "--genome", genome.name],
+        "io": ["io", "--input", str(EX / "demo.vcf"), "--format", "vcf"],
+        "describe": ["io", "--input", str(EX / "demo.vcf"), "--format", "vcf", "--describe"],
+        "sql": ["sql", "--input", str(EX / "demo.vcf"), "--query", query],
+        "pileup": ["pileup", "--input", str(EX / "demo.bam"), "--min-mapping-quality", "1"],
+    }[case]
+    proc = run([*args, "--output", original.name], cwd=tmp_path)
+    assert proc.returncode == 0, proc.stderr
+    original.rename(moved)
+
+    # Verify each raw digest before ignoring the two generated timestamps.
+    verify = replay._verified_outputs
+
+    def verified_outputs(output):
+        files = verify(output)
+        result = json.loads(files["result.json"])
+        generated = result.pop("timestamp")
+        files["result.json"] = result
+        files["report.md"] = (output / "report.md").read_text().replace(
+            f"**Generated:** {generated}", "**Generated:**", 1
+        )
+        return files
+
+    monkeypatch.setattr(replay, "_verified_outputs", verified_outputs)
+    replay.assert_replay(moved)
+    assert not original.exists()
+    command = (moved / "reproducibility/commands.sh").read_text()
+    assert str(SKILL_DIR) not in command
+    assert str(original) not in command
+    if case == "demo":
+        assert "--demo" in command
+        assert len(_load_csv_rows(moved / "result.csv")) == 5
+    elif case == "sql":
+        assert [row["label"] for row in _load_csv_rows(moved / "result.csv")] == ["$HOME"] * 4
+    elif case == "io":
+        assert not (moved / "result.csv").exists()
+        assert len((moved / "result.ndjson").read_text().splitlines()) == 4
+    elif case == "describe":
+        assert not (moved / "result.ndjson").exists()
+        assert not (moved / "result.csv").exists()
 
 
 class TestIntervalOps:
