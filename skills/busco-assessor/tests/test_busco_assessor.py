@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import pytest
 from inline_snapshot import snapshot
+from dirty_equals import IsPositiveInt
 from clawbio.common import demo_runner
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
@@ -733,7 +734,10 @@ class TestRunDemoLive:
 
 @pytest.mark.demo_snapshot
 def test_demo_output_matches_snapshot(tmp_path):
-    assert demo_runner.demo_outputs("busco-assessor", tmp_path) == snapshot({'busco_run/full_table.tsv': """\
+    outputs = demo_runner.demo_outputs("busco-assessor", tmp_path)
+    outputs["result.json"] = json.loads(outputs["result.json"])
+    # CPU count follows the host; the scientific results remain exact.
+    assert outputs == snapshot({'busco_run/full_table.tsv': """\
 # Busco id	Status	Sequence	Score	Length
 1098at2	Complete	seq1	742.3	312
 1099at2	Complete	seq1	698.1	287
@@ -830,31 +834,25 @@ Duplication rate of 2.1% is within expected range.
 ---
 
 *ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
-""", 'result.json': """\
-{
-  "C": 95.2,
-  "S": 93.1,
-  "D": 2.1,
-  "F": 2.3,
-  "M": 2.5,
-  "n": 124,
-  "score_string": "C:95.2%[S:93.1%,D:2.1%],F:2.3%,M:2.5%,n:124",
-  "lineage": "bacteria_odb12",
-  "mode": "genome",
-  "run_parameters": {
-    "input": "<OUTPUT_DIR>/demo_assembly.fna",
-    "output": "<OUTPUT_DIR>",
-    "demo": true,
-    "demo_live": false,
-    "mode": "genome",
-    "augustus": false,
-    "lineage": null,
-    "auto_lineage": false,
-    "auto_lineage_euk": false,
-    "auto_lineage_prok": false,
-    "cpu": 4,
-    "download_path": null,
-    "organism": null
-  }
-}\
-"""})
+""", 'result.json': {'C': 95.2,
+ 'S': 93.1,
+ 'D': 2.1,
+ 'F': 2.3,
+ 'M': 2.5,
+ 'n': 124,
+ 'score_string': 'C:95.2%[S:93.1%,D:2.1%],F:2.3%,M:2.5%,n:124',
+ 'lineage': 'bacteria_odb12',
+ 'mode': 'genome',
+ 'run_parameters': {'input': '<OUTPUT_DIR>/demo_assembly.fna',
+                    'output': '<OUTPUT_DIR>',
+                    'demo': True,
+                    'demo_live': False,
+                    'mode': 'genome',
+                    'augustus': False,
+                    'lineage': None,
+                    'auto_lineage': False,
+                    'auto_lineage_euk': False,
+                    'auto_lineage_prok': False,
+                    'cpu': IsPositiveInt,
+                    'download_path': None,
+                    'organism': None}}})

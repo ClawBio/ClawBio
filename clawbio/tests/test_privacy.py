@@ -198,6 +198,33 @@ def test_reading_clawbio_output_is_refused(tmp_path):
     assert privacy.check_path(str(tmp_path / "output" / "pharmgx_20261030_111316" / "report.md"), [str(tmp_path)])
 
 
+@pytest.mark.parametrize("registered", [False, True])
+@pytest.mark.parametrize("path", ["~/work/clawbio", "~/work/clawbio/custom/report.md", "~/work", "~"])
+def test_real_output_paths_and_ancestors_are_refused(tmp_path, monkeypatch, registered, path):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    dirs = [str(tmp_path / "checkout")] if registered else []
+    assert privacy.check_path(path, dirs)
+
+
+@pytest.mark.parametrize("command", ["grep -r CYP2D6 {}", "find {} -name report.md", "tar czf - {}"])
+@pytest.mark.parametrize("path", ["~/work/clawbio", "~/work", "~"])
+def test_recursive_reads_of_real_output_are_refused(tmp_path, monkeypatch, command, path):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    assert privacy.check_command(command.format(path), [str(tmp_path / "checkout")])
+
+
+def test_real_output_alias_is_refused_but_sibling_is_allowed(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    root = tmp_path / "home/work/clawbio"
+    root.mkdir(parents=True)
+    alias = tmp_path / "reports"
+    alias.symlink_to(root, target_is_directory=True)
+    assert privacy.check_path(str(alias / "report.md"), [])
+    assert privacy.check_command(f"grep -r CYP2D6 {alias}", [])
+    assert privacy.check_path("~/work/clawbio-notes/report.md", []) is None
+    assert privacy.check_command("cat ~/work/notes.txt", []) is None
+
+
 @pytest.mark.parametrize("ancestor", [lambda d: d, lambda d: d.parent])
 @pytest.mark.parametrize("command", ["grep -r CYP2D6 {}", "find {} -name report.md", "tar czf - {}"])
 def test_a_recursive_read_of_an_output_ancestor_is_refused(tmp_path, ancestor, command):
