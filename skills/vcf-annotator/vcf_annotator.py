@@ -9,17 +9,27 @@ Usage:
     python vcf_annotator.py --demo --output /tmp/demo
 """
 
+from __future__ import annotations
+
 import argparse
-import os
 import csv
-import hashlib
 import json
+import os
+import shlex
 import sys
 import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+_ROOT = Path(__file__).resolve().parents[2]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+if TYPE_CHECKING:
+    from clawbio.common.report import Dataset
 
 try:
     import cyvcf2
@@ -361,11 +371,21 @@ def generate_report(
     variants: list[dict],
     output_dir: Path,
     input_label: str = "input.vcf",
+    *,
+    demo: bool = False,
+    input_checksum: str = "",
+    datasets: list[Dataset] | None = None,
+    version: str | None = None,
 ) -> None:
     """Write markdown report, JSON, CSV, and reproducibility bundle."""
+    from clawbio.common.report import skill_version, write_result_json
+    from clawbio.common.reproducibility import (
+        ReproCommand, ReproPath, write_checksums, write_environment_yml, write_portable_commands_sh,
+    )
+
+    version = version or skill_version(__file__)
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "tables").mkdir(exist_ok=True)
-    (output_dir / "reproducibility").mkdir(exist_ok=True)
 
     now   = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     total = len(variants)
@@ -473,55 +493,31 @@ def generate_report(
             w.writeheader()
             w.writerows(variants)
 
-    # ── reproducibility bundle ──
-    commands = f"""#!/usr/bin/env bash
-# ClawBio VCF Annotator — portable reproducibility bundle
-# Generated: {now}
-# Input: {input_label}
-#
-# How to replay:
-#   bash reproducibility/commands.sh
-# from anywhere inside the repository clone.
-
-set -euo pipefail
-
-# ── Locate repo root ──────────────────────────────────────────────────────────
-SCRIPT_DIR="$(cd "$(dirname "${{BASH_SOURCE[0]}}")" && pwd)"
-REPO_ROOT="$SCRIPT_DIR"
-while [[ ! -d "$REPO_ROOT/skills" && "$REPO_ROOT" != "/" ]]; do
-  REPO_ROOT="$(dirname "$REPO_ROOT")"
-done
-if [[ ! -d "$REPO_ROOT/skills" ]]; then
-  echo "ERROR: Could not locate repo root (no skills/ directory found)" >&2
-  exit 1
-fi
-
-# ── Replay command ────────────────────────────────────────────────────────────
-python "$REPO_ROOT/skills/vcf-annotator/vcf_annotator.py" \\
-    --input "{input_label}" \\
-    --output "./vcf_report"
-"""
-    (output_dir / "reproducibility" / "commands.sh").write_text(commands)
-
-    env_yml = f"""name: clawbio-vcf-annotator
-channels:
-  - defaults
-dependencies:
-  - python=3.12
-  - pip
-# Generated: {now}
-# No extra packages required — uses only Python stdlib
-"""
-    (output_dir / "reproducibility" / "environment.yml").write_text(env_yml)
-
-    # ── SHA-256 checksums ──
-    checksums = {}
-    for fpath in output_dir.rglob("*"):
-        if fpath.is_file() and "checksums" not in fpath.name:
-            h = hashlib.sha256(fpath.read_bytes()).hexdigest()
-            checksums[str(fpath.relative_to(output_dir))] = h
-    checksum_lines = "\n".join(f"{h}  {f}" for f, h in checksums.items())
-    (output_dir / "reproducibility" / "checksums.sha256").write_text(checksum_lines)
+    result = write_result_json(
+        output_dir, "vcf-annotator", version,
+        summary={"total_variants": total, "high": high, "moderate": mod, "low": low},
+        data={"demo": demo, "variants_file": "results.json"},
+        input_checksum=input_checksum, datasets=datasets,
+    )
+    if demo:
+        args = ["--demo"]
+    else:
+        source = Path(input_label)
+        quoted = shlex.quote(source.as_posix())
+        args = ["--input", quoted if source.is_absolute() else '"$CLAWBIO_ROOT"/' + quoted]
+    args.extend(["--output", ReproPath(output_dir, "output_dir")])
+    command = ReproCommand(Path(__file__).resolve().relative_to(_ROOT), args)
+    script = write_portable_commands_sh(output_dir, command)
+    packages = ["pyyaml"]
+    if HAS_PANDAS:
+        packages.append("pandas")
+    if HAS_CYVCF2 and not demo:
+        packages.append("cyvcf2")
+    recipe = write_environment_yml(output_dir, "clawbio-vcf-annotator", pip_deps=packages)
+    write_checksums(
+        [output_dir / "report.md", result, output_dir / "results.json", csv_path, script, recipe],
+        output_dir, anchor=output_dir,
+    )
 
     print(f"\n✅ Report: {output_dir}/report.md")
     print(f"📊 {total} variants | HIGH: {high} | Pathogenic: {path_count}")
@@ -542,8 +538,21 @@ def main() -> None:
     if not args.demo and not args.input:
         parser.error("Provide --input or use --demo")
 
+    # Resolve the report dependency before any variant is sent to a service.
+    try:
+        from clawbio.common.checksums import sha256_file
+        from clawbio.common.report import Dataset, skill_version
+
+        version = skill_version(__file__)
+    except ModuleNotFoundError as exc:
+        if exc.name != "yaml":
+            raise
+        parser.error("PyYAML is required for skill metadata. Install it with python -m pip install PyYAML.")
+
     output_dir = Path(args.output)
 
+    datasets = []
+    input_checksum = ""
     if args.demo:
         print("🦖 ClawBio VCF Annotator — DEMO MODE")
         print("   Using built-in demo variants (no network calls)")
@@ -574,11 +583,21 @@ def main() -> None:
         print(f"   Found {len(raw_variants)} variants")
 
         print("🔬 Annotating with VEP + ClinVar + gnomAD …")
-        variants    = annotate_variants(raw_variants)
-        input_label = str(vcf_path)
+        input_checksum = sha256_file(vcf_path)
+        queried = datetime.now(timezone.utc).date().isoformat()
+        datasets = [
+            Dataset("https://rest.ensembl.org", "vep/human/hgvs", queried),
+            Dataset("https://gnomad.broadinstitute.org", "gnomad_r4", queried),
+        ]
+        if any(v["id"] for v in raw_variants):
+            datasets.append(Dataset("https://eutils.ncbi.nlm.nih.gov", "clinvar", queried))
+        variants = annotate_variants(raw_variants)
+        source = vcf_path.parent.resolve() / vcf_path.name
+        input_label = str(source.relative_to(_ROOT) if source.is_relative_to(_ROOT) else source)
 
     print("\n📝 Generating report …")
-    generate_report(variants, output_dir, input_label)
+    generate_report(variants, output_dir, input_label, demo=args.demo,
+                    input_checksum=input_checksum, datasets=datasets, version=version)
 
 
 if __name__ == "__main__":
