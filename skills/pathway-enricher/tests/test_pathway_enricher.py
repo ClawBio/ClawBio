@@ -418,3 +418,50 @@ def test_generated_command_replays_original_input_mode(tmp_path, demo):
         assert replayed["input_genes"] == ["APP", "APOE"]
     assert replayed["databases_queried"] == ["kegg"]
     assert replayed["significant_counts"] == original["significant_counts"]
+
+
+@pytest.mark.parametrize("has_viz", [True, False])
+@pytest.mark.parametrize("term", ['Synthetic, pathway', 'Synthetic "quoted" pathway', 'Synthetic\npathway'])
+def test_csv_round_trip_preserves_fields(tmp_path, has_viz, term):
+    """Python csv contract: special characters stay inside their original field."""
+    import csv
+    row = dict(rank=1, term=term, pvalue=0.001, zscore=2.5, combined_score=10.0,
+               genes=["APP", "APOE"], adj_pvalue=0.01, gene_count=2)
+    with patch.object(pe, "HAS_VIZ", has_viz):
+        pe.save_tables({"kegg": [row]}, ["kegg"], tmp_path)
+    with (tmp_path / "kegg_enrichment.csv").open(newline="", encoding="utf-8") as handle:
+        decoded = list(csv.DictReader(handle))
+    assert decoded == [{**{k: str(v) for k, v in row.items()}, "genes": "APP|APOE"}]
+    assert row["genes"] == ["APP", "APOE"]
+
+
+@pytest.mark.parametrize("has_viz", [True, False])
+def test_empty_csv_retains_column_names(tmp_path, has_viz):
+    import csv
+    with patch.object(pe, "HAS_VIZ", has_viz):
+        pe.save_tables({"kegg": []}, ["kegg"], tmp_path)
+    with (tmp_path / "kegg_enrichment.csv").open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        assert reader.fieldnames == ["rank", "term", "pvalue", "zscore", "combined_score", "genes", "adj_pvalue", "gene_count"]
+        assert list(reader) == []
+
+
+@settings(max_examples=40, deadline=None)
+@given(term=st.text(alphabet='ABC xyz,\"\n\rβ', min_size=1, max_size=50))
+def test_csv_round_trip_is_independent_of_optional_libraries(tmp_path_factory, term):
+    import csv
+    directory = tmp_path_factory.mktemp("csv-roundtrip")
+    row = dict(rank=1, term=term, pvalue=0.5, zscore=1.0, combined_score=2.0,
+               genes=["APP"], adj_pvalue=0.75, gene_count=1)
+    exports = []
+    for available in (True, False):
+        with patch.object(pe, "HAS_VIZ", available):
+            pe.save_tables({"kegg": [row]}, ["kegg"], directory)
+        path = directory / "kegg_enrichment.csv"
+        exports.append(path.read_bytes())
+        with path.open(newline="", encoding="utf-8") as handle:
+            decoded = next(csv.DictReader(handle))
+        assert decoded["term"] == term
+        assert float(decoded["pvalue"]) == 0.5
+        assert None not in decoded
+    assert exports[0] == exports[1]

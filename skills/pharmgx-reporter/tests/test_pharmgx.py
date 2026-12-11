@@ -41,6 +41,8 @@ from pharmgx_reporter import (
     enrich_with_clinpgx,
     _evidence_cell_html,
     _evidence_level_html,
+    _normalise_chrom,
+    flip_genotype,
 )
 
 DEMO = Path(__file__).parent.parent / "demo_patient.txt"
@@ -2144,3 +2146,146 @@ def test_every_variant_alt_is_a_single_base():
     bad = [(gene, rsid, v["alt"]) for gene, gdef in GENE_DEFS.items()
            for rsid, v in gdef.get("variants", {}).items() if v["alt"] not in ("A", "C", "G", "T")]
     assert not bad
+
+
+# ── Calling-logic gaps found by mutation testing (mutmut 3.10) ────────────────
+
+_BASES = "ACGT"
+
+
+@given(st.text(alphabet=_BASES + "-DI", max_size=4))
+def test_flip_genotype_round_trips(genotype):
+    """Flipping twice restores any genotype; no-call and indel codes pass through."""
+    assert flip_genotype(flip_genotype(genotype)) == genotype
+
+
+def test_flip_genotype_keeps_non_nucleotide_calls():
+    """23andMe writes no-calls as '--' and indels as 'D'/'I': they have no complement."""
+    assert flip_genotype("--") == "--"
+    assert flip_genotype("DI") == "DI"
+
+
+_PHENOTYPE_PAIRS = [
+    (gene, desc, cond)
+    for gene, gdef in GENE_DEFS.items()
+    for desc, conds in gdef.get("phenotypes", {}).items()
+    for cond in conds
+    if cond.count("/") == 1
+]
+
+
+@given(st.sampled_from(_PHENOTYPE_PAIRS))
+def test_call_phenotype_ignores_allele_order(case):
+    """Unphased data gives no allele order, so '*2/*1' must call the same as '*1/*2'."""
+    gene, desc, cond = case
+    a, b = cond.split("/")
+    assert call_phenotype(gene, f"{b}/{a}") == desc
+
+
+def test_call_phenotype_untested_gene_is_indeterminate():
+    """A gene with no panel SNPs in the file gets no phenotype, and drives no drug rec."""
+    assert call_diplotype("CYP2C19", {}) == "NOT_TESTED"
+    phenotype = call_phenotype("CYP2C19", "NOT_TESTED")
+    assert phenotype == "Indeterminate (not genotyped)"
+    assert phenotype_to_key(phenotype) == "indeterminate"
+
+
+def test_call_phenotype_full_coverage_annotation_is_not_incomplete():
+    """Only a tested count below the total means incomplete coverage."""
+    assert call_phenotype("TPMT", "*1/*1 (3/3 SNPs tested)") == "Normal Metabolizer"
+    assert call_phenotype("TPMT", "*1/*1 (2/3 SNPs tested)").startswith(
+        "Indeterminate (incomplete coverage")
+
+
+def test_every_gene_phenotype_maps_to_a_rec_for_each_of_its_drugs():
+    """A phenotype label with no GUIDELINES key would silently drop every drug for that gene."""
+    for gene, gdef in GENE_DEFS.items():
+        drugs = [name for name, g in GUIDELINES.items() if g.get("gene") == gene]
+        for label in gdef.get("phenotypes", {}):
+            key = phenotype_to_key(label)
+            assert key != "indeterminate", f"{gene}: {label!r} maps to no key"
+            for drug in drugs:
+                assert key in GUIDELINES[drug]["recs"], f"{drug}: no rec for {gene} {label!r}"
+
+
+def test_phenotype_to_key_strips_qualifier():
+    """'(HapB3 not tested)'-style qualifiers must not hide the phenotype (#603)."""
+    assert phenotype_to_key("Intermediate Metabolizer (HapB3 not tested)") == "intermediate_metabolizer"
+
+
+def test_get_warfarin_rec_indeterminate_cyp2c9_phenotype():
+    """An Indeterminate CYP2C9 call (not just a missing one) gives no genotype-guided dose."""
+    cls, note = get_warfarin_rec({
+        "CYP2C9": {"phenotype": "Indeterminate (incomplete coverage: 2/4 SNPs tested)"},
+        "VKORC1": {"phenotype": "Normal Warfarin Sensitivity"},
+    })
+    assert cls == "indeterminate" and "CYP2C9" in note
+
+
+def test_get_warfarin_rec_indeterminate_vkorc1_phenotype():
+    cls, note = get_warfarin_rec({
+        "CYP2C9": {"phenotype": "Normal Metabolizer"},
+        "VKORC1": {"phenotype": "Indeterminate (not genotyped)"},
+    })
+    assert cls == "indeterminate" and "VKORC1" in note
+
+
+@pytest.mark.parametrize("cyp2c9, vkorc1", [
+    ("Unknown (unmapped diplotype: *1/*99)", "Normal Warfarin Sensitivity"),
+    ("Normal Metabolizer", "Unknown (unmapped diplotype: CC)"),
+])
+def test_get_warfarin_rec_unknown_in_either_gene(cyp2c9, vkorc1):
+    cls, note = get_warfarin_rec({"CYP2C9": {"phenotype": cyp2c9}, "VKORC1": {"phenotype": vkorc1}})
+    assert cls == "indeterminate" and note
+
+
+def test_get_warfarin_rec_caution_for_cyp2c9_intermediate():
+    """CPIC warfarin (Johnson et al. 2017, Clin Pharmacol Ther 102:397): a CYP2C9 decreased-
+    function genotype lowers the dose requirement, so IM with normal VKORC1 is neither the
+    standard dose nor avoidance."""
+    cls, note = get_warfarin_rec({
+        "CYP2C9": {"phenotype": "Intermediate Metabolizer"},
+        "VKORC1": {"phenotype": "Normal Warfarin Sensitivity"},
+    })
+    assert (cls, note) == ("caution", None)
+
+
+def test_dpyd_keeps_the_two_lowest_function_alleles():
+    """*2A het + c.2846A>T (D949V) hom is three variant alleles; call_diplotype documents that
+    it keeps the two lowest-function ones so it never under-calls. CPIC DPYD (Amstutz et al.
+    2018, Clin Pharmacol Ther 103:210): *2A (AS 0) + D949V (AS 0.5) = AS 0.5, Poor Metabolizer.
+    Keeping D949V/D949V would give AS 1.0, Intermediate."""
+    snps = {
+        "rs3918290": {"genotype": "CT"},   # *2A het
+        "rs55886062": {"genotype": "AA"},  # *13 ref
+        "rs67376798": {"genotype": "AA"},  # D949V hom
+        "rs75017182": {"genotype": "GG"},  # HapB3 ref
+    }
+    diplotype = call_diplotype("DPYD", snps)
+    assert diplotype == "*2A/D949V"
+    assert call_phenotype("DPYD", diplotype) == "Poor Metabolizer"
+
+
+def test_parse_file_drops_no_calls(tmp_path):
+    """23andMe writes a failed call as '--'; it is not a genotype and must not count."""
+    lines = DEMO.read_text().splitlines()
+    nocall_rsid = "rs4244285"
+    edited = [
+        "\t".join(line.split("\t")[:3] + ["--"]) if line.startswith(nocall_rsid + "\t") else line
+        for line in lines
+    ]
+    assert edited != lines, f"{nocall_rsid} not in the demo file; the test would edit nothing"
+    f = tmp_path / "nocall.txt"
+    f.write_text("\n".join(edited) + "\n")
+    _, total, pgx, _ = parse_file(str(f))
+    _, demo_total, _, _ = parse_file(str(DEMO))
+    assert nocall_rsid not in pgx
+    assert total == demo_total - 1
+
+
+@pytest.mark.parametrize("value, expected", [
+    ("chr10", "10"), ("CHRX", "X"), ("10", "10"), (10, "10"), ("chr", None), (None, None),
+])
+def test_normalise_chrom(value, expected):
+    """Docstring contract: 'chr10', '10', 10 -> '10'; unusable -> None."""
+    assert _normalise_chrom(value) == expected
