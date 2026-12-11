@@ -5,10 +5,9 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
+import os
 import shlex
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +20,13 @@ from clawbio.common.report import (
     generate_report_footer,
     generate_report_header,
     write_result_json,
+)
+from clawbio.common.reproducibility import (
+    ReproCommand,
+    ReproPath,
+    write_checksums,
+    write_environment_yml,
+    write_portable_commands_sh,
 )
 from illumina_bundle import (
     BundleArtifacts,
@@ -53,6 +59,18 @@ def ensure_output_dir_ready(output_dir: Path) -> None:
     """Guard against silently overwriting a populated output directory."""
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    # Only a clean replay can replace its own script. Never write through links.
+    repro = output_dir / "reproducibility"
+    script = repro / "commands.sh"
+    replay_dir = os.environ.get("ILLUMINA_REPLAY_DIR")
+    if (
+        replay_dir and Path(replay_dir).resolve() == output_dir.resolve()
+        and list(output_dir.iterdir()) == [repro]
+        and repro.is_dir() and not repro.is_symlink()
+        and list(repro.iterdir()) == [script]
+        and script.is_file() and not script.is_symlink() and script.stat().st_nlink == 1
+    ):
+        return
     if any(output_dir.iterdir()):
         raise FileExistsError(
             f"Output directory already contains files: {output_dir}. "
@@ -207,63 +225,59 @@ def write_sample_manifest(output_dir: Path, sample_rows: list[dict[str, str]]) -
     return manifest_path
 
 
+def _input_arg(path: Path) -> str:
+    """Keep the checkout portable and quote user-controlled path components literally."""
+    if path.is_relative_to(_PROJECT_ROOT):
+        return '"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(_PROJECT_ROOT).as_posix())
+    return shlex.quote(path.as_posix())
+
+
 def write_reproducibility_bundle(
     output_dir: Path,
     *,
     bundle: BundleArtifacts,
     metadata_provider: str,
-    metadata_status: str,
     ica_project_id: str | None,
     ica_run_id: str | None,
-    demo: bool,
-) -> Path:
-    """Write commands, environment metadata, and checksums."""
-
-    repro_dir = output_dir / "reproducibility"
-    repro_dir.mkdir(parents=True, exist_ok=True)
-
-    commands = [
-        "#!/usr/bin/env bash",
-        "# Reproduce this Illumina bundle import",
-        f"# Date: {datetime.now(timezone.utc).isoformat()}",
-    ]
-    parts = [
-        f"python clawbio.py run {SKILL_ALIAS}",
-        "--demo" if demo else f"--input {shlex.quote(str(bundle.bundle_dir))}",
-        f"--output {shlex.quote(str(output_dir))}",
-    ]
-    if metadata_provider:
-        parts.append(f"--metadata-provider {metadata_provider}")
+    allow_mock_metadata: bool,
+    outputs: list[Path],
+) -> None:
+    # Pin the resolved files so a later export cannot change discovery order.
+    if allow_mock_metadata and bundle.bundle_dir == DEMO_BUNDLE_DIR:
+        args = ["--demo"]
+    else:
+        args = ["--input", _input_arg(bundle.bundle_dir)]
+        if allow_mock_metadata:
+            args.append("--allow-mock-metadata")
+    args.extend([
+        "--vcf", _input_arg(bundle.vcf_path),
+        "--qc", _input_arg(bundle.qc_path),
+        "--sample-sheet", _input_arg(bundle.sample_sheet_path),
+        "--metadata-provider", metadata_provider,
+        "--output", ReproPath(output_dir, "output_dir"),
+    ])
     if ica_project_id:
-        parts.append(f"--ica-project-id {shlex.quote(ica_project_id)}")
+        args.append("--ica-project-id=" + shlex.quote(ica_project_id))
     if ica_run_id:
-        parts.append(f"--ica-run-id {shlex.quote(ica_run_id)}")
-    if metadata_status == "mocked-demo":
-        parts.insert(0, "ILLUMINA_ICA_API_KEY=")
-    commands.append(" ".join(parts))
-    (repro_dir / "commands.sh").write_text("\n".join(commands) + "\n", encoding="utf-8")
+        args.append("--ica-run-id=" + shlex.quote(ica_run_id))
 
-    env_yaml = [
-        f"skill: {SKILL_NAME}",
-        f"version: {SKILL_VERSION}",
-        f"metadata_provider: {metadata_provider}",
-        f"metadata_status: {metadata_status}",
-        f"bundle_dir: {bundle.bundle_dir}",
-        f"vcf: {bundle.vcf_path}",
-        f"sample_sheet: {bundle.sample_sheet_path}",
-        f"qc_metrics: {bundle.qc_path}",
-    ]
-    if ica_project_id:
-        env_yaml.append(f"ica_project_id: {ica_project_id}")
-    if ica_run_id:
-        env_yaml.append(f"ica_run_id: {ica_run_id}")
-    (repro_dir / "environment.yml").write_text("\n".join(env_yaml) + "\n", encoding="utf-8")
-
-    checksum_lines = []
-    for path in (bundle.vcf_path, bundle.sample_sheet_path, bundle.qc_path):
-        checksum_lines.append(f"{sha256_file(path)}  {path.name}")
-    (repro_dir / "checksums.sha256").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
-    return repro_dir
+    preflight = ['export ILLUMINA_REPLAY_DIR="$OUTPUT_DIR"']
+    if metadata_provider == "ica":
+        if not os.environ.get("ILLUMINA_ICA_API_KEY", "").strip():
+            preflight.append("unset ILLUMINA_ICA_API_KEY")
+        elif ica_project_id and ica_run_id:
+            preflight.append(
+                'if [[ -z "${ILLUMINA_ICA_API_KEY:-}" || -z "${ILLUMINA_ICA_API_KEY//[[:space:]]/}" ]]; then '
+                'echo "Set ILLUMINA_ICA_API_KEY to replay ICA enrichment." >&2; exit 1; fi'
+            )
+    command = ReproCommand(Path(__file__).resolve().relative_to(_PROJECT_ROOT), args, preflight=preflight)
+    script = write_portable_commands_sh(output_dir, command)
+    environment = write_environment_yml(
+        output_dir, "clawbio-illumina-bridge",
+        pip_deps=["requests"] if metadata_provider == "ica" else [],
+        conda_deps=["pyyaml"],
+    )
+    write_checksums([*outputs, script, environment], output_dir, anchor=output_dir)
 
 
 def write_markdown_report(
@@ -278,10 +292,13 @@ def write_markdown_report(
 ) -> Path:
     """Write the main report.md artifact."""
 
+    inputs = [bundle.vcf_path, bundle.sample_sheet_path, bundle.qc_path]
+    if metadata_result.status == "mocked-demo" and bundle.mock_ica_metadata_path:
+        inputs.append(bundle.mock_ica_metadata_path)
     header = generate_report_header(
         title="Illumina / DRAGEN Import Report",
         skill_name=SKILL_NAME,
-        input_files=[bundle.vcf_path, bundle.sample_sheet_path, bundle.qc_path],
+        input_files=inputs,
         extra_metadata={
             "Platform": "Illumina",
             "Source type": "DRAGEN export",
@@ -443,17 +460,8 @@ def import_bundle(
         downstream_hints=downstream_hints,
     )
 
-    write_sample_manifest(output_dir, merged_rows)
-    write_reproducibility_bundle(
-        output_dir,
-        bundle=bundle,
-        metadata_provider=metadata_provider_name,
-        metadata_status=metadata_result.status,
-        ica_project_id=ica_project_id,
-        ica_run_id=ica_run_id,
-        demo=allow_mock_metadata and bundle.bundle_dir == DEMO_BUNDLE_DIR,
-    )
-    write_markdown_report(
+    manifest_path = write_sample_manifest(output_dir, merged_rows)
+    report_path = write_markdown_report(
         output_dir,
         bundle=bundle,
         sample_rows=merged_rows,
@@ -462,13 +470,22 @@ def import_bundle(
         metadata_result=metadata_result,
         downstream_hints=downstream_hints,
     )
-    write_result_json(
+    result_path = write_result_json(
         output_dir=output_dir,
         skill=SKILL_ALIAS,
         version=SKILL_VERSION,
         summary=summary,
         data=data,
         input_checksum=sha256_file(bundle.vcf_path),
+    )
+    write_reproducibility_bundle(
+        output_dir,
+        bundle=bundle,
+        metadata_provider=metadata_result.provider,
+        ica_project_id=ica_project_id,
+        ica_run_id=ica_run_id,
+        allow_mock_metadata=allow_mock_metadata,
+        outputs=[manifest_path, report_path, result_path],
     )
 
     return {
@@ -487,6 +504,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--input", help="Bundle directory containing VCF, SampleSheet, and QC metrics")
     parser.add_argument("--output", "-o", default=DEFAULT_OUTPUT_DIR, help="Output directory")
     parser.add_argument("--demo", action="store_true", help="Run against the bundled synthetic DRAGEN demo")
+    parser.add_argument(
+        "--allow-mock-metadata", action="store_true",
+        help="Allow bundled mock ICA metadata for a synthetic input directory when no key is set",
+    )
     parser.add_argument("--vcf", help="Explicit VCF path override")
     parser.add_argument("--qc", help="Explicit QC metrics path override")
     parser.add_argument("--sample-sheet", dest="sample_sheet", help="Explicit SampleSheet path override")
@@ -520,7 +541,7 @@ def main(argv: list[str] | None = None) -> int:
             metadata_provider_name=args.metadata_provider,
             ica_project_id=args.ica_project_id,
             ica_run_id=args.ica_run_id,
-            allow_mock_metadata=args.demo,
+            allow_mock_metadata=args.demo or args.allow_mock_metadata,
         )
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
