@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import os
 import shlex
-import subprocess
-import sys
+import venv
 from pathlib import Path
 
 import pytest
 
+from tests.replay import assert_replay
 from tests.test_archive_command_coverage import SKILLS, _load_entry_point
 
 
@@ -51,16 +51,17 @@ def test_every_flag_of_a_command_run_is_recorded(tmp_path, monkeypatch):
     assert _recorded_argv(tmp_path) == argv
 
 
-@pytest.mark.parametrize("skill", SKILLS)
-def test_replaying_commands_sh_reproduces_the_report(skill, tmp_path, monkeypatch):
-    app = _demo_app(skill, monkeypatch)
-    app.main(["--demo", "--output", str(tmp_path)])
-    original = (tmp_path / "report.md").read_text()
-    (tmp_path / "report.md").unlink()
+@pytest.fixture(scope="module")
+def archive_python(tmp_path_factory):
+    # The archive recipes declare Python and pip, with no third-party libraries.
+    root = tmp_path_factory.mktemp("archive python")
+    venv.create(root, with_pip=False)
+    return root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
-    env = dict(os.environ,
-               PATH=f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}")
-    result = subprocess.run(["bash", str(tmp_path / "reproducibility" / "commands.sh")],
-                            env=env, capture_output=True, text=True, timeout=120)
-    assert result.returncode == 0, result.stderr
-    assert (tmp_path / "report.md").read_text() == original
+
+@pytest.mark.parametrize("skill", SKILLS)
+def test_replaying_commands_sh_reproduces_the_report(skill, tmp_path, monkeypatch, archive_python):
+    app = _demo_app(skill, monkeypatch)
+    output = tmp_path / "demo output"
+    app.main(["--demo", "--output", str(output)])
+    assert_replay(output, python=archive_python)
