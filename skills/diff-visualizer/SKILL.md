@@ -155,6 +155,16 @@ output_directory/
     └── checksums.sha256
 ```
 
+## Replay
+
+Copy only `reproducibility/commands.sh` into the same layout under a fresh output
+directory. Set `CLAWBIO_ROOT` to your checkout and run the copy with Bash in
+the environment described by `environment.yml`. Existing reports are protected.
+Inputs outside the checkout must remain available at their recorded paths.
+Run `sha256sum -c reproducibility/checksums.sha256` from the output directory
+to verify the generated files. The report records hashes for primary tables.
+Keep separate hashes for user-supplied counts, metadata and AnnData files.
+
 ## Safety
 
 - Local-first only.
