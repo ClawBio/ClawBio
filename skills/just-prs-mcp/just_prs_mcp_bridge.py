@@ -8,6 +8,7 @@ import csv
 import json
 import os
 import sys
+from datetime import date
 from importlib.metadata import version as distribution_version
 from pathlib import Path
 from statistics import mean
@@ -21,6 +22,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from clawbio.common.checksums import sha256_file  # noqa: E402
 from clawbio.common.report import (  # noqa: E402
+    Dataset,
     generate_report_footer,
     generate_report_header,
     write_result_json,
@@ -37,6 +39,8 @@ from mcp_client import JustPrsMcpClient, McpCallError  # noqa: E402
 SKILL_NAME = "just-prs-mcp"
 SKILL_VERSION = "0.1.1"
 JUST_PRS_MCP_VERSION = "0.3.1"
+JUST_PRS_MCP_PYTHON = "3.13"
+JUST_PRS_MCP_FASTMCP = "fastmcp<4"
 _SKILL_DIR = Path(__file__).resolve().parent
 _DEMO_REPORT = _SKILL_DIR / "tests" / "fixtures" / "demo_trait_report.json"
 _DEMO_VCF = _SKILL_DIR / "examples" / "demo_patient.vcf"
@@ -123,9 +127,17 @@ def emit_superpopulation_default_warning(superpopulation: str) -> None:
 
 
 def server_command() -> list[str]:
-    """Return the reproducibly pinned local stdio server command."""
+    """Return the reproducibly pinned local stdio server command.
+
+    The server needs Python >=3.13 and fastmcp 3.x: uvx otherwise falls back to
+    the default interpreter and resolves fastmcp 4, which aborts its startup.
+    """
     return [
         "uvx",
+        "--python",
+        JUST_PRS_MCP_PYTHON,
+        "--with",
+        JUST_PRS_MCP_FASTMCP,
         f"just-prs-mcp@{JUST_PRS_MCP_VERSION}",
         "stdio",
         "--mode",
@@ -846,13 +858,12 @@ def write_bundle(
             "superpopulation_defaulted": superpopulation_defaulted,
             "reference_panel_ancestry": payload.get("reference_panel_ancestry"),
             "demo": demo,
+            "just_prs_mcp_version": JUST_PRS_MCP_VERSION,
         },
         data=payload,
         input_checksum=input_checksum,
-        datasets={
-            "just-prs-mcp": JUST_PRS_MCP_VERSION,
-            "PGS Catalog": "live public metadata/scoring files" if not demo else "cached synthetic fixture",
-        },
+        # The demo reads a synthetic fixture, not PGS Catalog, so it records no dataset.
+        datasets=[] if demo else [Dataset("https://www.pgscatalog.org", "PGS Catalog", date.today().isoformat())],
         status="ok" if ok else "failed",
         ok=ok,
     )

@@ -26,7 +26,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from clawbio.common.parsers import parse_genetic_file, genotypes_to_simple, genotypes_to_positions
 from clawbio.common.checksums import sha256_hex, sha256_file
-from clawbio.common.report import write_result_json, DISCLAIMER
+from clawbio.common.report import Dataset, write_result_json, DISCLAIMER
 from clawbio.common.html_report import HtmlReportBuilder, write_html_report
 from clawbio.common.reproducibility import (
     ReproCommand, ReproPath, write_checksums, write_environment_yml, write_portable_commands_sh,
@@ -108,6 +108,11 @@ PGX_SNPS = {
 # is dated. Not covered: CYP1A2 and MTHFR (no CPIC guideline).
 CPIC_TABLES_CHECKED = (
     "api.cpicpgx.org, 2026-10-05; DPYD against CPIC DPYD_Diplotype_Phenotype_Table.xlsx generated 2026-08-07"
+)
+# The same two checks as lineage entries for result.json; keep both in step.
+CPIC_DATASETS = (
+    Dataset("https://api.cpicpgx.org", "diplotype_phenotype", "2026-10-05"),
+    Dataset("https://files.cpicpgx.org", "DPYD_Diplotype_Phenotype_Table.xlsx", "2026-08-07"),
 )
 
 GENE_DEFS = {
@@ -646,6 +651,7 @@ GUIDELINES = {
         "recs": {
             "normal_metabolizer": "standard",
             "intermediate_metabolizer": "caution", "poor_metabolizer": "avoid",
+            "intermediate_or_poor_metabolizer": "caution",
         },
     },
     "Capecitabine": {
@@ -653,6 +659,7 @@ GUIDELINES = {
         "recs": {
             "normal_metabolizer": "standard",
             "intermediate_metabolizer": "caution", "poor_metabolizer": "avoid",
+            "intermediate_or_poor_metabolizer": "caution",
         },
     },
     # --- TPMT / NUDT15 drugs ---
@@ -848,11 +855,37 @@ _DPYD_D949V_HOM_NOTE = ("Patients with the c.2846A>T/c.2846A>T genotype may requ
                         ">50% reduction in starting dose.")
 
 
+def _join_list(items):
+    """Format a British-style list without the Oxford comma."""
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
 def _dpyd_note(gene, profile):
-    """CPIC caveat for c.2846A>T homozygotes, who are AS 1.0 like *2A carriers."""
+    """CPIC caveats for DPYD: bounded partial-panel warning or c.2846A>T homozygote note."""
+    if gene != "DPYD":
+        return None
+    phenotype = profile.get("phenotype", "")
+    if phenotype.startswith("Intermediate or Poor Metabolizer"):
+        if "(" in phenotype:
+            markers = [a.strip() for a in phenotype.split("(", 1)[1].split(" not tested")[0].split(",")]
+        else:
+            markers = ["a DPYD marker"]
+        untested = _join_list(markers)
+        verb = "were" if len(markers) > 1 else "was"
+        reach = _dpyd_as_range(profile.get("diplotype"))
+        best, worst = (reach[0], reach[1]) if reach else (1.0, None)
+        # CPIC AS 0.5 allows a strongly reduced dose + early TDM if no alternative exists; AS 0.0 is avoid only.
+        fallback = (" (at activity score 0.5 only, a strongly reduced dose with early "
+                    "TDM if no alternative exists)") if worst != 0 else ""
+        return (f"At least Intermediate Metabolizer (activity score {best:.1f} or lower): CPIC recommends "
+                "reducing the starting dose by 50%, then titrating on toxicity or TDM. "
+                f"Possible Poor Metabolizer because {untested} {verb} not tested: "
+                f"CPIC recommends avoiding fluoropyrimidines{fallback}. "
+                f"Genotype {untested} before the first dose.")
     # Match on the key, not the label: a partly genotyped D949V/D949V reads
     # "Intermediate Metabolizer (HapB3 not tested)" (#603) and must keep the caveat.
-    if gene != "DPYD" or phenotype_to_key(profile.get("phenotype", "")) != "intermediate_metabolizer":
+    if phenotype_to_key(phenotype) != "intermediate_metabolizer":
         return None
     if profile.get("diplotype", "").split("(")[0].strip() == "D949V/D949V":
         return _DPYD_D949V_HOM_NOTE
@@ -1171,42 +1204,20 @@ def call_diplotype(gene, pgx_snps):
             return pgx_snps[rsid]["genotype"]
         return "NOT_TESTED"
 
-    # Exclude structural variant SNPs (DEL, INS, TA7) from both the total
-    # panel count and tested count: they are inherently untestable from DTC data.
-    sv_rsids = {r for r, v in gdef["variants"].items() if v["alt"].upper() in ("DEL", "INS", "TA7")}
-    gene_rsids = [r for r in gdef["variants"].keys() if r not in sv_rsids]
+    # Structural variants (UGT1A1*28, CYP2D6*6) are called from single-base proxy SNPs.
+    gene_rsids = list(gdef["variants"])
     tested = [r for r in gene_rsids if r in pgx_snps]
 
     if not tested:
-        # Check if the only SNPs present are SV SNPs
-        sv_in_data = [r for r in sv_rsids if r in pgx_snps]
-        if sv_in_data:
-            # Gene has data but only at untestable SV positions
-            return "NOT_TESTED"
         return "NOT_TESTED"
 
     detected = []
-    sv_untestable = []  # SV SNPs where patient carries a het call
     for rsid, vdef in gdef["variants"].items():
         if rsid in pgx_snps:
-            gt = pgx_snps[rsid]["genotype"]
-            alt = vdef["alt"].upper()
-            if alt in ("DEL", "INS", "TA7"):
-                # Only flag if patient has a heterozygous call (possible carrier)
-                is_het = len(set(gt)) > 1
-                if is_het:
-                    sv_untestable.append({"rsid": rsid, "allele": vdef["allele"], "alt": alt})
-                continue
-            alt_count = gt.count(alt)
+            alt_count = pgx_snps[rsid]["genotype"].count(vdef["alt"].upper())
             if alt_count > 0:
                 detected.append({"rsid": rsid, "allele": vdef["allele"],
                                  "copies": alt_count, "effect": vdef["effect"]})
-
-    # If patient carries a het call at an SV SNP, the gene result is unreliable.
-    # Report as Indeterminate rather than falsely claiming Normal.
-    if sv_untestable:
-        sv_desc = ", ".join(f"{s['allele']}({s['rsid']})" for s in sv_untestable)
-        return f"Indeterminate (structural variant not assessed: {sv_desc})"
 
     if gdef.get("type") == "dpyd":
         if not detected:
@@ -1226,7 +1237,8 @@ def call_diplotype(gene, pgx_snps):
         # An untested SNP can only change the call unless it is already two alleles
         # with at least one no-function (activity score <= 0.5, Poor).
         if len(tested) < len(gene_rsids) and not (len(ranked) == 2 and ranked[0][1] == "no_function"):
-            diplotype += f" ({len(tested)}/{len(gene_rsids)} SNPs tested)"
+            untested = ", ".join(gdef["variants"][r]["allele"] for r in gene_rsids if r not in tested)
+            diplotype += f" ({len(tested)}/{len(gene_rsids)} SNPs tested; {untested} not tested)"
         return diplotype
 
     if not detected:
@@ -1234,7 +1246,10 @@ def call_diplotype(gene, pgx_snps):
             return f"{gdef['ref']}/{gdef['ref']}"
         return f"{gdef['ref']}/{gdef['ref']} ({len(tested)}/{len(gene_rsids)} SNPs tested)"
 
-    detected.sort(key=lambda v: (0 if v["effect"] == "no_function" else 1))
+    # no_function first; normal_function (e.g. CYP2D6 *2 / rs16947) last. Decreased-function
+    # alleles such as CYP2D6 *10 and *41 sit on a *2 backbone, so the *2 marker is also present
+    # and must not take a chromosome copy ahead of them.
+    detected.sort(key=lambda v: {"no_function": 0, "normal_function": 2}.get(v["effect"], 1))
 
     # Phase ambiguity detection: if 2+ heterozygous (copies==1) variants are
     # detected and at least one has no_function effect, the cis/trans phase
@@ -1264,6 +1279,49 @@ def call_diplotype(gene, pgx_snps):
     return "/".join(alleles)
 
 
+# CPIC DPYD activity values per allele and phenotype bands
+# (api.cpicpgx.org gene_result: AS 2.0 Normal; 1.0, 1.5 Intermediate; 0.5, 0.0 Poor).
+_DPYD_ALLELE_ACTIVITY = {"normal": 1.0, "decreased_function": 0.5, "no_function": 0.0}
+
+
+def _dpyd_as_band(score):
+    """Map a DPYD activity score to its CPIC metabolizer band."""
+    if score >= 2.0:
+        return "Normal Metabolizer"
+    if score >= 1.0:
+        return "Intermediate Metabolizer"
+    return "Poor Metabolizer"
+
+
+def _dpyd_as_range(diplotype, gdef=None):
+    """Return (best, worst, untested alleles) activity scores for a partial DPYD call."""
+    import re as _re
+    m = _re.search(r"\(\d+/\d+ SNPs tested; (.+) not tested\)", diplotype or "")
+    if not m:
+        return None
+    gdef = gdef or GENE_DEFS["DPYD"]
+    effect_by_allele = {v["allele"]: v["effect"] for v in gdef["variants"].values()}
+    alleles = diplotype.split("(")[0].strip().split("/")
+    act = sorted(_DPYD_ALLELE_ACTIVITY[effect_by_allele.get(a, "normal")] for a in alleles)
+    untested = [a.strip() for a in m.group(1).split(",")]
+    worst_untested = min(_DPYD_ALLELE_ACTIVITY[effect_by_allele[a]] for a in untested)
+    return sum(act), act[0] + min(act[1], worst_untested), untested
+
+
+def _dpyd_bounded_phenotype(gdef, diplotype):
+    """Bound a partial DPYD call with detected variant(s) by reachable activity score."""
+    reach = _dpyd_as_range(diplotype, gdef)
+    if reach is None or reach[0] >= 2.0:
+        return None
+    best, worst, untested = reach
+    best_band = _dpyd_as_band(best)
+    worst_band = _dpyd_as_band(worst)
+    label = ", ".join(untested)
+    if best_band == worst_band:
+        return f"{best_band} ({label} not tested)"
+    return f"{best_band.split()[0]} or {worst_band} ({label} not tested)"
+
+
 def call_phenotype(gene, diplotype):
     import re as _re
 
@@ -1280,6 +1338,11 @@ def call_phenotype(gene, diplotype):
     # Check for partial-coverage annotations (e.g. "*1/*1 (1/3 SNPs tested)")
     has_partial = "(" in norm and "SNPS TESTED" in norm
     match_str = norm.split("(")[0].strip()
+
+    if has_partial and gdef.get("type") == "dpyd":
+        bounded = _dpyd_bounded_phenotype(gdef, diplotype)
+        if bounded:
+            return bounded
 
     if has_partial:
         cov_match = _re.search(r"\((\d+)/(\d+)\s+SNPS", norm)
@@ -1308,6 +1371,7 @@ def phenotype_to_key(phenotype_desc):
         "Normal Metabolizer": "normal_metabolizer",
         "Intermediate Metabolizer": "intermediate_metabolizer",
         "Poor Metabolizer": "poor_metabolizer",
+        "Intermediate or Poor Metabolizer": "intermediate_or_poor_metabolizer",
         "Rapid Metabolizer": "rapid_metabolizer",
         "Ultrarapid Metabolizer": "ultrarapid_metabolizer",
         "Normal Warfarin Sensitivity": "normal_warfarin_sensitivity",
@@ -1675,6 +1739,22 @@ def _evidence_cell_html(enrichment_entry, classification=""):
 ICON = {"standard": "STANDARD", "caution": "CAUTION", "avoid": "AVOID", "indeterminate": "INDETERMINATE - INSUFFICIENT DATA"}
 
 
+def _variant_effect(rsid, info):
+    """Return patient-specific effect label for a panel SNP, or 'not carried'."""
+    vdef = GENE_DEFS.get(info.get("gene", ""), {}).get("variants", {}).get(rsid)
+    if not vdef:
+        return info["effect"]
+    gt = info.get("genotype", "").upper()
+    # MTHFR and VKORC1 inputs can arrive on either strand; normalise to alt's strand.
+    if (
+        (rsid == "rs1801133" and set(gt) <= {"G", "A"})
+        or (rsid == "rs1801131" and set(gt) <= {"T", "G"})
+        or (rsid == "rs9923231" and set(gt) <= {"C", "T"})
+    ):
+        gt = flip_genotype(gt)
+    return info["effect"] if vdef["alt"].upper() in gt else "not carried"
+
+
 def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_results):
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     checksum = sha256_file(str(input_path))
@@ -1784,7 +1864,6 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
     lines.append("| G6PD | Rasburicase, chloroquine contraindication | CPIC G6PD (2014) |")
     lines.append("| MT-RNR1 | Aminoglycoside ototoxicity | FDA label |")
     lines.append("| HLA-A\\*31:01 | Carbamazepine hypersensitivity | CPIC Carbamazepine (2017) |")
-    lines.append("| CYP2B6 | Efavirenz metabolism | CPIC Efavirenz (2019) |")
     lines.append("")
     lines.append("---")
     lines.append("")
@@ -1856,7 +1935,7 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
     lines.append("| rsID | Gene | Star Allele | Genotype | Effect |")
     lines.append("|------|------|-------------|----------|--------|")
     for rsid, info in sorted(pgx_snps.items(), key=lambda x: x[1]["gene"]):
-        lines.append(f"| {rsid} | {info['gene']} | {info['allele']} | {info['genotype']} | {info['effect']} |")
+        lines.append(f"| {rsid} | {info['gene']} | {info['allele']} | {info['genotype']} | {_variant_effect(rsid, info)} |")
     lines.append("")
 
     # Full drug table
@@ -2101,7 +2180,7 @@ def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_r
             f"<td>{_html.escape(info['gene'])}</td>"
             f"<td>{_html.escape(info['allele'])}</td>"
             f"<td>{_html.escape(info['genotype'])}</td>"
-            f"<td>{_html.escape(info['effect'])}</td></tr>"
+            f"<td>{_html.escape(_variant_effect(rsid, info))}</td></tr>"
         )
     var_table_html = (
         '<div class="table-wrap"><table><thead><tr>'
@@ -2352,8 +2431,12 @@ def main():
     }
     if clinpgx_enrichment:
         result_data["clinpgx_enrichment"] = clinpgx_enrichment
+    datasets = list(CPIC_DATASETS)
+    if clinpgx_enrichment:
+        datasets.append(Dataset("https://api.clinpgx.org", "clinpgx", datetime.now(timezone.utc).date().isoformat()))
     result_json_path = write_result_json(
         output_dir=outdir,
+        datasets=datasets,
         skill="pharmgx",
         version="0.2.0",
         summary={

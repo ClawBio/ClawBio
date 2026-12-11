@@ -223,7 +223,7 @@ def test_demo_output_matches_snapshot(tmp_path):
 **Tool**: ClawBio NutriGx Advisor v0.2.0  \n\
 **Input**: `synthetic_patient.csv`  \n\
 
-> **Disclaimer**: This report is for research and educational purposes only. It does not constitute medical advice. Consult a registered dietitian or clinical geneticist before making significant dietary changes or starting supplements.
+> **Disclaimer**: ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions. Consult a registered dietitian or clinical geneticist before making significant dietary changes or starting supplements.
 
 ## Executive Summary
 
@@ -452,7 +452,7 @@ Analysed **28** of **28** panel SNPs from your genetic data.
 
 | Gene | rsID | Genotype | Risk Alleles | Effect |
 |------|------|----------|:------------:|--------|
-| MCM6 | rs4988235 | `GA` | 1/2 | Lactase Non Persistence |
+| MCM6 | rs4988235 | `GA` | 1/2 | Lactase Persistence |
 
 **Recommendation**
 
@@ -488,7 +488,7 @@ Full citations available in `skills/nutrigx/SKILL.md`.
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:353c96a2f52acfc0",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "total_variants_loaded": 28,
     "panel_snps_tested": 28,
@@ -1156,3 +1156,20 @@ Full citations available in `skills/nutrigx/SKILL.md`.
   }
 }\
 """})
+
+
+def test_report_carries_standard_clawbio_disclaimer(tmp_path):
+    """AGENTS.md Safety Boundaries 2: every report carries the exact ClawBio disclaimer."""
+    import subprocess
+    out = tmp_path / "out"
+    subprocess.run(
+        [sys.executable, str(SKILL_DIR / "nutrigx.py"),
+         "--input", str(SYNTHETIC), "--output", str(out)],
+        check=True, capture_output=True, text=True,
+    )
+    report = (out / "nutrigx_report.md").read_text()
+    assert (
+        "ClawBio is a research and educational tool. It is not a medical device "
+        "and does not provide clinical diagnoses. Consult a healthcare "
+        "professional before making any medical decisions."
+    ) in report

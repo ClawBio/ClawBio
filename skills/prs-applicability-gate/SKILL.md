@@ -47,6 +47,14 @@ metadata:
       description: SYNTHETIC gate input (invented values) that is ABSTAIN, sparse genotype and low scoreability
   endpoints:
     cli: python skills/prs-applicability-gate/prs_applicability_gate.py --input {gate_input} --output {output_dir}
+  runtime:
+    alias: prs-gate
+    demo_args:
+    - --demo
+    # No allowed_extra_flags, deliberately: the gate's --config (an alternative
+    # calibration) is not forwarded, so a run through `clawbio run` always uses the
+    # shipped config/calibration.yaml and an agent cannot swap its thresholds.
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

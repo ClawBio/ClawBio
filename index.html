@@ -349,73 +349,73 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🧩</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>Add metadata tags to five more skills.</strong> Metadata tags added to the data-extractor, gwas-prs, phylogenetics-builder, proteomics-de and pathway-enricher skills. Contributed by @s1reyash.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1002, #1003, #1004, #1005 and #1006 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(plugin): add the directory listing icon.</strong> The Claude plugin directory flagged ClawBio's listing for a missing icon and an incomplete install line; the plugin manifest now ships a 1024&times;1024 <code style="font-size:0.85rem;">icon.png</code> and the README's Claude Code install instructions add the missing <code style="font-size:0.85rem;">/plugin install clawbio@clawbio</code> step, clearing both <code style="font-size:0.85rem;">claude plugin validate --strict</code> warnings. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1159, #1160 · merged · 9 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📌</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🛡️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(dnasp): snapshot the demo outputs inline.</strong> A new <code style="font-size:0.85rem;">demo_snapshot</code> test pins the dnasp catalog demo's text outputs (<code style="font-size:0.85rem;">result.json</code>, <code style="font-size:0.85rem;">summary.json</code>, <code style="font-size:0.85rem;">results.tsv</code>, <code style="font-size:0.85rem;">ld_pairs.tsv</code>, <code style="font-size:0.85rem;">report.md</code>), so a change that moves a diversity statistic now fails CI. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #829 · merged · 1 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📌</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(fine-mapping): snapshot the demo outputs inline.</strong> A <code style="font-size:0.85rem;">demo_snapshot</code> test now pins every text output of the fine-mapping catalog demo &mdash; <code style="font-size:0.85rem;">report.md</code>, <code style="font-size:0.85rem;">result.json</code>, <code style="font-size:0.85rem;">fine_mapping.json</code>, <code style="font-size:0.85rem;">credible_sets.tsv</code> and <code style="font-size:0.85rem;">pips.tsv</code> &mdash; so a change that moves a PIP, credible set or report number now fails CI. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #805 · merged · 1 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📝</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(readme): cut the README to install, pitch and pointers.</strong> README.md goes from 698 lines to 142; the long sections &mdash; quick start, skill deep-dives, Galaxy integration, Genomebook, architecture &mdash; move word for word into <code style="font-size:0.85rem;">docs/</code>, leaving the README as install, the pitch, and pointers to the rest. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #846 · merged · 1 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📏</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>ci: label PRs by size.</strong> Every PR is now labelled <code style="font-size:0.85rem;">size/xs</code> through <code style="font-size:0.85rem;">size/xl</code> by lines changed via pr-size-labeler, with a non-blocking comment asking authors of PRs over 1,000 lines to split them; <code style="font-size:0.85rem;">skills/catalog.json</code> and <code style="font-size:0.85rem;">uv.lock</code> don't count toward the size. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #761 · merged · 1 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔁</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(variant-annotation): write the reproducibility bundle with the shared helpers.</strong> The skill hand-rolled its bundle and wrote only <code style="font-size:0.85rem;">commands.sh</code>, recording machine paths; it now uses <code style="font-size:0.85rem;">clawbio.common.reproducibility</code> for a portable <code style="font-size:0.85rem;">commands.sh</code>, <code style="font-size:0.85rem;">environment.yml</code> and checksums written after <code style="font-size:0.85rem;">result.json</code>, and drops out of <code style="font-size:0.85rem;">contract_known_gaps.json</code>. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #856 · merged · 1 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🐍</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(skills): point reproducibility bundles and metadata at Python 3.12.</strong> ClawBio has required Python &ge;3.12 since #768, but 41 skill files &mdash; <code style="font-size:0.85rem;">environment.yml</code> templates, <code style="font-size:0.85rem;">SKILL.md</code> <code style="font-size:0.85rem;">python:</code> ranges, and one wrapper's pinned-versions file &mdash; still pointed new environments at 3.11; all are now updated to 3.12. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #828 · merged · 1 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🙈</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(agents): reports must not record an input's absolute path.</strong> AGENTS.md's Code Style now states that reports and <code style="font-size:0.85rem;">result.json</code> must not contain an input's absolute path &mdash; only a file name or a path relative to the working directory &mdash; after analyze-fasta was found leaking the user's home folder into shared reports (#808); <code style="font-size:0.85rem;">reproducibility/commands.sh</code> stays the documented exception. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #809 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix: reject positive safety penalties in Target Validation Scorer.</strong> A supplied positive safety penalty could raise a raw score of 20 to 120 and promote a NO_GO decision to GO; penalties are now validated before scoring, rejecting any positive, non-finite, boolean or non-numeric value, with known-answer and Hypothesis tests covering the guard. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1168 (closes #1165) · merged · 9 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🧪</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(agent-evals): raise on an errored claude run instead of scoring it.</strong> <code style="font-size:0.85rem;">run_agent</code> now raises when a Claude Code run ends in an error result, such as hitting a usage limit, instead of handing the eval harness a trace to score; the transcript is still written to the log first. Found live when a usage-limited run turned a 3-of-3 batch result into 3-of-4. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #987 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix: reject non-finite metrics and negative counts in triage skills.</strong> CRISPR Screen Triage, Sample QC Triage and Marker Dominance Mapper could turn a NaN treatment count into a successful report or an infinite annotation into an infinite score; the three loaders now share a validation helper that rejects NaN, infinity and negative counts before analysis. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1163 (closes #1162) · merged · 9 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🌐</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📄</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(skills): declare network hosts for the archive fetch skills.</strong> arrayexpress-fetch, biostudies-fetch, ena-fetch, geo-fetch and pride-fetch now declare the hosts they fetch from in <code style="font-size:0.85rem;">SKILL.md</code> <code style="font-size:0.85rem;">compatibility</code>, following clinical-trial-finder (#977); a new test checks every host each skill's code calls directly is declared, and live sandboxed runs against each declared host list exited 0 with nothing blocked. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #985 · merged · 1 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix: use standard CSV writer for Pathway Enricher exports.</strong> Pathway Enricher's fallback CSV exporter used Python repr quoting, so a comma in a pathway name split the field and shifted later columns; both the fallback and the pandas export now go through one standard <code style="font-size:0.85rem;">csv.DictWriter</code> path, checked against 1,467 rows of a saved live Enrichr demo. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1176 (closes #1175) · merged · 9 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix: correct Analyze FASTA protein percentage units.</strong> Analyze FASTA multiplied charged- and aromatic-residue percentages by 100 even though Biopython already returns them as percentages, so a protein with every standard amino acid once was reported as 2000% charged; the extra scaling is removed and the same sequence now reports 20% and 15%. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1174 (closes #1173) · merged · 9 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">📸</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test: snapshot the demo outputs inline across six skills.</strong> xena-tcga-gene-query, clinpgx, ukb-ppp-region-fetch, ukb-navigator, gwas-prs and target-validation-scorer each gain the AGENTS.md "demo snapshot" test that pins <code style="font-size:0.85rem;">report.md</code> and <code style="font-size:0.85rem;">result.json</code>, so a future change that moves a demo value now fails CI instead of going unnoticed. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1100, #1104, #1106, #1108, #1110, #1112 · merged · 7 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">💊</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): keep CYP2D6 *41/*10 ahead of *2 backbone marker.</strong> A patient genotyped *41/*41 for CYP2D6 was called *2/*2 Normal Metabolizer because the decreased-function *41 and *10 markers were dropped whenever the *2 backbone marker was also present, so all 14 CYP2D6 intermediate-metabolizer caution drugs read STANDARD instead of CAUTION; normal-function alleles now fill a chromosome copy only after decreased-function ones. Contributed by @Imad2702.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1128 (closes #1080) · merged · 7 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔐</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(multiqc-reporter): write report.md as UTF-8 and keep input paths out of it.</strong> On Windows the skill wrote <code style="font-size:0.85rem;">report.md</code> in cp1252 and then crashed re-reading it as UTF-8; it is now written and read as UTF-8 with escaped table cells, and it no longer records an input directory's absolute path, only its name or a path relative to the working directory, per AGENTS.md. Contributed by @olesoloviov.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1131 · merged · 7 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">💊</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): bound DPYD phenotype when HapB3 or another reduced-function allele is detected with untested SNPs.</strong> A DPYD call with a detected decreased- or no-function allele but other untested markers collapsed to "Indeterminate" instead of reporting the activity score it could still reach; Normal/HapB3 with *13 untested now reports "Intermediate or Poor Metabolizer (*13 not tested)" and routes Fluorouracil and Capecitabine to CPIC's 50% dose-reduction caution. Contributed by @Imad2702.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1033 (closes #991) · merged · 6 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(genome-compare): correct AIMs panel and withhold unconverged ancestry.</strong> The ancestry-informative-markers panel is corrected against 1000 Genomes Phase 3 frequencies and 7 markers that couldn't be matched reliably are removed, taking the bundled demo's EUR estimate from 54.9% to 96.8% against a 97.7% European ground truth; the skill now reports ancestry as not estimated rather than printing unfinished proportions when the EM step doesn't converge. Contributed by @Imad2702.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1079 (closes #995) · merged · 6 December 2026</div>
           </div>
         </div>
       </div>

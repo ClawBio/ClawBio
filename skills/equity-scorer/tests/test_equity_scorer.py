@@ -523,7 +523,7 @@ python equity_scorer.py --input demo_populations.vcf --output demo_output
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:f847bb32a384508cd062bda6caac0979297dbef3fe14d7e645c2b21f1f9f7c68",
-  "datasets": {},
+  "datasets": [],
   "summary": {
     "heim_score": 76.2,
     "rating": "Good",
@@ -612,3 +612,60 @@ EAS,7,0.14,0.30142857142857143,0.2787959183673469
 EUR,22,0.44,0.31390909090909086,0.30745247933884295
 SAS,8,0.16,0.35075,0.322015625
 """})
+
+
+@pytest.mark.parametrize("entrypoint", ["cli", "api"])
+def test_gzip_vcf_matches_plain_results(tmp_path, entrypoint):
+    """Input Formats promises .vcf.gz: compression must preserve all tables."""
+    import gzip
+    import importlib.util
+    import subprocess
+
+    compressed = tmp_path / "cohort.vcf.gz"
+    compressed.write_bytes(gzip.compress(DEMO_VCF.read_bytes()))
+    outputs = []
+    for name, input_path in (("plain", DEMO_VCF), ("gzip", compressed)):
+        output = tmp_path / name
+        if entrypoint == "cli":
+            result = subprocess.run(
+                [sys.executable, str(PROJ / "skills/equity-scorer/equity_scorer.py"),
+                 "--input", str(input_path), "--pop-map", str(DEMO_MAP),
+                 "--output", str(output)], capture_output=True, text=True,
+            )
+            assert result.returncode == 0, result.stderr
+        else:
+            spec = importlib.util.spec_from_file_location(
+                "equity_gzip_api", PROJ / "skills/equity-scorer/api.py")
+            api = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(api)
+            api.run(str(input_path), {"pop_map": str(DEMO_MAP), "output": str(output)})
+        outputs.append({p.name: p.read_bytes() for p in (output / "tables").iterdir()})
+    assert outputs[0]
+    assert outputs[0] == outputs[1]
+
+
+def test_gzip_preserves_genotype_contract(tmp_path):
+    """parse_vcf_matrix contract: hom-ref=0, het=1, hom-alt=2, missing=-1."""
+    import gzip
+    from hypothesis import given, settings, strategies as st
+    from clawbio.common.parsers import parse_vcf_matrix
+
+    @settings(max_examples=20, derandomize=True)
+    @given(st.lists(st.sampled_from([(0, "0/0"), (1, "0/1"),
+                                    (1, "1|0"), (2, "1|1"), (-1, "./.")]),
+                    min_size=2, max_size=12))
+    def check(calls):
+        directory = tmp_path
+        plain = Path(directory) / "calls.vcf"
+        compressed = Path(directory) / "calls.vcf.gz"
+        header = '##fileformat=VCFv4.2\n##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">\n##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read depth">\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tA\tB\n'
+        rows = [f"1\t{i+1}\tv{i}\tA\tC\t.\tPASS\t.\tGT:DP\t{gt}:9\t0/0:9\n"
+                for i, (_, gt) in enumerate(calls)]
+        plain.write_text(header + "".join(rows))
+        compressed.write_bytes(gzip.compress(plain.read_bytes()))
+        for path in (plain, compressed):
+            samples, variants, matrix = parse_vcf_matrix(path)
+            assert samples == ["A", "B"]
+            assert variants == [f"v{i}" for i in range(len(calls))]
+            assert matrix.tolist() == [[value for value, _ in calls], [0]*len(calls)]
+    check()

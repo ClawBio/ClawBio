@@ -8,6 +8,10 @@ Closes #
 
 <!-- Which skill does this change? e.g. pharmgx-reporter, equity-scorer, or "new skill: my-skill-name" -->
 
+## Mermaid diagram
+
+<!-- New skills only: a Mermaid flowchart of inputs → steps → outputs. Delete this section otherwise. -->
+
 ## Checklist
 
 - [ ] I have searched for [existing PRs](https://github.com/ClawBio/ClawBio/pulls)

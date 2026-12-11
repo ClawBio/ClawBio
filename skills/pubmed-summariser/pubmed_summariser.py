@@ -43,7 +43,7 @@ def _load_sibling(name):
 pubmed_api = _load_sibling("pubmed_api")
 abstract_summary = _load_sibling("abstract_summary")
 from clawbio.common.html_report import HtmlReportBuilder, write_html_report
-from clawbio.common.report import DISCLAIMER, write_result_json
+from clawbio.common.report import DISCLAIMER, Dataset, write_result_json
 from clawbio.common.reproducibility import (
     ReproCommand, ReproPath, write_checksums, write_environment_yml, write_portable_commands_sh,
 )
@@ -202,7 +202,7 @@ def _write_outputs(output_dir: Path, query: str, papers: list[dict], config: dic
         data={"query": query, "retrieved_at": retrieved_at,
               "search": {"term": f"{query} AND english[la]", "sort": "date", "max_results": max_results},
               "summary_config": config, "papers": papers, "warnings": warnings},
-        datasets={"literature": "PubMed"},
+        datasets=[Dataset("https://eutils.ncbi.nlm.nih.gov", "pubmed", retrieved_at[:10])],
     )
     # Record effective settings rather than relying on model/endpoint env vars
     # or a query file that may no longer be present when replayed.

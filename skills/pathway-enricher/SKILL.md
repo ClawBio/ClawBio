@@ -2,6 +2,7 @@
 name: pathway-enricher
 description: Gene-set pathway enrichment analysis using Enrichr — queries KEGG, GO (BP/MF/CC), Reactome and WikiPathways. Produces ranked pathway tables, bubble charts, and a reproducible Markdown report.
 license: MIT
+compatibility: "Needs network access to maayanlab.cloud"
 metadata:
   version: 0.1.0
   tags:

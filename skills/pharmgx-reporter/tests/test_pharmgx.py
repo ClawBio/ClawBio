@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from hypothesis import example, given, settings, strategies as st
 from inline_snapshot import snapshot
 
 from clawbio.common import demo_runner
@@ -40,6 +41,8 @@ from pharmgx_reporter import (
     enrich_with_clinpgx,
     _evidence_cell_html,
     _evidence_level_html,
+    _normalise_chrom,
+    flip_genotype,
 )
 
 DEMO = Path(__file__).parent.parent / "demo_patient.txt"
@@ -126,6 +129,63 @@ def test_cyp2d6_star2_star41_is_normal():
     """CYP2D6 *2/*41: activity score 1 + 0.5 = 1.5 → Normal Metabolizer (CPIC)."""
     p = _profiles()
     assert p["CYP2D6"]["phenotype"] == "Normal Metabolizer"
+
+
+# CYP2D6 *41 (rs28371725) and *10 (rs1065852) sit on a *2 backbone, so rs16947 (the
+# panel's *2 marker) is usually also present. The decreased-function allele must not be
+# dropped in favour of *2. Expected calls: CPIC CYP2D6 guideline (Caudle et al. 2020,
+# PMID 31647186) — *41/*41 and *10/*10 are Intermediate Metabolizers, *2/*41 and *2/*10 Normal.
+_CYP2D6_REF = {"rs3892097": "CC", "rs5030655": "TT", "rs16947": "GG",
+               "rs1065852": "CC", "rs28371725": "CC"}
+
+
+def _cyp2d6(**changes):
+    """(diplotype, phenotype) for CYP2D6 from the reference panel with rsid=genotype overrides."""
+    pgx = {r: {"genotype": g} for r, g in {**_CYP2D6_REF, **changes}.items()}
+    d = call_diplotype("CYP2D6", pgx)
+    return d, call_phenotype("CYP2D6", d)
+
+
+@pytest.mark.parametrize("changes, alleles, phenotype", [
+    ({"rs16947": "AA", "rs28371725": "TT"}, {"*41"}, "Intermediate Metabolizer"),
+    ({"rs16947": "AA", "rs1065852": "TT"}, {"*10"}, "Intermediate Metabolizer"),
+    ({"rs16947": "AG", "rs28371725": "TT"}, {"*41"}, "Intermediate Metabolizer"),
+    ({"rs16947": "AA", "rs28371725": "CT"}, {"*2", "*41"}, "Normal Metabolizer"),
+    ({"rs16947": "AA", "rs1065852": "CT"}, {"*2", "*10"}, "Normal Metabolizer"),
+    ({"rs16947": "AA", "rs1065852": "CT", "rs28371725": "CT"}, {"*10", "*41"}, "Intermediate Metabolizer"),
+    ({"rs16947": "AG", "rs28371725": "CT"}, {"*2", "*41"}, "Normal Metabolizer"),
+    ({"rs16947": "AA"}, {"*2"}, "Normal Metabolizer"),
+])
+def test_cyp2d6_decreased_function_wins_over_star2_backbone(changes, alleles, phenotype):
+    diplotype, pheno = _cyp2d6(**changes)
+    assert set(diplotype.split("/")) == alleles, diplotype
+    assert pheno == phenotype
+
+
+def test_cyp2d6_star41_homozygous_on_star2_backbone_cautions_substrates():
+    """Issue #1080: *2 backbone + *41/*41 was called *2/*2 and 14 substrates read STANDARD."""
+    profiles = {"CYP2D6": dict(zip(("diplotype", "phenotype"),
+                                   _cyp2d6(rs16947="AA", rs28371725="TT")))}
+    results = lookup_drugs(profiles)
+    cautioned = {d["drug"] for d in results["caution"] if d["gene"] == "CYP2D6"}
+    assert cautioned == {
+        "Codeine", "Tramadol", "Hydrocodone", "Tamoxifen", "Amitriptyline", "Nortriptyline",
+        "Desipramine", "Imipramine", "Doxepin", "Trimipramine", "Clomipramine", "Risperidone",
+        "Haloperidol", "Propafenone",
+    }
+
+
+@given(marker=st.sampled_from([("rs1065852", "*10"), ("rs28371725", "*41")]),
+       copies=st.integers(0, 2),
+       backbone=st.sampled_from(["GG", "AG", "AA"]))
+@example(marker=("rs28371725", "*41"), copies=2, backbone="AA")
+@example(marker=("rs1065852", "*10"), copies=2, backbone="AA")
+@settings(deadline=None)
+def test_cyp2d6_decreased_function_copies_never_dropped(marker, copies, backbone):
+    """Every *10 or *41 copy is reported whatever the rs16947 (*2) genotype is."""
+    rsid, allele = marker
+    diplotype, _ = _cyp2d6(rs16947=backbone, **{rsid: "C" * (2 - copies) + "T" * copies})
+    assert diplotype.split("/").count(allele) == copies, diplotype
 
 
 def test_vkorc1_high_sensitivity():
@@ -381,6 +441,23 @@ def test_report_contains_disclaimer():
     assert DISCLAIMER in report
 
 
+def test_genes_not_assessed_table_excludes_panel_genes():
+    """A gene the SNP panel genotypes must not also be listed as not assessed.
+
+    Regression: the table listed CYP2B6 while the same report called it *1/*9
+    from rs3745274 and flagged efavirenz and methadone on it.
+    """
+    _, _, pgx, _ = parse_file(str(DEMO))
+    p = _profiles()
+    report = generate_report(str(DEMO), "23andme", 31, pgx, p, lookup_drugs(p))
+    section = report.split("## Genes Not Assessed by This Panel", 1)[1].split("\n---\n", 1)[0]
+    listed = {row.split("|")[1].strip().split("\\*")[0] for row in section.splitlines()
+              if row.startswith("| ") and not row.startswith("| Gene ")}
+    panel_genes = {snp["gene"] for snp in PGX_SNPS.values()}
+    assert listed, "table should still list the genes the panel cannot assess"
+    assert not listed & panel_genes
+
+
 def test_report_renders_standard_classification_token():
     """Standard-classified drugs must render the literal STANDARD token, not 'OK'.
 
@@ -394,6 +471,73 @@ def test_report_renders_standard_classification_token():
     assert len(results["standard"]) > 0, "demo patient should have >=1 standard drug"
     report = generate_report(str(DEMO), "23andme", 31, pgx, p, results)
     assert "STANDARD" in report, "report must label standard-dosing drugs as STANDARD"
+
+
+def test_variant_table_marks_uncarried_alleles_not_carried():
+    """Homozygous reference calls must read 'not carried', never a variant effect."""
+    _, _, pgx, _ = parse_file(str(DEMO))
+    p = _profiles()
+    results = lookup_drugs(p)
+    report = generate_report(str(DEMO), "23andme", 31, pgx, p, results)
+    html = generate_html_report(str(DEMO), "23andme", 31, pgx, p, results)
+
+    rows = {}
+    in_table = False
+    for line in report.splitlines():
+        if line.startswith("## Detected Variants"):
+            in_table = True
+        elif in_table and line.startswith("---"):
+            break
+        elif in_table and line.startswith("| rs"):
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            rows[cells[0]] = cells
+
+    assert rows["rs4986893"][4] == "not carried"
+    assert rows["rs1801133"][4] == "not carried"
+    assert rows["rs4244285"][4] == "no_function"
+    assert rows["rs776746"][4] == "no_function"
+    assert rows["rs9923231"][4] == "decreased_expression"
+    assert rows["rs1801131"][4] == "decreased_function"
+
+    assert "<td>rs4986893</td><td>CYP2C19</td><td>*3</td><td>GG</td><td>not carried</td>" in html
+    assert "<td>rs1801133</td><td>MTHFR</td><td>677T</td><td>GG</td><td>not carried</td>" in html
+
+
+@settings(deadline=None)
+@given(
+    rsid=st.sampled_from(sorted(PGX_SNPS)),
+    a1=st.sampled_from("ACGT"),
+    a2=st.sampled_from("ACGT"),
+)
+def test_variant_table_never_pairs_hom_ref_with_variant_effect(rsid, a1, a2):
+    """Any genotype without the panel alt allele must report 'not carried'."""
+    info = PGX_SNPS[rsid]
+    gene = info["gene"]
+    alt = GENE_DEFS[gene]["variants"][rsid]["alt"].upper()
+    gt = a1 + a2
+    pgx = {rsid: {"genotype": gt, **info}}
+
+    profiles = {g: {"diplotype": "NOT_TESTED", "phenotype": "Indeterminate (not genotyped)"} for g in GENE_DEFS}
+    diplotype = call_diplotype(gene, pgx)
+    profiles[gene] = {"diplotype": diplotype, "phenotype": call_phenotype(gene, diplotype)}
+    report = generate_report(str(DEMO), "23andme", 1, pgx, profiles, lookup_drugs(profiles))
+
+    row_line = next(line for line in report.splitlines() if line.startswith(f"| {rsid} |"))
+    effect_cell = [c.strip() for c in row_line.strip("|").split("|")][4]
+
+    comp = {"A": "T", "T": "A", "C": "G", "G": "C"}
+    norm_gt = gt
+    if (
+        (rsid == "rs1801133" and set(gt) <= {"G", "A"})
+        or (rsid == "rs1801131" and set(gt) <= {"T", "G"})
+        or (rsid == "rs9923231" and set(gt) <= {"C", "T"})
+    ):
+        norm_gt = "".join(comp[b] for b in gt)
+
+    if alt in norm_gt:
+        assert effect_cell == info["effect"]
+    else:
+        assert effect_cell == "not carried"
 
 
 # ── Output contract (SKILL.md must match what the skill actually produces) ─────
@@ -962,10 +1106,10 @@ def test_dpyd_homozygous_d949v_is_intermediate():
 
 
 def test_dpyd_partial_panel_with_detected_variant_is_flagged():
-    """An untested DPYD SNP could turn a single-variant Intermediate into Poor."""
+    """An untested DPYD SNP could turn a single-variant Intermediate into Poor (#602/#991)."""
     diplotype, phenotype = _dpyd({"rs3918290": "CT"})
     assert "1/4 SNPs tested" in diplotype
-    assert phenotype.startswith("Indeterminate")
+    assert phenotype.startswith("Intermediate or Poor Metabolizer")
 
 
 def test_dpyd_partial_panel_poor_is_not_downgraded():
@@ -987,6 +1131,141 @@ def test_dpyd_without_hapb3_is_not_called_normal():
     """Testing only *2A/*13/D949V cannot rule out HapB3, so it must not read Normal."""
     genotypes = {r: g for r, g in _DPYD_REF.items() if r != "rs75017182"}
     assert _dpyd(genotypes)[1].startswith("Indeterminate")
+
+
+# --- #991 & #603: detected reduced/no-function DPYD allele with untested SNPs ---
+# CPIC DPYD activity score bands (api.cpicpgx.org gene_result):
+# AS 2.0 Normal; AS 1.0 and 1.5 Intermediate; AS 0.5 and 0.0 Poor.
+# CPIC fluoropyrimidine recommendation: AS 1.0/1.5 reduce starting dose by 50%;
+# AS 0.5 avoid (or strongly reduced dose with early TDM if no alternative).
+
+_NO_HAPB3 = {r: g for r, g in _DPYD_REF.items() if r != "rs75017182"}
+_NO_STAR13 = {r: g for r, g in _DPYD_REF.items() if r != "rs55886062"}
+_DPYD_REF_BASE = {"rs3918290": "C", "rs55886062": "A", "rs67376798": "T", "rs75017182": "G"}
+_DPYD_RSIDS = list(_DPYD_REF_BASE.keys())
+
+
+def test_issue_991_hapb3_het_with_star13_untested_is_not_indeterminate():
+    """#991: HapB3 het (AS 1.5) with *13 untested is at least Intermediate, possibly Poor."""
+    diplotype, phenotype = _dpyd({**_NO_STAR13, "rs75017182": "GC"})
+    assert diplotype == "Normal/HapB3 (3/4 SNPs tested; *13 not tested)"
+    assert phenotype == "Intermediate or Poor Metabolizer (*13 not tested)"
+
+    profiles = {"DPYD": {"diplotype": diplotype, "phenotype": phenotype}}
+    drugs = lookup_drugs(profiles)
+    for name in ("Fluorouracil", "Capecitabine"):
+        entry = next(e for e in drugs["caution"] if e["drug"] == name)
+        assert "50%" in entry["note"]
+        assert "activity score 1.5 or lower" in entry["note"]
+        assert "Poor Metabolizer because *13 was not tested" in entry["note"]
+        assert "strongly reduced dose" in entry["note"]
+        single = lookup_single_drug(name, profiles)
+        assert single["classification"] == "caution"
+        assert single["note"] == entry["note"]
+    assert not any(e["gene"] == "DPYD" for e in drugs["indeterminate"])
+
+
+def test_issue_991_hapb3_het_with_d949v_untested_is_intermediate():
+    """HapB3 het (AS 1.5) with only D949V untested has worst case D949V/HapB3 (AS 1.0): both IM."""
+    g = {r: g for r, g in _DPYD_REF.items() if r != "rs67376798"}
+    diplotype, phenotype = _dpyd({**g, "rs75017182": "GC"})
+    assert diplotype == "Normal/HapB3 (3/4 SNPs tested; D949V not tested)"
+    assert phenotype == "Intermediate Metabolizer (D949V not tested)"
+    assert phenotype_to_key(phenotype) == "intermediate_metabolizer"
+
+
+def test_issue_603_2a_het_with_hapb3_untested_is_im_or_pm():
+    """#603 mirror case: *2A het (AS 1.0) with HapB3 untested reaches AS 0.5 (Poor)."""
+    diplotype, phenotype = _dpyd({**_NO_HAPB3, "rs3918290": "CT"})
+    assert phenotype == "Intermediate or Poor Metabolizer (HapB3 not tested)"
+    entry = _batch_entry({"DPYD": {"diplotype": diplotype, "phenotype": phenotype}}, "Fluorouracil")
+    assert entry["classification"] == "caution"
+    assert "activity score 1.0 or lower" in entry["note"]
+    assert "HapB3 was not tested" in entry["note"]
+    assert "strongly reduced dose" in entry["note"]
+
+
+def test_issue_603_2a_het_with_star13_untested_omits_as05_fallback():
+    """*2A het with *13 untested has worst case *2A/*13 (AS 0.0): avoid only, no AS 0.5 fallback."""
+    diplotype, phenotype = _dpyd({**_NO_STAR13, "rs3918290": "CT"})
+    assert phenotype == "Intermediate or Poor Metabolizer (*13 not tested)"
+    entry = _batch_entry({"DPYD": {"diplotype": diplotype, "phenotype": phenotype}}, "Fluorouracil")
+    assert "Poor Metabolizer because *13 was not tested" in entry["note"]
+    assert "strongly reduced dose" not in entry["note"]
+
+
+def test_issue_991_cli_repro_hapb3_report(tmp_path, monkeypatch):
+    """End-to-end #991 repro: demo_patient + rs75017182 GC reports IM/PM + CAUTION."""
+    from pharmgx_reporter import main as pharmgx_main
+
+    inp = tmp_path / "hapb3.txt"
+    inp.write_text(DEMO.read_text() + "\nrs75017182\t1\t98045449\tGC\n")
+    out = tmp_path / "out"
+    monkeypatch.setattr(
+        sys, "argv",
+        ["pharmgx_reporter.py", "--input", str(inp), "--output", str(out), "--no-enrich"],
+    )
+    pharmgx_main()
+    report = (out / "report.md").read_text()
+    dpyd_row = next(l for l in report.splitlines() if l.startswith("| DPYD |"))
+    assert "Normal/HapB3 (3/4 SNPs tested; *13 not tested)" in dpyd_row
+    assert "Intermediate or Poor Metabolizer (*13 not tested)" in dpyd_row
+    for drug in ("Capecitabine", "Fluorouracil"):
+        drug_row = next(l for l in report.splitlines() if l.startswith(f"| {drug} |"))
+        assert "| CAUTION " in drug_row
+        assert "*13 was not tested" in drug_row
+        assert "INSUFFICIENT DATA" not in drug_row
+
+
+def _dpyd_gt_from_counts(counts):
+    variants = GENE_DEFS["DPYD"]["variants"]
+    return {
+        rsid: (_DPYD_REF_BASE[rsid] * (2 - c)) + (variants[rsid]["alt"] * c)
+        for rsid, c in zip(_DPYD_RSIDS, counts)
+    }
+
+
+@given(
+    counts=st.tuples(
+        st.integers(0, 2), st.integers(0, 2), st.integers(0, 2), st.integers(0, 2),
+    ).filter(lambda c: sum(c) >= 1),
+    drop_mask=st.tuples(
+        st.booleans(), st.booleans(), st.booleans(), st.booleans(),
+    ),
+)
+@example(counts=(0, 0, 0, 1), drop_mask=(False, True, False, False))
+@settings(deadline=None)
+def test_dpyd_untested_snps_never_weaken_detected_variant(counts, drop_mask):
+    """#991 property: adding untested SNPs when a reduced/no-function allele remains tested
+    never yields Normal, Indeterminate, or Unknown — always at least Intermediate Metabolizer."""
+    full_gt = _dpyd_gt_from_counts(counts)
+    partial_gt = {
+        rsid: full_gt[rsid]
+        for rsid, c, drop in zip(_DPYD_RSIDS, counts, drop_mask)
+        if not drop
+    }
+    # Only consider panels where at least one detected variant allele remains tested.
+    remaining_variants = sum(
+        c for c, drop in zip(counts, drop_mask) if not drop
+    )
+    if remaining_variants == 0:
+        return
+
+    diplotype, phenotype = _dpyd(partial_gt)
+    assert not phenotype.startswith(("Normal", "Indeterminate", "Unknown")), (diplotype, phenotype)
+    key = phenotype_to_key(phenotype)
+    assert key in {
+        "intermediate_metabolizer",
+        "intermediate_or_poor_metabolizer",
+        "poor_metabolizer",
+    }, (diplotype, phenotype, key)
+
+    drugs = lookup_drugs({"DPYD": {"diplotype": diplotype, "phenotype": phenotype}})
+    for drug_name in ("Fluorouracil", "Capecitabine"):
+        assert any(
+            d["drug"] == drug_name
+            for d in drugs["caution"] + drugs["avoid"]
+        ), (drug_name, phenotype, drugs)
 
 
 # CPIC fluorouracil/capecitabine recommendation at DPYD activity score 1.0
@@ -1093,6 +1372,23 @@ def test_clawbio_run_demo_skips_clinpgx(tmp_path, monkeypatch):
     assert "Querying ClinPGx" not in result["stdout"]
 
 
+def test_enriched_run_records_clinpgx_dataset(tmp_path, monkeypatch):
+    """A run that enriches from ClinPGx lists it in result.json beside the CPIC tables, dated today."""
+    from datetime import datetime, timezone
+
+    from pharmgx_reporter import CPIC_DATASETS, main
+
+    monkeypatch.setattr("pharmgx_reporter.enrich_with_clinpgx", lambda drug_results: {"warfarin": {}})
+    monkeypatch.setattr("pharmgx_reporter.extract_phenotype_recs", lambda *a, **k: None)
+    demo = Path(__file__).parent.parent / "demo_patient.txt"
+    monkeypatch.setattr(sys, "argv", ["pharmgx_reporter.py", "--input", str(demo), "--output", str(tmp_path / "out")])
+    main()
+    datasets = json.loads((tmp_path / "out" / "result.json").read_text())["datasets"]
+    today = datetime.now(timezone.utc).date().isoformat()
+    assert {"namespace": "https://api.clinpgx.org", "name": "clinpgx", "version": today} in datasets
+    assert len(datasets) == len(CPIC_DATASETS) + 1
+
+
 # ── Demo output snapshot ──────────────────────────────────────────────────────
 # Fails when a code change alters any demo number. If the change is intended,
 # run `pytest skills/pharmgx-reporter/tests --inline-snapshot=fix`; it rewrites the
@@ -1150,7 +1446,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | G6PD | Rasburicase, chloroquine contraindication | CPIC G6PD (2014) |
 | MT-RNR1 | Aminoglycoside ototoxicity | FDA label |
 | HLA-A\\*31:01 | Carbamazepine hypersensitivity | CPIC Carbamazepine (2017) |
-| CYP2B6 | Efavirenz metabolism | CPIC Efavirenz (2019) |
 
 ---
 
@@ -1211,27 +1506,27 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | rsID | Gene | Star Allele | Genotype | Effect |
 |------|------|-------------|----------|--------|
 | rs762551 | CYP1A2 | *1F | AC | increased_function |
-| rs2069514 | CYP1A2 | *1C | GG | decreased_function |
+| rs2069514 | CYP1A2 | *1C | GG | not carried |
 | rs3745274 | CYP2B6 | *9 | GT | decreased_function |
 | rs4244285 | CYP2C19 | *2 | AG | no_function |
-| rs4986893 | CYP2C19 | *3 | GG | no_function |
+| rs4986893 | CYP2C19 | *3 | GG | not carried |
 | rs12248560 | CYP2C19 | *17 | CT | increased_function |
 | rs1799853 | CYP2C9 | *2 | CT | decreased_function |
-| rs1057910 | CYP2C9 | *3 | AA | decreased_function |
-| rs3892097 | CYP2D6 | *4 | CC | no_function |
+| rs1057910 | CYP2C9 | *3 | AA | not carried |
+| rs3892097 | CYP2D6 | *4 | CC | not carried |
 | rs16947 | CYP2D6 | *2 | AG | normal_function |
-| rs1065852 | CYP2D6 | *10 | CC | decreased_function |
+| rs1065852 | CYP2D6 | *10 | CC | not carried |
 | rs28371725 | CYP2D6 | *41 | CT | decreased_function |
 | rs776746 | CYP3A5 | *3 | GG | no_function |
-| rs3918290 | DPYD | *2A | CC | no_function |
-| rs67376798 | DPYD | D949V | TT | decreased_function |
-| rs1801133 | MTHFR | 677T | GG | decreased_function |
+| rs3918290 | DPYD | *2A | CC | not carried |
+| rs67376798 | DPYD | D949V | TT | not carried |
+| rs1801133 | MTHFR | 677T | GG | not carried |
 | rs1801131 | MTHFR | 1298C | GT | decreased_function |
-| rs116855232 | NUDT15 | *3 | CC | no_function |
-| rs4149056 | SLCO1B1 | *5 | TT | decreased_function |
-| rs1800460 | TPMT | *3B | CC | no_function |
-| rs1142345 | TPMT | *3C | AA | no_function |
-| rs4148323 | UGT1A1 | *6 | GG | decreased_function |
+| rs116855232 | NUDT15 | *3 | CC | not carried |
+| rs4149056 | SLCO1B1 | *5 | TT | not carried |
+| rs1800460 | TPMT | *3B | CC | not carried |
+| rs1142345 | TPMT | *3C | AA | not carried |
+| rs4148323 | UGT1A1 | *6 | GG | not carried |
 | rs9923231 | VKORC1 | -1639G>A | TT | decreased_expression |
 
 ---
@@ -1337,7 +1632,18 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
   "version": "0.2.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "sha256:ffe44b340edfbb21",
-  "datasets": {},
+  "datasets": [
+    {
+      "namespace": "https://api.cpicpgx.org",
+      "name": "diplotype_phenotype",
+      "version": "2026-10-05"
+    },
+    {
+      "namespace": "https://files.cpicpgx.org",
+      "name": "DPYD_Diplotype_Phenotype_Table.xlsx",
+      "version": "2026-08-07"
+    }
+  ],
   "summary": {
     "total_snps_in_file": 23,
     "pgx_snps_found": 23,
@@ -1832,3 +2138,154 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
   }
 }\
 """})
+
+
+def test_every_variant_alt_is_a_single_base():
+    """call_diplotype counts the alt base in a two-letter genotype, so an alt such as
+    'DEL' or 'TA7' would never be counted and the allele would silently go uncalled."""
+    bad = [(gene, rsid, v["alt"]) for gene, gdef in GENE_DEFS.items()
+           for rsid, v in gdef.get("variants", {}).items() if v["alt"] not in ("A", "C", "G", "T")]
+    assert not bad
+
+
+# ── Calling-logic gaps found by mutation testing (mutmut 3.10) ────────────────
+
+_BASES = "ACGT"
+
+
+@given(st.text(alphabet=_BASES + "-DI", max_size=4))
+def test_flip_genotype_round_trips(genotype):
+    """Flipping twice restores any genotype; no-call and indel codes pass through."""
+    assert flip_genotype(flip_genotype(genotype)) == genotype
+
+
+def test_flip_genotype_keeps_non_nucleotide_calls():
+    """23andMe writes no-calls as '--' and indels as 'D'/'I': they have no complement."""
+    assert flip_genotype("--") == "--"
+    assert flip_genotype("DI") == "DI"
+
+
+_PHENOTYPE_PAIRS = [
+    (gene, desc, cond)
+    for gene, gdef in GENE_DEFS.items()
+    for desc, conds in gdef.get("phenotypes", {}).items()
+    for cond in conds
+    if cond.count("/") == 1
+]
+
+
+@given(st.sampled_from(_PHENOTYPE_PAIRS))
+def test_call_phenotype_ignores_allele_order(case):
+    """Unphased data gives no allele order, so '*2/*1' must call the same as '*1/*2'."""
+    gene, desc, cond = case
+    a, b = cond.split("/")
+    assert call_phenotype(gene, f"{b}/{a}") == desc
+
+
+def test_call_phenotype_untested_gene_is_indeterminate():
+    """A gene with no panel SNPs in the file gets no phenotype, and drives no drug rec."""
+    assert call_diplotype("CYP2C19", {}) == "NOT_TESTED"
+    phenotype = call_phenotype("CYP2C19", "NOT_TESTED")
+    assert phenotype == "Indeterminate (not genotyped)"
+    assert phenotype_to_key(phenotype) == "indeterminate"
+
+
+def test_call_phenotype_full_coverage_annotation_is_not_incomplete():
+    """Only a tested count below the total means incomplete coverage."""
+    assert call_phenotype("TPMT", "*1/*1 (3/3 SNPs tested)") == "Normal Metabolizer"
+    assert call_phenotype("TPMT", "*1/*1 (2/3 SNPs tested)").startswith(
+        "Indeterminate (incomplete coverage")
+
+
+def test_every_gene_phenotype_maps_to_a_rec_for_each_of_its_drugs():
+    """A phenotype label with no GUIDELINES key would silently drop every drug for that gene."""
+    for gene, gdef in GENE_DEFS.items():
+        drugs = [name for name, g in GUIDELINES.items() if g.get("gene") == gene]
+        for label in gdef.get("phenotypes", {}):
+            key = phenotype_to_key(label)
+            assert key != "indeterminate", f"{gene}: {label!r} maps to no key"
+            for drug in drugs:
+                assert key in GUIDELINES[drug]["recs"], f"{drug}: no rec for {gene} {label!r}"
+
+
+def test_phenotype_to_key_strips_qualifier():
+    """'(HapB3 not tested)'-style qualifiers must not hide the phenotype (#603)."""
+    assert phenotype_to_key("Intermediate Metabolizer (HapB3 not tested)") == "intermediate_metabolizer"
+
+
+def test_get_warfarin_rec_indeterminate_cyp2c9_phenotype():
+    """An Indeterminate CYP2C9 call (not just a missing one) gives no genotype-guided dose."""
+    cls, note = get_warfarin_rec({
+        "CYP2C9": {"phenotype": "Indeterminate (incomplete coverage: 2/4 SNPs tested)"},
+        "VKORC1": {"phenotype": "Normal Warfarin Sensitivity"},
+    })
+    assert cls == "indeterminate" and "CYP2C9" in note
+
+
+def test_get_warfarin_rec_indeterminate_vkorc1_phenotype():
+    cls, note = get_warfarin_rec({
+        "CYP2C9": {"phenotype": "Normal Metabolizer"},
+        "VKORC1": {"phenotype": "Indeterminate (not genotyped)"},
+    })
+    assert cls == "indeterminate" and "VKORC1" in note
+
+
+@pytest.mark.parametrize("cyp2c9, vkorc1", [
+    ("Unknown (unmapped diplotype: *1/*99)", "Normal Warfarin Sensitivity"),
+    ("Normal Metabolizer", "Unknown (unmapped diplotype: CC)"),
+])
+def test_get_warfarin_rec_unknown_in_either_gene(cyp2c9, vkorc1):
+    cls, note = get_warfarin_rec({"CYP2C9": {"phenotype": cyp2c9}, "VKORC1": {"phenotype": vkorc1}})
+    assert cls == "indeterminate" and note
+
+
+def test_get_warfarin_rec_caution_for_cyp2c9_intermediate():
+    """CPIC warfarin (Johnson et al. 2017, Clin Pharmacol Ther 102:397): a CYP2C9 decreased-
+    function genotype lowers the dose requirement, so IM with normal VKORC1 is neither the
+    standard dose nor avoidance."""
+    cls, note = get_warfarin_rec({
+        "CYP2C9": {"phenotype": "Intermediate Metabolizer"},
+        "VKORC1": {"phenotype": "Normal Warfarin Sensitivity"},
+    })
+    assert (cls, note) == ("caution", None)
+
+
+def test_dpyd_keeps_the_two_lowest_function_alleles():
+    """*2A het + c.2846A>T (D949V) hom is three variant alleles; call_diplotype documents that
+    it keeps the two lowest-function ones so it never under-calls. CPIC DPYD (Amstutz et al.
+    2018, Clin Pharmacol Ther 103:210): *2A (AS 0) + D949V (AS 0.5) = AS 0.5, Poor Metabolizer.
+    Keeping D949V/D949V would give AS 1.0, Intermediate."""
+    snps = {
+        "rs3918290": {"genotype": "CT"},   # *2A het
+        "rs55886062": {"genotype": "AA"},  # *13 ref
+        "rs67376798": {"genotype": "AA"},  # D949V hom
+        "rs75017182": {"genotype": "GG"},  # HapB3 ref
+    }
+    diplotype = call_diplotype("DPYD", snps)
+    assert diplotype == "*2A/D949V"
+    assert call_phenotype("DPYD", diplotype) == "Poor Metabolizer"
+
+
+def test_parse_file_drops_no_calls(tmp_path):
+    """23andMe writes a failed call as '--'; it is not a genotype and must not count."""
+    lines = DEMO.read_text().splitlines()
+    nocall_rsid = "rs4244285"
+    edited = [
+        "\t".join(line.split("\t")[:3] + ["--"]) if line.startswith(nocall_rsid + "\t") else line
+        for line in lines
+    ]
+    assert edited != lines, f"{nocall_rsid} not in the demo file; the test would edit nothing"
+    f = tmp_path / "nocall.txt"
+    f.write_text("\n".join(edited) + "\n")
+    _, total, pgx, _ = parse_file(str(f))
+    _, demo_total, _, _ = parse_file(str(DEMO))
+    assert nocall_rsid not in pgx
+    assert total == demo_total - 1
+
+
+@pytest.mark.parametrize("value, expected", [
+    ("chr10", "10"), ("CHRX", "X"), ("10", "10"), (10, "10"), ("chr", None), (None, None),
+])
+def test_normalise_chrom(value, expected):
+    """Docstring contract: 'chr10', '10', 10 -> '10'; unusable -> None."""
+    assert _normalise_chrom(value) == expected

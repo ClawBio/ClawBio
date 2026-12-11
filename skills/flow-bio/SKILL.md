@@ -3,6 +3,7 @@ name: flow-bio
 description: Flow.bio API bridge — authenticate, browse pipelines/samples/projects, search, upload data, launch pipeline executions,
   and check run status on any Flow instance.
 license: MIT
+compatibility: "Needs network access to app.flow.bio"
 metadata:
   version: 0.1.0
   author: ClawBio Contributors

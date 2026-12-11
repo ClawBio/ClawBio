@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -25,7 +26,7 @@ def test_run_skill_passes_absolute_output_to_subprocess(monkeypatch, tmp_path):
         stdout = ""
         stderr = ""
 
-    def fake_run(cmd, capture_output, text, timeout, cwd):
+    def fake_run(cmd, capture_output, text, timeout, cwd, env=None):
         captured["cmd"] = cmd
         captured["cwd"] = cwd
         return Proc()
@@ -55,7 +56,7 @@ def test_run_skill_passes_absolute_relative_input_to_subprocess(monkeypatch, tmp
         stdout = ""
         stderr = ""
 
-    def fake_run(cmd, capture_output, text, timeout, cwd):
+    def fake_run(cmd, capture_output, text, timeout, cwd, env=None):
         captured["cmd"] = cmd
         captured["cwd"] = cwd
         return Proc()
@@ -96,6 +97,11 @@ def test_run_skill_writes_an_audit_record(monkeypatch, tmp_path):
     assert record["gen_ai.agent.id"] == "gwas"
     assert record["status"] == "OK"
     assert record["output.value"] == str(tmp_path / "out")
+
+
+def test_run_skill_records_the_flags_it_forwarded(monkeypatch, tmp_path):
+    (record,) = _run_gwas(monkeypatch, tmp_path, 0)
+    assert record["clawbio.parameter.rsid"] == "rs861539"
 
 
 def test_run_skill_audit_record_marks_a_failed_run(monkeypatch, tmp_path):
@@ -171,7 +177,7 @@ def _sandboxed_gwas(monkeypatch, tmp_path, stderr="", returncode=0, sandbox=True
 
     Proc.returncode, Proc.stderr = returncode, stderr
 
-    def fake_run(cmd, capture_output, text, timeout, cwd):
+    def fake_run(cmd, capture_output, text, timeout, cwd, env=None):
         captured["cmd"] = cmd
         if "--settings" in cmd:
             captured["settings"] = json.loads(Path(cmd[cmd.index("--settings") + 1]).read_text())
@@ -182,6 +188,43 @@ def _sandboxed_gwas(monkeypatch, tmp_path, stderr="", returncode=0, sandbox=True
     result = clawbio_runner.run_skill(skill_name="gwas", output_dir=str(tmp_path / "out"),
                                       extra_args=["--rsid", "rs861539"], sandbox=sandbox)
     return result, captured.get("cmd"), captured.get("settings")
+
+
+def _sandboxed_env(monkeypatch, tmp_path, sandbox=True):
+    """Run gwas with a fake srt on PATH; return the env passed to subprocess.run (None = inherited)."""
+    captured: dict[str, object] = {}
+
+    class Proc:
+        stdout = stderr = ""
+        returncode = 0
+
+    def fake_run(cmd, capture_output, text, timeout, cwd, env=None):
+        captured["env"] = env
+        return Proc()
+
+    monkeypatch.setattr(clawbio_runner.shutil, "which", lambda name: "/fake/bin/srt" if name == "srt" else None)
+    monkeypatch.setattr(clawbio_runner.subprocess, "run", fake_run)
+    clawbio_runner.run_skill(skill_name="gwas", output_dir=str(tmp_path / "out"),
+                             extra_args=["--rsid", "rs861539"], sandbox=sandbox)
+    return captured["env"]
+
+
+def test_sandbox_points_numba_cache_at_temp(monkeypatch, tmp_path):
+    """numba caches beside the library's source (.venv), which the sandbox cannot write;
+    fine-mapping and spatial-transcriptomics crashed on it under --sandbox."""
+    monkeypatch.delenv("NUMBA_CACHE_DIR", raising=False)
+    env = _sandboxed_env(monkeypatch, tmp_path)
+    assert Path(env["NUMBA_CACHE_DIR"]).is_relative_to(tempfile.gettempdir())
+
+
+def test_sandbox_keeps_a_numba_cache_dir_the_user_set(monkeypatch, tmp_path):
+    monkeypatch.setenv("NUMBA_CACHE_DIR", str(tmp_path / "mine"))
+    assert _sandboxed_env(monkeypatch, tmp_path)["NUMBA_CACHE_DIR"] == str(tmp_path / "mine")
+
+
+def test_unsandboxed_run_inherits_the_environment_unchanged(monkeypatch, tmp_path):
+    monkeypatch.delenv("NUMBA_CACHE_DIR", raising=False)
+    assert _sandboxed_env(monkeypatch, tmp_path, sandbox=False) is None
 
 
 def test_sandbox_runs_the_skill_under_srt_with_no_network(monkeypatch, tmp_path):
