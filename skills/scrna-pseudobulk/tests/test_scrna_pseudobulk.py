@@ -262,6 +262,7 @@ class TestCli:
         out = tmp_path / "out"
         proc = _run(["--input", str(path), "--output", str(out)] + BASE_ARGS + ["--min-cells", "10"])
         assert proc.returncode == 0, proc.stderr
+        assert "not applied" not in proc.stderr  # covariates given, so no replicate-check warning
         summary = pd.read_csv(out / "tables" / "pseudobulk_summary.csv")
         assert set(summary["cell_type"]) == {"CD14+ Monocytes", "CD4 T"}
         assert (out / "pseudobulk" / "CD14pos_Monocytes_counts.csv").exists()
@@ -292,6 +293,16 @@ class TestCli:
         proc = _run(["--input", str(path), "--output", str(out)] + BASE_ARGS + ["--min-cells", "10"])
         assert proc.returncode == 0 and "--contrast" in proc.stderr
         assert "--contrast" in (out / "report.md").read_text(encoding="utf-8").split("## Skipped cell types")[1].split("## Dropped")[0]
+
+    def test_no_covariates_warns_that_min_samples_per_level_is_not_applied(self, tmp_path):
+        path = _write(_make_adata(donors=("d1",), conditions=("ctrl",)), tmp_path)  # one sample per cell type
+        out = tmp_path / "out"
+        proc = _run(["--input", str(path), "--output", str(out), "--sample-key", "sample", "--group-key", "cell_type",
+                     "--min-cells", "10"])
+        assert proc.returncode == 0, proc.stderr
+        assert (out / "pseudobulk" / "CD4_T_counts.csv").exists()  # nothing to check replicates against
+        assert "min-samples-per-level" in proc.stderr
+        assert "min-samples-per-level" in (out / "report.md").read_text(encoding="utf-8").split("## Skipped cell types")[1].split("## Dropped")[0]
 
     def test_non_constant_covariate_exits_nonzero(self, tmp_path):
         adata = _make_adata()

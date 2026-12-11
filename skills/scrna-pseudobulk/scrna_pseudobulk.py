@@ -326,6 +326,12 @@ def run(args: argparse.Namespace) -> None:
             f"every covariate ({', '.join(covariates)}) needed replicates, which skipped cell types above. If only the tested "
             "factor needs them, pass `--contrast` (for example `condition,stim,ctrl`) or `--replicate-covariates`.")
         print(f"WARNING: {result['replicate_warning']}", file=sys.stderr)
+    elif not (covariates if replicate_covariates is None else replicate_covariates):
+        result["replicate_warning"] = (
+            "no replicate covariates are in effect (no `--covariates`, or an empty `--replicate-covariates`), so "
+            "`--min-samples-per-level` was not applied and a cell type with a single sample can be written. "
+            "Pass `--covariates` (for example `donor,condition`) to enable the check.")
+        print(f"WARNING: {result['replicate_warning']}", file=sys.stderr)
     output_dir = Path(args.output)
     ensure_output_dir(output_dir)
     write_outputs(output_dir, result, input_name=input_path.name, input_path=input_path, is_demo=args.demo,
