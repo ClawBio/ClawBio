@@ -26,14 +26,12 @@ from genome_compare import (
     DEMO_PATIENT_FILE,
     AIMS_PANEL_FILE,
     MANUEL_ANCESTRY_FILE,
-    IBS_REFERENCE,
     _ibs_at_site,
     _count_alt_alleles,
     _parse_genotype_file as parse_23andme_extended,
     compute_ibs,
     load_aims_panel,
     estimate_ancestry,
-    generate_report,
     run_comparison,
 )
 

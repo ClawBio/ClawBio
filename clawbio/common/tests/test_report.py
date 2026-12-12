@@ -1,8 +1,6 @@
 """Tests for clawbio.common.report."""
 
 import json
-import tempfile
-from pathlib import Path
 
 import pytest
 from hypothesis import given, strategies as st
