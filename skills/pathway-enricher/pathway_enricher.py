@@ -436,6 +436,7 @@ def build_report(
     output_dir: Path,
     run_ts: str,
     failures: dict[str, str] | None = None,
+    top_n: int = TOP_N_PER_LIB,
 ) -> str:
     failures = failures or {}
     _, lib_names = zip(*[LIBRARIES[k] for k in database_keys]) if database_keys else ([], [])
@@ -486,7 +487,7 @@ def build_report(
             sections.append(_figure_md(figures[f"bubble_{key}"], output_dir, f"Bubble chart — {lib_name}"))
             sections.append("\n")
         sections.append("### Top Results\n\n")
-        sections.append(_table_md(rows))
+        sections.append(_table_md(rows, top_n=top_n))
         sections.append("\n")
 
     # Heatmap
@@ -683,7 +684,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # ----- Markdown report -----------------------------------------------------
     report_md = build_report(genes, all_results, database_keys, figures, output_dir, run_ts,
-                             failures=failures)
+                             failures=failures, top_n=args.top_n)
     (output_dir / "report.md").write_text(report_md)
     logger.info("Saved report → %s/report.md", output_dir)
 
