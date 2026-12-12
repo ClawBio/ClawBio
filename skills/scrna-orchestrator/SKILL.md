@@ -184,7 +184,7 @@ Expected output:
 - PCA, neighbors graph, UMAP
 - Leiden clustering
 5. **Markers**:
-- `scanpy.tl.rank_genes_groups(groupby="leiden", method="wilcoxon", pts=True)`
+- Run `tl.rank_genes_groups(groupby="leiden", method="wilcoxon", pts=True)` on normalized full-gene expression using the selected backend.
 6. **Optional annotation**:
 - Run local CellTypist on normalized/log1p full-gene expression
 - Aggregate per-cell predictions to cluster-level majority labels with support and confidence
@@ -205,6 +205,52 @@ Expected output:
 - "Assign putative CellTypist labels to clusters"
 - "Run all pairwise contrastive markers for treated vs control vs rescue"
 - "Find within-cluster treatment markers in each Leiden cluster"
+
+## Optional NVIDIA GPU acceleration
+
+Scanpy is the default. Pass `--backend rapids` to run QC metrics, gene
+filtering, normalization, log transformation, highly variable gene selection,
+scaling, PCA, neighbor search, UMAP, Leiden and cluster-vs-rest Wilcoxon
+marker testing on a CUDA GPU. With `--use-rep X_scvi`, the supplied embedding
+replaces scaling and PCA.
+
+Marker testing uses exact ranks (`wilcoxon`) and reports expression fractions.
+Cell selection uses the same QC thresholds as the CPU path. Data moves back
+to host memory between stages for compatibility with Scanpy, including
+optional doublet detection, annotation and pairwise contrasts. Plotting and
+report generation run on the CPU.
+
+GPU requests fail explicitly if RAPIDS or CUDA is unavailable. Graph search
+and clustering implementations can give different results, even with a fixed seed.
+
+The following standalone Linux environment is for the CUDA 12 skill run.
+It has its own NumPy and Scanpy pins because the tested CUDA stack requires
+older versions than the repository's default environment. Run from the repo root.
+
+```bash
+uv venv --python 3.12 .venv-rapids
+uv pip install --python .venv-rapids/bin/python --extra-index-url https://pypi.nvidia.com \
+    'rapids-singlecell-cu12[rapids]==0.18.1' 'numpy==2.3.5' 'scanpy==1.11.5' \
+    'anndata<0.13' 'pandas<3' 'pynndescent==0.5.13' 'scikit-learn==1.7.2' \
+    leidenalg pyyaml opentelemetry-sdk
+uv run --no-project --python .venv-rapids/bin/python python clawbio.py run scrna \
+    --input filtered_feature_bc_matrix --output results-gpu --backend rapids
+```
+
+Use the same environment with `--backend scanpy` and a separate output path
+for CPU comparisons. The report and `result.json` record the selected backend.
+See [RAPIDS-singlecell installation](https://rapids-singlecell.scverse.org/en/stable/installation.html)
+for supported GPUs and driver requirements.
+
+To compare CPU and GPU marker rankings, scores, log fold changes, adjusted
+p-values and expression fractions with fixed cluster labels, run the optional
+CUDA test in the same environment.
+
+```bash
+uv pip install --python .venv-rapids/bin/python pytest
+CLAWBIO_TEST_RAPIDS=1 .venv-rapids/bin/python -m pytest \
+    skills/scrna-orchestrator/tests -k test_rapids_marker_statistics_on_gpu
+```
 
 ## Output Structure
 
