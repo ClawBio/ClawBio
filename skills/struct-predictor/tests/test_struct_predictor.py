@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -245,7 +247,7 @@ class TestRunBoltz:
 from struct_predictor_core.confidence import extract_confidence, _parse_plddt_from_cif, _parse_pae_from_json, _read_atom_site_columns
 
 
-def _make_synthetic_cif(tmp_path: Path, n_residues: int = 5, n_chains: int = 1) -> Path:
+def _make_synthetic_cif(tmp_path: Path, n_residues: int = 5, n_chains: int = 1, *, scores=None) -> Path:
     """Write a minimal mmCIF with CA and CB atoms."""
     lines = [
         "data_TEST", "loop_",
@@ -264,7 +266,7 @@ def _make_synthetic_cif(tmp_path: Path, n_residues: int = 5, n_chains: int = 1) 
     for c_idx in range(n_chains):
         chain_id = chr(ord("A") + c_idx)
         for r in range(per_chain):
-            bfac = 70.0 + r * 2.0
+            bfac = scores[r] if scores is not None else 70.0 + r * 2.0
             lines.append(f"ATOM {atom_id} CA {chain_id} {r+1} {r*1.0:.3f} 0.000 0.000 {bfac:.2f}")
             atom_id += 1
             lines.append(f"ATOM {atom_id} CB {chain_id} {r+1} {r*1.0+0.5:.3f} 0.000 0.000 99.99")
@@ -423,7 +425,6 @@ class TestReport:
         generate_report(
             output_dir=tmp_path / "out", sequences_info=seqs, plddt=plddt,
             pae=pae, chain_boundaries=cb, cif_path=cif_src,
-            cmd="boltz predict input.yaml --out_dir /tmp/boltz",
             input_label="test_protein.yaml", demo=False,
         )
         report = (tmp_path / "out" / "report.md").read_text()
@@ -437,7 +438,7 @@ class TestReport:
         generate_report(
             output_dir=tmp_path / "out", sequences_info=seqs, plddt=plddt,
             pae=pae, chain_boundaries=cb, cif_path=cif_src,
-            cmd="boltz predict input.yaml", input_label="test.yaml", demo=False,
+            input_label="test.yaml", demo=False,
         )
         report = (tmp_path / "out" / "report.md").read_text()
         assert DISCLAIMER in report
@@ -449,7 +450,7 @@ class TestReport:
         generate_report(
             output_dir=tmp_path / "out", sequences_info=seqs, plddt=plddt,
             pae=pae, chain_boundaries=cb, cif_path=cif_src,
-            cmd="boltz predict input.yaml", input_label="test.yaml", demo=False,
+            input_label="test.yaml", demo=False,
         )
         result = json.loads((tmp_path / "out" / "result.json").read_text())
         assert "mean_plddt" in result
@@ -463,7 +464,7 @@ class TestReport:
         generate_report(
             output_dir=tmp_path / "out", sequences_info=seqs, plddt=plddt,
             pae=pae, chain_boundaries=cb, cif_path=cif_src,
-            cmd="boltz predict input.yaml", input_label="test.yaml", demo=False,
+            input_label="test.yaml", demo=False,
         )
         assert (tmp_path / "out" / "figures" / "plddt.png").exists()
         assert (tmp_path / "out" / "figures" / "pae.png").exists()
@@ -475,7 +476,7 @@ class TestReport:
         generate_report(
             output_dir=tmp_path / "out", sequences_info=seqs, plddt=plddt,
             pae=pae, chain_boundaries=cb, cif_path=cif_src,
-            cmd="boltz predict input.yaml", input_label="test.yaml", demo=False,
+            input_label="test.yaml", demo=False,
         )
         html_path = tmp_path / "out" / "viewer.html"
         assert html_path.exists()
@@ -483,20 +484,6 @@ class TestReport:
         assert "3Dmol" in html or "3dmol" in html
         assert "data_TEST" in html  # CIF content inlined
 
-
-    def test_reproducibility_files(self, tmp_path):
-        plddt, pae, cb, seqs = self._make_inputs()
-        cif_src = tmp_path / "fake.cif"
-        cif_src.write_text("data_TEST\n")
-        cmd_str = "boltz predict input.yaml --out_dir /tmp/boltz_raw"
-        generate_report(
-            output_dir=tmp_path / "out", sequences_info=seqs, plddt=plddt,
-            pae=pae, chain_boundaries=cb, cif_path=cif_src,
-            cmd=cmd_str, input_label="test.yaml", demo=False,
-        )
-        commands_sh = (tmp_path / "out" / "reproducibility" / "commands.sh").read_text()
-        assert cmd_str in commands_sh
-        assert (tmp_path / "out" / "reproducibility" / "environment.txt").exists()
 
     def test_band_breakdown_sums_to_100(self):
         plddt = np.array([45.0, 55.0, 65.0, 75.0, 85.0, 95.0])
@@ -517,7 +504,6 @@ class TestReport:
         generate_report(
             output_dir=tmp_path / "out", sequences_info=seqs, plddt=plddt,
             pae=pae, chain_boundaries=cb, cif_path=cif_src,
-            cmd="boltz predict demo.yaml",
             input_label="Trp-cage miniprotein (demo)", demo=True,
         )
         report = (tmp_path / "out" / "report.md").read_text()
@@ -823,6 +809,76 @@ class TestOpenFold3Pipeline:
             output_dir=out, sequences_info=[{"name": "A", "sequence": "AAAAA", "chain_id": "A"}],
             plddt=plddt, pae=np.zeros((5, 5), dtype=np.float32),
             chain_boundaries=[{"chain_id": "A", "start": 0, "end": 4}],
-            cif_path=cif, cmd="x", input_label="i", demo=False,
+            cif_path=cif, input_label="i", demo=False,
         )
         assert "Boltz-2" in (out / "report.md").read_text()
+
+
+@pytest.mark.parametrize("backend", ["boltz", "openfold3"])
+def test_portable_replay(tmp_path, monkeypatch, backend):
+    from clawbio.common.tests import replay
+
+    # Put stand-ins ahead of any installed engines for both CLI invocations.
+    python = tmp_path / "python"
+    python.write_text('#!/bin/bash\nexec "$TEST_PYTHON" "$@"\n')
+    python.chmod(0o755)
+    monkeypatch.setenv("TEST_PYTHON", sys.executable)
+    monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
+    monkeypatch.setenv("MPLCONFIGDIR", os.environ.get("MPLCONFIGDIR", str(Path.home() / ".matplotlib")))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / ".clawbio").mkdir()
+    (tmp_path / ".clawbio/3dmol-min.js").write_text("// offline viewer")
+    confidence = json.loads(_make_synthetic_conf_json(tmp_path, 20).read_text())
+    _make_synthetic_cif(tmp_path, n_residues=20, scores=confidence["plddt"])
+    for executable, body in {
+        "boltz": """
+test "$3" = --out_dir
+dir="$4/predictions/test"
+mkdir -p "$dir"
+cp "$HOME/structure_model_0.cif" "$HOME/confidence_TEST_model_0.json" "$dir/"
+""",
+        "run_openfold": """
+dir="${3#--output-dir=}/$CASE_NAME/seed_1"
+mkdir -p "$dir"
+cp "$HOME/structure_model_0.cif" "$dir/test_model.cif"
+cp "$HOME/confidence_TEST_model_0.json" "$dir/test_confidences.json"
+""",
+    }.items():
+        stub = tmp_path / executable
+        stub.write_text("#!/bin/bash\nset -eu\n" + body)
+        stub.chmod(0o755)
+
+    source = tmp_path / "case $one's.yaml"
+    source.write_text(NATIVE_BOLTZ_YAML)
+    monkeypatch.setenv("CASE_NAME", source.stem)
+    demo = backend == "boltz"
+    # Reach an external file through .. from inside the checkout.
+    args = ["--demo"] if demo else ["--input", os.path.relpath(source, SKILL_DIR)]
+    output = tmp_path / "first run"
+    subprocess.run(
+        [python, SKILL_DIR / "struct_predictor.py", *args, "--backend", backend,
+         "--output", output], cwd=SKILL_DIR, check=True, timeout=60,
+    )
+    moved = output.rename(tmp_path / "moved run")
+    # Verify the raw digest before ignoring the variable report timestamp.
+    verify = replay._verified_outputs
+
+    def verified(output):
+        files = verify(output)
+        lines = (output / "report.md").read_text(encoding="utf-8").splitlines(keepends=True)
+        files["report.md"] = "".join(line for line in lines if not line.startswith("**Date**:"))
+        return files
+
+    monkeypatch.setattr(replay, "_verified_outputs", verified)
+    replay.assert_replay(moved, python=python)
+    assert not output.exists()
+    result = json.loads((moved / "result.json").read_text())
+    assert result["demo"] is demo
+    assert result["engine"] == ("Boltz-2" if demo else "OpenFold3")
+    assert result["n_residues"] == result["sequences"][0]["length"] == 20
+    assert result["mean_plddt"] == 89.5  # mean of 80 through 99
+    recipe = (moved / "reproducibility/environment.yml").read_text()
+    assert f"- {backend}" in recipe
+    assert list(moved.rglob("*.cif"))
+    if not demo:
+        assert result["input"] == str(source.resolve())
