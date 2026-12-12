@@ -206,6 +206,33 @@ Expected output:
 - "Run all pairwise contrastive markers for treated vs control vs rescue"
 - "Find within-cluster treatment markers in each Leiden cluster"
 
+## Optional NVIDIA GPU acceleration
+
+Scanpy is the default. Pass `--backend rapids` to run neighbor search, UMAP
+and Leiden on a CUDA GPU. This works with PCA and with `--use-rep X_scvi`.
+Scanpy handles scaling, PCA, QC, normalization, marker testing and plotting.
+GPU requests fail explicitly if RAPIDS or CUDA is unavailable. Graph search
+and clustering implementations can give different results, even with a fixed seed.
+
+The following standalone Linux environment is for the CUDA 12 skill run.
+It has its own NumPy and Scanpy pins because the tested CUDA stack requires
+older versions than the repository's default environment. Run from the repo root.
+
+```bash
+uv venv --python 3.12 .venv-rapids
+uv pip install --python .venv-rapids/bin/python --extra-index-url https://pypi.nvidia.com \
+    'rapids-singlecell-cu12[rapids]==0.18.1' 'numpy==2.3.5' 'scanpy==1.11.5' \
+    'anndata<0.13' 'pandas<3' 'pynndescent==0.5.13' 'scikit-learn==1.7.2' \
+    leidenalg pyyaml opentelemetry-sdk
+uv run --no-project --python .venv-rapids/bin/python python clawbio.py run scrna \
+    --input filtered_feature_bc_matrix --output results-gpu --backend rapids
+```
+
+Use the same environment with `--backend scanpy` and a separate output path
+for CPU comparisons. The report and `result.json` record the selected backend.
+See [RAPIDS-singlecell installation](https://rapids-singlecell.scverse.org/en/stable/installation.html)
+for supported GPUs and driver requirements.
+
 ## Output Structure
 
 ```text

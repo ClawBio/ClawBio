@@ -386,6 +386,7 @@ SKILLS = {
         "demo_args": ["--demo"],
         "description": "scRNA Orchestrator (Scanpy QC, doublet detection, clustering, annotation, optional latent downstream mode, dataset-level + within-cluster contrastive markers)",
         "allowed_extra_flags": {
+            "--backend",
             "--min-genes",
             "--min-cells",
             "--max-mt-pct",
@@ -2423,7 +2424,7 @@ def main():
     run_parser.add_argument("--metadata", default=None, help="Sample metadata for rnaseq/diffviz bulk workflows")
     run_parser.add_argument("--formula", default=None, help="Design formula for rnaseq skill")
     run_parser.add_argument("--contrast", default=None, help="Contrast for rnaseq skill: factor,numerator,denominator")
-    run_parser.add_argument("--backend", default=None, help="Backend for rnaseq skill (auto|pydeseq2|simple)")
+    run_parser.add_argument("--backend", default=None, help="Backend for rnaseq (auto|pydeseq2|simple) or scrna (scanpy|rapids)")
     run_parser.add_argument("--min-count", type=int, default=None, help="Minimum count threshold for rnaseq skill")
     run_parser.add_argument("--min-samples", type=int, default=None, help="Minimum samples threshold for rnaseq skill")
     run_parser.add_argument("--check", action="store_true", help="Preflight-only mode for pipeline skills (scrnaseq-pipeline, rnaseq-pipeline)")

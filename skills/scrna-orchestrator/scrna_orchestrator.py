@@ -476,6 +476,21 @@ def run_preprocess(adata, n_top_hvg: int):
     return adata_norm, adata_hvg, n_hvg
 
 
+def _import_rapids():
+    """Load optional graph dependencies only when explicitly requested."""
+    try:
+        import rapids_singlecell as rsc
+        import cupy as cp
+
+        cp.cuda.Device().use()
+    except (ImportError, OSError, RuntimeError, AttributeError) as exc:
+        raise RuntimeError(
+            "--backend rapids requires rapids-singlecell and a working NVIDIA CUDA "
+            f"environment. See SKILL.md or use --backend scanpy. Details: {exc}"
+        ) from exc
+    return rsc
+
+
 def run_embedding_cluster(
     adata,
     n_pcs: int,
@@ -484,6 +499,7 @@ def run_embedding_cluster(
     random_state: int,
     *,
     use_rep: str = "",
+    backend: str = "scanpy",
 ):
     """Compute graph neighbors, UMAP, and Leiden clusters from PCA or a latent rep."""
     sc = _import_scanpy()
@@ -492,7 +508,6 @@ def run_embedding_cluster(
     if use_rep:
         if use_rep not in adata.obsm:
             raise ValueError(f"Requested latent representation not found in adata.obsm: {use_rep}")
-        sc.pp.neighbors(adata, n_neighbors=n_neighbors, use_rep=use_rep)
         n_pcs_eff = 0
     else:
         sc.pp.scale(adata, max_value=10)
@@ -504,9 +519,14 @@ def run_embedding_cluster(
                 f"Got n_obs={adata.n_obs}, n_vars={adata.n_vars}."
             )
         sc.tl.pca(adata, n_comps=n_pcs_eff, random_state=random_state, svd_solver="arpack")
-        sc.pp.neighbors(adata, n_neighbors=n_neighbors, n_pcs=n_pcs_eff)
-    sc.tl.umap(adata, random_state=random_state)
-    sc.tl.leiden(adata, resolution=leiden_resolution, random_state=random_state)
+
+    graph = _import_rapids() if backend == "rapids" else sc
+    if use_rep or backend == "rapids":
+        graph.pp.neighbors(adata, n_neighbors=n_neighbors, use_rep=use_rep or "X_pca")
+    else:
+        graph.pp.neighbors(adata, n_neighbors=n_neighbors, n_pcs=n_pcs_eff)
+    graph.tl.umap(adata, random_state=random_state)
+    graph.tl.leiden(adata, resolution=leiden_resolution, random_state=random_state)
 
     return adata, n_pcs_eff
 
@@ -1199,6 +1219,7 @@ def render_report(
             f"latent representation `{params['graph_basis']}` + neighbors "
             f"(`n_neighbors={params['n_neighbors']}`) + UMAP"
         )
+    lines.append(f"- Neighbors, UMAP and Leiden backend: `{params['backend']}`")
     lines.append(f"- Clustering: Leiden `resolution={params['leiden_resolution']}`")
     lines.append(
         "- Marker analysis: `scanpy.tl.rank_genes_groups` "
@@ -1267,6 +1288,7 @@ def build_repro_command(
         parts.extend(["--use-rep", "none"])
 
     tunable_defaults = [
+        ("--backend", getattr(args, "backend", "scanpy"), "scanpy"),
         ("--min-genes", args.min_genes, 200),
         ("--min-cells", args.min_cells, 3),
         ("--max-mt-pct", args.max_mt_pct, 20.0),
@@ -1349,6 +1371,22 @@ dependencies:
   - pip:
       - celltypist==1.7.1
 """
+    if getattr(args, "backend", "scanpy") == "rapids":
+        from importlib.metadata import distributions
+
+        packages = {"scanpy", "numpy", "anndata", "pandas", "scipy", "matplotlib",
+                    "seaborn", "igraph", "leidenalg", "celltypist", "pyyaml",
+                    "scikit-learn", "scikit-image", "pynndescent", "numba", "numba-cuda"}
+        env_yml = (
+            "name: clawbio-scrna\nchannels: [conda-forge]\ndependencies:\n"
+            f"  - python={sys.version_info.major}.{sys.version_info.minor}\n"
+            "  - pip\n  - pip:\n      - --extra-index-url https://pypi.nvidia.com\n"
+        )
+        for dist in sorted(distributions(), key=lambda d: d.name.lower()):
+            name = dist.name.lower().replace("_", "-")
+            if name in packages or name.startswith(("cupy-cuda", "rapids-singlecell", "cugraph-cu", "cuml-cu")):
+                extras = "[rapids]" if name.startswith("rapids-singlecell-cu") else ""
+                env_yml += f"      - {name}{extras}=={dist.version}\n"
     (repro_dir / "environment.yml").write_text(env_yml, encoding="utf-8")
 
     checksum_targets: list[Path] = []
@@ -1374,6 +1412,9 @@ dependencies:
 
 def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     """Run the full scRNA pipeline."""
+    backend = getattr(args, "backend", "scanpy")
+    if backend == "rapids":
+        _import_rapids()
     output_dir = Path(args.output)
     output_dir.mkdir(parents=True, exist_ok=True)
     figures_dir = output_dir / "figures"
@@ -1413,6 +1454,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         leiden_resolution=args.leiden_resolution,
         random_state=args.random_state,
         use_rep=latent_context["resolved_use_rep"],
+        backend=backend,
     )
     adata_expression = attach_leiden_labels(adata_graph, adata_norm)
     adata_markers, _, markers_top = run_markers(
@@ -1481,6 +1523,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     n_clusters = int(adata_graph.obs["leiden"].nunique())
     n_cells_analyzed = int(adata_graph.n_obs)
     params = {
+        "backend": backend,
         "min_genes": args.min_genes,
         "min_cells": args.min_cells,
         "max_mt_pct": args.max_mt_pct,
@@ -1515,6 +1558,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     )
 
     summary = {
+        "backend": backend,
         "n_cells_before": qc_stats["n_cells_before"],
         "n_cells_after": n_cells_analyzed,
         "n_genes_before": qc_stats["n_genes_before"],
@@ -1622,6 +1666,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min-cells", type=int, default=3, help="Minimum cells per gene")
     parser.add_argument("--max-mt-pct", type=float, default=20.0, help="Maximum mitochondrial percentage")
     parser.add_argument("--n-top-hvg", type=int, default=2000, help="Number of highly variable genes")
+    parser.add_argument(
+        "--backend", choices=("scanpy", "rapids"), default="scanpy",
+        help="Use Scanpy (CPU) or RAPIDS (NVIDIA GPU) for neighbors, UMAP and Leiden",
+    )
     parser.add_argument("--n-pcs", type=int, default=50, help="Number of principal components")
     parser.add_argument("--n-neighbors", type=int, default=15, help="Number of neighbors for graph construction")
     parser.add_argument(

@@ -849,6 +849,8 @@ def test_clawbio_run_scrna_accepts_whitelisted_tuning_flags(tmp_path: Path):
 
     result = _run_clawbio_scrna_cmd(
         [
+            "--backend",
+            "scanpy",
             "--demo",
             "--output",
             str(output_dir),
@@ -1250,3 +1252,47 @@ def test_scrna_rejects_removed_de_flags(tmp_path: Path):
     )
     assert result.returncode != 0
     assert "unrecognized arguments: --de-groupby" in result.stderr
+
+
+def test_rapids_is_opt_in(monkeypatch, tmp_path):
+    module = _load_scrna_module()
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT_PATH), "--demo"])
+    assert module.parse_args().backend == "scanpy"
+    monkeypatch.setitem(sys.modules, "rapids_singlecell", None)
+    with pytest.raises(RuntimeError, match="rapids-singlecell"):
+        module.run_pipeline(_make_args(tmp_path, backend="rapids"))
+
+
+@pytest.mark.parametrize("representation", ["", "X_scvi"])
+def test_rapids_dispatch(monkeypatch, representation):
+    from anndata import AnnData
+    from unittest.mock import Mock
+
+    module = _load_scrna_module()
+    gpu = Mock()
+    monkeypatch.setattr(module, "_import_rapids", lambda: gpu)
+    data = AnnData(np.random.default_rng(42).normal(size=(20, 8)))
+    data.obsm["X_scvi"] = np.ones((20, 3))
+    graph, _ = module.run_embedding_cluster(
+        data, 4, 5, 0.7, 11, use_rep=representation, backend="rapids"
+    )
+    gpu.pp.neighbors.assert_called_once_with(
+        graph, use_rep=representation or "X_pca", n_neighbors=5
+    )
+    gpu.tl.umap.assert_called_once_with(graph, random_state=11)
+    gpu.tl.leiden.assert_called_once_with(graph, resolution=0.7, random_state=11)
+    assert ("X_pca" in graph.obsm) == (not representation)
+
+
+def test_rapids_replay_and_metadata(monkeypatch, tmp_path):
+    _require_scanpy()
+    import scanpy as sc
+
+    module = _load_scrna_module()
+    monkeypatch.setenv("CLAWBIO_SCRNA_DEMO_SOURCE", "synthetic")
+    monkeypatch.setattr(module, "_import_rapids", lambda: sc)
+    module.run_pipeline(_make_args(tmp_path, backend="rapids", demo=True))
+    payload = json.loads((tmp_path / "result.json").read_text())
+    assert payload["summary"]["backend"] == "rapids"
+    assert "`rapids`" in (tmp_path / "report.md").read_text()
+    assert "--backend rapids" in (tmp_path / "reproducibility/commands.sh").read_text()
