@@ -59,6 +59,11 @@ def _hide(value: str, env_var: str) -> str:
     if value and os.environ.get(env_var, "").strip().lower() == "true":
         return _REDACTED
     return value
+def _warn_unwritten(exc: OSError) -> None:
+    """CB-010: say the run has no audit record. strerror only: the path can name the user."""
+    print(f"clawbio: audit log not written ({exc.strerror or type(exc).__name__})", file=sys.stderr)
+
+
 _TRACER = ContextVar("clawbio.audit.tracer", default=None)
 
 
@@ -80,8 +85,8 @@ class _JsonlExporter:
     def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
         from opentelemetry.sdk.trace.export import SpanExportResult
 
-        self._log_path.parent.mkdir(parents=True, exist_ok=True)
         try:
+            self._log_path.parent.mkdir(parents=True, exist_ok=True)
             with self._log_path.open("a", encoding="utf-8") as f:
                 for span in spans:
                     record = {
@@ -96,8 +101,9 @@ class _JsonlExporter:
                         record["parent_span_id"] = f"{span.parent.span_id:016x}"
                     record.update(dict(span.attributes or {}))
                     f.write(json.dumps(record, default=str) + "\n")
-        except OSError:
-            pass
+        except OSError as exc:
+            _warn_unwritten(exc)
+            return SpanExportResult.FAILURE
         return SpanExportResult.SUCCESS
 
     def shutdown(self) -> None:
@@ -112,8 +118,8 @@ def write(event: str, *, log_path: Path | str | None = None, **kwargs) -> None:
         log_path.parent.mkdir(parents=True, exist_ok=True)
         with log_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry, default=str) + "\n")
-    except OSError:
-        pass
+    except OSError as exc:
+        _warn_unwritten(exc)
 
 
 @contextmanager
