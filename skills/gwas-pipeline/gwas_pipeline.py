@@ -22,6 +22,8 @@ import argparse
 import csv
 import json
 import math
+import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -31,6 +33,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = SCRIPT_DIR.parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from clawbio.common.reproducibility import (
+    ReproCommand,
+    ReproPath,
+    write_checksums,
+    write_environment_yml,
+    write_portable_commands_sh,
+)
+from clawbio.common.textio import write_text_lf
 
 DISCLAIMER = (
     "ClawBio is a research and educational tool. It is not a medical device "
@@ -81,7 +95,7 @@ def _require_binaries() -> tuple[str, str]:
 
 def _run_cmd(cmd: list[str], cwd: Path, log: list[str], label: str) -> subprocess.CompletedProcess:
     """Run a subprocess command, log it, and handle errors."""
-    cmd_str = " ".join(str(c) for c in cmd)
+    cmd_str = shlex.join(cmd)
     log.append(cmd_str)
     print(f"  [{label}] {cmd_str}")
     result = subprocess.run(cmd, capture_output=True, text=True, cwd=str(cwd), timeout=600)
@@ -199,7 +213,8 @@ def run_step1(
         "--phenoFile", str(pheno_file),
         "--phenoCol", trait_name,
         "--bsize", str(bsize),
-        "--out", str(out_prefix),
+        # REGENIE embeds this prefix in a whitespace-delimited prediction list.
+        "--out", str(out_prefix.relative_to(work_dir)), "--use-relative-path",
     ]
     if trait_type == "bt":
         cmd.append("--bt")
@@ -247,7 +262,7 @@ def run_step2(
         "--out", str(out_prefix),
     ]
 
-    if bgen_file and bgen_file.exists():
+    if bgen_file is not None:
         cmd.extend(["--bgen", str(bgen_file)])
     else:
         cmd.extend(["--bed", str(bed_prefix)])
@@ -456,6 +471,7 @@ def generate_report(
     trait_type: str,
     demo: bool,
     input_label: str,
+    command: ReproCommand,
 ) -> None:
     """Generate all output files: report.md, result.json, tables/, reproducibility/."""
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -475,7 +491,7 @@ def generate_report(
         results, lead_variants, lambda_gc, qc_stats,
         output_dir, timestamp, trait_name, trait_type, demo,
     )
-    _write_reproducibility(output_dir, cmd_log, timestamp)
+    _write_reproducibility(output_dir, cmd_log, timestamp, command)
 
 
 def _write_summary_stats(results: list[GWASResult], path: Path) -> None:
@@ -605,16 +621,23 @@ def _write_result_json(
     )
 
 
-def _write_reproducibility(output_dir: Path, cmd_log: list[str], timestamp: str) -> None:
+def _input_arg(path: Path) -> str:
+    if path.is_relative_to(PROJECT_ROOT):
+        return '"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(PROJECT_ROOT).as_posix())
+    return shlex.quote(path.as_posix())
+
+
+def _write_reproducibility(
+    output_dir: Path, cmd_log: list[str], timestamp: str, command: ReproCommand,
+) -> None:
     repro_dir = output_dir / "reproducibility"
-    repro_dir.mkdir(exist_ok=True)
-    (repro_dir / "commands.sh").write_text(
-        "#!/usr/bin/env bash\n"
-        f"# GWAS Pipeline — reproducibility log\n"
-        f"# Generated: {timestamp}\n\n"
-        + "\n".join(cmd_log) + "\n",
-        encoding="utf-8",
+    write_portable_commands_sh(output_dir, command)
+    write_environment_yml(
+        output_dir, "clawbio-gwas", pip_deps=[],
+        conda_deps=["plink2>=2", "regenie>=3", "numpy>=1.24", "matplotlib-base>=3.7", "pyyaml"],
+        channels=["conda-forge", "bioconda"],
     )
+    write_text_lf(repro_dir / "tool_commands.log", "\n".join(cmd_log) + "\n")
 
     plink2 = _find_binary("plink2")
     regenie = _find_binary("regenie")
@@ -637,14 +660,27 @@ def _write_reproducibility(output_dir: Path, cmd_log: list[str], timestamp: str)
         "python": sys.version,
         "generated": timestamp,
     }
-    (repro_dir / "software_versions.json").write_text(
-        json.dumps(versions, indent=2), encoding="utf-8",
-    )
+    write_text_lf(repro_dir / "software_versions.json", json.dumps(versions, indent=2))
+    files = sorted(path for path in output_dir.rglob("*") if path.is_file())
+    write_checksums(files, output_dir, anchor=output_dir)
 
 
 # ---------------------------------------------------------------------------
 # Main pipeline
 # ---------------------------------------------------------------------------
+def _clean_replay(output_dir: Path) -> bool:
+    """Allow the executing script alone, never stale tool outputs or linked files."""
+    repro = output_dir / "reproducibility"
+    script = repro / "commands.sh"
+    return (
+        os.environ.get("GWAS_REPLAY_DIR") == str(output_dir)
+        and list(output_dir.iterdir()) == [repro]
+        and repro.is_dir() and not repro.is_symlink()
+        and list(repro.iterdir()) == [script]
+        and script.is_file() and not script.is_symlink() and script.stat().st_nlink == 1
+    )
+
+
 def run_pipeline(
     bed_prefix: Path,
     bgen_file: Path | None,
@@ -661,6 +697,17 @@ def run_pipeline(
     """Run the full GWAS pipeline: QC -> Step 1 -> Step 2 -> Post-GWAS."""
     plink2, regenie = _require_binaries()
     cmd_log: list[str] = []
+
+    # Native tools run inside the output directory. Resolve paths before changing cwd.
+    bed_prefix = bed_prefix.expanduser().absolute()
+    pheno_file = pheno_file.expanduser().absolute()
+    covar_file = covar_file.expanduser().absolute() if covar_file else None
+    bgen_file = bgen_file.expanduser().absolute() if bgen_file else None
+    if bgen_file is not None and not bgen_file.is_file():
+        raise FileNotFoundError(f"Requested BGEN file not found: {bgen_file}")
+    output_dir = output_dir.expanduser().resolve()
+    if output_dir.exists() and any(output_dir.iterdir()) and not _clean_replay(output_dir):
+        raise FileExistsError("Choose a fresh output directory to avoid mixing GWAS runs.")
 
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "figures").mkdir(exist_ok=True)
@@ -693,10 +740,27 @@ def run_pipeline(
     manhattan_plot(results, output_dir / "figures" / "manhattan.png")
     qq_plot(results, output_dir / "figures" / "qq_plot.png", lambda_gc)
 
+    if demo:
+        args = ["--demo"]
+    else:
+        args = ["--bed", _input_arg(bed_prefix), "--pheno", _input_arg(pheno_file),
+                "--trait-type", trait_type, "--trait", shlex.quote(trait_name)]
+        if bgen_file is not None:
+            args.extend(["--bgen", _input_arg(bgen_file)])
+        if covar_file:
+            args.extend(["--covar", _input_arg(covar_file)])
+    for flag in ("geno", "mind", "maf", "hwe", "ld_window", "ld_step", "ld_r2"):
+        args.extend(["--" + flag.replace("_", "-"), str(getattr(qc_params, flag))])
+    args.extend(["--step1-bsize", str(step1_bsize), "--step2-bsize", str(step2_bsize)])
+    args.extend(["--output", ReproPath(output_dir, "output_dir")])
+    command = ReproCommand(
+        Path(__file__).resolve().relative_to(PROJECT_ROOT), args,
+        preflight=['export GWAS_REPLAY_DIR="$OUTPUT_DIR"'],
+    )
     input_label = str(bed_prefix)
     generate_report(
         results, lead_variants, lambda_gc, qc_stats, output_dir,
-        cmd_log, trait_name, trait_type, demo, input_label,
+        cmd_log, trait_name, trait_type, demo, input_label, command,
     )
 
     print(f"[GWAS] Report written to: {output_dir / 'report.md'}")
@@ -726,6 +790,11 @@ def main() -> None:
     parser.add_argument("--maf", type=float, default=0.01, help="Minor allele frequency threshold")
     parser.add_argument("--hwe", type=float, default=1e-6, help="HWE p-value threshold")
 
+    parser.add_argument("--ld-window", type=int, default=QCParams.ld_window)
+    parser.add_argument("--ld-step", type=int, default=QCParams.ld_step)
+    parser.add_argument("--ld-r2", type=float, default=QCParams.ld_r2)
+    parser.add_argument("--step1-bsize", type=int, default=100)
+    parser.add_argument("--step2-bsize", type=int, default=200)
     args = parser.parse_args()
 
     if not args.output:
@@ -750,10 +819,11 @@ def main() -> None:
         trait_name = args.trait
 
     output_dir = Path(args.output)
-    if output_dir.exists() and any(output_dir.iterdir()):
-        print(f"WARNING: Output directory '{output_dir}' is not empty.", file=sys.stderr)
 
-    qc_params = QCParams(geno=args.geno, mind=args.mind, maf=args.maf, hwe=args.hwe)
+    qc_params = QCParams(
+        geno=args.geno, mind=args.mind, maf=args.maf, hwe=args.hwe,
+        ld_window=args.ld_window, ld_step=args.ld_step, ld_r2=args.ld_r2,
+    )
 
     print(f"[GWAS] Starting pipeline ({'demo' if args.demo else 'live'} mode)")
     print(f"[GWAS] Trait: {trait_name} ({'binary' if trait_type == 'bt' else 'quantitative'})")
@@ -767,6 +837,8 @@ def main() -> None:
         trait_name=trait_name,
         output_dir=output_dir,
         qc_params=qc_params,
+        step1_bsize=args.step1_bsize,
+        step2_bsize=args.step2_bsize,
         demo=args.demo,
     )
 

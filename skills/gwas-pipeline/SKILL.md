@@ -107,6 +107,18 @@ python clawbio.py run gwas-pipe --demo
 
 Expected output: A full GWAS report on REGENIE's official 500-sample, 1000-variant example dataset with binary trait Y1, including QC summary, REGENIE Step 1/2 output, Manhattan plot, QQ plot with lambda GC, and reproducibility bundle.
 
+## Replay
+
+Use a fresh output directory for each run. To replay, copy only
+`reproducibility/commands.sh` into the same layout in a new directory. Set
+`CLAWBIO_ROOT` to the checkout and run the copy with Bash using the dependencies
+in `reproducibility/environment.yml`. External inputs must remain accessible at
+their recorded paths. A missing requested BGEN file stops the run before QC.
+Omit `--bgen` to use BED for Step 2. The script preserves QC, LD pruning and step block sizes.
+Run `sha256sum -c reproducibility/checksums.sha256` from the output directory.
+The manifest covers generated files, including intermediate genotype files.
+Keep these files and the audit log private when processing sensitive data.
+
 ## Dependencies
 
 **Required** (external binaries):
@@ -123,7 +135,7 @@ Install via conda: `CONDA_SUBDIR=osx-64 conda create -n clawbio-gwas -c conda-fo
 
 - **Local-first**: All computation runs locally via PLINK2/REGENIE subprocesses
 - **Disclaimer**: Every report includes the ClawBio medical disclaimer
-- **Audit trail**: Every PLINK2/REGENIE command logged to `reproducibility/commands.sh`
+- **Audit trail**: Every PLINK2/REGENIE command logged to `reproducibility/tool_commands.log`
 - **No hallucinated science**: All QC thresholds trace to Anderson et al. 2010 / REGENIE documentation
 
 ## Integration with Bio Orchestrator
