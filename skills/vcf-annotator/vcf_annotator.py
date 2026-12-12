@@ -547,7 +547,7 @@ def main() -> None:
     except ModuleNotFoundError as exc:
         if exc.name != "yaml":
             raise
-        parser.error("PyYAML is required for skill metadata. Install it with python -m pip install PyYAML.")
+        return parser.error("PyYAML is required for skill metadata. Install it with python -m pip install PyYAML.")
 
     output_dir = Path(args.output)
 
