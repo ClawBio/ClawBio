@@ -185,6 +185,10 @@ def generate_report(snp_calls, risk_scores, snp_panel, output_dir, figures=True,
     # ── Per-Domain Sections ───────────────────────────────────────────────────
     lines.append("## Detailed Findings by Nutrient Domain")
     lines.append("")
+    # An agent explaining results reads this report: keep per-SNP genotypes in tables/ only.
+    lines += ["Per-SNP genotypes are in `tables/nutrigx_snps.tsv`, not here, "
+              + "so an AI agent reading this report does not receive them.", ""]
+    snp_rows = []
 
     for domain, data in sorted(risk_scores.items(), key=lambda x: -(x[1]["score"] or 0)):
         label = DOMAIN_LABELS.get(domain, domain)
@@ -205,20 +209,14 @@ def generate_report(snp_calls, risk_scores, snp_panel, output_dir, figures=True,
         ]
 
         if data["contributing_snps"]:
-            lines += [
-                "| Gene | rsID | Genotype | Risk Alleles | Effect |",
-                "|------|------|----------|:------------:|--------|",
-            ]
             for s in data["contributing_snps"]:
                 # dominant_protective SNPs score 0.0 when a protective copy is present; label the call, not the risk allele
                 protective = panel_index[s["rsid"]].get("protective_direction")
                 direction = protective if protective and s["raw_score"] == 0 else s["effect_direction"]
-                effect = direction.replace("_", " ").title()
-                lines.append(
-                    f"| {s['gene']} | {s['rsid']} | `{safe_display_genotype(s['genotype'])}` "
-                    f"| {s['risk_count']}/2 | {effect} |"
-                )
-            lines.append("")
+                snp_rows.append([s["rsid"], label, s["gene"], safe_display_genotype(s["genotype"]),
+                                 f"{s['risk_count']}/2", direction.replace("_", " ").title()])
+            n = len(data["contributing_snps"])
+            lines += [f"{n} SNP{'s' if n != 1 else ''} genotyped.", ""]
 
         lines += [
             "**Recommendation**",
@@ -263,6 +261,10 @@ def generate_report(snp_calls, risk_scores, snp_panel, output_dir, figures=True,
     report_text = "\n".join(lines)
     report_path = output_dir / "nutrigx_report.md"
     safe_write_text(report_path, report_text)
+    tables = Path(output_dir) / "tables"
+    tables.mkdir(parents=True, exist_ok=True)
+    header = ["rsid", "domain", "gene", "genotype", "risk_alleles", "effect"]
+    safe_write_text(tables / "nutrigx_snps.tsv", "".join("\t".join(r) + "\n" for r in [header, *snp_rows]))
 
     if figures:
         _generate_figures(risk_scores, output_dir)
