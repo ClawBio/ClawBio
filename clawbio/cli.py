@@ -51,10 +51,11 @@ _INSTALLED = (_PKG_DIR / "skills").is_dir()
 CLAWBIO_DIR = _PKG_DIR if _INSTALLED else _PKG_DIR.parent
 SKILLS_DIR = CLAWBIO_DIR / "skills"
 EXAMPLES_DIR = CLAWBIO_DIR / "examples"
-# Read-only package data must never be written to once installed; route output
-# and patient profiles to the current working directory in that case.
+# Read-only package data must never be written to once installed; route demo
+# output and patient profiles to the current working directory in that case.
 _WRITE_ROOT = Path.cwd() if _INSTALLED else CLAWBIO_DIR
 DEFAULT_OUTPUT_ROOT = _WRITE_ROOT / "output"
+DEFAULT_RUN_OUTPUT_ROOT = Path.home() / "work" / "clawbio"
 PROFILES_DIR = _WRITE_ROOT / "profiles"
 
 # Python binary — use the same interpreter that launched the ClawBio CLI
@@ -1882,7 +1883,8 @@ def _run_skill(
         out_dir = Path(output_dir).expanduser().resolve()
     else:
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        out_dir = DEFAULT_OUTPUT_ROOT / f"{skill_name}_{ts}"
+        root = DEFAULT_OUTPUT_ROOT if demo else DEFAULT_RUN_OUTPUT_ROOT
+        out_dir = root / f"{skill_name}_{ts}"
     if sandbox and out_dir:
         refusal = _sandbox_output_refusal(skill_name, out_dir)
         if refusal:
@@ -2175,7 +2177,7 @@ def _run_full_profile(
         out_dir = Path(output_dir).expanduser().resolve()
     else:
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        out_dir = DEFAULT_OUTPUT_ROOT / f"full_profile_{ts}"
+        out_dir = DEFAULT_RUN_OUTPUT_ROOT / f"full_profile_{ts}"
     if sandbox:
         refusal = _sandbox_output_refusal("full-profile", out_dir)
         if refusal:
@@ -3342,7 +3344,8 @@ def main():
         output_dir = args.output_dir
         if args.sealed and not output_dir:
             # Summary-mode skills print instead of writing a report, and sealed output drops stdout.
-            output_dir = str(DEFAULT_OUTPUT_ROOT / f"{args.skill}_{datetime.now():%Y%m%d_%H%M%S}")
+            root = DEFAULT_OUTPUT_ROOT if args.demo else DEFAULT_RUN_OUTPUT_ROOT
+            output_dir = str(root / f"{args.skill}_{datetime.now():%Y%m%d_%H%M%S}")
 
         with ExitStack() as stack:
             if args.sealed:
