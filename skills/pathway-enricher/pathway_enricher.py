@@ -700,8 +700,8 @@ def main(argv: list[str] | None = None) -> int:
             repro_cmd = ReproCommand(
                 script_path=skill_script,
                 args=[
-                    "--input", input_arg,
-                    "--output", str(output_dir),
+                    *(["--demo"] if args.demo else ["--input", ReproPath(args.input.resolve(), anchor="repo_root")]),
+                    "--output", ReproPath(output_dir, anchor="output_dir"),
                     "--databases", *database_keys,
                 ],
                 comment="Pathway Enricher reproducibility command",
