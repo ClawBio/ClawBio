@@ -486,7 +486,7 @@ def test_plain_phewas_still_routes_to_gwas_lookup():
 class TestCliContractAndContainment:
     """Regression tests for issue #1145 (no-match exit code, default --output, path containment)."""
 
-    def test_no_match_exits_zero_and_writes_structured_result(self, tmp_path):
+    def test_no_match_exits_one_and_writes_structured_result(self, tmp_path):
         import json as _json
         import subprocess as _sp
         import sys as _sys
@@ -502,7 +502,9 @@ class TestCliContractAndContainment:
             text=True,
             check=False,
         )
-        assert proc.returncode == 0, proc.stderr
+        assert proc.returncode == 1, proc.stderr
+        assert "Traceback" not in proc.stderr
+        assert "Could not determine skill" in proc.stdout
         result_path = out_dir / "result.json"
         assert result_path.exists()
         payload = _json.loads(result_path.read_text(encoding="utf-8"))
@@ -526,7 +528,7 @@ class TestCliContractAndContainment:
             text=True,
             check=False,
         )
-        assert proc.returncode == 0, proc.stderr
+        assert proc.returncode == 1, proc.stderr
         assert list(workdir.iterdir()) == []
 
     def test_skill_dir_containment_rejects_sibling_prefix(self, tmp_path):

@@ -865,9 +865,8 @@ def main() -> None:
     if not skill:
         print(f"Could not determine skill for input: {args.input}")
         print("Available skills:", ", ".join(list_available_skills()))
-        # Emit structured JSON result for harness consumption and exit 0.
-        # A no-match is a valid outcome (not a crash), especially when the
-        # requested provider (e.g. flock) is unavailable.
+        # Emit structured JSON result for callers/harnesses and exit 1
+        # to signal an unroutable input cleanly without crashing.
         no_match_result = {
             "input": args.input,
             "detected_skill": None,
@@ -884,7 +883,7 @@ def main() -> None:
             data=no_match_result,
         )
         print(json.dumps(no_match_result, indent=2))
-        sys.exit(0)
+        sys.exit(1)
 
     # Check skill exists
     skill_dir = (SKILLS_DIR / skill).resolve()
