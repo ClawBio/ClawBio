@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from clawbio.common.tests import replay
 from hypothesis import example, given, settings, strategies as st
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -387,7 +388,7 @@ def test_cli_demo_names_the_encoding_of_its_text_files(tmp_path):
 
 def test_cli_writes_text_outputs_as_utf8_with_lf(tmp_path):
     # Σ is not in cp1252, the code page of English and Western European Windows.
-    # report.md repeats the input path, and commands.sh both paths.
+    # External inputs retain their path. The destination follows the script.
     input_path = tmp_path / "in_Σ" / DEMO_FIXTURE.name
     input_path.parent.mkdir()
     shutil.copyfile(DEMO_FIXTURE, input_path)
@@ -398,6 +399,7 @@ def test_cli_writes_text_outputs_as_utf8_with_lf(tmp_path):
     assert proc.returncode == 0, proc.stderr
     for name in [
         "report.md",
+        "result.json",
         "tables/clock_metadata.json",
         "reproducibility/commands.sh",
         "reproducibility/environment.yml",
@@ -406,5 +408,79 @@ def test_cli_writes_text_outputs_as_utf8_with_lf(tmp_path):
         assert b"\r" not in (out_dir / name).read_bytes(), name
     assert str(input_path).encode("utf-8") in (out_dir / "report.md").read_bytes()
     commands = (out_dir / "reproducibility" / "commands.sh").read_bytes()
-    assert str(input_path).encode("utf-8") in commands
-    assert str(out_dir).encode("utf-8") in commands
+    assert input_path.as_posix().encode("utf-8") in commands
+    assert str(out_dir).encode("utf-8") not in commands
+    assert b'"$OUTPUT_DIR"' in commands
+
+@pytest.mark.slow
+@pytest.mark.parametrize("demo", [True, False], ids=["demo", "local"])
+def test_moved_clock_replay(tmp_path, monkeypatch, demo):
+    cache = tmp_path / "cache" / "proteomics-clock"
+    cache.mkdir(parents=True)
+    monkeypatch.setenv("CLAWBIO_CACHE", str(cache.parent))
+    for generation in ("gen1", "gen2"):
+        model = cache / f"Heart_{generation}_fold2.csv"
+        model.write_text("Intercept,BMP10\n0,1\n10,2\n", encoding="utf-8")
+        model.with_suffix(".csv.sha256").write_text(hashlib.sha256(model.read_bytes()).hexdigest())
+
+    original = tmp_path / "initial run"
+    moved = tmp_path / "moved run"
+    source = DEMO_FIXTURE
+    args = ["--demo", "--verbose"]
+    if not demo:
+        source = tmp_path / "study $one's Σ.csv.gz"
+        shutil.copyfile(DEMO_FIXTURE, source)
+        args = ["--input", source.name, "--age-column", "age $years", "--no-convert-mortality"]
+    generation = "gen2" if demo else "both"
+    args += ["--organs", "Heart", "--fold", "2", "--generation", generation, "--output", original.name]
+    proc = subprocess.run([sys.executable, str(SKILL_DIR / "proteomics_clock.py"), *args],
+                          cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout[proc.stdout.index("{"):]) == {
+        "input": str(source) if demo else source.name,
+        "output_dir": original.name,
+        "n_samples": 20,
+        "clocks_found": ["Heart"] if demo else ["Heart", "Heart"],
+    }
+    report = (original / "report.md").read_text(encoding="utf-8")
+    assert ("converted to years" if demo else "reported in log-hazard units") in report
+    if demo:
+        assert "--verbose" in (original / "reproducibility/commands.sh").read_text(encoding="utf-8")
+    original.rename(moved)
+
+    # The report clock can cross a minute boundary. Verify its raw hash before comparison.
+    verify = replay._verified_outputs
+
+    def verify_report(output):
+        files = verify(output)
+        report = (output / "report.md").read_text(encoding="utf-8")
+        files["report.md"] = "".join(
+            line for line in report.splitlines(keepends=True) if not line.startswith("**Date**:")
+        )
+        return files
+
+    monkeypatch.setattr(replay, "_verified_outputs", verify_report)
+    replay.assert_replay(moved)
+    assert not original.exists()
+    result = json.loads((moved / "result.json").read_text(encoding="utf-8"))
+    assert result["input_checksum"] == "sha256:" + hashlib.sha256(source.read_bytes()).hexdigest()
+    assert result["summary"]["n_samples"] == 20
+    assert result["data"]["age_column"] == ("age" if demo else "age $years")
+    assert result["data"]["fold"] == 2
+    values = pd.read_csv(source)["BMP10"]
+    assert result["data"]["generation"] == generation
+    assert result["data"]["coefficient_sha256"] == {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in cache.glob("*.csv") if not demo or "gen2" in path.name
+    }
+    if not demo:
+        gen1 = pd.read_csv(moved / "tables/predictions_gen1.csv")
+        np.testing.assert_allclose(gen1["Heart"], 10 + 2 * values)
+        gen2 = pd.read_csv(moved / "tables/predictions_gen2.csv")
+        np.testing.assert_allclose(gen2["Heart"], 2 * values)
+    script = moved / "reproducibility/commands.sh"
+    assert str(original) not in script.read_text(encoding="utf-8")
+    rerun = subprocess.run(["bash", str(script)], cwd=tmp_path, capture_output=True, text=True,
+                           env=dict(os.environ, CLAWBIO_ROOT=str(SKILL_DIR.parents[1]), PYTHON=sys.executable))
+    assert rerun.returncode != 0
+    assert "not empty" in rerun.stderr
