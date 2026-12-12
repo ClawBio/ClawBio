@@ -1688,6 +1688,7 @@ def render_markdown_report(
     header = generate_report_header(
         title="ClawBio Differential Visualisation Report",
         skill_name="diffviz",
+        skill_version=VERSION,
         input_files=bundle.input_files,
         extra_metadata=metadata,
     )
