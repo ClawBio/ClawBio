@@ -3593,6 +3593,49 @@
       "data_license": ""
     },
     {
+      "name": "pgx-prescription-checker",
+      "cli_alias": "pgxrx",
+      "description": "Drug-gene check at prescribing. Takes the drug the doctor is about to prescribe and the patient's genotypes (a raw genotype file called locally with pharmgx-reporter, or stored results in a patient JSON) and checks the pair against CPIC: the level A or B gene pairs for the drug and CPIC's recommendation text for the patient's phenotype. Hand-checked rules add tiers for clopidogrel, codeine, HLA-B and phenoconversion (a current medicine that blocks the same enzyme). Drug-drug interactions are left to prescription-checker. Returns tiered findings and CDS Hooks cards.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run pgxrx --demo",
+      "dependencies": [
+        "python>=3.10"
+      ],
+      "tags": [
+        "pharmacogenomics",
+        "drug-gene-interactions",
+        "phenoconversion",
+        "prescribing-safety",
+        "CDS-Hooks",
+        "CPIC"
+      ],
+      "trigger_keywords": [
+        "drug-gene interaction",
+        "pharmacogenomic prescription check",
+        "phenoconversion",
+        "is this drug safe for their genotype",
+        "CYP2C19 clopidogrel",
+        "HLA-B abacavir"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
       "name": "pharmgx-reporter",
       "cli_alias": "pharmgx",
       "description": "Pharmacogenomic report from DTC genetic data (23andMe/AncestryDNA) — 12 genes, 31 SNPs, 51 drugs",
