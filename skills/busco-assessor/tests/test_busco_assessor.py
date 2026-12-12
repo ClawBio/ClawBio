@@ -5,7 +5,10 @@ Run: pytest skills/busco-assessor/tests/ -v
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -323,7 +326,6 @@ class TestWriteReproducibility:
         args = _make_args(demo=True, output=str(tmp_path))
         write_reproducibility_bundle(
             tmp_path,
-            cmd=["busco", "-i", "demo.fna", "-m", "genome"],
             args=args,
             input_path=None,
             is_demo=True,
@@ -336,7 +338,6 @@ class TestWriteReproducibility:
         args = _make_args(demo=True, output=str(tmp_path))
         write_reproducibility_bundle(
             tmp_path,
-            cmd=["busco", "-i", "demo.fna", "-m", "genome"],
             args=args,
             input_path=None,
             is_demo=True,
@@ -349,7 +350,6 @@ class TestWriteReproducibility:
         args = _make_args(demo=True, output=str(tmp_path))
         write_reproducibility_bundle(
             tmp_path,
-            cmd=["busco", "-i", "demo.fna", "-m", "genome"],
             args=args,
             input_path=None,
             is_demo=True,
@@ -684,6 +684,24 @@ class TestRunDemoLive:
         assert (tmp_path / "reproducibility" / "commands.sh").exists()
         assert (tmp_path / "reproducibility" / "environment.yml").exists()
 
+    def test_live_replay_rejects_changed_score_source_or_lineage(self, tmp_path, monkeypatch):
+        args = _make_args(demo_live=True, output=str(tmp_path))
+        monkeypatch.setattr("busco_assessor.download_and_decompress", self._setup_mock_download(tmp_path))
+        monkeypatch.setattr("busco_assessor.ncbi_taxonomy_lookup", lambda _: [])
+        monkeypatch.setattr("busco_assessor.check_busco", lambda: False)
+        run_demo_live(args)
+        script = (tmp_path / "reproducibility/commands.sh").read_text()
+        context = script.split("export CLAWBIO_BUSCO_REPLAY=")[1].splitlines()[0]
+        assert context.startswith("synthetic:")
+        monkeypatch.setenv("CLAWBIO_BUSCO_REPLAY", context)
+        monkeypatch.setattr("busco_assessor.check_busco", lambda: True)
+        with pytest.raises(RuntimeError, match="Live demo replay requires"):
+            run_demo_live(args)
+        monkeypatch.setattr("busco_assessor.check_busco", lambda: False)
+        monkeypatch.setattr("busco_assessor.infer_lineage", lambda _: ("--lineage", "other"))
+        with pytest.raises(RuntimeError, match="Live demo replay requires"):
+            run_demo_live(args)
+
     def test_run_demo_live_report_contains_mito_note(self, tmp_path):
         args = _make_args(demo=False, output=str(tmp_path))
         fake_dl = self._setup_mock_download(tmp_path)
@@ -793,7 +811,6 @@ ATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC
 """, 'report.md': """\
 # BUSCO Assessor Report
 
-**Date**: <TIMESTAMP> UTC
 **Mode**: genome (demo)
 **Lineage**: bacteria_odb12
 **Input**: <OUTPUT_DIR>/demo_assembly.fna
@@ -843,6 +860,7 @@ Duplication rate of 2.1% is within expected range.
  'score_string': 'C:95.2%[S:93.1%,D:2.1%],F:2.3%,M:2.5%,n:124',
  'lineage': 'bacteria_odb12',
  'mode': 'genome',
+ 'completed_at': '<TIMESTAMP>',
  'run_parameters': {'input': '<OUTPUT_DIR>/demo_assembly.fna',
                     'output': '<OUTPUT_DIR>',
                     'demo': True,
@@ -856,3 +874,51 @@ Duplication rate of 2.1% is within expected range.
                     'cpu': IsPositiveInt,
                     'download_path': None,
                     'organism': None}}})
+
+def test_demo_replay(tmp_path):
+    output = tmp_path / "demo output"
+    run_demo(_make_args(demo=True, output=str(output), cpu=2))
+    expected = json.loads((output / "result.json").read_text())
+    (output / "report.md").unlink()
+    (output / "result.json").unlink()
+    env = dict(os.environ, CLAWBIO_ROOT=str(SKILL_DIR.parents[1]), PYTHON=sys.executable)
+    replay = subprocess.run(["bash", str(output / "reproducibility/commands.sh")],
+                            cwd=tmp_path, env=env, capture_output=True, text=True, timeout=180)
+    assert replay.returncode == 0, replay.stderr
+    observed = json.loads((output / "result.json").read_text())
+    for result in (expected, observed):
+        result.pop("completed_at", None)
+    assert observed == expected
+    assert (output / "report.md").stat().st_size > 0
+    manifest = output / "reproducibility/checksums.sha256"
+    assert set(manifest.read_text().splitlines()) == {
+        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(output).as_posix()}"
+        for path in output.rglob("*") if path.is_file() and path != manifest
+    }
+
+
+@pytest.mark.parametrize("live", [True, False])
+def test_replay_preserves_input_mode_and_options(tmp_path, live, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "local data").mkdir()
+    fasta = tmp_path / "my assembly.fna"
+    args = _make_args(demo_live=live, lineage="bacteria_odb12" if live else "local data", cpu=3,
+                      download_path=str(tmp_path / "datasets here"))
+    write_reproducibility_bundle(tmp_path, args=args, input_path=fasta, is_demo=live)
+    # Print one argument per line instead of downloading data or starting BUSCO.
+    shim = tmp_path / "show args"
+    shim.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+    shim.chmod(0o700)
+    env = dict(os.environ, CLAWBIO_ROOT=str(SKILL_DIR.parents[1]), PYTHON=str(shim))
+    result = subprocess.run(["bash", str(tmp_path / "reproducibility/commands.sh")],
+                            cwd=tmp_path, env=env, capture_output=True, text=True, check=True)
+    argv = result.stdout.splitlines()
+    assert ("--demo-live" in argv) == live
+    assert "--demo" not in argv
+    assert ("--input" in argv) != live
+    if not live:
+        assert argv[argv.index("--input") + 1] == str(fasta.resolve())
+    expected = args.lineage if live else str((tmp_path / "local data").resolve())
+    assert argv[argv.index("--lineage") + 1] == expected
+    assert argv[argv.index("--download-path") + 1] == str((tmp_path / "datasets here").resolve())
+    assert argv[argv.index("--cpu") + 1] == "3"
