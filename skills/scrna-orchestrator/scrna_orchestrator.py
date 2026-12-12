@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shlex
 import sys
 from datetime import datetime, timezone
@@ -540,6 +541,21 @@ def run_markers(adata, top_markers: int = 10):
     return adata, markers_all, markers_top
 
 
+def _contrast_caveat(columns: pd.Index) -> str:
+    caveat = (
+        "Unit of replication: cells. Cells from the same donor are not independent replicates "
+        "(pseudoreplication). Use the Wilcoxon p-values only for exploratory marker rankings. "
+        "They do not establish differential expression between conditions."
+    )
+    candidates = [
+        f"`{name}`" for name in columns
+        if re.fullmatch(r"(donor|sample|patient|subject|individual)([_. -]?(id|name))?|orig[._]ident", str(name), re.I)
+    ]
+    if candidates:
+        caveat += " Possible donor or sample columns to verify: " + ", ".join(candidates) + "."
+    return caveat
+
+
 def _empty_contrast_summary(*, groupby: str = "", clusterby: str = "") -> dict[str, Any]:
     return {
         "requested": False,
@@ -1060,6 +1076,7 @@ def render_report(
     doublet_summary: dict[str, Any] | None = None,
     annotation_table: pd.DataFrame | None = None,
     annotation_info: dict[str, Any] | None = None,
+    contrast_caveat: str | None = None,
 ) -> Path:
     """Create markdown report.md."""
     input_files = [Path(path) for path in input_source["files"]] if input_source else []
@@ -1135,6 +1152,9 @@ def render_report(
                 f"- Cluster `{row.cluster}` -> **{row.predicted_cell_type}** "
                 f"(support={row.support_fraction:.2f}, mean_confidence={row.mean_confidence:.2f})"
             )
+
+    if contrast_caveat:
+        lines.extend(["", f"> **Contrast interpretation** — {contrast_caveat}"])
 
     dataset_summary = contrast_summaries["dataset"]
     within_summary = contrast_summaries["within_cluster"]
@@ -1494,6 +1514,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         "annotation_model": args.annotation_model,
         "graph_basis": latent_context["graph_basis"],
     }
+    contrast_caveat = _contrast_caveat(adata.obs.columns) if contrast_request else None
     report_path = render_report(
         output_dir=output_dir,
         input_path=input_path,
@@ -1509,6 +1530,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         figure_paths=figure_paths,
         n_cells_analyzed=n_cells_analyzed,
         contrast_summaries=contrast_summaries,
+        contrast_caveat=contrast_caveat,
         doublet_summary=doublet_summary,
         annotation_table=annotation_table,
         annotation_info=annotation_info,
@@ -1548,6 +1570,8 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         "counts_layer": latent_context["counts_layer"],
         "disclaimer": DISCLAIMER,
     }
+    if contrast_caveat:
+        data["contrast_caveat"] = contrast_caveat
     data["contrasts"] = {
         "dataset": {
             **contrast_summaries["dataset"],
