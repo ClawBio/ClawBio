@@ -13,15 +13,24 @@ import argparse
 import json
 import os
 import re
+import shlex
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
+from urllib.parse import urlsplit
 
 import requests
 
-from clawbio.gi.gi_client import Client, FastaError, GIError, read_fasta
+from clawbio.common.reproducibility import (
+    ReproCommand,
+    ReproPath,
+    write_checksums,
+    write_environment_yml,
+    write_portable_commands_sh,
+)
+from clawbio.gi.gi_client import DEFAULT_BASE_URL, Client, FastaError, GIError, read_fasta
 
 DISCLAIMER = (
     "ClawBio is a research and educational tool. It is not a medical "
@@ -360,28 +369,37 @@ def _summarize(task: str, body: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
-def _write_report(task: str, summary: Dict[str, Any], body: Dict[str, Any], output_dir: Path, input_path: Path, sequence_name: str, sequence_length: int, elapsed_ms: float, rate_limit: Optional[Dict[str, str]] = None) -> None:
+def _write_report(
+    task: str, summary: Dict[str, Any], body: Dict[str, Any], output_dir: Path,
+    input_path: Path, sequence_name: str, sequence_length: int, elapsed_ms: float,
+    rate_limit: Optional[Dict[str, str]] = None, api_base: str = DEFAULT_BASE_URL,
+) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     # ``rate_limit`` is the response's own RateLimit-* headers, which every
     # gi SKILL.md tells the reader to consult for the live per-key allowance
     # and which nothing here used to keep: the parsed body does not carry
     # them, so writing only ``full_response`` discarded them.
     (output_dir / "result.json").write_text(json.dumps(
-        {"summary": summary, "full_response": body, "rate_limit": rate_limit or {}},
+        {
+            "summary": summary, "full_response": body, "rate_limit": rate_limit or {},
+            "skill": f"gi-{task}", "skill_version": "0.1.0", "api_base_url": api_base,
+            "completed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        },
         indent=2,
     ))
 
     meta = _as_obj(body.get("meta"), "meta")
     model = summary.get("model") or "—"
+    inference = meta.get("inference_time_ms")
+    timing = f"{inference:.0f} ms" if isinstance(inference, (float, int)) else "unavailable"
     lines = [
         f"# gi-{task} report",
         "",
         f"- **Sequence**: `{sequence_name}` ({sequence_length:,} bp)",
-        f"- **Input file**: `{input_path}`",
+        f"- **Input file**: `{input_path.name}`",
         f"- **Model**: `{model}`",
-        f"- **Inference time**: {meta.get('inference_time_ms', elapsed_ms):.0f} ms",
+        f"- **Inference time**: {timing}",
         f"- **Request ID**: `{meta.get('request_id', '—')}`",
-        f"- **Generated**: {datetime.now(timezone.utc).isoformat(timespec='seconds')}",
         "",
         "## Headline result",
         "",
@@ -461,12 +479,14 @@ def _write_report(task: str, summary: Dict[str, Any], body: Dict[str, Any], outp
         "",
         "## Reproducibility",
         "",
-        f"- `reproducibility/command.sh` — exact invocation",
+        "- `reproducibility/commands.sh` — rerun with GI_API_KEY set. This sends a new request.",
+        "- `reproducibility/environment.yml` — Python dependencies",
+        "- `reproducibility/checksums.sha256` — verify the saved outputs",
         f"- `result.json` — the full `{{data, meta}}` response, the summary this report was built from, and the `RateLimit-*` headers that response carried",
         "",
         "## API",
         "",
-        f"`POST /v1/tasks/{task}/predict` on `https://api.genomicintelligence.ai` — see <https://docs.genomicintelligence.ai>.",
+        f"`POST /v1/tasks/{task}/predict` on `{api_base or 'GI_BASE_URL'}` — see <https://docs.genomicintelligence.ai>.",
         "",
         "---",
         "",
@@ -475,19 +495,42 @@ def _write_report(task: str, summary: Dict[str, Any], body: Dict[str, Any], outp
     ]
     (output_dir / "report.md").write_text("\n".join(lines))
 
-    repro = output_dir / "reproducibility"
-    repro.mkdir(exist_ok=True)
-    cmd = f"python skills/gi-{task}/gi_{task.replace('-', '_')}.py --input {input_path} --output {output_dir}\n"
-    (repro / "command.sh").write_text("#!/usr/bin/env bash\nset -euo pipefail\n" + cmd)
-    (repro / "command.sh").chmod(0o755)
-    (repro / "environment.json").write_text(json.dumps({
-        "skill": f"gi-{task}",
-        "skill_version": "0.1.0",
-        "api_base_url": os.environ.get("GI_BASE_URL", "https://api.genomicintelligence.ai"),
-        "model": summary.get("model"),
-        "request_id": meta.get("request_id"),
-        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    }, indent=2))
+
+def _write_bundle(task: str, args: argparse.Namespace, input_path: Path, api_base: str) -> None:
+    """Record the CLI request without serializing credentials or the sequence."""
+    output = args.output
+    # Quote each literal ourselves: the shared writer accepts shell fragments.
+    options = []
+    if args.demo or args.input_file is None:
+        options.append("--demo")
+    else:
+        path = input_path.absolute()
+        root = Path(__file__).resolve().parents[2]
+        if path.is_relative_to(root):
+            source = '"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(root).as_posix())
+        else:
+            source = shlex.quote(str(path))
+        options.extend(["--input", source])
+    if args.model:
+        options.append(shlex.quote(f"--model={args.model}"))
+    if task == "expression":
+        if args.description is not None:
+            options.append(shlex.quote(f"--description={args.description}"))
+        if args.tss_index is not None:
+            options.extend(["--tss-index", str(args.tss_index)])
+
+    command = ReproCommand(
+        Path(f"skills/gi-{task}/gi_{task}.py"),
+        [*options, "--output", ReproPath(output, "output_dir")],
+    )
+    if api_base:
+        command.args.extend(["--base-url", shlex.quote(api_base)])
+    else:
+        command.preflight.append(': "${GI_BASE_URL:?Set GI_BASE_URL to the original private endpoint}"')
+    script = write_portable_commands_sh(output, command)
+    recipe = write_environment_yml(output, f"clawbio-gi-{task}", ["requests", "PyYAML"])
+    write_checksums([output / "report.md", output / "result.json", script, recipe],
+                    output, anchor=output)
 
 
 def run_skill(*, task: str, demo_path: Path, async_mode: bool = False, default_model: Optional[str] = None, default_options: Optional[Dict[str, Any]] = None) -> int:
@@ -588,7 +631,15 @@ def run_skill(*, task: str, demo_path: Path, async_mode: bool = False, default_m
         summary = _summarize(task, body)
         # getattr because gi_runner.Client is the monkeypatch seam the suites
         # replace, and a test double is not obliged to carry the attribute.
-        _write_report(task, summary, body, args.output, input_path, sequence_name, len(sequence), elapsed_ms, rate_limit=getattr(client, "last_rate_limit", None))
+        endpoint = (args.base_url or os.getenv("GI_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+        url = urlsplit(endpoint)
+        # A path, query or userinfo may contain credentials. Do not serialize it.
+        api_base = "" if url.username is not None or url.path or url.query or url.fragment else endpoint
+        _write_report(
+            task, summary, body, args.output, input_path, sequence_name, len(sequence),
+            elapsed_ms, rate_limit=getattr(client, "last_rate_limit", None), api_base=api_base,
+        )
+        _write_bundle(task, args, input_path, api_base)
     except ResponseShapeError as e:
         print(f"[gi-{task}] unexpected API response shape: {e}", file=sys.stderr)
         return 2
