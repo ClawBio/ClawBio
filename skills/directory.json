@@ -345,6 +345,29 @@
       ]
     },
     {
+      "name": "carml-fit-check",
+      "slug": "carml-fit-check",
+      "license": "MIT",
+      "description": "Screen and rank published polygenic scores (PGS Catalog scoring files) for a target population before any genotype is scored, using public allele frequencies. Reports signal kept (variance ratio), dead weight (score weight on variants rare in the population), frequency coverage, optional cohort harmonisation against a .bim, and a GREEN / AMBER / RED verdict per score and population. Built for underrepresented populations with no local genotype data yet.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "which polygenic score fits my population",
+        "CARML fit check",
+        "is this PRS suitable for African / Middle Eastern / South Asian populations",
+        "rank polygenic scores for a population",
+        "dead weight polygenic score",
+        "PGS transferability screen"
+      ],
+      "tags": [
+        "polygenic-score",
+        "prs",
+        "transferability",
+        "underrepresented-populations",
+        "allele-frequency",
+        "pgs-catalog"
+      ]
+    },
+    {
       "name": "cell-detection",
       "slug": "cell-detection",
       "license": "MIT",
