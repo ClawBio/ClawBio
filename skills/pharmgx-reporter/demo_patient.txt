@@ -62,8 +62,3 @@ rs116855232	13	48611703	CC
 rs762551	15	75041917	AC
 # CYP1A2 - rs2069514 *1C (ref: no variant)
 rs2069514	15	75044934	GG
-#
-# MTHFR - rs1801133 C677T (ref on fwd strand: GG → gene-strand CC → Normal)
-rs1801133	1	11856378	GG
-# MTHFR - rs1801131 A1298C (het on fwd strand: GT → gene-strand AC → Intermediate Activity)
-rs1801131	1	11854476	GT
