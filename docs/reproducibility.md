@@ -117,6 +117,30 @@ When a skill was originally run with user-supplied files or directories:
 
 This matters for `multiqc-reporter` because non-demo runs depend on the original QC directories, and MultiQC itself must be installed before replay.
 
+## Test a generated bundle
+
+For a deterministic offline skill, run its demo in a fresh pytest directory
+and pass that directory to the shared check. For example, after the demo
+has written its outputs:
+
+```python
+from clawbio.common.tests.replay import assert_replay
+
+assert_replay(tmp_path / "demo output")
+```
+
+Use a disposable directory. The check moves the original aside, copies only
+`reproducibility/commands.sh` back, and runs it with Bash from an unrelated
+directory. Both runs must have a report, result JSON, environment recipe and
+replay command. The manifest must cover every file except itself. Outputs
+must match byte for byte except for JSON formatting and the top-level
+`completed_at` field in `result.json`.
+
+By default the replay uses the pytest interpreter. To check dependencies,
+pass `python=path_to_isolated_python`. The helper checks the recipe structure
+but does not install it. See `tests/test_archive_reproducibility.py` for
+five examples using a fresh environment without third-party packages.
+
 ## Troubleshooting
 
 `multiqc: command not found`
