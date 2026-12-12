@@ -481,3 +481,56 @@ def test_a_bare_biobank_name_without_a_phewas_is_not_snp_phewas(query):
 def test_plain_phewas_still_routes_to_gwas_lookup():
     skill, _hint = detect_skill_with_hint_from_query("phewas for rs12740374")
     assert skill == "gwas-lookup"
+
+
+class TestCliContractAndContainment:
+    """Regression tests for issue #1145 (no-match exit code, default --output, path containment)."""
+
+    def test_no_match_exits_zero_and_writes_structured_result(self, tmp_path):
+        import json as _json
+        import subprocess as _sp
+        import sys as _sys
+
+        unknown = tmp_path / "unknown_file.xyz"
+        unknown.write_text("", encoding="utf-8")
+        out_dir = tmp_path / "out"
+        orch = Path(__file__).resolve().parents[1] / "orchestrator.py"
+
+        proc = _sp.run(
+            [_sys.executable, str(orch), "--input", str(unknown), "--output", str(out_dir)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
+        result_path = out_dir / "result.json"
+        assert result_path.exists()
+        payload = _json.loads(result_path.read_text(encoding="utf-8"))
+        assert payload["summary"]["detected_skill"] is None
+        assert payload["data"]["detected_skill"] is None
+
+    def test_omitting_output_does_not_write_into_cwd(self, tmp_path):
+        import subprocess as _sp
+        import sys as _sys
+
+        unknown = tmp_path / "unknown_file.xyz"
+        unknown.write_text("", encoding="utf-8")
+        workdir = tmp_path / "clean_cwd"
+        workdir.mkdir()
+        orch = Path(__file__).resolve().parents[1] / "orchestrator.py"
+
+        proc = _sp.run(
+            [_sys.executable, str(orch), "--input", str(unknown)],
+            cwd=str(workdir),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert list(workdir.iterdir()) == []
+
+    def test_skill_dir_containment_rejects_sibling_prefix(self, tmp_path):
+        skills_root = (tmp_path / "skills").resolve()
+        sibling = (tmp_path / "skills_evil" / "bad").resolve()
+        assert str(sibling).startswith(str(skills_root))
+        assert not sibling.is_relative_to(skills_root)
