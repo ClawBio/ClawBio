@@ -26,9 +26,11 @@ from pathlib import Path
 
 from clawbio.common.report import DISCLAIMER
 from clawbio.common.reproducibility import (
+    ReproCommand,
+    ReproPath,
     write_checksums,
-    write_commands_sh,
     write_environment_yml,
+    write_portable_commands_sh,
 )
 
 # Artifacts every archive skill promises in its Output Structure tree.
@@ -202,13 +204,8 @@ def write_report(output_dir: Path, *, title: str, source_url: str,
     return path
 
 
-def replay_argv(argv: list[str], output_dir: Path) -> list[str]:
-    """The argv a run was given, with `--output` pointed at the resolved dir.
-
-    Everything else is kept as typed, so the recorded command is the one that
-    ran: the accession, every flag, `--demo`. `--out` is a different option and
-    is left alone.
-    """
+def _without_output(argv: list[str]) -> list[str]:
+    """Remove --output and --output=... but preserve upstream's distinct --out."""
     kept, skip = [], False
     for token in argv:
         if skip:
@@ -220,7 +217,7 @@ def replay_argv(argv: list[str], output_dir: Path) -> list[str]:
         if token.startswith("--output="):
             continue
         kept.append(token)
-    return [*kept, "--output", str(output_dir)]
+    return kept
 
 
 def write_bundle(output_dir: Path, *, script: Path, env_name: str,
@@ -234,8 +231,12 @@ def write_bundle(output_dir: Path, *, script: Path, env_name: str,
     Never hand-roll these: the bundle layout, line endings and checksum format
     have to match every other ClawBio skill.
     """
-    cmd = ["python", str(script), *replay_argv(argv, output_dir)]
-    commands_sh = write_commands_sh(output_dir, shlex.join(cmd))
+    # Entry points live at skills/<name>/<script> in both checkouts and wheels.
+    command = ReproCommand(
+        script.relative_to(script.parents[2]),
+        [*map(shlex.quote, _without_output(argv)), "--output", ReproPath(output_dir, "output_dir")],
+    )
+    commands_sh = write_portable_commands_sh(output_dir, command)
     environment_yml = write_environment_yml(
         output_dir, env_name,
         [],  # the vendored clients are standard library only
