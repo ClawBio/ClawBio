@@ -349,6 +349,13 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔬</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test(busco): match host-dependent CPU counts in demo snapshot.</strong> The BUSCO demo snapshot failed on hosts with a different CPU count from the machine that recorded it; the test now matches the CPU field with a positive-integer matcher while keeping every other run parameter, completeness score and report value exact. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1191 · merged · 10 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🔒</span>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>fix(sandbox): keep the source checkout read-only.</strong> A sandboxed skill run could still create, modify, delete, rename or symlink-write into the repository's own checkout; output paths are now rejected when they overlap source, including through a resolved symlink, and the sandbox denies writes to source outright while output and temp writes continue. Contributed by @camlloyd.</div>
@@ -409,13 +416,6 @@ clawbio run pharmgx --demo</pre>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>fix: use standard CSV writer for Pathway Enricher exports.</strong> Pathway Enricher's fallback CSV exporter used Python repr quoting, so a comma in a pathway name split the field and shifted later columns; both the fallback and the pandas export now go through one standard <code style="font-size:0.85rem;">csv.DictWriter</code> path, checked against 1,467 rows of a saved live Enrichr demo. Contributed by @camlloyd.</div>
             <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1176 (closes #1175) · merged · 9 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix: correct Analyze FASTA protein percentage units.</strong> Analyze FASTA multiplied charged- and aromatic-residue percentages by 100 even though Biopython already returns them as percentages, so a protein with every standard amino acid once was reported as 2000% charged; the extra scaling is removed and the same sequence now reports 20% and 15%. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1174 (closes #1173) · merged · 9 December 2026</div>
           </div>
         </div>
       </div>
