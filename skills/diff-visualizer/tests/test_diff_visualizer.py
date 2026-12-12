@@ -151,6 +151,8 @@ def test_bulk_table_input_outputs(tmp_path: Path):
         assert path.exists(), f"Missing output file: {path}"
 
     payload = json.loads((output_dir / "result.json").read_text())
+    assert payload["version"]
+    assert f"**Version**: {payload['version']}" in (output_dir / "report.md").read_text()
     assert payload["summary"]["mode"] == "bulk"
     assert payload["summary"]["source_kind"] == "bulk-table"
     assert "volcano.png" in payload["summary"]["figures_generated"]
@@ -434,7 +436,7 @@ def test_demo_output_matches_snapshot(tmp_path):
 
 **Date**: <TIMESTAMP> UTC
 **Skill**: diffviz
-**Version**: \n\
+**Version**: 0.1.0
 **Mode**: bulk
 **Source kind**: demo-bulk
 **Input rows**: 10
