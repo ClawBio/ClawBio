@@ -1,0 +1,594 @@
+"""Tests for iei-navigator. Run with `python -m pytest tests/` or `python -m unittest discover tests`."""
+import csv
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SKILL = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SKILL))
+import iei_navigator as nav  # noqa: E402
+
+
+def run_demo(name):
+    out = Path(tempfile.mkdtemp())
+    assert nav.main(["--demo", name, "--output", str(out)]) == 0
+    return out, json.loads((out / "result.json").read_text())
+
+
+def write(tmp, name, text):
+    p = Path(tmp) / name
+    p.write_text(text)
+    return p
+
+
+class TestOutputContract(unittest.TestCase):
+    def test_demo_writes_every_documented_file(self):
+        out, _ = run_demo("scid")
+        for rel in ["report.md", "report.html", "result.json", "tables/gene_panel.tsv", "tables/candidates.tsv",
+                    "reproducibility/commands.sh", "reproducibility/environment.yml",
+                    "reproducibility/checksums.sha256", "reproducibility/inputs.sha256", "tables/roh.tsv"]:
+            self.assertTrue((out / rel).exists(), rel)
+        self.assertIn("not a medical device", (out / "report.md").read_text())
+
+
+class TestDemoCases(unittest.TestCase):
+    def test_scid_infant_is_urgent_with_t_cell_alerts(self):
+        _, r = run_demo("scid")
+        self.assertEqual(r["urgency"], "urgent")
+        self.assertEqual(r["suspected"][0]["category"], "scid_cid")
+        text = " ".join(a["alert"] for a in r["alerts"])
+        self.assertIn("no live vaccines", text)
+        self.assertIn("irradiated", text)
+        self.assertEqual(r["candidates"][0]["gene"], "RAG1")
+
+    def test_common_variant_is_penalised(self):
+        _, r = run_demo("scid")
+        dcl = next(c for c in r["candidates"] if c["gene"] == "DCLRE1C")
+        self.assertIn("common in gnomAD", dcl["why"])
+        self.assertLess(dcl["score"], r["candidates"][0]["score"])
+
+    def test_msmd_child_gets_bacterial_vaccine_alert_not_scid_alerts(self):
+        _, r = run_demo("msmd")
+        self.assertEqual(r["suspected"][0]["category"], "msmd")
+        text = " ".join(a["alert"] for a in r["alerts"])
+        self.assertIn("live bacterial vaccines", text)
+        self.assertNotIn("irradiated", text)
+
+    def test_msmd_demo_is_not_confused_with_scid(self):
+        out, r = run_demo("msmd")
+        levels = {s["category"]: s["level"] for s in r["suspected"]}
+        self.assertEqual(r["suspected"][0]["category"], "msmd")
+        self.assertEqual(levels["scid_cid"], "possible", "normal lymphocytes cap SCID")
+        self.assertTrue(any("before MMR" in n["note"] for n in r["notes"]))
+        tests = [t["test"] for t in r["next_tests"]]
+        self.assertIn("NBT or DHR test for chronic granulomatous disease", tests, "BCG disease can be CGD")
+        self.assertIn("Lymphocyte subsets by flow cytometry: CD3, CD4, CD8, CD19, CD16/56", tests)
+        self.assertLessEqual(len(r["gene_panel"]), 30, "one focused panel, not merged")
+        report = (out / "report.md").read_text()
+        self.assertNotIn("strong", report.split("## Suspected")[1].split("##")[0])
+        self.assertIn("closest match", report)
+
+    def test_tests_need_their_trigger(self):
+        _, r = run_demo("msmd")  # neutrophils normal (3.0), cord separation not ticked
+        tests = [t["test"] for t in r["next_tests"]]
+        self.assertNotIn("Repeat neutrophil count two or three times over weeks", tests)
+        self.assertNotIn("CD18 expression by flow cytometry if cord separation was delayed", tests)
+        tmp = Path(tempfile.mkdtemp())
+        y = write(tmp, "p.yaml", "age_months: 2\nfeatures:\n  - delayed_cord_separation\n  - deep_abscesses\n")
+        labs, _ = nav.load_labs(write(tmp, "l.csv", "test,value,unit\nANC,0.4,10^9/L\n"))
+        res = nav.triage(nav.load_patient(y), labs)
+        tests = [t["test"] for t in res["next_tests"]]
+        self.assertEqual(res["suspected"][0]["category"], "phagocyte")
+        self.assertIn("CD18 expression by flow cytometry if cord separation was delayed", tests)
+        self.assertIn("Repeat neutrophil count two or three times over weeks", tests)
+
+    def test_hiv_test_comes_first(self):
+        for name in ("scid", "msmd", "antibody"):
+            _, r = run_demo(name)
+            tests = [t["test"] for t in r["next_tests"]]
+            hiv = [i for i, x in enumerate(tests) if x.startswith("HIV test")]
+            self.assertEqual(hiv, [0], name)
+
+    def test_no_pattern_never_reassures(self):
+        tmp = tempfile.mkdtemp()
+        out = Path(tmp) / "o"
+        nav.main(["--input", str(write(tmp, "p.yaml", "age_months: 30\nfeatures:\n")), "--output", str(out)])
+        report = (out / "report.md").read_text()
+        self.assertIn("No pattern matched", report)
+        self.assertIn("does not rule out", report)
+        self.assertNotIn("unlikely", report.lower())
+
+    def test_antibody_child_has_no_scid_alerts_and_danc_note(self):
+        _, r = run_demo("antibody")
+        self.assertEqual(r["suspected"][0]["category"], "antibody")
+        text = " ".join(a["alert"] for a in r["alerts"])
+        self.assertNotIn("irradiated", text)
+        self.assertIn("oral polio", text)
+        self.assertTrue(any("Duffy-null" in n["note"] for n in r["notes"]))
+        tests = [t["test"] for t in r["next_tests"]]
+        self.assertEqual(len(tests), len(set(tests)), "next tests must not repeat")
+        self.assertNotIn("IgG, IgA, IgM against age-specific ranges", tests, "already measured")
+
+
+class TestRules(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def triage(self, age, features, labs_csv=None):
+        y = write(self.tmp, "p.yaml", f"age_months: {age}\nfeatures:\n" + "".join(f"  - {f}\n" for f in features))
+        labs, _ = nav.load_labs(write(self.tmp, "l.csv", labs_csv) if labs_csv else None)
+        return nav.triage(nav.load_patient(y), labs)
+
+    def test_no_signs_no_labs_is_none(self):
+        self.assertEqual(self.triage(6, [])["urgency"], "none")
+
+    def test_two_warning_signs_is_high(self):
+        r = self.triage(36, ["recurrent_otitis", "recurrent_sinusitis"])
+        self.assertEqual(r["urgency"], "high")
+        self.assertEqual(r["warning_signs"], 2)
+
+    def test_infant_lymphocyte_cutoff_and_unit_conversion(self):
+        low = self.triage(4, [], "test,value,unit\nALC,2900,cells/uL\n")
+        ok = self.triage(4, [], "test,value,unit\nALC,3.1,10^9/L\n")
+        self.assertTrue(any(f["rule"] == "alc_infant" for f in low["lab_flags"]))
+        self.assertFalse(ok["lab_flags"])
+
+    def test_infant_cutoff_not_applied_after_24_months(self):
+        r = self.triage(30, [], "test,value,unit\nALC,2.5,10^9/L\n")
+        self.assertFalse(r["lab_flags"])
+
+    def test_only_most_severe_neutropenia_grade_fires(self):
+        r = self.triage(24, [], "test,value,unit\nANC,0.3,10^9/L\n")
+        anc = [f for f in r["lab_flags"] if f["analyte"] == "ANC"]
+        self.assertEqual([f["rule"] for f in anc], ["anc_severe"])
+        self.assertEqual(r["urgency"], "urgent")
+
+    def test_igg_mg_dl_converted_and_age_banded(self):
+        r = self.triage(12, [], "test,value,unit\nIgG,350,mg/dL\n")  # 3.5 g/L < 3.88 at 12-23 months
+        self.assertTrue(any(f["analyte"] == "IgG" for f in r["lab_flags"]))
+        r = self.triage(11, [], "test,value,unit\nIgG,350,mg/dL\n")  # 3.5 g/L >= 3.00 at 6-11 months
+        self.assertFalse(any(f["analyte"] == "IgG" for f in r["lab_flags"]))
+
+    def test_unknown_feature_is_reported_not_scored(self):
+        r = self.triage(6, ["made_up_sign"])
+        self.assertEqual(r["unknown_features"], ["made_up_sign"])
+        self.assertEqual(r["urgency"], "none")
+
+
+class TestNewCategories(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def triage(self, age, features, labs_csv=None):
+        y = write(self.tmp, "p.yaml", f"age_months: {age}\nfeatures:\n" + "".join(f"  - {f}\n" for f in features))
+        labs, _ = nav.load_labs(write(self.tmp, "l.csv", labs_csv) if labs_csv else None)
+        return nav.triage(nav.load_patient(y), labs)
+
+    def top(self, r):
+        return r["suspected"][0]["category"]
+
+    def alerts(self, r):
+        return " ".join(a["alert"] for a in r["alerts"])
+
+    def test_hlh_demo_is_urgent_with_same_day_referral(self):
+        _, r = run_demo("hlh")
+        self.assertEqual(r["urgency"], "urgent")
+        self.assertEqual(self.top(r), "dysregulation")
+        self.assertIn("same day", r["alerts"][0]["alert"])
+        self.assertTrue(any(f["rule"] == "bicytopenia" for f in r["lab_flags"]))
+        self.assertFalse(any("Duffy" in n["note"] for n in r["notes"]), "no DANC note in a sick child")
+        self.assertFalse(any("Fanconi" in t["test"] for t in r["next_tests"]))
+
+    def test_hb_g_dl_converted(self):
+        r = self.triage(24, [], "test,value,unit\nHB,8.5,g/dL\nPLT,80,10^9/L\n")
+        self.assertTrue(any(f["rule"] == "hb_low" for f in r["lab_flags"]))
+        self.assertTrue(any(f["rule"] == "bicytopenia" for f in r["lab_flags"]))
+
+    def test_fmf_demo_is_routine_autoinflammatory(self):
+        _, r = run_demo("fmf")
+        self.assertEqual(r["urgency"], "routine")
+        self.assertEqual(self.top(r), "autoinflammatory")
+        self.assertIn("MEFV", " ".join(t["test"] for t in r["next_tests"]))
+        self.assertIn("MEFV", r["gene_panel"])
+
+    def test_meningococcal_infection_points_to_complement_and_vaccines(self):
+        r = self.triage(60, ["neisserial_infection"])
+        self.assertEqual(self.top(r), "complement")
+        self.assertEqual(r["urgency"], "high")
+        self.assertIn("MenACWY", self.alerts(r))
+        self.assertIn("does not contraindicate live vaccines", self.alerts(r))
+
+    def test_hsv_encephalitis_points_to_innate(self):
+        r = self.triage(18, ["hsv_encephalitis"])
+        self.assertEqual(self.top(r), "innate")
+        self.assertEqual(r["urgency"], "high")
+
+    def test_asplenia_alert(self):
+        r = self.triage(30, ["asplenia"])
+        self.assertIn("LAIV", self.alerts(r))
+
+    def test_bone_marrow_failure(self):
+        r = self.triage(84, ["pancytopenia", "fanconi_features"])
+        self.assertEqual(self.top(r), "bone_marrow_failure")
+        self.assertIn("DEB", " ".join(t["test"] for t in r["next_tests"]))
+
+    def test_lad_or_chediak_higashi_blocks_all_live_vaccines(self):
+        for f in ("delayed_cord_separation", "partial_albinism"):
+            r = self.triage(2, [f])
+            self.assertIn("no live vaccines, bacterial or viral", self.alerts(r), f)
+
+    def test_every_category_reachable_from_features(self):
+        with (SKILL / "data" / "features.csv").open() as fh:
+            rows = list(csv.DictReader(fh))
+        for cat in nav.CATEGORIES:
+            self.assertTrue(any(int(r[cat]) >= 2 for r in rows), cat)
+            self.assertIn(cat, nav.NEXT_TESTS, cat)
+
+
+class TestInterimCare(unittest.TestCase):
+    def ids(self, demo):
+        _, r = run_demo(demo)
+        return [c["id"] for c in r["interim_care"]]
+
+    def test_scid_gets_isolation_prophylaxis_and_bcg_action(self):
+        ids = self.ids("scid")
+        for i in ("general_samples", "scid_isolation", "scid_pjp_ig", "scid_bcg", "scid_cmv"):
+            self.assertIn(i, ids)
+        self.assertLess(ids.index("general_samples"), ids.index("scid_pjp_ig"), "samples before immunoglobulin")
+
+    def test_msmd_does_not_get_scid_measures(self):
+        ids = self.ids("msmd")
+        self.assertIn("msmd_treat", ids)
+        self.assertFalse([i for i in ids if i.startswith("scid_")])
+
+    def test_fmf_gets_colchicine_and_hlh_gets_specialist_treatment(self):
+        self.assertIn("fmf_colchicine", self.ids("fmf"))
+        self.assertNotIn("general_infections", self.ids("fmf"))
+        self.assertIn("hlh_treat", self.ids("hlh"))
+
+    def test_no_doses_are_given(self):
+        import re
+        for r in nav.read_csv("interim_care.csv") + [dict(r, care_id=r["followup_id"]) for r in nav.read_csv("genetic_followup.csv")]:
+            self.assertIsNone(re.search(r"\d+\s*(mg|ml|mcg|µg|units|IU)\b", r["text"], re.I), r["care_id"])
+
+    def test_section_is_in_every_report(self):
+        out, _ = run_demo("scid")
+        self.assertIn("While waiting for results", (out / "report.md").read_text())
+        self.assertIn("En attendant les résultats", nav.Translator("fr")("While waiting for results"))
+
+
+class TestGeneticFollowup(unittest.TestCase):
+    def follow(self, demo, rows, boy=None):
+        # The test sets the synthetic child's sex from a flag, so no free-text value is written to disk.
+        y, l, _ = nav.DEMOS[demo]
+        patient = nav.load_patient(nav.DEMO / y)
+        if boy is not None:
+            patient["sex"] = "male" if boy else "female"
+        labs, _ = nav.load_labs(nav.DEMO / l)
+        res = nav.triage(patient, labs)
+        f = write(tempfile.mkdtemp(), "r.csv", "gene,classification,zygosity\n" + "\n".join(rows) + "\n")
+        variants, _ = nav.load_genetic_result(f)
+        g = nav.genetic_followup(patient, res["suspected"], variants)
+        return g["outcome"], [a["id"] for a in g["actions"]]
+
+    def test_homozygous_rag1_in_scid_infant_is_confirmed_and_refers_for_transplant(self):
+        out, ids = self.follow("scid", ["RAG1,pathogenic,homozygous"])
+        self.assertEqual(out, "confirmed")
+        self.assertEqual(ids[:2], ["fu_bcg_siblings", "fu_scid_hsct"], "specific steps come first")
+        self.assertIn("fu_parents", ids)
+
+    def test_ada_starts_with_enzyme_not_the_generic_transplant_step(self):
+        out, ids = self.follow("scid", ["ADA,likely pathogenic,homozygous"])
+        self.assertIn("fu_ada", ids)
+        self.assertNotIn("fu_scid_hsct", ids)
+
+    def test_one_hit_in_recessive_gene_is_not_a_diagnosis(self):
+        out, ids = self.follow("scid", ["RAG1,pathogenic,heterozygous"])
+        self.assertEqual(out, "one_hit")
+        self.assertIn("fu_onehit_cnv", ids)
+        self.assertNotIn("fu_scid_hsct", ids)
+
+    def test_two_heterozygous_rows_count_as_two_hits(self):
+        out, _ = self.follow("scid", ["RAG1,pathogenic,heterozygous", "RAG1,likely_pathogenic,heterozygous"])
+        self.assertEqual(out, "confirmed")
+
+    def test_x_linked_variant_in_a_girl_is_carrier_in_a_boy_is_confirmed(self):
+        self.assertEqual(self.follow("scid", ["IL2RG,pathogenic,heterozygous"], boy=False)[0], "xl_carrier")
+        out, ids = self.follow("scid", ["IL2RG,pathogenic,hemizygous"], boy=True)
+        self.assertEqual(out, "confirmed")
+        self.assertIn("fu_xl_mother", ids)
+
+    def test_gene_that_does_not_fit_the_picture_is_flagged(self):
+        self.assertEqual(self.follow("scid", ["MEFV,pathogenic,homozygous"])[0], "mismatch")
+
+    def test_vus_negative_and_unknown_gene(self):
+        out, ids = self.follow("msmd", ["IL12RB1,uncertain significance,homozygous"])
+        self.assertEqual(out, "vus")
+        self.assertIn("fu_vus_noact", ids)
+        out, ids = self.follow("antibody", ["none,negative,"])
+        self.assertEqual(out, "negative")
+        self.assertIn("fu_neg_exclude", ids)
+        self.assertEqual(self.follow("scid", ["NOTAGENE1,pathogenic,homozygous"])[0], "not_iuis")
+
+    def test_ifngr_gets_its_own_step_not_the_generic_msmd_one(self):
+        _, ids = self.follow("msmd", ["IFNGR1,pathogenic,homozygous"])
+        self.assertIn("fu_ifngr", ids)
+        self.assertNotIn("fu_msmd", ids)
+
+    def test_unreadable_row_stops_the_run_instead_of_becoming_negative(self):
+        tmp = tempfile.mkdtemp()
+        for text in ("gene,classification,zygosity\nRAG1,pathogenic,banana\n", "gene,classification,zygosity\nRAG1,bad,homozygous\n",
+                     "gene,classification,zygosity\n"):
+            f = write(tmp, "r.csv", text)
+            self.assertEqual(nav.main(["--demo", "scid", "--genetic-result", str(f), "--output", tmp + "/o"]), 1, text)
+
+    def test_demo_result_appears_in_every_report_language(self):
+        out = Path(tempfile.mkdtemp())
+        nav.main(["--demo", "scid", "--genetic-result", str(nav.DEMO / "synthetic_scid_infant_result.csv"),
+                  "--lang", "fr,ar", "--output", str(out)])
+        r = json.loads((out / "result.json").read_text())
+        self.assertEqual(r["genetic_followup"]["outcome"], "confirmed")
+        self.assertEqual(r["untranslated"] if "untranslated" in r else {}, {})
+        self.assertIn("After the genetic result", (out / "report.md").read_text())
+        self.assertIn("Après le résultat génétique", (out / "report.fr.md").read_text())
+        self.assertIn("بعد النتيجة الوراثية", (out / "report.ar.md").read_text())
+
+
+class TestTreatmentAfterResult(unittest.TestCase):
+    def follow(self, feats, age, row, boy=True):
+        y = write(tempfile.mkdtemp(), "p.yaml", f"age_months: {age}\nfeatures:\n" + "".join(f"  - {f}\n" for f in feats))
+        patient = nav.load_patient(y)
+        patient["sex"] = "male" if boy else "female"  # set in memory, never written to disk
+        f = write(tempfile.mkdtemp(), "r.csv", "gene,classification,zygosity\n" + row + "\n")
+        g = nav.genetic_followup(patient, nav.triage(patient, {})["suspected"], nav.load_genetic_result(f)[0])
+        return g["outcome"], [a["id"] for a in g["actions"]]
+
+    def test_hereditary_angioedema_gets_hae_care_not_meningococcal_advice(self):
+        out, ids = self.follow(["angioedema_no_hives"], 60, "SERPING1,pathogenic,heterozygous")
+        self.assertEqual(out, "confirmed")
+        self.assertIn("fu_hae", ids)
+        self.assertNotIn("fu_complement", ids)
+
+    def test_targeted_treatments_by_gene(self):
+        cases = [(["periodic_fever", "neonatal_rash_fever"], 24, "NLRP3,pathogenic,heterozygous", "fu_il1"),
+                 (["chronic_mucocutaneous_candidiasis"], 60, "STAT1,pathogenic,heterozygous", "fu_stat_gof"),
+                 (["lymphoproliferation_cytopenias"], 60, "FAS,pathogenic,heterozygous", "fu_alps"),
+                 (["early_stroke_vasculitis"], 60, "ADA2,pathogenic,homozygous", "fu_dada2"),
+                 (["eczema_low_platelets", "recurrent_otitis"], 12, "WAS,pathogenic,hemizygous", "fu_was")]
+        for feats, age, row, want in cases:
+            out, ids = self.follow(feats, age, row)
+            self.assertEqual(out, "confirmed", row)
+            self.assertIn(want, ids, row)
+
+    def test_access_note_follows_the_treatment_it_refers_to(self):
+        _, ids = self.follow(["periodic_fever", "neonatal_rash_fever"], 24, "NLRP3,pathogenic,heterozygous")
+        self.assertLess(ids.index("fu_il1"), ids.index("fu_access"))
+
+    def test_transplant_genes_skip_the_generic_scid_step(self):
+        _, ids = self.follow(["severe_viral_infection", "failure_to_thrive", "extensive_warts"], 36, "DOCK8,pathogenic,homozygous")
+        self.assertIn("fu_dock8", ids)
+        self.assertNotIn("fu_scid_hsct", ids)
+
+
+class TestCbcCutoffs(unittest.TestCase):
+    def flags(self, age, labs):
+        y = write(tempfile.mkdtemp(), "p.yaml", f"age_months: {age}\nfeatures:\n")
+        lab, _ = nav.load_labs(write(tempfile.mkdtemp(), "l.csv", "test,value,unit\n" + labs))
+        return [f["rule"] for f in nav.triage(nav.load_patient(y), lab)["lab_flags"]]
+
+    def test_newborn_haemoglobin_uses_the_hlh2004_neonatal_cut_off(self):
+        self.assertIn("hb_neonate", self.flags(0, "HB,95,g/L\n"))
+        self.assertNotIn("hb_low", self.flags(2, "HB,95,g/L\n"))
+        self.assertIn("bicytopenia", self.flags(0, "HB,95,g/L\nPLT,80,10^9/L\n"))
+        self.assertNotIn("bicytopenia", self.flags(2, "HB,95,g/L\nPLT,80,10^9/L\n"))
+
+    def test_infant_neutrophils_of_1_2_are_normal_but_not_at_3_years(self):
+        self.assertNotIn("anc_mild", self.flags(6, "ANC,1.2,10^9/L\n"))
+        self.assertIn("anc_mild", self.flags(36, "ANC,1.2,10^9/L\n"))
+
+    def test_platelets_follow_the_abpath_lower_limit_of_140(self):
+        self.assertNotIn("plt_low", self.flags(24, "PLT,145,10^9/L\n"))
+        self.assertIn("plt_low", self.flags(24, "PLT,135,10^9/L\n"))
+
+
+class TestReferenceData(unittest.TestCase):
+    def test_every_source_id_is_documented(self):
+        documented = (SKILL / "data" / "sources.md").read_text()
+        ids = set()
+        for name in ("features.csv", "lab_rules.csv", "ig_reference.csv", "interim_care.csv", "genetic_followup.csv"):
+            with (SKILL / "data" / name).open() as fh:
+                for row in csv.DictReader(fh):
+                    ids.update(row["source_id"].split(";"))
+        for sid in ids:
+            self.assertIn(f"| {sid} |", documented, sid)
+
+    def test_gene_inheritance_codes_are_valid(self):
+        for g in nav.read_genes():
+            self.assertTrue(set(g["inheritance"].split(";")) <= {"AR", "AD", "XL", "NR"}, g["gene"])
+            self.assertIn(g["category"], nav.CATEGORIES)
+
+    def test_full_iuis_list_is_built_from_the_transcription(self):
+        sys.path.insert(0, str(SKILL / "data"))
+        import build_gene_list as b
+        built = b.build()
+        on_disk = nav.read_genes()
+        self.assertEqual([r["gene"] for r in built], [r["gene"] for r in on_disk], "rerun data/build_gene_list.py")
+        raw = [l.split("|") for l in (SKILL / "data" / "iuis2024_raw.psv").read_text().splitlines()
+               if l.strip() and not l.startswith("#")]
+        per_table = {}
+        for r in raw:
+            per_table[r[0]] = per_table.get(r[0], 0) + 1
+        # row totals printed in the paper for tables 1, 3, 4, 5, 8 and 9
+        for t, n in {"1": 73, "3": 48, "4": 72, "5": 45, "8": 36, "9": 47}.items():
+            self.assertEqual(per_table[t], n, f"table {t}")
+        self.assertGreaterEqual(len({r["gene"] for r in on_disk}), 500)
+
+    def test_known_iuis_placements(self):
+        idx = nav.gene_index()
+        cats = lambda g: {r["category"] for r in idx[g]}
+        self.assertIn("scid_cid", cats("RAG1"))
+        self.assertIn("syndromic_cid", cats("PNP"))
+        self.assertIn("scid_cid", cats("ICOS"))
+        self.assertEqual(next(r for r in idx["STAT1"] if r["category"] == "msmd")["inheritance"], "AD")
+        self.assertEqual(idx["BTK"][0]["inheritance"], "XL")
+
+    def test_old_symbols_resolve_to_current_hgnc(self):
+        idx = nav.gene_index()
+        for old, new in {"TMEM173": "STING1", "TAZ": "TAFAZZIN", "SKIV2L": "SKIC2", "MKL1": "MRTFA"}.items():
+            self.assertEqual(idx[old][0]["gene"], new)
+            self.assertIn(new, idx)
+
+    def test_ig_bands_do_not_overlap(self):
+        with (SKILL / "data" / "ig_reference.csv").open() as fh:
+            rows = list(csv.DictReader(fh))
+        for analyte in ("IgG", "IgA", "IgM"):
+            bands = sorted((int(r["age_min_months"]), int(r["age_max_months"])) for r in rows if r["analyte"] == analyte)
+            for (a0, a1), (b0, _) in zip(bands, bands[1:]):
+                self.assertEqual(b0, a1 + 1, analyte)
+
+
+def vcf_lines(calls):
+    """calls: list of (chrom, pos, GT, AD, DP)."""
+    head = ["##fileformat=VCFv4.2", "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tS1"]
+    return "\n".join(head + [f"{c}\t{p}\t.\tA\tG\t50\tPASS\t.\tGT:AD:DP\t{gt}:{ad}:{dp}" for c, p, gt, ad, dp in calls]) + "\n"
+
+
+class TestRunsOfHomozygosity(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def test_homozygous_block_is_found_and_het_background_is_not(self):
+        calls = [("chr2", 1_000_000 + i * 50_000, "0/1", "10,10", 20) for i in range(60)]       # 3 Mb het
+        calls += [("chr2", 5_000_000 + i * 50_000, "1/1", "0,20", 20) for i in range(60)]       # 3 Mb hom
+        roh = nav.find_roh(write(self.tmp, "a.vcf", vcf_lines(calls)))
+        self.assertEqual(len(roh["regions"]), 1)
+        g = roh["regions"][0]
+        self.assertEqual(g["chrom"].replace("chr", ""), "2")
+        self.assertGreaterEqual(g["start"], 5_000_000)
+        self.assertGreater(g["size_mb"], 1.0)
+
+    def test_short_or_sparse_runs_are_dropped(self):
+        calls = [("chr3", 1_000_000 + i * 10_000, "1/1", "0,20", 20) for i in range(60)]        # 0.6 Mb only
+        calls += [("chr4", 1_000_000 + i * 200_000, "1/1", "0,20", 20) for i in range(20)]      # 20 variants only
+        self.assertEqual(nav.find_roh(write(self.tmp, "b.vcf", vcf_lines(calls)))["regions"], [])
+
+    def test_low_depth_and_sex_chromosomes_are_ignored(self):
+        calls = [("chr5", 1_000_000 + i * 50_000, "1/1", "0,5", 5) for i in range(60)]          # depth below 8
+        calls += [("chrX", 1_000_000 + i * 50_000, "1/1", "0,20", 20) for i in range(60)]       # not autosomal
+        self.assertEqual(nav.find_roh(write(self.tmp, "c.vcf", vcf_lines(calls)))["regions"], [])
+
+    def test_large_gap_splits_a_run(self):
+        calls = [("chr6", 1_000_000 + i * 50_000, "1/1", "0,20", 20) for i in range(40)]
+        calls += [("chr6", 20_000_000 + i * 50_000, "1/1", "0,20", 20) for i in range(40)]      # 17 Mb gap
+        self.assertEqual(len(nav.find_roh(write(self.tmp, "d.vcf", vcf_lines(calls)))["regions"]), 2)
+
+    def test_demo_rag1_sits_in_a_run_and_small_input_is_flagged(self):
+        out, r = run_demo("scid")
+        self.assertTrue(r["roh"]["regions"])
+        self.assertIn("run of homozygosity", r["candidates"][0]["why"])
+        self.assertTrue((out / "tables" / "roh.tsv").exists())
+        self.assertTrue(any("10,000" in w for w in r["warnings"]))
+
+
+class TestTranslations(unittest.TestCase):
+    LANGS = ("fr", "ar")
+
+    def test_every_demo_is_fully_translated(self):
+        for demo in sorted(nav.DEMOS):
+            out = Path(tempfile.mkdtemp())
+            self.assertEqual(nav.main(["--demo", demo, "--lang", ",".join(self.LANGS), "--output", str(out)]), 0)
+            r = json.loads((out / "result.json").read_text())
+            self.assertFalse(r.get("untranslated"), f"{demo}: {r.get('untranslated')}")
+            for lang in self.LANGS:
+                self.assertTrue((out / f"report.{lang}.md").exists())
+                self.assertTrue((out / f"report.{lang}.html").exists())
+            self.assertIn('dir="rtl"', (out / "report.ar.html").read_text(encoding="utf-8"))
+
+    def test_every_fixed_string_has_a_translation(self):
+        texts = [r["label"] for r in nav.read_csv("features.csv")] + [r["flag_label"] for r in nav.read_csv("lab_rules.csv")]
+        texts += list(nav.CATEGORIES.values()) + [t for v in nav.NEXT_TESTS.values() for _, t in v] + [nav.DISCLAIMER]
+        texts += [r["text"] for r in nav.read_csv("interim_care.csv")] + [nav.INTERIM_NOTE, "While waiting for results"]
+        texts += list({r["evidence"] for r in nav.read_csv("interim_care.csv")})
+        gf = nav.read_csv("genetic_followup.csv")
+        texts += [r["text"] for r in gf] + list({r["evidence"] for r in gf}) + list(nav.VERDICTS.values())
+        texts += [nav.FOLLOWUP_NOTE, "After the genetic result", "Genetic result", "Interpretation", "no variant reported"]
+        texts += sorted(set(nav.CLASSES.values()) - {"negative"}) + list(nav.ZYGOSITY)
+        for lang in self.LANGS:
+            T = nav.Translator(lang)
+            for t in texts:
+                self.assertIn(t, T.strings, f"{lang}: {t}")
+
+    def test_every_alert_and_note_rule_is_translated(self):
+        # trigger every alert and note branch, then translate
+        tmp = tempfile.mkdtemp()
+        cases = [(4, ["failure_to_thrive", "persistent_thrush"], "test,value,unit\nALC,1.0,10^9/L\n"),
+                 (36, ["hlh_features", "delayed_cord_separation", "neisserial_infection", "asplenia"], None),
+                 (36, ["bcg_complication", "mycobacterial_infection"], "test,value,unit\nANC,1.2,10^9/L\n"),
+                 (36, ["recurrent_otitis", "recurrent_sinusitis", "recurrent_pneumonia"], "test,value,unit\nIgG,1.0,g/L\n"),
+                 (4, ["failure_to_thrive", "persistent_thrush", "chronic_diarrhoea", "sibling_infant_death"],
+                  "test,value,unit\nALC,4.0,10^9/L\n")]
+        for age, feats, labs in cases:
+            y = write(tmp, "p.yaml", f"age_months: {age}\nconsanguinity: true\nfeatures:\n" + "".join(f"  - {f}\n" for f in feats))
+            lab, _ = nav.load_labs(write(tmp, "l.csv", labs) if labs else None)
+            r = nav.triage(nav.load_patient(y), lab)
+            for lang in self.LANGS:
+                T = nav.Translator(lang)
+                for x in [a["alert"] for a in r["alerts"]] + [n["note"] for n in r["notes"]] + \
+                         [why for s in r["suspected"] for why in s["reasons"]]:
+                    T(x)
+                self.assertFalse(T.missing, f"{lang}: {T.missing}")
+
+    def test_unknown_language_is_refused(self):
+        self.assertEqual(nav.main(["--demo", "scid", "--lang", "de", "--output", tempfile.mkdtemp()]), 1)
+
+
+class TestReviewPack(unittest.TestCase):
+    def test_pack_builds_and_matches_the_code(self):
+        sys.path.insert(0, str(SKILL / "review"))
+        import make_review_pack as pack
+        ids = {r["id"] for r in pack.items()}
+        for r in nav.read_csv("lab_rules.csv"):
+            self.assertIn(r["rule_id"], ids)
+        for k in nav.ROH:
+            self.assertIn(f"roh_{k}", ids)
+        src = (SKILL / "iei_navigator.py").read_text()
+        self.assertIn('"strong" if s >= 6 else "possible" if s >= 3', src, "update CODE_RULES in review pack")
+        self.assertIn("min(sus.get(g[\"category\"], 0), 6) // 2", src, "update CODE_RULES in review pack")
+        documented = (SKILL / "data" / "sources.md").read_text()
+        for r in pack.items():
+            for sid in r["source"].split(";"):
+                self.assertIn(f"| {sid} |", documented, sid)
+
+
+class TestReproducibility(unittest.TestCase):
+    def test_rerun_is_byte_identical_and_checksums_verify(self):
+        import hashlib, os, subprocess
+        os.environ["SOURCE_DATE_EPOCH"] = "1796472000"
+        try:
+            a, ra = run_demo("scid")
+            b, rb = run_demo("scid")
+        finally:
+            del os.environ["SOURCE_DATE_EPOCH"]
+        self.assertEqual(ra["date"], "2026-12-05")
+        for f in sorted(p for p in a.rglob("*") if p.is_file() and p.name != "commands.sh"):
+            rel = f.relative_to(a)
+            self.assertEqual(f.read_bytes(), (b / rel).read_bytes(), str(rel))
+        for line in (a / "reproducibility" / "checksums.sha256").read_text().splitlines():
+            digest, rel = line.split("  ", 1)
+            self.assertEqual(hashlib.sha256((a / rel).read_bytes()).hexdigest(), digest, rel)
+        self.assertEqual(len(ra["data_sha256"]), 64)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class TestLabValuesThatAreNotResults(unittest.TestCase):
+    def test_nan_infinite_and_negative_values_are_skipped_with_a_warning(self):
+        tmp = tempfile.mkdtemp()
+        for value in ("nan", "inf", "-0.5"):
+            labs, warnings = nav.load_labs(write(tmp, "l.csv", f"test,value,unit\nALC,{value},10^9/L\n"))
+            self.assertEqual(labs, {}, value)
+            self.assertEqual(warnings, ["Skipped ALC: value is not a number"], value)

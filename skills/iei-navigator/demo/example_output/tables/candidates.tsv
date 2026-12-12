@@ -1,0 +1,4 @@
+gene	chrom	pos	ref	alt	zygosity	category	disorder	inheritance	consequence	impact	clinvar	gnomad_af	score	why
+RAG1	chr11	36532000	AG	A	homozygous	scid_cid	RAG deficiency	AR	frameshift_variant	HIGH			11	homozygous in a recessive gene; fits parental relatedness; inside a 19.02 Mb run of homozygosity
+IL7R	chr5	35870000	C	T	heterozygous	scid_cid	IL-7Rα deficiency	AR	missense_variant	MODERATE		0.0004	4	single heterozygous call in a recessive gene: look for a second variant
+DCLRE1C	chr10	14900000	G	A	homozygous	scid_cid	DCLRE1C (Artemis) deficiency	AR	missense_variant	MODERATE	benign	0.12	4	homozygous in a recessive gene; fits parental relatedness; not inside a detected run of homozygosity; common in gnomAD (AF 0.12)

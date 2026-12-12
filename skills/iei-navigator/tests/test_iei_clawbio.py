@@ -1,0 +1,825 @@
+"""Property and demo snapshot tests, run in the ClawBio dev environment (`uv run pytest`).
+
+They need pytest, Hypothesis and inline-snapshot, so they are skipped when the skill runs on its own with
+`python3 -m unittest discover -s tests` (standard library only).
+"""
+import math
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+try:
+    import pytest
+    from hypothesis import example, given, settings, strategies as st
+    from inline_snapshot import snapshot
+except ImportError:
+    raise unittest.SkipTest("needs the ClawBio dev environment (pytest, hypothesis, inline-snapshot)")
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import iei_navigator as nav  # noqa: E402
+
+RANK = {"none": 0, "routine": 1, "high": 2, "urgent": 3}
+
+
+def load(rows):
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / "labs.csv"
+        p.write_text("test,value,unit\n" + "".join(f"{t},{v!r},{u}\n" for t, v, u in rows), encoding="utf-8")
+        return nav.load_labs(p)
+
+
+def triage(age, labs):
+    return nav.triage({"age_months": age, "features": []}, labs)
+
+
+# ---------------------------------------------------------------- unit conversion
+@settings(deadline=None)
+@given(test=st.sampled_from(["ALC", "ANC", "WBC", "PLT"]), value=st.floats(0.01, 250))
+def test_cell_counts_read_the_same_in_every_unit(test, value):
+    labs, _ = load([(test, value, "10^9/L")])
+    for unit, factor in (("cells/uL", 1000), ("/mm3", 1000), ("10^3/uL", 1)):
+        other, _ = load([(test, value * factor, unit)])
+        assert other.keys() == labs.keys()
+        for k in labs:
+            assert other[k] == pytest.approx(labs[k], abs=1e-3)
+
+
+@settings(deadline=None)
+@given(test=st.sampled_from(["IgG", "IgA", "IgM"]), value=st.floats(0.01, 19))
+def test_immunoglobulins_read_the_same_in_g_per_l_and_mg_per_dl(test, value):
+    a, _ = load([(test, value, "g/L")])
+    b, _ = load([(test, value * 100, "mg/dL")])
+    assert b == pytest.approx(a, abs=1e-3)
+
+
+@settings(deadline=None)
+@given(test=st.sampled_from(["ALC", "ANC", "IgG", "IgA", "IgM", "HB"]),
+       value=st.floats(-10, 1e6) | st.just(float("inf")) | st.just(float("nan")))
+@example(test="ALC", value=850.0)  # 850 cells/uL typed as 850 x10^9/L
+@example(test="ALC", value=float("nan"))  # was accepted silently and then ignored by every rule
+def test_an_implausible_or_non_finite_value_is_never_scored(test, value):
+    unit = {"IgG": "g/L", "IgA": "g/L", "IgM": "g/L", "HB": "g/L"}.get(test, "10^9/L")
+    labs, warnings = load([(test, value, unit)])
+    if test in labs:
+        v = labs[test]
+        assert math.isfinite(v) and v <= nav.PLAUSIBLE_MAX[test]  # finite and plausible
+    else:
+        assert warnings
+
+
+# ---------------------------------------------------------------- age cut-offs
+@settings(deadline=None)
+@given(age=st.integers(0, 215), value=st.floats(1.0, 2.99))
+def test_lymphocytes_between_1_and_3_are_low_only_under_2_years(age, value):
+    fired = {f["rule"] for f in triage(age, {"ALC": value})["rules_fired"]}
+    assert ("alc_infant" in fired) == (age < 24)
+    assert "alc_older" not in fired
+
+
+@settings(deadline=None)
+@given(age=st.integers(0, 215), analyte=st.sampled_from(["ALC", "ANC", "PLT"]),
+       hi=st.floats(0.0, 200), drop=st.floats(0.0, 1.0))
+def test_a_lower_count_never_lowers_urgency_or_drops_a_flag(age, analyte, hi, drop):
+    lo = hi * drop
+    high, low = triage(age, {analyte: hi}), triage(age, {analyte: lo})
+    assert RANK[low["urgency"]] >= RANK[high["urgency"]]
+    assert {f["rule"] for f in high["rules_fired"]} <= {f["rule"] for f in low["rules_fired"]} | {
+        "anc_mild", "anc_moderate"}  # a neutrophil grade is replaced by the next grade down, not dropped
+
+
+@settings(deadline=None)
+@given(features=st.lists(st.sampled_from(sorted(r["feature_id"] for r in nav.read_csv("features.csv"))),
+                         min_size=1, max_size=6, unique=True), age=st.integers(0, 215), seed=st.randoms())
+def test_result_does_not_depend_on_the_order_of_ticked_signs(features, age, seed):
+    shuffled = list(features)
+    seed.shuffle(shuffled)
+    a = nav.triage({"age_months": age, "features": features}, {})
+    b = nav.triage({"age_months": age, "features": shuffled}, {})
+    assert a["urgency"] == b["urgency"]
+    assert [(s["category"], s["level"]) for s in a["suspected"]] == [(s["category"], s["level"]) for s in b["suspected"]]
+
+
+# ---------------------------------------------------------------- demo snapshot
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path, monkeypatch):
+    from clawbio.common import demo_runner
+
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1796472000")  # the report date would otherwise change every day
+    assert demo_runner.demo_outputs("iei-navigator", tmp_path) == snapshot({'report.html': """\
+<!DOCTYPE html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IEI Navigator triage report</title><style>
+body{font:16px/1.6 system-ui,sans-serif;max-width:880px;margin:0 auto;padding:24px 16px;color:#10223a}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:19px;margin-top:28px}
+.u{display:inline-block;background:#c62828;color:#fff;padding:6px 14px;border-radius:6px;font-weight:700}
+.alert{background:#fff1e6;border-inline-start:4px solid #ff7a1a;padding:8px 14px;padding-inline-start:28px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #d5e3ee;padding:6px;text-align:start;vertical-align:top}
+.wrap{overflow-x:auto}.care{background:#eef6f3;border-inline-start:4px solid #1F6F5C;padding:8px 14px;padding-inline-start:28px}.after{background:#eef2fb;border-inline-start:4px solid #3949ab;padding:8px 14px;padding-inline-start:28px}
+.verdict{font-weight:700}.verdict.confirmed{color:#1F6F5C}.verdict.vus,.verdict.negative,.verdict.one_hit{color:#8a5a00}.nomatch{background:#fff6e5;border-inline-start:4px solid #e65100;padding:8px 14px}small{color:#4a5b72}a{color:#1F5FA8}.sources{font-size:13px;color:#4a5b72}footer{margin-top:32px;font-size:13px;color:#4a5b72}
+</style></head><body>
+<h1>IEI Navigator triage report</h1>
+<p><bdi>SYNTH-SCID-01</bdi> · <bdi>5 months</bdi> · female · <bdi>Nigeria</bdi> · <bdi>2026-12-05</bdi></p>
+<p><span class="u">Urgency: URGENT</span></p>
+<h2>Safety alerts</h2><ul class="alert"><li>Give no live vaccines (BCG, rotavirus, oral polio, MMR, varicella, yellow fever) until T-cell immunity has been checked. <small>(<a href="https://iris.who.int/handle/10665/260307" target="_blank" rel="noopener">WHO_BCG2018</a>, <a href="https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm" target="_blank" rel="noopener">CDC_ROTA2010</a>, <a href="https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html" target="_blank" rel="noopener">CDC_T81</a>)</small></li><li>If a transfusion is needed, use irradiated cellular blood components while tests are under way; follow local policy on CMV-safe components. <small>(<a href="https://doi.org/10.1111/bjh.17015" target="_blank" rel="noopener">BSH2020</a>)</small></li><li>Refer now to paediatric immunology. Transplant survival for SCID is about 96% when diagnosed by 3 months of age. <small>(<a href="https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid" target="_blank" rel="noopener">MSD_SCID</a>)</small></li></ul>
+<h2>Suspected categories</h2><p><small>Pattern match, not a diagnosis: the sign weights are the author&#x27;s choices, listed in the clinician review pack for validation.</small></p><div class="wrap"><table><tr><th>Category</th><th>Pattern match</th><th>Why</th></tr><tr><td>Severe or combined T- and B-cell immunodeficiency (SCID/CID)</td><td>closest match</td><td>Sibling or close relative died in infancy of infection or unexplained illness; Persistent thrush in mouth or fungal infection on skin; Chronic or persistent diarrhoea in infancy; Failure of an infant to gain weight or grow normally; Complication at or after BCG (regional lymphadenitis or disseminated BCG); Lymphocyte count below 3.0 x10^9/L under 2 years (below the 10th centile of healthy infants at every age band) (measured 0.85 10^9/L)</td></tr><tr><td>Predominantly antibody deficiency</td><td>possible match</td><td>Chronic or persistent diarrhoea in infancy; IgG 1.2 g/L is below the 2.5th percentile for age (1.97 g/L); IgM 0.1 g/L is below the 2.5th percentile for age (0.27 g/L)</td></tr><tr><td>Mendelian susceptibility to mycobacterial disease (MSMD)</td><td>possible match</td><td>Sibling or close relative died in infancy of infection or unexplained illness; Failure of an infant to gain weight or grow normally; Complication at or after BCG (regional lymphadenitis or disseminated BCG)</td></tr><tr><td>Combined immunodeficiency with syndromic features</td><td>weak match</td><td>Persistent thrush in mouth or fungal infection on skin; Failure of an infant to gain weight or grow normally</td></tr><tr><td>Phagocyte defect (number or function)</td><td>weak match</td><td>Complication at or after BCG (regional lymphadenitis or disseminated BCG)</td></tr></table></div>
+<h2>Next tests, cheapest first</h2><ul><li><b>$</b> HIV test, to exclude acquired immunodeficiency</li><li><b>$</b> Repeat full blood count with differential</li><li><b>$$</b> Lymphocyte subsets by flow cytometry: CD3, CD4, CD8, CD19, CD16/56</li><li><b>$$</b> Antibody response to vaccines already given (tetanus, pneumococcal)</li><li><b>$$</b> B-cell count (CD19)</li><li><b>$$</b> Culture or PCR of the lesion to identify BCG or other mycobacteria</li><li><b>$$$</b> Naive T cells (CD45RA) and T-cell proliferation to mitogens at a reference lab</li><li><b>$$$$</b> Targeted SCID/CID gene panel (see gene_panel.tsv)</li></ul>
+<h2>While waiting for results</h2><p><small>For the treating specialist to confirm. No doses are given: follow local protocols.</small></p><ul class="care"><li>Before giving immunoglobulin or a blood transfusion, take blood for immunoglobulins, vaccine antibodies and lymphocyte tests: both treatments make these results hard to read for weeks to months. <small>(<a href="https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf" target="_blank" rel="noopener">AAAAI_IVIG</a>; practice principle)</small></li><li>Treat infections early: take cultures first, start antibiotics promptly, and expect to need longer courses than usual. <small>(<a href="https://rupress.org/jhi/article/2/1/e20250137/278580" target="_blank" rel="noopener">IEI_INFECTIONS_2025</a>; review)</small></li><li>Offer genetic counselling and check brothers and sisters, who may have the same condition before any symptoms. <small>(HEURISTIC; heuristic)</small></li><li>Protect from infection while tests are pending: a single room or care at home, strict hand hygiene, no contact with sick people. <small>(<a href="https://doi.org/10.3389/fped.2019.00481" target="_blank" rel="noopener">SCID_SUPPORT</a>; review)</small></li><li>Start Pneumocystis prophylaxis (co-trimoxazole) and immunoglobulin replacement, after the samples above are taken. <small>(<a href="https://doi.org/10.3389/fped.2019.00481" target="_blank" rel="noopener">SCID_SUPPORT</a>; review)</small></li><li>Many centres add antifungal prophylaxis (fluconazole). <small>(<a href="https://doi.org/10.3389/fped.2019.00481" target="_blank" rel="noopener">SCID_SUPPORT</a>; review)</small></li><li>BCG was given: discuss early treatment with two or more anti-mycobacterial drugs with the specialist, even if the child has no symptoms. <small>(<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/" target="_blank" rel="noopener">BCG_SCID_2022</a>, <a href="https://rupress.org/jhi/article/2/1/e20250137/278580" target="_blank" rel="noopener">IEI_INFECTIONS_2025</a>; case series)</small></li><li>Check the mother&#x27;s CMV status. If it is positive or unknown, specialists advise formula feeds instead of breast milk until the child is assessed. <small>(<a href="https://rupress.org/jhi/article/2/1/e20250137/278580" target="_blank" rel="noopener">IEI_INFECTIONS_2025</a>, <a href="https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf" target="_blank" rel="noopener">IDUK_SCID</a>; review)</small></li><li>Ask the transplant centre about HLA typing of the child and family early, so a donor can be found quickly. <small>(HEURISTIC; heuristic)</small></li></ul>
+
+<h2>Notes</h2><ul><li>Parents are related: autosomal recessive disorders are more likely, so homozygous variants are ranked higher in VCF mode. <small>(<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/" target="_blank" rel="noopener">IUIS2024</a>)</small></li><li>Exclude HIV infection, malnutrition and acute viral illness as causes of a low lymphocyte count; repeat the count when the child is well. <small>(<a href="https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia" target="_blank" rel="noopener">MSD_LYMPHOPENIA</a>)</small></li></ul>
+<h2>Gene panel</h2><p><small>Genes from the IUIS 2024 tables, one panel per category:</small></p><p><b>Severe or combined T- and B-cell immunodeficiency (SCID/CID)</b> (71): <bdi dir="ltr">ADA, AK2, B2M, BCL10, CARD11, CD247, CD3D, CD3E, CD3G, CD40, CD40LG, CD8A, CHUK, CIITA, COPG1, CORO1A, DCLRE1C, DOCK2, DOCK8, FCHO1, FOXI3, ICOS, ICOSLG, IKBKB, IKZF1, IKZF2, IL21, IL21R, IL2RG, IL7R, IRF4, ITK, ITPKB, JAK3, LAT, LCK, LCP2, LIG4, MALT1, MAN2B2, MAP3K14, MSN, NFATC1, NHEJ1, NUDCD3, PAX1, POLD1, POLD2, POLD3, PRIM1, PRKDC, PSMB10, PTPRC, RAC2, RAG1, RAG2, REL, RELB, RFX5, RFXANK, RFXAP, RHOH, SASH3, STK4, TAP1, TAP2, TAPBP, TFRC, TNFRSF4, TRAC, ZAP70</bdi></p>
+<h2>Ranked variants</h2><div class="wrap"><table><tr><th>Gene</th><th>Variant</th><th>Zygosity</th><th>Rank points</th><th>Why</th></tr><tr><td><i>RAG1</i></td><td dir="ltr">chr11:36532000 AG&gt;A</td><td>homozygous</td><td>11</td><td>homozygous in a recessive gene; fits parental relatedness; inside a 19.02 Mb run of homozygosity</td></tr><tr><td><i>IL7R</i></td><td dir="ltr">chr5:35870000 C&gt;T</td><td>heterozygous</td><td>4</td><td>single heterozygous call in a recessive gene: look for a second variant</td></tr><tr><td><i>DCLRE1C</i></td><td dir="ltr">chr10:14900000 G&gt;A</td><td>homozygous</td><td>4</td><td>homozygous in a recessive gene; fits parental relatedness; not inside a detected run of homozygosity; common in gnomAD (AF 0.12)</td></tr></table></div>
+<h2>Runs of homozygosity</h2><p>1 autosomal run of homozygosity, 19.02 Mb in total (AutoMap method). In AutoMap&#x27;s validation cohort of patients from consanguineous families, the median total was 234.8 Mb (range 90.6 to 819.5 Mb, measured on SNP arrays). <small>(<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/" target="_blank" rel="noopener">AUTOMAP2021</a>)</small></p><div class="wrap"><table><tr><th>Chromosome</th><th>Start</th><th>End</th><th>Size (Mb)</th><th>Variants</th><th>% homozygous</th></tr><tr><td>11</td><td>30000000</td><td>49024342</td><td>19.02</td><td>62</td><td>98.39</td></tr></table></div>
+<h2>Warnings</h2><ul><li>Some variants have no population frequency; absence from gnomAD is weak evidence for African children, whose genetic diversity is under-represented there.</li><li>Only 327 usable genotype calls; AutoMap requires at least 10,000 for reliable runs of homozygosity. Treat the ROH result as indicative only.</li></ul>
+<h2>Sources</h2><ul class="sources"><li id="src-AAAAI_IVIG"><b><a href="https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf" target="_blank" rel="noopener">AAAAI_IVIG</a></b>: <bdi dir="ltr">AAAAI. Eight guiding principles for effective use of IVIG for patients with primary immunodeficiency. https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf</bdi></li><li id="src-AUTOMAP2021"><b><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/" target="_blank" rel="noopener">AUTOMAP2021</a></b>: <bdi dir="ltr">Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap</bdi></li><li id="src-BCG_SCID_2022"><b><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/" target="_blank" rel="noopener">BCG_SCID_2022</a></b>: <bdi dir="ltr">BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/</bdi></li><li id="src-BSH2020"><b><a href="https://doi.org/10.1111/bjh.17015" target="_blank" rel="noopener">BSH2020</a></b>: <bdi dir="ltr">Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015</bdi></li><li id="src-CDC_ROTA2010"><b><a href="https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm" target="_blank" rel="noopener">CDC_ROTA2010</a></b>: <bdi dir="ltr">MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm</bdi></li><li id="src-CDC_T81"><b><a href="https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html" target="_blank" rel="noopener">CDC_T81</a></b>: <bdi dir="ltr">CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html</bdi></li><li id="src-HAGUE1994"><b><a href="https://adc.bmj.com/content/70/4/260" target="_blank" rel="noopener">HAGUE1994</a></b>: <bdi dir="ltr">Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260</bdi></li><li id="src-HEURISTIC"><b>HEURISTIC</b>: <bdi dir="ltr">This skill</bdi></li><li id="src-IDUK_SCID"><b><a href="https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf" target="_blank" rel="noopener">IDUK_SCID</a></b>: <bdi dir="ltr">Immunodeficiency UK. Severe combined immunodeficiency (SCID), 2nd edition, 2024. https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf</bdi></li><li id="src-IEI_INFECTIONS_2025"><b><a href="https://rupress.org/jhi/article/2/1/e20250137/278580" target="_blank" rel="noopener">IEI_INFECTIONS_2025</a></b>: <bdi dir="ltr">How I Treat: Infections and inborn errors of immunity. J Hum Immun 2025;2(1):e20250137. https://rupress.org/jhi/article/2/1/e20250137/278580</bdi></li><li id="src-IUIS2024"><b><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/" target="_blank" rel="noopener">IUIS2024</a></b>: <bdi dir="ltr">Poli MC et al. Human inborn errors of immunity: 2024 update on the classification from the IUIS Expert Committee. J Hum Immun 2025. doi:10.70962/jhi.20250003. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/</bdi></li><li id="src-IUIS2024_PHENO"><b><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/" target="_blank" rel="noopener">IUIS2024_PHENO</a></b>: <bdi dir="ltr">Bousfiha A et al. The 2024 update of IUIS phenotypic classification of human inborn errors of immunity. J Hum Immun 2025. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/</bdi></li><li id="src-JMF"><b><a href="https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/" target="_blank" rel="noopener">JMF</a></b>: <bdi dir="ltr">Jeffrey Modell Foundation. 10 Warning Signs of Primary Immunodeficiency, published 13 August 2022. https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/</bdi></li><li id="src-MSD_LYMPHOPENIA"><b><a href="https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia" target="_blank" rel="noopener">MSD_LYMPHOPENIA</a></b>: <bdi dir="ltr">MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia</bdi></li><li id="src-MSD_SCID"><b><a href="https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid" target="_blank" rel="noopener">MSD_SCID</a></b>: <bdi dir="ltr">MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid</bdi></li><li id="src-PIZA2026"><b><a href="https://doi.org/10.3389/fimmu.2026.1969584" target="_blank" rel="noopener">PIZA2026</a></b>: <bdi dir="ltr">Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584</bdi></li><li id="src-SCID_SUPPORT"><b><a href="https://doi.org/10.3389/fped.2019.00481" target="_blank" rel="noopener">SCID_SUPPORT</a></b>: <bdi dir="ltr">Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)</bdi></li><li id="src-SHEARER2003"><b><a href="https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext" target="_blank" rel="noopener">SHEARER2003</a></b>: <bdi dir="ltr">Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext</bdi></li><li id="src-WHO_BCG2018"><b><a href="https://iris.who.int/handle/10665/260307" target="_blank" rel="noopener">WHO_BCG2018</a></b>: <bdi dir="ltr">WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96. https://iris.who.int/handle/10665/260307</bdi></li></ul>
+<footer>ClawBio is a research tool, not a medical device. This triage supports referral and test ordering; a clinician makes every clinical decision.</footer></body></html>\
+""", 'report.md': """\
+# IEI Navigator triage report
+
+**Patient**: SYNTH-SCID-01, 5 months, female, Nigeria  \n\
+**Date**: 2026-12-05  \n\
+**Urgency**: **URGENT**
+
+## Safety alerts
+
+- Give no live vaccines (BCG, rotavirus, oral polio, MMR, varicella, yellow fever) until T-cell immunity has been checked. _([WHO_BCG2018](https://iris.who.int/handle/10665/260307), [CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm), [CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html))_
+- If a transfusion is needed, use irradiated cellular blood components while tests are under way; follow local policy on CMV-safe components. _([BSH2020](https://doi.org/10.1111/bjh.17015))_
+- Refer now to paediatric immunology. Transplant survival for SCID is about 96% when diagnosed by 3 months of age. _([MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid))_
+
+## Suspected categories
+
+*Pattern match, not a diagnosis: the sign weights are the author's choices, listed in the clinician review pack for validation.*
+
+| Category | Pattern match | Why |
+|---|---|---|
+| Severe or combined T- and B-cell immunodeficiency (SCID/CID) | closest match | Sibling or close relative died in infancy of infection or unexplained illness; Persistent thrush in mouth or fungal infection on skin; Chronic or persistent diarrhoea in infancy; Failure of an infant to gain weight or grow normally; Complication at or after BCG (regional lymphadenitis or disseminated BCG); Lymphocyte count below 3.0 x10^9/L under 2 years (below the 10th centile of healthy infants at every age band) (measured 0.85 10^9/L) |
+| Predominantly antibody deficiency | possible match | Chronic or persistent diarrhoea in infancy; IgG 1.2 g/L is below the 2.5th percentile for age (1.97 g/L); IgM 0.1 g/L is below the 2.5th percentile for age (0.27 g/L) |
+| Mendelian susceptibility to mycobacterial disease (MSMD) | possible match | Sibling or close relative died in infancy of infection or unexplained illness; Failure of an infant to gain weight or grow normally; Complication at or after BCG (regional lymphadenitis or disseminated BCG) |
+| Combined immunodeficiency with syndromic features | weak match | Persistent thrush in mouth or fungal infection on skin; Failure of an infant to gain weight or grow normally |
+| Phagocyte defect (number or function) | weak match | Complication at or after BCG (regional lymphadenitis or disseminated BCG) |
+
+## Next tests, cheapest first
+
+| Cost | Test |
+|---|---|
+| $ | HIV test, to exclude acquired immunodeficiency |
+| $ | Repeat full blood count with differential |
+| $$ | Lymphocyte subsets by flow cytometry: CD3, CD4, CD8, CD19, CD16/56 |
+| $$ | Antibody response to vaccines already given (tetanus, pneumococcal) |
+| $$ | B-cell count (CD19) |
+| $$ | Culture or PCR of the lesion to identify BCG or other mycobacteria |
+| $$$ | Naive T cells (CD45RA) and T-cell proliferation to mitogens at a reference lab |
+| $$$$ | Targeted SCID/CID gene panel (see gene_panel.tsv) |
+
+## While waiting for results
+
+*For the treating specialist to confirm. No doses are given: follow local protocols.*
+
+- Before giving immunoglobulin or a blood transfusion, take blood for immunoglobulins, vaccine antibodies and lymphocyte tests: both treatments make these results hard to read for weeks to months. _([AAAAI_IVIG](https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf); practice principle)_
+- Treat infections early: take cultures first, start antibiotics promptly, and expect to need longer courses than usual. _([IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580); review)_
+- Offer genetic counselling and check brothers and sisters, who may have the same condition before any symptoms. _(HEURISTIC; heuristic)_
+- Protect from infection while tests are pending: a single room or care at home, strict hand hygiene, no contact with sick people. _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); review)_
+- Start Pneumocystis prophylaxis (co-trimoxazole) and immunoglobulin replacement, after the samples above are taken. _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); review)_
+- Many centres add antifungal prophylaxis (fluconazole). _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); review)_
+- BCG was given: discuss early treatment with two or more anti-mycobacterial drugs with the specialist, even if the child has no symptoms. _([BCG_SCID_2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/), [IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580); case series)_
+- Check the mother's CMV status. If it is positive or unknown, specialists advise formula feeds instead of breast milk until the child is assessed. _([IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580), [IDUK_SCID](https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf); review)_
+- Ask the transplant centre about HLA typing of the child and family early, so a donor can be found quickly. _(HEURISTIC; heuristic)_
+
+## Notes
+
+- Parents are related: autosomal recessive disorders are more likely, so homozygous variants are ranked higher in VCF mode. _([IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/))_
+- Exclude HIV infection, malnutrition and acute viral illness as causes of a low lymphocyte count; repeat the count when the child is well. _([MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia))_
+
+## Gene panel
+
+Genes from the IUIS 2024 tables, one panel per category:
+
+- **Severe or combined T- and B-cell immunodeficiency (SCID/CID)** (71): ADA, AK2, B2M, BCL10, CARD11, CD247, CD3D, CD3E, CD3G, CD40, CD40LG, CD8A, CHUK, CIITA, COPG1, CORO1A, DCLRE1C, DOCK2, DOCK8, FCHO1, FOXI3, ICOS, ICOSLG, IKBKB, IKZF1, IKZF2, IL21, IL21R, IL2RG, IL7R, IRF4, ITK, ITPKB, JAK3, LAT, LCK, LCP2, LIG4, MALT1, MAN2B2, MAP3K14, MSN, NFATC1, NHEJ1, NUDCD3, PAX1, POLD1, POLD2, POLD3, PRIM1, PRKDC, PSMB10, PTPRC, RAC2, RAG1, RAG2, REL, RELB, RFX5, RFXANK, RFXAP, RHOH, SASH3, STK4, TAP1, TAP2, TAPBP, TFRC, TNFRSF4, TRAC, ZAP70
+
+## Ranked variants
+
+| Gene | Variant | Zygosity | Rank points | Why |
+|---|---|---|---|---|
+| RAG1 | chr11:36532000 AG>A | homozygous | 11 | homozygous in a recessive gene; fits parental relatedness; inside a 19.02 Mb run of homozygosity |
+| IL7R | chr5:35870000 C>T | heterozygous | 4 | single heterozygous call in a recessive gene: look for a second variant |
+| DCLRE1C | chr10:14900000 G>A | homozygous | 4 | homozygous in a recessive gene; fits parental relatedness; not inside a detected run of homozygosity; common in gnomAD (AF 0.12) |
+
+## Runs of homozygosity
+
+1 autosomal run of homozygosity, 19.02 Mb in total (AutoMap method). In AutoMap's validation cohort of patients from consanguineous families, the median total was 234.8 Mb (range 90.6 to 819.5 Mb, measured on SNP arrays). _([AUTOMAP2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/))_
+
+| Chromosome | Start | End | Size (Mb) | Variants | % homozygous |
+|---|---|---|---|---|---|
+| 11 | 30000000 | 49024342 | 19.02 | 62 | 98.39 |
+
+## Warnings
+
+- Some variants have no population frequency; absence from gnomAD is weak evidence for African children, whose genetic diversity is under-represented there.
+- Only 327 usable genotype calls; AutoMap requires at least 10,000 for reliable runs of homozygosity. Treat the ROH result as indicative only.
+
+## Sources
+
+- **[AAAAI_IVIG](https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf)**: AAAAI. Eight guiding principles for effective use of IVIG for patients with primary immunodeficiency. https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf
+- **[AUTOMAP2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/)**: Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap
+- **[BCG_SCID_2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/)**: BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/
+- **[BSH2020](https://doi.org/10.1111/bjh.17015)**: Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015
+- **[CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm)**: MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm
+- **[CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html)**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
+- **[HAGUE1994](https://adc.bmj.com/content/70/4/260)**: Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260
+- **HEURISTIC**: This skill
+- **[IDUK_SCID](https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf)**: Immunodeficiency UK. Severe combined immunodeficiency (SCID), 2nd edition, 2024. https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf
+- **[IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580)**: How I Treat: Infections and inborn errors of immunity. J Hum Immun 2025;2(1):e20250137. https://rupress.org/jhi/article/2/1/e20250137/278580
+- **[IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/)**: Poli MC et al. Human inborn errors of immunity: 2024 update on the classification from the IUIS Expert Committee. J Hum Immun 2025. doi:10.70962/jhi.20250003. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/
+- **[IUIS2024_PHENO](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/)**: Bousfiha A et al. The 2024 update of IUIS phenotypic classification of human inborn errors of immunity. J Hum Immun 2025. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/
+- **[JMF](https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/)**: Jeffrey Modell Foundation. 10 Warning Signs of Primary Immunodeficiency, published 13 August 2022. https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/
+- **[MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia)**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
+- **[MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid)**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
+- **[PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584)**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
+- **[SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481)**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
+- **[SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext)**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext
+- **[WHO_BCG2018](https://iris.who.int/handle/10665/260307)**: WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96. https://iris.who.int/handle/10665/260307
+
+*ClawBio is a research tool, not a medical device. This triage supports referral and test ordering; a clinician makes every clinical decision.*
+""", 'result.json': """\
+{
+  "skill": "iei-navigator",
+  "version": "0.1.0",
+  "date": "2026-12-05",
+  "data_sha256": "a3ce00d07a2a8464b867cd0bfc5f6cac249e059df6f5d6d9f391db602c5e4718",
+  "patient": {
+    "id": "SYNTH-SCID-01",
+    "age_months": 5.0,
+    "sex": "female",
+    "country": "Nigeria",
+    "consanguinity": true
+  },
+  "urgency": "urgent",
+  "warning_signs": 2,
+  "suspected": [
+    {
+      "category": "scid_cid",
+      "name": "Severe or combined T- and B-cell immunodeficiency (SCID/CID)",
+      "score": 17,
+      "level": "strong",
+      "reasons": [
+        "Sibling or close relative died in infancy of infection or unexplained illness",
+        "Persistent thrush in mouth or fungal infection on skin",
+        "Chronic or persistent diarrhoea in infancy",
+        "Failure of an infant to gain weight or grow normally",
+        "Complication at or after BCG (regional lymphadenitis or disseminated BCG)",
+        "Lymphocyte count below 3.0 x10^9/L under 2 years (below the 10th centile of healthy infants at every age band) (measured 0.85 10^9/L)"
+      ],
+      "capped": false
+    },
+    {
+      "category": "antibody",
+      "name": "Predominantly antibody deficiency",
+      "score": 5,
+      "level": "possible",
+      "reasons": [
+        "Chronic or persistent diarrhoea in infancy",
+        "IgG 1.2 g/L is below the 2.5th percentile for age (1.97 g/L)",
+        "IgM 0.1 g/L is below the 2.5th percentile for age (0.27 g/L)"
+      ],
+      "capped": false
+    },
+    {
+      "category": "msmd",
+      "name": "Mendelian susceptibility to mycobacterial disease (MSMD)",
+      "score": 5,
+      "level": "possible",
+      "reasons": [
+        "Sibling or close relative died in infancy of infection or unexplained illness",
+        "Failure of an infant to gain weight or grow normally",
+        "Complication at or after BCG (regional lymphadenitis or disseminated BCG)"
+      ],
+      "capped": false
+    },
+    {
+      "category": "syndromic_cid",
+      "name": "Combined immunodeficiency with syndromic features",
+      "score": 2,
+      "level": "weak",
+      "reasons": [
+        "Persistent thrush in mouth or fungal infection on skin",
+        "Failure of an infant to gain weight or grow normally"
+      ],
+      "capped": false
+    },
+    {
+      "category": "phagocyte",
+      "name": "Phagocyte defect (number or function)",
+      "score": 2,
+      "level": "weak",
+      "reasons": [
+        "Complication at or after BCG (regional lymphadenitis or disseminated BCG)"
+      ],
+      "capped": false
+    }
+  ],
+  "lab_flags": [
+    {
+      "rule": "alc_infant",
+      "analyte": "ALC",
+      "value": 0.85,
+      "label": "Lymphocyte count below 3.0 x10^9/L under 2 years (below the 10th centile of healthy infants at every age band)",
+      "urgency": "high",
+      "source": "HAGUE1994;SHEARER2003;MSD_LYMPHOPENIA"
+    },
+    {
+      "rule": "igg_low",
+      "analyte": "IgG",
+      "value": 1.2,
+      "label": "IgG 1.2 g/L is below the 2.5th percentile for age (1.97 g/L)",
+      "urgency": "high",
+      "source": "PIZA2026"
+    },
+    {
+      "rule": "igm_low",
+      "analyte": "IgM",
+      "value": 0.1,
+      "label": "IgM 0.1 g/L is below the 2.5th percentile for age (0.27 g/L)",
+      "urgency": "routine",
+      "source": "PIZA2026"
+    }
+  ],
+  "rules_fired": [
+    {
+      "rule": "sibling_infant_death",
+      "label": "Sibling or close relative died in infancy of infection or unexplained illness",
+      "source": "HEURISTIC"
+    },
+    {
+      "rule": "persistent_thrush",
+      "label": "Persistent thrush in mouth or fungal infection on skin",
+      "source": "JMF;MSD_SCID"
+    },
+    {
+      "rule": "chronic_diarrhoea",
+      "label": "Chronic or persistent diarrhoea in infancy",
+      "source": "MSD_SCID"
+    },
+    {
+      "rule": "failure_to_thrive",
+      "label": "Failure of an infant to gain weight or grow normally",
+      "source": "JMF;MSD_SCID"
+    },
+    {
+      "rule": "bcg_complication",
+      "label": "Complication at or after BCG (regional lymphadenitis or disseminated BCG)",
+      "source": "IUIS2024_PHENO"
+    },
+    {
+      "rule": "alc_infant",
+      "analyte": "ALC",
+      "value": 0.85,
+      "label": "Lymphocyte count below 3.0 x10^9/L under 2 years (below the 10th centile of healthy infants at every age band)",
+      "urgency": "high",
+      "source": "HAGUE1994;SHEARER2003;MSD_LYMPHOPENIA"
+    },
+    {
+      "rule": "igg_low",
+      "analyte": "IgG",
+      "value": 1.2,
+      "label": "IgG 1.2 g/L is below the 2.5th percentile for age (1.97 g/L)",
+      "urgency": "high",
+      "source": "PIZA2026"
+    },
+    {
+      "rule": "igm_low",
+      "analyte": "IgM",
+      "value": 0.1,
+      "label": "IgM 0.1 g/L is below the 2.5th percentile for age (0.27 g/L)",
+      "urgency": "routine",
+      "source": "PIZA2026"
+    },
+    {
+      "rule": "scid_pattern",
+      "label": "Infant lymphocytopenia together with a SCID presenting sign",
+      "source": "MSD_SCID;MSD_LYMPHOPENIA;HAGUE1994"
+    },
+    {
+      "rule": "jmf_two_signs",
+      "label": "2 of the 10 warning signs (two or more: evaluate)",
+      "source": "JMF"
+    }
+  ],
+  "unknown_features": [],
+  "alerts": [
+    {
+      "alert": "Give no live vaccines (BCG, rotavirus, oral polio, MMR, varicella, yellow fever) until T-cell immunity has been checked.",
+      "source": "WHO_BCG2018;CDC_ROTA2010;CDC_T81"
+    },
+    {
+      "alert": "If a transfusion is needed, use irradiated cellular blood components while tests are under way; follow local policy on CMV-safe components.",
+      "source": "BSH2020"
+    },
+    {
+      "alert": "Refer now to paediatric immunology. Transplant survival for SCID is about 96% when diagnosed by 3 months of age.",
+      "source": "MSD_SCID"
+    }
+  ],
+  "notes": [
+    {
+      "note": "Parents are related: autosomal recessive disorders are more likely, so homozygous variants are ranked higher in VCF mode.",
+      "source": "IUIS2024"
+    },
+    {
+      "note": "Exclude HIV infection, malnutrition and acute viral illness as causes of a low lymphocyte count; repeat the count when the child is well.",
+      "source": "MSD_LYMPHOPENIA"
+    }
+  ],
+  "next_tests": [
+    {
+      "cost": "$",
+      "test": "HIV test, to exclude acquired immunodeficiency",
+      "for": "scid_cid"
+    },
+    {
+      "cost": "$",
+      "test": "Repeat full blood count with differential",
+      "for": "scid_cid"
+    },
+    {
+      "cost": "$$",
+      "test": "Lymphocyte subsets by flow cytometry: CD3, CD4, CD8, CD19, CD16/56",
+      "for": "scid_cid"
+    },
+    {
+      "cost": "$$",
+      "test": "Antibody response to vaccines already given (tetanus, pneumococcal)",
+      "for": "antibody"
+    },
+    {
+      "cost": "$$",
+      "test": "B-cell count (CD19)",
+      "for": "antibody"
+    },
+    {
+      "cost": "$$",
+      "test": "Culture or PCR of the lesion to identify BCG or other mycobacteria",
+      "for": "msmd"
+    },
+    {
+      "cost": "$$$",
+      "test": "Naive T cells (CD45RA) and T-cell proliferation to mitogens at a reference lab",
+      "for": "scid_cid"
+    },
+    {
+      "cost": "$$$$",
+      "test": "Targeted SCID/CID gene panel (see gene_panel.tsv)",
+      "for": "scid_cid"
+    }
+  ],
+  "interim_care": [
+    {
+      "id": "general_samples",
+      "care": "Before giving immunoglobulin or a blood transfusion, take blood for immunoglobulins, vaccine antibodies and lymphocyte tests: both treatments make these results hard to read for weeks to months.",
+      "category": "scid_cid;syndromic_cid;antibody;phagocyte;msmd;innate;complement",
+      "source": "AAAAI_IVIG",
+      "evidence": "practice principle"
+    },
+    {
+      "id": "general_infections",
+      "care": "Treat infections early: take cultures first, start antibiotics promptly, and expect to need longer courses than usual.",
+      "category": "scid_cid;syndromic_cid;antibody;phagocyte;msmd;innate;complement",
+      "source": "IEI_INFECTIONS_2025",
+      "evidence": "review"
+    },
+    {
+      "id": "general_family",
+      "care": "Offer genetic counselling and check brothers and sisters, who may have the same condition before any symptoms.",
+      "category": "all",
+      "source": "HEURISTIC",
+      "evidence": "heuristic"
+    },
+    {
+      "id": "scid_isolation",
+      "care": "Protect from infection while tests are pending: a single room or care at home, strict hand hygiene, no contact with sick people.",
+      "category": "scid_cid",
+      "source": "SCID_SUPPORT",
+      "evidence": "review"
+    },
+    {
+      "id": "scid_pjp_ig",
+      "care": "Start Pneumocystis prophylaxis (co-trimoxazole) and immunoglobulin replacement, after the samples above are taken.",
+      "category": "scid_cid",
+      "source": "SCID_SUPPORT",
+      "evidence": "review"
+    },
+    {
+      "id": "scid_antifungal",
+      "care": "Many centres add antifungal prophylaxis (fluconazole).",
+      "category": "scid_cid",
+      "source": "SCID_SUPPORT",
+      "evidence": "review"
+    },
+    {
+      "id": "scid_bcg",
+      "care": "BCG was given: discuss early treatment with two or more anti-mycobacterial drugs with the specialist, even if the child has no symptoms.",
+      "category": "scid_cid",
+      "source": "BCG_SCID_2022;IEI_INFECTIONS_2025",
+      "evidence": "case series"
+    },
+    {
+      "id": "scid_cmv",
+      "care": "Check the mother's CMV status. If it is positive or unknown, specialists advise formula feeds instead of breast milk until the child is assessed.",
+      "category": "scid_cid",
+      "source": "IEI_INFECTIONS_2025;IDUK_SCID",
+      "evidence": "review"
+    },
+    {
+      "id": "scid_hla",
+      "care": "Ask the transplant centre about HLA typing of the child and family early, so a donor can be found quickly.",
+      "category": "scid_cid",
+      "source": "HEURISTIC",
+      "evidence": "heuristic"
+    }
+  ],
+  "roh": {
+    "regions": [
+      {
+        "chrom": "11",
+        "start": 30000000,
+        "end": 49024342,
+        "size_mb": 19.02,
+        "variants": 62,
+        "pct_hom": 98.39
+      }
+    ],
+    "total_mb": 19.02,
+    "usable_calls": 327,
+    "warnings": [
+      "Only 327 usable genotype calls; AutoMap requires at least 10,000 for reliable runs of homozygosity. Treat the ROH result as indicative only."
+    ],
+    "parameters": {
+      "min_dp": 8,
+      "af_low": 0.25,
+      "af_high": 0.75,
+      "window": 7,
+      "window_hom": 5,
+      "max_gap_mb": 10.0,
+      "min_size_mb": 1.0,
+      "min_variants": 25,
+      "min_pct_hom": 88.0,
+      "min_input_variants": 10000
+    }
+  },
+  "genetic_followup": null,
+  "gene_panel": [
+    "IL2RG",
+    "JAK3",
+    "IL7R",
+    "PTPRC",
+    "CD3D",
+    "CD3E",
+    "CD247",
+    "CORO1A",
+    "LAT",
+    "LCP2",
+    "RAG1",
+    "RAG2",
+    "DCLRE1C",
+    "PRKDC",
+    "NHEJ1",
+    "LIG4",
+    "ADA",
+    "AK2",
+    "RAC2",
+    "NUDCD3",
+    "CD40LG",
+    "CD40",
+    "ICOS",
+    "ICOSLG",
+    "CD3G",
+    "CD8A",
+    "ZAP70",
+    "TAP1",
+    "TAP2",
+    "TAPBP",
+    "B2M",
+    "CIITA",
+    "RFXANK",
+    "RFX5",
+    "RFXAP",
+    "IKZF1",
+    "DOCK8",
+    "DOCK2",
+    "POLD1",
+    "POLD2",
+    "POLD3",
+    "PRIM1",
+    "RHOH",
+    "STK4",
+    "TRAC",
+    "LCK",
+    "ITK",
+    "MALT1",
+    "CARD11",
+    "BCL10",
+    "IL21",
+    "IL21R",
+    "TNFRSF4",
+    "IKBKB",
+    "MAP3K14",
+    "RELB",
+    "MSN",
+    "TFRC",
+    "REL",
+    "FCHO1",
+    "PAX1",
+    "ITPKB",
+    "SASH3",
+    "MAN2B2",
+    "COPG1",
+    "IKZF2",
+    "CHUK",
+    "IRF4",
+    "NFATC1",
+    "FOXI3",
+    "PSMB10"
+  ],
+  "gene_panel_categories": [
+    "scid_cid"
+  ],
+  "candidates": [
+    {
+      "gene": "RAG1",
+      "chrom": "chr11",
+      "pos": "36532000",
+      "ref": "AG",
+      "alt": "A",
+      "zygosity": "homozygous",
+      "category": "scid_cid",
+      "disorder": "RAG deficiency",
+      "inheritance": "AR",
+      "consequence": "frameshift_variant",
+      "impact": "HIGH",
+      "clinvar": "",
+      "gnomad_af": "",
+      "score": 11,
+      "why": "homozygous in a recessive gene; fits parental relatedness; inside a 19.02 Mb run of homozygosity"
+    },
+    {
+      "gene": "IL7R",
+      "chrom": "chr5",
+      "pos": "35870000",
+      "ref": "C",
+      "alt": "T",
+      "zygosity": "heterozygous",
+      "category": "scid_cid",
+      "disorder": "IL-7R\\u03b1 deficiency",
+      "inheritance": "AR",
+      "consequence": "missense_variant",
+      "impact": "MODERATE",
+      "clinvar": "",
+      "gnomad_af": 0.0004,
+      "score": 4,
+      "why": "single heterozygous call in a recessive gene: look for a second variant"
+    },
+    {
+      "gene": "DCLRE1C",
+      "chrom": "chr10",
+      "pos": "14900000",
+      "ref": "G",
+      "alt": "A",
+      "zygosity": "homozygous",
+      "category": "scid_cid",
+      "disorder": "DCLRE1C (Artemis) deficiency",
+      "inheritance": "AR",
+      "consequence": "missense_variant",
+      "impact": "MODERATE",
+      "clinvar": "benign",
+      "gnomad_af": 0.12,
+      "score": 4,
+      "why": "homozygous in a recessive gene; fits parental relatedness; not inside a detected run of homozygosity; common in gnomAD (AF 0.12)"
+    }
+  ],
+  "warnings": [
+    "Some variants have no population frequency; absence from gnomAD is weak evidence for African children, whose genetic diversity is under-represented there.",
+    "Only 327 usable genotype calls; AutoMap requires at least 10,000 for reliable runs of homozygosity. Treat the ROH result as indicative only."
+  ],
+  "sources": {
+    "AAAAI_IVIG": "AAAAI. Eight guiding principles for effective use of IVIG for patients with primary immunodeficiency. https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf",
+    "AUTOMAP2021": "Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap",
+    "BCG_SCID_2022": "BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/",
+    "BSH2020": "Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015",
+    "CDC_ROTA2010": "MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm",
+    "CDC_T81": "CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
+    "HAGUE1994": "Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260",
+    "HEURISTIC": "This skill",
+    "IDUK_SCID": "Immunodeficiency UK. Severe combined immunodeficiency (SCID), 2nd edition, 2024. https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf",
+    "IEI_INFECTIONS_2025": "How I Treat: Infections and inborn errors of immunity. J Hum Immun 2025;2(1):e20250137. https://rupress.org/jhi/article/2/1/e20250137/278580",
+    "IUIS2024": "Poli MC et al. Human inborn errors of immunity: 2024 update on the classification from the IUIS Expert Committee. J Hum Immun 2025. doi:10.70962/jhi.20250003. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/",
+    "IUIS2024_PHENO": "Bousfiha A et al. The 2024 update of IUIS phenotypic classification of human inborn errors of immunity. J Hum Immun 2025. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/",
+    "JMF": "Jeffrey Modell Foundation. 10 Warning Signs of Primary Immunodeficiency, published 13 August 2022. https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/",
+    "MSD_LYMPHOPENIA": "MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia",
+    "MSD_SCID": "MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid",
+    "PIZA2026": "Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584",
+    "SCID_SUPPORT": "Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)",
+    "SHEARER2003": "Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext",
+    "WHO_BCG2018": "WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96. https://iris.who.int/handle/10665/260307"
+  },
+  "source_links": {
+    "AAAAI_IVIG": "https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf",
+    "AUTOMAP2021": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/",
+    "BCG_SCID_2022": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/",
+    "BSH2020": "https://doi.org/10.1111/bjh.17015",
+    "CDC_ROTA2010": "https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm",
+    "CDC_T81": "https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
+    "HAGUE1994": "https://adc.bmj.com/content/70/4/260",
+    "IDUK_SCID": "https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf",
+    "IEI_INFECTIONS_2025": "https://rupress.org/jhi/article/2/1/e20250137/278580",
+    "IUIS2024": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/",
+    "IUIS2024_PHENO": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12829316/",
+    "JMF": "https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/",
+    "MSD_LYMPHOPENIA": "https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia",
+    "MSD_SCID": "https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid",
+    "PIZA2026": "https://doi.org/10.3389/fimmu.2026.1969584",
+    "SCID_SUPPORT": "https://doi.org/10.3389/fped.2019.00481",
+    "SHEARER2003": "https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext",
+    "WHO_BCG2018": "https://iris.who.int/handle/10665/260307"
+  },
+  "disclaimer": "ClawBio is a research tool, not a medical device. This triage supports referral and test ordering; a clinician makes every clinical decision."
+}\
+""", 'tables/candidates.tsv': """\
+gene	chrom	pos	ref	alt	zygosity	category	disorder	inheritance	consequence	impact	clinvar	gnomad_af	score	why
+RAG1	chr11	36532000	AG	A	homozygous	scid_cid	RAG deficiency	AR	frameshift_variant	HIGH			11	homozygous in a recessive gene; fits parental relatedness; inside a 19.02 Mb run of homozygosity
+IL7R	chr5	35870000	C	T	heterozygous	scid_cid	IL-7Rα deficiency	AR	missense_variant	MODERATE		0.0004	4	single heterozygous call in a recessive gene: look for a second variant
+DCLRE1C	chr10	14900000	G	A	homozygous	scid_cid	DCLRE1C (Artemis) deficiency	AR	missense_variant	MODERATE	benign	0.12	4	homozygous in a recessive gene; fits parental relatedness; not inside a detected run of homozygosity; common in gnomAD (AF 0.12)
+""", 'tables/gene_panel.tsv': """\
+gene	category	iuis_table	disorder	inheritance
+IL2RG	scid_cid	1.1	γc deficiency (common gamma chain SCID, CD132 deficiency)	XL
+JAK3	scid_cid	1.1	JAK3 deficiency	AR
+IL7R	scid_cid	1.1	IL-7Rα deficiency	AR
+PTPRC	scid_cid	1.1	CD45 deficiency	AR
+CD3D	scid_cid	1.1	CD3δ deficiency	AR
+CD3E	scid_cid	1.1	CD3ε deficiency	AR
+CD247	scid_cid	1.1	CD3ζ deficiency	AR
+CORO1A	scid_cid	1.1	Coronin-1A deficiency	AR
+LAT	scid_cid	1.1	LAT deficiency	AR
+LCP2	scid_cid	1.1	SLP76 deficiency	AR
+RAG1	scid_cid	1.2	RAG deficiency	AR
+RAG2	scid_cid	1.2	RAG deficiency	AR
+DCLRE1C	scid_cid	1.2	DCLRE1C (Artemis) deficiency	AR
+PRKDC	scid_cid	1.2	DNA-PKcs deficiency	AR
+NHEJ1	scid_cid	1.2	Cernunnos/XLF deficiency	AR
+LIG4	scid_cid	1.2	DNA ligase IV deficiency	AR
+ADA	scid_cid	1.2	ADA deficiency	AR
+AK2	scid_cid	1.2	AK2 defect	AR
+RAC2	scid_cid	1.2	Activated RAC2 defect	AD
+NUDCD3	scid_cid	1.2	NUDCD3 deficiency	AR
+CD40LG	scid_cid	1.3	CD40 ligand (CD154) deficiency	XL
+CD40	scid_cid	1.3	CD40 deficiency	AR
+ICOS	scid_cid	1.3	ICOS deficiency	AR
+ICOSLG	scid_cid	1.3	ICOSL deficiency	AR
+CD3G	scid_cid	1.3	CD3γ deficiency	AR
+CD8A	scid_cid	1.3	CD8 deficiency	AR
+ZAP70	scid_cid	1.3	ZAP-70 deficiency (ZAP70 LOF); ZAP-70 combined hypomorphic and activating mutations	AR
+TAP1	scid_cid	1.3	MHC class I deficiency	AR
+TAP2	scid_cid	1.3	MHC class I deficiency	AR
+TAPBP	scid_cid	1.3	MHC class I deficiency	AR
+B2M	scid_cid	1.3	MHC class I deficiency	AR
+CIITA	scid_cid	1.3	MHC class II deficiency group A, B, C, D	AR
+RFXANK	scid_cid	1.3	MHC class II deficiency group A, B, C, D	AR
+RFX5	scid_cid	1.3	MHC class II deficiency group A, B, C, D	AR
+RFXAP	scid_cid	1.3	MHC class II deficiency group A, B, C, D	AR
+IKZF1	scid_cid	1.3	IKAROS deficiency	AD
+DOCK8	scid_cid	1.3	DOCK8 deficiency	AR
+DOCK2	scid_cid	1.3	DOCK2 deficiency	AR
+POLD1	scid_cid	1.3	Polymerase δ deficiency	AR
+POLD2	scid_cid	1.3	Polymerase δ deficiency	AR
+POLD3	scid_cid	1.3	Polymerase δ deficiency	AR
+PRIM1	scid_cid	1.3	PRIM1 deficiency	AR
+RHOH	scid_cid	1.3	RHOH deficiency	AR
+STK4	scid_cid	1.3	STK4 deficiency	AR
+TRAC	scid_cid	1.3	TCRα deficiency	AR
+LCK	scid_cid	1.3	LCK deficiency	AR
+ITK	scid_cid	1.3	ITK deficiency	AR
+MALT1	scid_cid	1.3	MALT1 deficiency	AR
+CARD11	scid_cid	1.3	CARD11 deficiency	AR
+BCL10	scid_cid	1.3	BCL10 deficiency	AR
+IL21	scid_cid	1.3	IL-21 deficiency	AR
+IL21R	scid_cid	1.3	IL-21R deficiency	AR
+TNFRSF4	scid_cid	1.3	OX40 deficiency	AR
+IKBKB	scid_cid	1.3	IKBKB deficiency	AR
+MAP3K14	scid_cid	1.3	NIK deficiency	AR
+RELB	scid_cid	1.3	RelB deficiency	AR
+MSN	scid_cid	1.3	Moesin deficiency	XL
+TFRC	scid_cid	1.3	TFRC deficiency	AR
+REL	scid_cid	1.3	c-Rel deficiency	AR
+FCHO1	scid_cid	1.3	FCHO1 deficiency	AR
+PAX1	scid_cid	1.3	PAX1 deficiency	AR
+ITPKB	scid_cid	1.3	ITPKB deficiency	AR
+SASH3	scid_cid	1.3	SASH3 deficiency	XL
+MAN2B2	scid_cid	1.3	MAN2B2 deficiency	AR
+COPG1	scid_cid	1.3	COPG1 deficiency	AR
+IKZF2	scid_cid	1.3	HELIOS deficiency	AR;AD
+CHUK	scid_cid	1.3	IKKα deficiency	AR
+IRF4	scid_cid	1.3	IRF4 multimorphic (IRF4 R95T); Primary antibody deficiency/CID due to IRF4 variants	AD
+NFATC1	scid_cid	1.3	NFATC1 deficiency	AR
+FOXI3	scid_cid	1.3	FOXI3 haploinsufficiency	AD
+PSMB10	scid_cid	1.3	PSMB10-associated OS	AD
+""", 'tables/roh.tsv': """\
+chrom	start	end	size_mb	variants	pct_hom
+11	30000000	49024342	19.02	62	98.39
+"""})
