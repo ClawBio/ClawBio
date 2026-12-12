@@ -1,0 +1,50 @@
+{
+  "name": "Case B (validation, secondary): ADCY5, 3q21.1",
+  "chrom": "3",
+  "lead_pos": 123346931,
+  "role": "validation",
+  "window": 1000000,
+  "gwas": {
+    "url": "https://ftp.ebi.ac.uk/pub/databases/gwas/summary_statistics/GCST90018001-GCST90019000/GCST90018926/harmonised/GCST90018926.h.tsv.gz",
+    "source": "GWAS Catalog GCST90018926 (Sakaue 2021, T2D, EUR+EAS meta, BMI-unadjusted)",
+    "terms": "CC0-1.0",
+    "trait_type": "cc",
+    "case_fraction": null,
+    "path": "gwas/variants.tsv"
+  },
+  "eqtl": [
+    {
+      "dataset_id": "QTD000574",
+      "study_id": "QTS000033",
+      "tissue": "pancreatic islet (PISA)",
+      "relevant": true,
+      "source": "eQTL Catalogue r7 QTD000574 (PISA islets, n=127)",
+      "terms": "CC-BY-4.0",
+      "url": "https://ftp.ebi.ac.uk/pub/databases/spot/eQTL/sumstats/QTS000033/QTD000574/QTD000574.all.tsv.gz",
+      "n": 127
+    },
+    {
+      "dataset_id": "QTD000554",
+      "study_id": "QTS000030",
+      "tissue": "pancreatic islet (van de Bunt 2015)",
+      "relevant": true,
+      "source": "eQTL Catalogue r7 QTD000554 (van de Bunt 2015 islets, n=117)",
+      "terms": "CC-BY-4.0",
+      "url": "https://ftp.ebi.ac.uk/pub/databases/spot/eQTL/sumstats/QTS000030/QTD000554/QTD000554.all.tsv.gz",
+      "n": 117
+    },
+    {
+      "dataset_id": "QTD000296",
+      "study_id": "QTS000015",
+      "tissue": "pancreas (GTEx)",
+      "relevant": false,
+      "source": "eQTL Catalogue r7 QTD000296 (GTEx pancreas, n=305)",
+      "terms": "CC-BY-4.0",
+      "url": "https://ftp.ebi.ac.uk/pub/databases/spot/eQTL/sumstats/QTS000015/QTD000296/QTD000296.all.tsv.gz",
+      "n": 305
+    }
+  ],
+  "data_class": "public",
+  "ld_population": "1000GENOMES:phase_3:EUR",
+  "_n_note": "eQTL n = dataset sample size from the eQTL Catalogue r7 dataset table (tabix_ftp_paths.tsv); used by coloc-abf-region-run to estimate sdY from MAF and SE."
+}

@@ -639,6 +639,37 @@
       ]
     },
     {
+      "name": "coloc-abf-region-run",
+      "slug": "coloc-abf-region-run",
+      "license": "MIT",
+      "description": "Colocalise two traits over one genomic region with coloc.abf. Computes the five\nposterior probabilities (PP.H0 to PP.H4) from each trait's regional beta and\nstandard error using Wakefield approximate Bayes factors and the\nGiambartolomei single-causal-variant combine, and reports whether the\nconclusion survives the p12 prior. Answers whether two association signals\nshare a causal variant or merely sit in the same locus: a molecular QTL of any\nkind (expression, protein, chromatin accessibility, splicing, methylation and\nothers) against a GWAS, two QTLs, or two GWAS. A clean-room Python implementation: nothing is imported from the GPL R\ncoloc package.\n",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "colocalisation",
+        "colocalization",
+        "coloc",
+        "coloc.abf",
+        "PP.H4",
+        "posterior probability of colocalisation",
+        "do these two signals share a causal variant",
+        "same causal variant",
+        "eQTL GWAS colocalisation",
+        "shared causal variant",
+        "H3 versus H4"
+      ],
+      "tags": [
+        "colocalisation",
+        "colocalization",
+        "coloc",
+        "coloc-abf",
+        "bayesian",
+        "gwas",
+        "eqtl",
+        "statistical-genetics",
+        "drug-target-validation"
+      ]
+    },
+    {
       "name": "crispr-screen-triage",
       "slug": "crispr-screen-triage",
       "license": "MIT",
@@ -1321,6 +1352,29 @@
         "tabix",
         "summary-statistics",
         "harmonised"
+      ]
+    },
+    {
+      "name": "gwas-gene-prioritizer",
+      "slug": "gwas-gene-prioritizer",
+      "license": "MIT",
+      "description": "Rank protein-coding genes within 1 Mb of a GWAS lead variant by colocalisation with tissue eQTLs (computed by coloc-abf-region-run), an LD check between GWAS and eQTL leads, and optional differential-expression direction, using tier rules fixed in advance; always reports the nearest gene as a baseline. Reads the region-fetch skills' outputs; ships type 2 diabetes islet case studies on public data.",
+      "version": "0.2.0",
+      "trigger_keywords": [
+        "which gene is causal at this GWAS locus",
+        "gene prioritisation",
+        "effector gene",
+        "candidate gene ranking",
+        "nearest gene versus eQTL colocalisation",
+        "islet eQTL type 2 diabetes locus"
+      ],
+      "tags": [
+        "gwas",
+        "gene-prioritisation",
+        "eqtl",
+        "colocalisation",
+        "type-2-diabetes",
+        "pancreatic-islet"
       ]
     },
     {
