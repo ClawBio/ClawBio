@@ -2334,7 +2334,7 @@ def main():
     run_parser.add_argument("--demo", action="store_true", help="Run with demo data")
     run_parser.add_argument("--input", dest="input_path", help="Path to input file")
     run_parser.add_argument("--output", dest="output_dir", help="Output directory")
-    run_parser.add_argument("--profile", dest="profile_path", metavar="PROFILE", help="Execution backend profile or comma-separated nf-core profile list for pipeline skills, or path to patient profile JSON for genomics skills")
+    run_parser.add_argument("--profile", dest="profile_path", metavar="PROFILE", help="Execution backend profile or comma-separated nf-core profile list for pipeline skills, PRS curation profile (curated or all) for just-prs, or path to patient profile JSON for genomics skills")
     run_parser.add_argument(
         "--timeout", type=int, default=300, help="Timeout in seconds (default: 300)"
     )
@@ -2800,7 +2800,8 @@ def main():
         if args.skill == "scrnaseq-pipeline" and _is_scrnaseq_backend_profile(getattr(args, "profile_path", None)):
             skill_backend_profile = args.profile_path
             args.profile_path = None
-        elif args.skill in {"rnaseq-pipeline", "sarek-pipeline"} and getattr(args, "profile_path", None) is not None:
+        # just-prs's own --profile picks the PRS curation scope (curated|all), not a patient profile.
+        elif args.skill in {"rnaseq-pipeline", "sarek-pipeline", "just-prs"} and getattr(args, "profile_path", None) is not None:
             skill_backend_profile = args.profile_path
             args.profile_path = None
 
