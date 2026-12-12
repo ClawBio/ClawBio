@@ -308,6 +308,7 @@ def test_demo_summary_in_result_json(tmp_path: Path):
 
     payload = json.loads((output_dir / "result.json").read_text())
     summary = payload["summary"]
+    assert "contrast_caveat" not in payload["data"]
     assert summary["n_cells_before"] >= summary["n_cells_after"] > 0
     assert summary["n_clusters"] >= 2
     assert summary["n_hvg"] > 0
@@ -379,6 +380,40 @@ def test_markers_csv_tsv_schema_match(tmp_path: Path):
     assert len(csv_df) > 0
 
 
+def test_null_donor_contrast_warns_about_pseudoreplication(tmp_path: Path):
+    _require_scanpy()
+    from anndata import AnnData
+
+    # Issue #965: donor effects shared by cells, no condition effect.
+    rng = np.random.default_rng(7)
+    base = rng.gamma(2.0, 2.0, 500)
+    counts = []
+    for _ in range(4):
+        offset = np.exp(rng.normal(0, 0.3, 500))
+        library = rng.lognormal(0, 0.3, 300)[:, None]
+        counts.append(rng.poisson(base * offset * library))
+    obs = pd.DataFrame(
+        {"donor": np.repeat(["D1", "D2", "D3", "D4"], 300), "condition": np.repeat(["ctrl", "treat"], 600)},
+        index=[f"c{i}" for i in range(1200)],
+    )
+    path = tmp_path / "null.h5ad"
+    var = pd.DataFrame(index=[f"G{i:03d}" for i in range(500)])
+    AnnData(np.vstack(counts).astype("float32"), obs=obs, var=var).write_h5ad(path)
+    output = tmp_path / "out"
+    result = _run_cmd([
+        "--input", str(path), "--output", str(output),
+        "--contrast-groupby", "condition", "--contrast-scope", "dataset",
+    ])
+    assert result.returncode == 0, result.stderr
+    data = json.loads((output / "result.json").read_text())["data"]
+    caveat = data["contrast_caveat"]
+    assert "Unit of replication: cells" in caveat
+    assert "exploratory marker rankings" in caveat
+    assert "do not establish differential expression between conditions" in caveat
+    assert "`donor`" in caveat
+    assert caveat in (output / "report.md").read_text()
+
+
 def test_dataset_level_contrast_outputs_and_result_metadata(tmp_path: Path):
     _require_scanpy()
     output_dir = tmp_path / "dataset_contrast_output"
@@ -422,6 +457,7 @@ def test_dataset_level_contrast_outputs_and_result_metadata(tmp_path: Path):
     assert payload["data"]["contrasts"]["within_cluster"]["enabled"] is False
 
     report_text = (output_dir / "report.md").read_text()
+    assert "`sample_id`" in payload["data"]["contrast_caveat"]
     assert "Dataset-Level Contrastive Markers" in report_text
     assert "Pairwise comparisons run: **3**" in report_text
 
@@ -481,6 +517,7 @@ def test_within_cluster_contrast_outputs_and_skip_metadata(tmp_path: Path):
     assert within_meta["n_clusters_with_results"] >= 2
 
     report_text = (output_dir / "report.md").read_text()
+    assert payload["data"]["contrast_caveat"] in report_text
     assert "Within-Cluster Contrastive Markers" in report_text
     assert "Skipped cluster/comparison pairs" in report_text
 
@@ -492,6 +529,7 @@ def test_report_contains_key_stats(tmp_path: Path):
     assert result.returncode == 0, result.stderr
 
     report_text = (output_dir / "report.md").read_text()
+    assert "pseudoreplication" not in report_text
     assert "Cells before QC" in report_text
     assert "Cells after QC" in report_text
     assert "Leiden clusters" in report_text
