@@ -19,7 +19,6 @@ import json
 import os
 import shlex
 import sys
-from datetime import datetime, timezone
 from itertools import combinations
 from pathlib import Path
 from typing import Any
@@ -31,7 +30,9 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from clawbio.common.checksums import sha256_file
+from clawbio.common.reproducibility import (
+    ReproCommand, ReproPath, write_checksums, write_environment_yml, write_portable_commands_sh,
+)
 from clawbio.common.report import (
     generate_report_footer,
     generate_report_header,
@@ -128,7 +129,10 @@ def load_demo_adata(random_state: int, demo_source_policy: str | None = None):
     """Load real PBMC3k demo data, falling back to synthetic data when needed."""
     sc = _import_scanpy()
     policy = (demo_source_policy or os.getenv(DEMO_SOURCE_ENV, "auto")).strip().lower()
-    if policy not in {"auto", "pbmc3k", "synthetic"}:
+    # Replay the recorded source even if network availability has changed.
+    if policy in {"synthetic_forced", "synthetic_fallback"}:
+        return build_demo_adata(random_state), policy
+    if policy not in {"auto", "pbmc3k", "synthetic", "pbmc3k_raw"}:
         policy = "auto"
 
     if policy == "synthetic":
@@ -142,6 +146,8 @@ def load_demo_adata(random_state: int, demo_source_policy: str | None = None):
             raise ValueError("PBMC3k demo had no cells after filtering min_counts=1.")
         return adata, "pbmc3k_raw"
     except Exception as exc:
+        if policy == "pbmc3k_raw":
+            raise RuntimeError("Replay requires the original PBMC3k dataset.") from exc
         print(
             f"WARNING: Failed to load PBMC3k demo ({exc}); falling back to synthetic demo data.",
             file=sys.stderr,
@@ -927,6 +933,7 @@ def plot_core_figures(
     marker_adata,
     markers_top: pd.DataFrame,
     figures_dir: Path,
+    random_state: int,
 ) -> list[Path]:
     """Create QC/UMAP/marker plots."""
     import matplotlib
@@ -939,13 +946,19 @@ def plot_core_figures(
 
     created: list[Path] = []
 
-    sc.pl.violin(
-        graph_adata,
-        ["n_genes_by_counts", "total_counts", "pct_counts_mt"],
-        jitter=0.4,
-        multi_panel=True,
-        show=False,
-    )
+    # Seaborn draws jitter from NumPy's global RNG. Keep it local to this plot.
+    state = np.random.get_state()
+    try:
+        np.random.seed(random_state)
+        sc.pl.violin(
+            graph_adata,
+            ["n_genes_by_counts", "total_counts", "pct_counts_mt"],
+            jitter=0.4,
+            multi_panel=True,
+            show=False,
+        )
+    finally:
+        np.random.set_state(state)
     plt.tight_layout()
     qc_path = figures_dir / "qc_violin.png"
     plt.savefig(qc_path, dpi=180, bbox_inches="tight")
@@ -1238,6 +1251,9 @@ def render_report(
     lines.append("- `reproducibility/checksums.sha256`")
 
     report_path = output_dir / "report.md"
+    if is_demo:
+        # The run timestamp lives in result.json; keep the demo report stable.
+        header = "".join(line for line in header.splitlines(keepends=True) if not line.startswith("**Date**:"))
     report_path.write_text(header + "\n".join(lines) + generate_report_footer(), encoding="utf-8")
     return report_path
 
@@ -1250,21 +1266,20 @@ def build_repro_command(
     *,
     resolved_use_rep: str,
     contrast_request: dict[str, Any] | None,
-) -> str:
-    """Build a reproducible CLI command for commands.sh."""
-    parts = ["python", "skills/scrna-orchestrator/scrna_orchestrator.py"]
+) -> ReproCommand:
+    parts: list[str | ReproPath] = []
     if is_demo:
         parts.append("--demo")
     else:
         if input_path is None:
             raise ValueError("input_path is required when --demo is not used.")
-        parts.extend(["--input", str(input_path)])
-
-    parts.extend(["--output", str(output_dir)])
+        parts.extend(["--input", shlex.quote(str(input_path.resolve()))])
+    parts.extend(["--output", ReproPath(output_dir, "output_dir")])
+    options = []
     if resolved_use_rep:
-        parts.extend(["--use-rep", resolved_use_rep])
+        options.extend(["--use-rep", resolved_use_rep])
     elif (args.use_rep or "auto").strip() == "none":
-        parts.extend(["--use-rep", "none"])
+        options.extend(["--use-rep", "none"])
 
     tunable_defaults = [
         ("--min-genes", args.min_genes, 200),
@@ -1279,27 +1294,31 @@ def build_repro_command(
     ]
     for flag, value, default in tunable_defaults:
         if value != default:
-            parts.extend([flag, str(value)])
+            options.extend([flag, str(value)])
 
     if args.doublet_method != "none":
-        parts.extend(["--doublet-method", args.doublet_method])
+        options.extend(["--doublet-method", args.doublet_method])
     if args.annotate != "none":
-        parts.extend(["--annotate", args.annotate])
-        parts.extend(["--annotation-model", args.annotation_model])
+        options.extend(["--annotate", args.annotate])
+        model = args.annotation_model
+        if "/" in model or "\\" in model:
+            model = str(Path(model.strip()).expanduser().resolve())
+        options.extend(["--annotation-model", model])
     if contrast_request:
-        parts.extend(["--contrast-groupby", contrast_request["groupby"]])
-        parts.extend(["--contrast-scope", contrast_request["scope"]])
+        options.extend(["--contrast-groupby", contrast_request["groupby"]])
+        options.extend(["--contrast-scope", contrast_request["scope"]])
         if contrast_request["scope"] in {"within-cluster", "both"}:
-            parts.extend(["--contrast-clusterby", contrast_request["clusterby"]])
-        parts.extend(["--contrast-top-genes", str(contrast_request["top_genes"])])
+            options.extend(["--contrast-clusterby", contrast_request["clusterby"]])
+        options.extend(["--contrast-top-genes", str(contrast_request["top_genes"])])
 
-    return " ".join(shlex.quote(part) for part in parts)
+    parts.extend(shlex.quote(value) for value in options)
+    return ReproCommand(Path(__file__).resolve().relative_to(_PROJECT_ROOT), parts)
 
 
 def write_reproducibility(
     output_dir: Path,
     input_path: Path | None,
-    input_source: dict[str, Any] | None,
+    demo_source: str | None,
     is_demo: bool,
     args: argparse.Namespace,
     table_paths: dict[str, Path],
@@ -1309,67 +1328,25 @@ def write_reproducibility(
     contrast_request: dict[str, Any] | None,
 ) -> None:
     """Write commands.sh, environment.yml, and checksums.sha256."""
-    repro_dir = output_dir / "reproducibility"
-    repro_dir.mkdir(parents=True, exist_ok=True)
-    cmd_line = build_repro_command(
-        output_dir,
-        input_path,
-        is_demo,
-        args,
-        resolved_use_rep=resolved_use_rep,
-        contrast_request=contrast_request,
+    command = build_repro_command(
+        output_dir, input_path, is_demo, args,
+        resolved_use_rep=resolved_use_rep, contrast_request=contrast_request,
     )
-
-    commands = f"""#!/usr/bin/env bash
-# Reproducibility script — ClawBio scRNA Orchestrator
-# Generated: {datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
-
-set -euo pipefail
-
-{cmd_line}
-"""
-    (repro_dir / "commands.sh").write_text(commands, encoding="utf-8")
-
-    env_yml = """name: clawbio-scrna
-channels:
-  - conda-forge
-  - bioconda
-  - defaults
-dependencies:
-  - python=3.12
-  - scanpy=1.10.2
-  - anndata=0.10.8
-  - numpy=1.26.4
-  - pandas=2.2.2
-  - matplotlib=3.8.4
-  - seaborn=0.13.2
-  - leidenalg=0.10.2
-  - python-igraph=0.11.6
-  - pip
-  - pip:
-      - celltypist==1.7.1
-"""
-    (repro_dir / "environment.yml").write_text(env_yml, encoding="utf-8")
-
-    checksum_targets: list[Path] = []
-    if input_source is not None:
-        checksum_targets.extend(Path(path) for path in input_source["files"] if Path(path).exists())
-    checksum_targets.extend(
-        [
-            output_dir / "report.md",
-            output_dir / "result.json",
-            *table_paths.values(),
-            *figure_paths,
-        ]
+    if demo_source:
+        command.preflight.append(f"export {DEMO_SOURCE_ENV}={shlex.quote(demo_source)}")
+    script = write_portable_commands_sh(output_dir, command, repo_root=_PROJECT_ROOT)
+    recipe = write_environment_yml(
+        output_dir, "clawbio-scrna", ["celltypist==1.7.1"],
+        conda_deps=["scanpy=1.10.2", "anndata=0.10.8", "numpy=1.26.4", "pandas=2.2.2",
+                    "matplotlib=3.8.4", "seaborn=0.13.2", "leidenalg=0.10.2",
+                    "python-igraph=0.11.6", "pyyaml", "scikit-image"],
+        channels=["conda-forge", "bioconda", "nodefaults"],
     )
-
-    lines: list[str] = []
-    for path in checksum_targets:
-        if not path.exists():
-            continue
-        rel = path.relative_to(output_dir) if path.is_relative_to(output_dir) else path.name
-        lines.append(f"{sha256_file(path)}  {rel}")
-    (repro_dir / "checksums.sha256").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # External inputs are hashed in the report and result.json.
+    write_checksums(
+        [output_dir / "report.md", output_dir / "result.json", *table_paths.values(),
+         *figure_paths, script, recipe], output_dir, anchor=output_dir,
+    )
 
 
 def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
@@ -1476,7 +1453,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         table_paths["within_cluster_contrastive_markers_full"] = within_full_path
         table_paths["within_cluster_contrastive_markers_top"] = within_top_path
 
-    figure_paths = plot_core_figures(adata_graph, adata_markers, markers_top, figures_dir)
+    figure_paths = plot_core_figures(adata_graph, adata_markers, markers_top, figures_dir, args.random_state)
 
     n_clusters = int(adata_graph.obs["leiden"].nunique())
     n_cells_analyzed = int(adata_graph.n_obs)
@@ -1583,7 +1560,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     write_reproducibility(
         output_dir,
         input_path,
-        input_source,
+        demo_source,
         is_demo,
         args,
         table_paths=table_paths,
