@@ -32,10 +32,20 @@ from clawbio.common.reproducibility import (
 # Scoring logic
 # ---------------------------------------------------------------------------
 
+DIMENSION_MAX_SCORES = {
+    "disease_association": 20,
+    "druggability": 16,
+    "chemical_matter": 15,
+    "clinical_precedent": 20,
+    "structural_data": 20,
+}
+MAX_RAW_SCORE = sum(DIMENSION_MAX_SCORES.values())
+
 
 def score_disease_association(ev):
+    max_s = DIMENSION_MAX_SCORES["disease_association"]
     if ev is None:
-        return {"score": None, "confidence": "low", "source": "Open Targets"}
+        return {"score": None, "max_score": max_s, "confidence": "low", "source": "Open Targets"}
     raw = ev.get("overall_score", 0)
     if raw >= 0.7:
         s = 20
@@ -44,12 +54,13 @@ def score_disease_association(ev):
     else:
         s = 0
     conf = "high" if s == 20 else "medium" if s == 10 else "low"
-    return {"score": s, "confidence": conf, "source": "Open Targets", "detail": ev.get("detail", "")}
+    return {"score": s, "max_score": max_s, "confidence": conf, "source": "Open Targets", "detail": ev.get("detail", "")}
 
 
 def score_druggability(ev):
+    max_s = DIMENSION_MAX_SCORES["druggability"]
     if ev is None:
-        return {"score": None, "confidence": "low", "source": "ChEMBL + UniProt"}
+        return {"score": None, "max_score": max_s, "confidence": "low", "source": "ChEMBL + UniProt"}
     s = 0
     tc = ev.get("target_class", "").lower()
     if tc in ("kinase", "gpcr", "nuclear receptor", "protease", "ion channel"):
@@ -65,14 +76,15 @@ def score_druggability(ev):
         s += 3
     elif n_lig > 0:
         s += 1
-    s = min(20, s)
+    s = min(max_s, s)
     conf = "high" if s >= 14 else "medium" if s >= 8 else "low"
-    return {"score": s, "confidence": conf, "source": "ChEMBL + UniProt", "detail": ev.get("detail", "")}
+    return {"score": s, "max_score": max_s, "confidence": conf, "source": "ChEMBL + UniProt", "detail": ev.get("detail", "")}
 
 
 def score_chemical_matter(ev):
+    max_s = DIMENSION_MAX_SCORES["chemical_matter"]
     if ev is None:
-        return {"score": None, "confidence": "low", "source": "ChEMBL"}
+        return {"score": None, "max_score": max_s, "confidence": "low", "source": "ChEMBL"}
     s = 0
     n = ev.get("bioactive_compounds", 0)
     if n > 500:
@@ -90,14 +102,15 @@ def score_chemical_matter(ev):
         s += 5
     elif n_potent > 0:
         s += 3
-    s = min(20, s)
+    s = min(max_s, s)
     conf = "high" if s >= 14 else "medium" if s >= 8 else "low"
-    return {"score": s, "confidence": conf, "source": "ChEMBL", "detail": ev.get("detail", "")}
+    return {"score": s, "max_score": max_s, "confidence": conf, "source": "ChEMBL", "detail": ev.get("detail", "")}
 
 
 def score_clinical_precedent(ev):
+    max_s = DIMENSION_MAX_SCORES["clinical_precedent"]
     if ev is None:
-        return {"score": None, "confidence": "low", "source": "ChEMBL + ClinicalTrials.gov"}
+        return {"score": None, "max_score": max_s, "confidence": "low", "source": "ChEMBL + ClinicalTrials.gov"}
     phase = ev.get("max_phase", 0)
     if phase >= 1:
         s = 20
@@ -106,12 +119,13 @@ def score_clinical_precedent(ev):
     else:
         s = 0
     conf = "high" if phase >= 2 else "medium" if phase >= 1 else "low"
-    return {"score": s, "confidence": conf, "source": "ChEMBL + ClinicalTrials.gov", "detail": ev.get("detail", "")}
+    return {"score": s, "max_score": max_s, "confidence": conf, "source": "ChEMBL + ClinicalTrials.gov", "detail": ev.get("detail", "")}
 
 
 def score_structural_data(ev):
+    max_s = DIMENSION_MAX_SCORES["structural_data"]
     if ev is None:
-        return {"score": None, "confidence": "low", "source": "PDB + AlphaFold"}
+        return {"score": None, "max_score": max_s, "confidence": "low", "source": "PDB + AlphaFold"}
     has_pdb = ev.get("pdb_structures", 0) > 0
     has_cocrystal = ev.get("co_crystal_ligands", False)
     good_res = (ev.get("best_resolution_A") or 99) < 2.5
@@ -124,7 +138,7 @@ def score_structural_data(ev):
     else:
         s = 0
     conf = "high" if s == 20 else "medium" if s == 10 else "low"
-    return {"score": s, "confidence": conf, "source": "PDB + AlphaFold", "detail": ev.get("detail", "")}
+    return {"score": s, "max_score": max_s, "confidence": conf, "source": "PDB + AlphaFold", "detail": ev.get("detail", "")}
 
 
 def compute_safety_penalty(signals):
@@ -305,6 +319,7 @@ def validate_target(data):
         "target": target,
         "disease": disease,
         "raw_score": raw_score,
+        "max_raw_score": MAX_RAW_SCORE,
         "safety_penalty": penalty,
         "adjusted_score": adjusted,
         "decision": decision,
@@ -341,7 +356,7 @@ def generate_report(result, output_dir: Path) -> Path:
         "",
         f"| Metric | Value |",
         f"|--------|-------|",
-        f"| Raw score | {r['raw_score']} / 100 |",
+        f"| Raw score | {r['raw_score']} / {MAX_RAW_SCORE} |",
         f"| Safety penalty | {r['safety_penalty']} |",
         f"| **Adjusted score** | **{r['adjusted_score']}** |",
         f"| **Decision** | **{r['decision']}** |",
@@ -353,7 +368,7 @@ def generate_report(result, output_dir: Path) -> Path:
     ]
     for dim, obj in r["sub_scores"].items():
         sc = str(obj["score"]) if obj["score"] is not None else "N/A"
-        lines.append(f"| {dim.replace('_', ' ').title()} | {sc} / 20 | {obj['confidence']} | {obj['source']} |")
+        lines.append(f"| {dim.replace('_', ' ').title()} | {sc} / {DIMENSION_MAX_SCORES[dim]} | {obj['confidence']} | {obj['source']} |")
 
     if r["safety_flags"]:
         lines += [
@@ -411,9 +426,9 @@ def plot_scoring_summary(result, output_dir: Path) -> Path:
     bars = ax.barh(y_pos, scores, color=colors, height=0.5, edgecolor="white", linewidth=0.5)
 
     # Add score labels on bars
-    for bar, score in zip(bars, scores):
+    for bar, dim, score in zip(bars, dims, scores):
         ax.text(bar.get_width() + 0.3, bar.get_y() + bar.get_height() / 2,
-                f"{score}/20", va="center", fontsize=10, fontweight="medium")
+                f"{score}/{DIMENSION_MAX_SCORES[dim]}", va="center", fontsize=10, fontweight="medium")
 
     ax.set_yticks(y_pos)
     ax.set_yticklabels(labels, fontsize=11)
@@ -428,7 +443,7 @@ def plot_scoring_summary(result, output_dir: Path) -> Path:
     # Title with decision
     penalty = result["safety_penalty"]
     ax.set_title(
-        f"{result['target']} — Raw: {result['raw_score']}  |  "
+        f"{result['target']} — Raw: {result['raw_score']}/{MAX_RAW_SCORE}  |  "
         f"Safety: {penalty}  |  Adjusted: {result['adjusted_score']}  →  {result['decision']}",
         fontsize=12, fontweight="medium", pad=12
     )
@@ -530,7 +545,7 @@ def main(argv=None):
     print(f"Target:          {result['target']}")
     if result["disease"]:
         print(f"Disease:         {result['disease']}")
-    print(f"Raw score:       {result['raw_score']} / 100")
+    print(f"Raw score:       {result['raw_score']} / {MAX_RAW_SCORE}")
     print(f"Safety penalty:  {result['safety_penalty']}")
     print(f"Adjusted score:  {result['adjusted_score']}")
     print(f"Decision:        {result['decision']}")
@@ -538,7 +553,7 @@ def main(argv=None):
     print(f"\nSub-scores:")
     for dim, obj in result["sub_scores"].items():
         sc = str(obj["score"]) if obj["score"] is not None else "N/A"
-        print(f"  {dim.replace('_', ' ').title():25s}  {sc:>4s} / 20  ({obj['confidence']})")
+        print(f"  {dim.replace('_', ' ').title():25s}  {sc:>4s} / {DIMENSION_MAX_SCORES[dim]:<2d} ({obj['confidence']})")
     if result["safety_flags"]:
         print(f"\nSafety flags:")
         for flag in result["safety_flags"]:

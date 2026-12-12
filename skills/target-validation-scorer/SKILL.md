@@ -106,8 +106,9 @@ When the user asks "Is [target] a good target for [disease]?":
    (structural data), and safety databases. Package results into the input JSON.
 2. **Validate input** (skill): Check that the JSON contains a `target` field and
    an `evidence` block with at least one dimension populated.
-3. **Score** (skill): Apply component-level scoring rules (0-20 per dimension),
-   sum to raw score, apply safety penalties, determine decision tier.
+3. **Score** (skill): Apply component-level scoring rules (0-20 for disease association,
+   clinical precedent, and structural data; 0-16 for druggability; 0-15 for chemical matter;
+   0-91 total), sum to raw score, apply safety penalties, determine decision tier.
 4. **Generate outputs** (skill): Write `report.md`, `validation_report.json`,
    and `figures/scoring_summary.png` to the output directory.
 5. **Explain** (agent responsibility): Present the decision and rationale to the
@@ -124,13 +125,13 @@ fields by querying public APIs before calling the skill.
 These are the scientific rules encoded in this skill. They reflect common target
 validation considerations used in early-stage drug discovery.
 
-### Scoring components (0-100 total)
+### Scoring components (0-91 total)
 
 | Component | Max score | Source | What it measures |
 |-----------|-----------|--------|-----------------|
 | Disease association | 20 | Open Targets | Genetic and functional evidence linking target to disease |
-| Druggability | 20 | ChEMBL + UniProt | Is this target class historically druggable? Known ligands? |
-| Chemical matter | 20 | ChEMBL | Do bioactive compounds exist? Best potency? |
+| Druggability | 16 | ChEMBL + UniProt | Is this target class historically druggable? Known ligands? |
+| Chemical matter | 15 | ChEMBL | Do bioactive compounds exist? Best potency? |
 | Clinical precedent | 20 | ChEMBL + ClinicalTrials.gov | Have compounds reached clinical trials? |
 | Structural data | 20 | PDB + AlphaFold | Is a 3D structure available for structure-based design? |
 
@@ -142,17 +143,21 @@ validation considerations used in early-stage drug discovery.
 - 10: Moderate literature or pathway-level support without strong human genetics
 - 0: No convincing disease-specific evidence found
 
-#### Druggability (0-20)
+#### Druggability (0-16)
 
-- 20: Target class has established tractability (kinase, GPCR, protease) and known ligands in ChEMBL
-- 10: Partially tractable family or weak ligand evidence
-- 0: No meaningful evidence of tractability
+Additive score combining target class tractability (0-10) and known ChEMBL ligands (0-6):
 
-#### Chemical matter (0-20)
+- Target class: 10 for established tractable classes (`kinase`, `gpcr`, `nuclear receptor`, `protease`, `ion channel`); 5 for another named class; 0 if unspecified
+- Known ligands: 6 (>500), 5 (>100), 3 (>10), 1 (>0), 0 (none)
+- Maximum attainable: 16 (10 + 6)
 
-- 20: Multiple bioactive compounds in ChEMBL with sub-micromolar activity
-- 10: Some compound evidence exists, but potency or annotation quality is limited
-- 0: No known chemical matter found
+#### Chemical matter (0-15)
+
+Additive score combining bioactive compound count (0-8) and sub-100 nM compounds (0-7):
+
+- Bioactive compounds: 8 (>500), 6 (>100), 3 (>10), 1 (>0), 0 (none)
+- Sub-100 nM compounds: 7 (>50), 5 (>10), 3 (>0), 0 (none)
+- Maximum attainable: 15 (8 + 7)
 
 #### Clinical precedent (0-20)
 
@@ -189,13 +194,12 @@ that strong biological evidence is not masked by safety concerns, but explicitly
 
 | Adjusted score | Decision | Meaning |
 |----------------|----------|---------|
-| 75-100 | GO | Strong evidence across multiple dimensions |
+| 75-91 | GO | Strong evidence across multiple dimensions |
 | 50-74 | CONDITIONAL_GO | Proceed with explicit risk mitigation plan |
 | 25-49 | REVIEW | Insufficient evidence; needs more data |
 | 0-24 | NO_GO | Target lacks fundamental validation |
 
-Thresholds are calibrated to reflect typical target progression stages in early drug
-discovery, where strong multi-dimensional evidence (>=75) is required for full commitment.
+Thresholds (`75`, `50`, `25`) are evaluated directly on the 0-91 scale. Requiring >=75 out of 91 (~82% of attainable evidence) preserves a strict bar for unconditional `GO` across multiple dimensions and keeps a maximally supported target with a major systemic safety liability (e.g., 91 - 17 = 74 for TGFBR1) in `CONDITIONAL_GO`.
 
 ### Evidence grading
 
