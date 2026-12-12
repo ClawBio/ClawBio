@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import json
 import math
-import tempfile
 import tracemalloc
 from itertools import combinations
 from pathlib import Path

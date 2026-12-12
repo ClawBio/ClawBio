@@ -57,6 +57,21 @@ jobs:
           uv sync --locked
           uv run pytest --collect-only -q
 
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+
+      # Rules live in [tool.ruff] in pyproject.toml; the ruff version is pinned in
+      # the dev group of uv.lock.
+      - name: Ruff
+        run: uv run --frozen --only-group dev ruff check --output-format=github .
+
   dependency-audit:
     # Report-only, deliberately. Two reasons, both verified against uv 0.10.12:
     #

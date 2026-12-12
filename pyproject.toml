@@ -160,6 +160,7 @@ dev = [
     "pypdf>=7.1.1,<8",
     "inline-snapshot[dirty-equals]>=0.37.0",
     "pytest-xdist>=3.8.0",
+    "ruff==0.17.6",
 ]
 
 [tool.hatch.version]
@@ -191,3 +192,13 @@ include = [
     "CHANGELOG.md",
     "CITATION.cff",
 ]
+
+[tool.ruff]
+target-version = "py312"
+# Notebooks are excluded: ruff rewrites the whole .ipynb file when it fixes one line.
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+# Setting select replaces ruff's defaults (about 470 rules). Start with unused
+# imports only and add one rule per PR, each after a cleanup PR for it.
+select = ["F401"]

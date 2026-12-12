@@ -12,7 +12,6 @@ from ukb_navigator import (
     DEMO_RESULTS,
     generate_report,
     field_lookup,
-    query_schema,
 )
 
 from inline_snapshot import snapshot
