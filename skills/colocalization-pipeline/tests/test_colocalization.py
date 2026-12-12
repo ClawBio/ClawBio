@@ -22,9 +22,6 @@ from colocalization import (
     generate_demo_data,
     parse_sumstats,
     _logsumexp,
-    DEFAULT_P1,
-    DEFAULT_P2,
-    DEFAULT_P12,
 )
 
 

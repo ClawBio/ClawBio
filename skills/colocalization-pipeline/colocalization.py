@@ -20,8 +20,6 @@ import sys
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
-
 import numpy as np
 from scipy import stats
 
@@ -276,8 +274,7 @@ def coloc_abf(gwas: SumStats, eqtl: SumStats,
     log_sum12 = _logsumexp(log_abf1 + log_abf2)  # Sum for shared causal
 
     # Compute likelihoods for each hypothesis
-    # H0: No association
-    log_lh0 = 0.0
+    # H0: No association - likelihood is 1 (log = 0), absorbed into prior below
 
     # H1: Association with trait 1 only
     log_lh1 = log_sum1

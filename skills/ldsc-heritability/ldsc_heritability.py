@@ -20,8 +20,6 @@ import sys
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
-
 import numpy as np
 
 # Optional imports for visualization
@@ -485,7 +483,7 @@ def estimate_rg(sumstats1: SumStats, sumstats2: SumStats,
     except np.linalg.LinAlgError:
         beta = np.linalg.lstsq(X.T @ W @ X, X.T @ W @ z_prod, rcond=None)[0]
 
-    intercept = beta[0]  # Sample overlap
+    _intercept = beta[0]  # Sample overlap (unused, for future extension)
     slope = beta[1]
 
     # Convert to genetic covariance
@@ -553,7 +551,7 @@ def plot_h2_results(result: H2Result, output_dir: Path) -> bool:
     colors = ['coral' if result.intercept > 1.1 else 'forestgreen',
               'coral' if result.lambda_gc > 1.1 else 'forestgreen']
 
-    bars = ax2.bar(metrics, values, color=colors, alpha=0.8)
+    ax2.bar(metrics, values, color=colors, alpha=0.8)
     ax2.axhline(y=1.0, color='gray', linestyle='--', alpha=0.5, label='Expected = 1')
     ax2.set_ylabel('Value')
     ax2.set_title('Quality Control Metrics')
