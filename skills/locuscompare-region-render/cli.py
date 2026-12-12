@@ -523,6 +523,11 @@ def _run(*, config: dict, config_dir: Path, output: Path) -> int:
                 file=sys.stderr,
             )
             return 2
+        study_type = exposure.get("study_type")
+        if study_type is not None and study_type not in ("bulk", "single-cell"):
+            print("exposure.study_type must be 'bulk' or 'single-cell', or omitted.",
+                  file=sys.stderr)
+            return 2
         exposure_tsv = _resolve_path(exposure["sumstats_path"], config_dir)
         exposure_variants = load_sumstats_tsv(exposure_tsv)
         eqtl_client = PrefetchedEQTLClient(
@@ -530,6 +535,7 @@ def _run(*, config: dict, config_dir: Path, output: Path) -> int:
             dataset_id=eqtl_dataset_id,
             study_label=exposure.get("trait_label") or None,
             quant_method=declared_qm,
+            study_type=study_type,
         )
         ukb_ppp_client = None
         print(
