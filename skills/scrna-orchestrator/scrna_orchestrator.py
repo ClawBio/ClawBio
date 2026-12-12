@@ -375,20 +375,20 @@ def qc_filter(
     min_genes: int,
     min_cells: int,
     max_mt_pct: float,
+    *, backend: str = "scanpy",
 ) -> tuple[Any, dict[str, int]]:
     """Compute QC metrics and apply filtering."""
-    sc = _import_scanpy()
-
+    api = _import_rapids() if backend == "rapids" else _import_scanpy()
     adata = adata.copy()
     adata.var_names_make_unique()
     adata.var["mt"] = adata.var_names.str.upper().str.startswith("MT-")
-    sc.pp.calculate_qc_metrics(
-        adata,
-        qc_vars=["mt"],
-        percent_top=None,
-        log1p=False,
-        inplace=True,
-    )
+    if backend == "rapids":
+        api.get.anndata_to_GPU(adata)
+        api.pp.calculate_qc_metrics(adata, qc_vars=["mt"], log1p=False)
+    else:
+        api.pp.calculate_qc_metrics(
+            adata, qc_vars=["mt"], percent_top=None, log1p=False, inplace=True
+        )
 
     stats = {
         "n_cells_before": int(adata.n_obs),
@@ -397,7 +397,9 @@ def qc_filter(
 
     adata = adata[adata.obs["n_genes_by_counts"] >= min_genes, :].copy()
     adata = adata[adata.obs["pct_counts_mt"] <= max_mt_pct, :].copy()
-    sc.pp.filter_genes(adata, min_cells=min_cells)
+    api.pp.filter_genes(adata, min_cells=min_cells)
+    if backend == "rapids":
+        api.get.anndata_to_CPU(adata)
 
     stats["n_cells_after"] = int(adata.n_obs)
     stats["n_genes_after"] = int(adata.n_vars)
@@ -459,14 +461,17 @@ def run_doublet_detection(
     return filtered, summary
 
 
-def run_preprocess(adata, n_top_hvg: int):
+def run_preprocess(adata, n_top_hvg: int, *, backend: str = "scanpy"):
     """Normalise, log-transform, and prepare full-gene + HVG branches."""
-    sc = _import_scanpy()
-
+    api = _import_rapids() if backend == "rapids" else _import_scanpy()
     adata_norm = adata.copy()
-    sc.pp.normalize_total(adata_norm, target_sum=1e4)
-    sc.pp.log1p(adata_norm)
-    sc.pp.highly_variable_genes(adata_norm, n_top_genes=n_top_hvg, flavor="seurat")
+    if backend == "rapids":
+        api.get.anndata_to_GPU(adata_norm)
+    api.pp.normalize_total(adata_norm, target_sum=1e4)
+    api.pp.log1p(adata_norm)
+    api.pp.highly_variable_genes(adata_norm, n_top_genes=n_top_hvg, flavor="seurat")
+    if backend == "rapids":
+        api.get.anndata_to_CPU(adata_norm)
 
     n_hvg = int(adata_norm.var["highly_variable"].sum())
     if n_hvg == 0:
@@ -502,7 +507,7 @@ def run_embedding_cluster(
     backend: str = "scanpy",
 ):
     """Compute graph neighbors, UMAP, and Leiden clusters from PCA or a latent rep."""
-    sc = _import_scanpy()
+    graph = _import_rapids() if backend == "rapids" else _import_scanpy()
 
     adata = adata.copy()
     if use_rep:
@@ -510,7 +515,9 @@ def run_embedding_cluster(
             raise ValueError(f"Requested latent representation not found in adata.obsm: {use_rep}")
         n_pcs_eff = 0
     else:
-        sc.pp.scale(adata, max_value=10)
+        if backend == "rapids":
+            graph.get.anndata_to_GPU(adata)
+        graph.pp.scale(adata, max_value=10)
 
         n_pcs_eff = min(n_pcs, adata.n_obs - 1, adata.n_vars - 1)
         if n_pcs_eff < 1:
@@ -518,9 +525,12 @@ def run_embedding_cluster(
                 "PCA requires at least 2 cells and 2 genes after QC/HVG selection. "
                 f"Got n_obs={adata.n_obs}, n_vars={adata.n_vars}."
             )
-        sc.tl.pca(adata, n_comps=n_pcs_eff, random_state=random_state, svd_solver="arpack")
+        if backend == "rapids":
+            graph.pp.pca(adata, n_comps=n_pcs_eff, rng=random_state)
+            graph.get.anndata_to_CPU(adata)
+        else:
+            graph.tl.pca(adata, n_comps=n_pcs_eff, random_state=random_state, svd_solver="arpack")
 
-    graph = _import_rapids() if backend == "rapids" else sc
     if use_rep or backend == "rapids":
         graph.pp.neighbors(adata, n_neighbors=n_neighbors, use_rep=use_rep or "X_pca")
     else:
@@ -531,12 +541,13 @@ def run_embedding_cluster(
     return adata, n_pcs_eff
 
 
-def run_markers(adata, top_markers: int = 10):
+def run_markers(adata, top_markers: int = 10, *, backend: str = "scanpy"):
     """Run rank_genes_groups and return full + top marker tables."""
     sc = _import_scanpy()
 
     adata = adata.copy()
-    sc.tl.rank_genes_groups(
+    markers = _import_rapids() if backend == "rapids" else sc
+    markers.tl.rank_genes_groups(
         adata,
         groupby="leiden",
         method="wilcoxon",
@@ -1219,10 +1230,11 @@ def render_report(
             f"latent representation `{params['graph_basis']}` + neighbors "
             f"(`n_neighbors={params['n_neighbors']}`) + UMAP"
         )
-    lines.append(f"- Neighbors, UMAP and Leiden backend: `{params['backend']}`")
+    lines.append(f"- QC, preprocessing, embedding, clustering and marker backend: `{params['backend']}`")
     lines.append(f"- Clustering: Leiden `resolution={params['leiden_resolution']}`")
+    marker_module = "rapids_singlecell" if params["backend"] == "rapids" else "scanpy"
     lines.append(
-        "- Marker analysis: `scanpy.tl.rank_genes_groups` "
+        f"- Marker analysis: `{marker_module}.tl.rank_genes_groups` "
         "(Wilcoxon, cluster-vs-rest) on normalized full-gene expression"
     )
     if annotation_info is not None:
@@ -1439,13 +1451,14 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
         min_genes=args.min_genes,
         min_cells=args.min_cells,
         max_mt_pct=args.max_mt_pct,
+        backend=backend,
     )
     adata_clean, doublet_summary = run_doublet_detection(
         adata_qc,
         method=args.doublet_method,
         random_state=args.random_state,
     )
-    adata_norm, adata_hvg, n_hvg = run_preprocess(adata_clean, n_top_hvg=args.n_top_hvg)
+    adata_norm, adata_hvg, n_hvg = run_preprocess(adata_clean, n_top_hvg=args.n_top_hvg, backend=backend)
     graph_input = adata_norm if latent_context["resolved_use_rep"] else adata_hvg
     adata_graph, n_pcs_eff = run_embedding_cluster(
         graph_input,
@@ -1460,6 +1473,7 @@ def run_pipeline(args: argparse.Namespace) -> dict[str, Any]:
     adata_markers, _, markers_top = run_markers(
         adata_expression,
         top_markers=args.top_markers,
+        backend=backend,
     )
 
     annotation_table = None
@@ -1668,7 +1682,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--n-top-hvg", type=int, default=2000, help="Number of highly variable genes")
     parser.add_argument(
         "--backend", choices=("scanpy", "rapids"), default="scanpy",
-        help="Use Scanpy (CPU) or RAPIDS (NVIDIA GPU) for neighbors, UMAP and Leiden",
+        help="Use Scanpy (CPU) or RAPIDS (NVIDIA GPU) for QC, preprocessing, embedding, clustering and cluster markers",
     )
     parser.add_argument("--n-pcs", type=int, default=50, help="Number of principal components")
     parser.add_argument("--n-neighbors", type=int, default=15, help="Number of neighbors for graph construction")

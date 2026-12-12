@@ -1281,7 +1281,9 @@ def test_rapids_dispatch(monkeypatch, representation):
     )
     gpu.tl.umap.assert_called_once_with(graph, random_state=11)
     gpu.tl.leiden.assert_called_once_with(graph, resolution=0.7, random_state=11)
-    assert ("X_pca" in graph.obsm) == (not representation)
+    assert gpu.pp.scale.call_count == gpu.pp.pca.call_count == int(not representation)
+    if not representation:
+        gpu.pp.pca.assert_called_once_with(graph, n_comps=4, rng=11)
 
 
 def test_rapids_replay_and_metadata(monkeypatch, tmp_path):
@@ -1290,9 +1292,86 @@ def test_rapids_replay_and_metadata(monkeypatch, tmp_path):
 
     module = _load_scrna_module()
     monkeypatch.setenv("CLAWBIO_SCRNA_DEMO_SOURCE", "synthetic")
-    monkeypatch.setattr(module, "_import_rapids", lambda: sc)
+    from unittest.mock import Mock
+
+    gpu = SimpleNamespace(
+        get=SimpleNamespace(anndata_to_GPU=Mock(), anndata_to_CPU=Mock()),
+        pp=SimpleNamespace(
+            calculate_qc_metrics=Mock(side_effect=lambda a, **kw: sc.pp.calculate_qc_metrics(a, percent_top=None, inplace=True, **kw)),
+            filter_genes=sc.pp.filter_genes,
+            normalize_total=Mock(wraps=sc.pp.normalize_total),
+            log1p=Mock(wraps=sc.pp.log1p),
+            highly_variable_genes=Mock(wraps=sc.pp.highly_variable_genes),
+            scale=sc.pp.scale,
+            pca=lambda a, n_comps, rng: sc.pp.pca(a, n_comps=n_comps, random_state=rng),
+            neighbors=sc.pp.neighbors,
+        ),
+        tl=SimpleNamespace(
+            umap=sc.tl.umap,
+            leiden=sc.tl.leiden,
+            rank_genes_groups=Mock(wraps=sc.tl.rank_genes_groups),
+        ),
+    )
+    monkeypatch.setattr(module, "_import_rapids", lambda: gpu)
     module.run_pipeline(_make_args(tmp_path, backend="rapids", demo=True))
+    gpu.tl.rank_genes_groups.assert_called_once()
+    gpu.pp.calculate_qc_metrics.assert_called_once()
+    gpu.pp.normalize_total.assert_called_once()
+    gpu.pp.log1p.assert_called_once()
+    gpu.pp.highly_variable_genes.assert_called_once()
     payload = json.loads((tmp_path / "result.json").read_text())
     assert payload["summary"]["backend"] == "rapids"
-    assert "`rapids`" in (tmp_path / "report.md").read_text()
+    report = (tmp_path / "report.md").read_text()
+    assert "`rapids`" in report
+    assert "`rapids_singlecell.tl.rank_genes_groups`" in report
     assert "--backend rapids" in (tmp_path / "reproducibility/commands.sh").read_text()
+
+
+@pytest.fixture
+def marker_input():
+    _require_scanpy()
+    from anndata import AnnData
+    from scipy.sparse import csr_matrix
+
+    # Distinct marker ranks with ties and implicit zeros within each group.
+    counts = np.array([[5, 0, 1], [4, 0, 0], [0, 4, 0], [0, 5, 1]], dtype=np.float32)
+    data = AnnData(csr_matrix(np.log1p(counts)))
+    data.obs["leiden"] = pd.Categorical(["0", "0", "1", "1"])
+    return data
+
+
+def test_rapids_markers_fixed_labels(monkeypatch, marker_input):
+    """Hold cluster assignments fixed while checking dispatch and table extraction."""
+    _require_scanpy()
+    from unittest.mock import Mock
+
+    import scanpy as sc
+
+    module = _load_scrna_module()
+    data = marker_input
+    gpu = Mock()
+    gpu.tl.rank_genes_groups.side_effect = sc.tl.rank_genes_groups
+    monkeypatch.setattr(module, "_import_rapids", lambda: gpu)
+    _, cpu_all, cpu_top = module.run_markers(data, top_markers=1)
+    gpu.tl.rank_genes_groups.assert_not_called()
+    result, gpu_all, gpu_top = module.run_markers(data, top_markers=1, backend="rapids")
+    gpu.tl.rank_genes_groups.assert_called_once_with(
+        result, groupby="leiden", method="wilcoxon", pts=True
+    )
+    pd.testing.assert_frame_equal(cpu_all, gpu_all)
+    pd.testing.assert_frame_equal(cpu_top, gpu_top)
+    assert "rank_genes_groups" not in data.uns
+
+
+@pytest.mark.skipif(
+    os.environ.get("CLAWBIO_TEST_RAPIDS") != "1",
+    reason="Set CLAWBIO_TEST_RAPIDS=1 in the CUDA environment for live marker comparison",
+)
+def test_rapids_marker_statistics_on_gpu(marker_input):
+    module = _load_scrna_module()
+    _, cpu, _ = module.run_markers(marker_input)
+    _, gpu, _ = module.run_markers(marker_input, backend="rapids")
+    # The fixture has no score ties between genes, so compare ranks directly.
+    assert list(zip(cpu.cluster, cpu.names)) == list(zip(gpu.cluster, gpu.names))
+    for column in ("scores", "logfoldchanges", "pvals_adj", "pct_nz_group", "pct_nz_reference"):
+        np.testing.assert_allclose(cpu[column], gpu[column], rtol=1e-5, atol=1e-6)
