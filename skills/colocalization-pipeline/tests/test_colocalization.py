@@ -168,6 +168,58 @@ class TestColocABF:
         # Higher p12 should increase PP.H4
         assert result1.pp_h4 >= result2.pp_h4
 
+    def test_h3_h4_excludes_same_variant_from_h3(self):
+        """Test that H3 properly excludes same-variant combinations.
+
+        When both traits have the same strong peak at the same SNP, H4 (shared
+        causal variant) should dominate over H3 (different causal variants).
+
+        This tests the fix for the bug where H3 included diagonal (i=j) cases.
+        Before the fix, H3 was incorrectly high (~0.667 vs H4~0.333).
+        After the fix, H4 should be >> H3 when the same SNP is causal for both.
+        """
+        # Create data with 2000 SNPs - same strong peak in both datasets
+        n_snps = 2000
+        causal_idx = n_snps // 2
+
+        snps = np.array([f"rs{1000000 + i}" for i in range(n_snps)])
+
+        # GWAS: single strong peak at causal_idx
+        gwas_beta = np.zeros(n_snps)
+        gwas_beta[causal_idx] = 0.3  # Strong effect
+        gwas_se = np.full(n_snps, 0.02)
+
+        # eQTL: same strong peak at causal_idx (colocalized!)
+        eqtl_beta = np.zeros(n_snps)
+        eqtl_beta[causal_idx] = 0.5  # Strong effect
+        eqtl_se = np.full(n_snps, 0.1)
+
+        gwas = SumStats(
+            snp=snps,
+            beta=gwas_beta,
+            se=gwas_se,
+            n=np.full(n_snps, 50000),
+        )
+
+        eqtl = SumStats(
+            snp=snps,
+            beta=eqtl_beta,
+            se=eqtl_se,
+            n=np.full(n_snps, 500),
+            gene="TEST_GENE",
+        )
+
+        result = coloc_abf(gwas, eqtl)
+
+        # H4 (colocalization) should strongly dominate H3 (different variants)
+        # Since both traits have the SAME causal SNP, H4 should be >> H3
+        assert result.pp_h4 > result.pp_h3, \
+            f"H4 ({result.pp_h4:.3f}) should be > H3 ({result.pp_h3:.3f}) for same causal variant"
+
+        # H4 should be quite high (>0.5) for clear colocalization
+        assert result.pp_h4 > 0.5, \
+            f"H4 ({result.pp_h4:.3f}) should be > 0.5 for colocalized scenario"
+
 
 class TestColocResult:
     """Test ColocResult dataclass."""

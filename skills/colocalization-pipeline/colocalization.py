@@ -271,7 +271,7 @@ def coloc_abf(gwas: SumStats, eqtl: SumStats,
     # Sum of ABFs (in log space, use logsumexp)
     log_sum1 = _logsumexp(log_abf1)  # Sum over all SNPs for trait 1
     log_sum2 = _logsumexp(log_abf2)  # Sum over all SNPs for trait 2
-    log_sum12 = _logsumexp(log_abf1 + log_abf2)  # Sum for shared causal
+    log_sum12 = _logsumexp(log_abf1 + log_abf2)  # Sum for shared causal (diagonal)
 
     # Compute likelihoods for each hypothesis
     # H0: No association - likelihood is 1 (log = 0), absorbed into prior below
@@ -282,10 +282,15 @@ def coloc_abf(gwas: SumStats, eqtl: SumStats,
     # H2: Association with trait 2 only
     log_lh2 = log_sum2
 
-    # H3: Both traits, different causal variants
-    log_lh3 = log_sum1 + log_sum2
+    # H3: Both traits, DIFFERENT causal variants
+    # H3 likelihood = sum_{i≠j}(ABF1_i * ABF2_j)
+    #               = sum_i(ABF1_i) * sum_j(ABF2_j) - sum_i(ABF1_i * ABF2_i)
+    #               = exp(log_sum1 + log_sum2) - exp(log_sum12)
+    # We must exclude the diagonal (same-SNP) cases
+    log_lh3_all = log_sum1 + log_sum2  # All pairs including i=j
+    log_lh3 = _log_diff_exp(log_lh3_all, log_sum12)  # Exclude diagonal (i=j)
 
-    # H4: Shared causal variant
+    # H4: Shared causal variant (same SNP for both traits)
     log_lh4 = log_sum12
 
     # Prior probabilities for each hypothesis
@@ -293,7 +298,8 @@ def coloc_abf(gwas: SumStats, eqtl: SumStats,
     # Approximate priors (from coloc paper)
     log_prior1 = np.log(n_snps * p1)
     log_prior2 = np.log(n_snps * p2)
-    log_prior3 = np.log(n_snps * p1) + np.log(n_snps * p2)
+    # H3 prior: n*(n-1)*p1*p2 for choosing 2 different SNPs
+    log_prior3 = np.log(n_snps * (n_snps - 1) * p1 * p2)
     log_prior4 = np.log(n_snps * p12)
 
     # Posterior probabilities (unnormalized log scale)
@@ -357,6 +363,18 @@ def _logsumexp(x: np.ndarray) -> float:
     """Compute log(sum(exp(x))) in a numerically stable way."""
     max_x = np.max(x)
     return max_x + np.log(np.sum(np.exp(x - max_x)))
+
+
+def _log_diff_exp(a: float, b: float) -> float:
+    """Compute log(exp(a) - exp(b)) in a numerically stable way.
+
+    Requires a > b (i.e., exp(a) > exp(b)).
+    Uses: log(exp(a) - exp(b)) = a + log(1 - exp(b - a))
+    """
+    if a <= b:
+        # Return -inf if difference is non-positive
+        return -np.inf
+    return a + np.log1p(-np.exp(b - a))
 
 
 def generate_demo_data(n_snps: int = 200, colocalized: bool = True,
