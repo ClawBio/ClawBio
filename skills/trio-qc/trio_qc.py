@@ -99,7 +99,7 @@ class SomalierPair:
     sample_a: str
     sample_b: str
     relatedness: float = 0.0
-    ibs0: int = 0
+    ibs0: int | None = None  # None indicates missing data
     ibs2: int = 0
     hom_concordance: float = 0.0
     n: int = 0
@@ -107,6 +107,11 @@ class SomalierPair:
 
     def involves(self, sample_id: str) -> bool:
         return self.sample_a == sample_id or self.sample_b == sample_id
+
+    @property
+    def has_ibs0(self) -> bool:
+        """Check if IBS0 data is available."""
+        return self.ibs0 is not None
 
 
 @dataclass
@@ -202,18 +207,30 @@ def find_trio_in_ped(samples: list[PedSample]) -> tuple[PedSample, PedSample, Pe
 
 
 def _infer_sex_from_xy(row: dict) -> str:
-    """Infer sex from X/Y chromosome data."""
+    """Infer sex from X/Y chromosome data.
+
+    Logic based on Somalier sex inference:
+    - Females: High X heterozygosity (X_het > 50), typically have two X chromosomes
+    - Males: Low X heterozygosity (hemizygous X) AND significant Y chromosome calls
+
+    Important: Check X_het first, as females may have some Y_n due to mapping artifacts.
+    """
     # Check explicit sex column first
     sex = row.get("sex", "")
     if sex in ("male", "female"):
         return sex
+
     # Infer from X heterozygosity and Y chromosome data
     x_het = float(row.get("X_het", 0) or 0)
     y_n = float(row.get("Y_n", 0) or 0)
-    if y_n > 5:
-        return "male"
-    elif x_het > 50:
+
+    # Check X_het first - high X heterozygosity indicates female (two X chromosomes)
+    if x_het > 50:
         return "female"
+    # Low X_het + significant Y calls indicates male
+    elif x_het < 10 and y_n > 5:
+        return "male"
+    # Ambiguous - could be male with low Y coverage or other edge case
     return "unknown"
 
 
@@ -247,7 +264,7 @@ def parse_pairs_tsv(tsv_path: Path) -> list[SomalierPair]:
                 sample_a=row.get("#sample_a", row.get("sample_a", "")),
                 sample_b=row.get("sample_b", ""),
                 relatedness=float(row.get("relatedness", 0)),
-                ibs0=int(row.get("ibs0", 0)),
+                ibs0=int(row["ibs0"]) if "ibs0" in row and row["ibs0"] else None,
                 ibs2=int(row.get("ibs2", 0)),
                 hom_concordance=float(row.get("hom_concordance", 0)),
                 n=int(row.get("n", 0)),
@@ -287,6 +304,9 @@ def check_parent_child_ibs0(proband_id: str, parent_id: str, parent_role: str,
     pair = _find_pair(pairs, proband_id, parent_id)
     if not pair:
         return QCCheck(f"Proband-{parent_role} IBS0", "FAIL", "pair found", "pair not found")
+    if not pair.has_ibs0:
+        return QCCheck(f"Proband-{parent_role} IBS0", "FAIL", "IBS0 data", "missing",
+                       "IBS0 column not found in pairs data - cannot validate Mendelian consistency")
     threshold = THRESHOLDS["parent_child_ibs0_max"]
     if pair.ibs0 <= threshold:
         return QCCheck(f"Proband-{parent_role} IBS0", "PASS", f"<={threshold}", str(pair.ibs0))
@@ -333,20 +353,54 @@ def check_sample_integrity(sample_id: str, samples: list[SomalierSample]) -> QCC
                    f"Low genotype calls ({calls}) may indicate contamination or extraction failure")
 
 
-def check_no_duplicates(pairs: list[SomalierPair]) -> QCCheck:
-    """Check no sample pairs have relatedness indicating duplicates/swaps."""
+def check_no_duplicates(
+    pairs: list[SomalierPair],
+    trio_ids: tuple[str, str, str] | None = None,
+) -> QCCheck:
+    """Check no sample pairs have relatedness indicating duplicates/swaps.
+
+    Args:
+        pairs: All pairwise comparisons from somalier.
+        trio_ids: Tuple of (proband_id, mother_id, father_id). If provided, only checks
+                  pairs involving trio members. If None, checks all pairs in cohort.
+
+    Returns:
+        QCCheck with PASS if no duplicates found, FAIL otherwise.
+    """
     threshold = THRESHOLDS["duplicate_relatedness_min"]
+
+    # Filter to trio-related pairs if trio_ids provided
+    if trio_ids:
+        trio_set = set(trio_ids)
+        relevant_pairs = [p for p in pairs if p.sample_a in trio_set or p.sample_b in trio_set]
+        scope = "trio-related"
+    else:
+        relevant_pairs = pairs
+        scope = "cohort-wide"
+
     duplicates = [f"{p.sample_a}-{p.sample_b}: {p.relatedness:.3f}"
-                  for p in pairs if p.relatedness >= threshold]
+                  for p in relevant_pairs if p.relatedness >= threshold]
+
     if not duplicates:
-        return QCCheck("No duplicates", "PASS", f"all pairs <{threshold}", "no duplicates found")
-    return QCCheck("No duplicates", "FAIL", f"all pairs <{threshold}", ", ".join(duplicates),
-                   "Potential sample duplicates or swaps detected")
+        return QCCheck(
+            f"No duplicates ({scope})",
+            "PASS",
+            f"all pairs <{threshold}",
+            f"no duplicates found in {len(relevant_pairs)} {scope} pairs",
+        )
+    return QCCheck(
+        f"No duplicates ({scope})",
+        "FAIL",
+        f"all pairs <{threshold}",
+        ", ".join(duplicates),
+        f"Potential sample duplicates or swaps detected ({scope})",
+    )
 
 
 def validate_trio(proband: PedSample, mother: PedSample, father: PedSample,
                   samples: list[SomalierSample], pairs: list[SomalierPair]) -> list[QCCheck]:
     """Run all validation checks on a trio."""
+    trio_ids = (proband.sample_id, mother.sample_id, father.sample_id)
     return [
         check_parent_child_relatedness(proband.sample_id, mother.sample_id, "Mother", pairs),
         check_parent_child_relatedness(proband.sample_id, father.sample_id, "Father", pairs),
@@ -359,7 +413,7 @@ def validate_trio(proband: PedSample, mother: PedSample, father: PedSample,
         check_sample_integrity(proband.sample_id, samples),
         check_sample_integrity(mother.sample_id, samples),
         check_sample_integrity(father.sample_id, samples),
-        check_no_duplicates(pairs),
+        check_no_duplicates(pairs, trio_ids=trio_ids),
     ]
 
 
@@ -455,8 +509,9 @@ def _write_pairs_csv(path: Path, pairs: list[SomalierPair]) -> None:
         writer.writerow(["sample_a", "sample_b", "relatedness", "ibs0", "ibs2",
                          "hom_concordance", "n", "expected_relatedness"])
         for p in pairs:
-            writer.writerow([p.sample_a, p.sample_b, p.relatedness, p.ibs0, p.ibs2,
-                             p.hom_concordance, p.n, p.expected_relatedness])
+            writer.writerow([p.sample_a, p.sample_b, p.relatedness,
+                             p.ibs0 if p.ibs0 is not None else "",
+                             p.ibs2, p.hom_concordance, p.n, p.expected_relatedness])
 
 
 def write_report(result: TrioQCResult, output_dir: Path) -> str:
@@ -511,12 +566,66 @@ def write_outputs(result: TrioQCResult, output_dir: Path) -> None:
     write_report(result, output_dir)
 
 
-def write_repro_bundle(output_dir: Path, demo: bool, ped_path: Path | None) -> None:
-    """Write reproducibility bundle."""
+def write_repro_bundle(
+    output_dir: Path,
+    demo: bool,
+    ped_path: Path | None,
+    input_files: list[Path] | None = None,
+    somalier_files: list[Path] | None = None,
+    somalier_dir: Path | None = None,
+    reference: Path | None = None,
+    sites: Path | None = None,
+) -> None:
+    """Write reproducibility bundle with all input files needed to reproduce the analysis.
+
+    Args:
+        output_dir: Output directory for reproducibility files.
+        demo: Whether this is a demo run.
+        ped_path: Path to PED file.
+        input_files: List of BAM/CRAM/VCF input files (--input mode).
+        somalier_files: List of pre-extracted .somalier files (--somalier mode).
+        somalier_dir: Directory containing somalier output (for API mode).
+        reference: Reference genome FASTA (required for --input mode).
+        sites: Somalier sites VCF (required for --input mode).
+    """
     write_environment_yml(output_dir, "clawbio-trio-qc", pip_deps=[],
                           conda_deps=["somalier>=0.2.19"], channels=["conda-forge", "bioconda"])
-    args: list[str | ReproPath] = ["--demo"] if demo else (
-        ["--ped", ReproPath(ped_path, "auto")] if ped_path else [])
+
+    args: list[str | ReproPath] = []
+
+    if demo:
+        args.append("--demo")
+    else:
+        # Include PED file
+        if ped_path:
+            args.extend(["--ped", ReproPath(ped_path, "auto")])
+
+        # Include input files for --input mode
+        if input_files:
+            args.append("--input")
+            for f in input_files:
+                args.append(ReproPath(f, "auto"))
+            if reference:
+                args.extend(["--reference", ReproPath(reference, "auto")])
+            if sites:
+                args.extend(["--sites", ReproPath(sites, "auto")])
+
+        # Include somalier files for --somalier mode (CLI)
+        elif somalier_files:
+            args.append("--somalier")
+            for f in somalier_files:
+                args.append(ReproPath(f, "auto"))
+
+        # Include somalier directory for API mode
+        # Note: API users need to find .somalier files in the directory
+        elif somalier_dir:
+            # Find all .somalier files in the directory
+            somalier_glob = list(somalier_dir.glob("*.somalier"))
+            if somalier_glob:
+                args.append("--somalier")
+                for f in somalier_glob:
+                    args.append(ReproPath(f, "auto"))
+
     args.extend(["--output", ReproPath(output_dir, "output_dir")])
     write_portable_commands_sh(output_dir, ReproCommand(
         script_path=Path("skills/trio-qc/trio_qc.py"), args=args,
@@ -538,9 +647,14 @@ def plot_relatedness(pairs: list[SomalierPair], trio_ids: tuple[str, str, str], 
     except ImportError:
         return False
     fig, ax = plt.subplots(figsize=(8, 6))
-    rel = [p.relatedness for p in pairs]
-    ibs0 = [p.ibs0 for p in pairs]
-    colors = ['green' if (p.sample_a in trio_ids and p.sample_b in trio_ids) else 'gray' for p in pairs]
+    # Filter pairs with valid IBS0 data
+    valid_pairs = [p for p in pairs if p.has_ibs0]
+    if not valid_pairs:
+        plt.close(fig)
+        return False  # No valid IBS0 data to plot
+    rel = [p.relatedness for p in valid_pairs]
+    ibs0 = [p.ibs0 for p in valid_pairs]
+    colors = ['green' if (p.sample_a in trio_ids and p.sample_b in trio_ids) else 'gray' for p in valid_pairs]
     ax.scatter(rel, ibs0, c=colors, alpha=0.7, edgecolors='black', linewidth=0.5)
     ax.axvline(0.5, color='blue', linestyle='--', alpha=0.5, label='Parent-child (~0.5)')
     ax.axhline(THRESHOLDS['parent_child_ibs0_max'], color='red', linestyle='--', alpha=0.5, label=f'IBS0 max ({THRESHOLDS["parent_child_ibs0_max"]})')
@@ -999,7 +1113,15 @@ def main(argv: list[str] | None = None) -> int:
                  "fail_count": sum(1 for c in checks if not c.passed),
                  "total_checks": len(checks)}, is_demo=False)
     write_outputs(result, output_dir)
-    write_repro_bundle(output_dir, demo=False, ped_path=args.ped)
+    write_repro_bundle(
+        output_dir,
+        demo=False,
+        ped_path=args.ped,
+        input_files=args.input,
+        somalier_files=args.somalier,
+        reference=args.reference,
+        sites=args.sites,
+    )
     if plot_relatedness(pairs, (proband.sample_id, mother.sample_id, father.sample_id), output_dir):
         print("  Generated relatedness plot: figures/relatedness.png")
 

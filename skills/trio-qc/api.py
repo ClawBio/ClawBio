@@ -107,7 +107,7 @@ def run(
             is_demo=True,
         )
 
-        write_outputs(result, output_dir, demo=True)
+        write_outputs(result, output_dir)
         write_repro_bundle(output_dir, demo=True, ped_path=None)
 
         return {
@@ -214,8 +214,13 @@ def run(
     if output_dir:
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
-        write_outputs(result, output_dir, demo=False)
-        write_repro_bundle(output_dir, demo=False, ped_path=Path(ped_path) if ped_path else None)
+        write_outputs(result, output_dir)
+        write_repro_bundle(
+            output_dir,
+            demo=False,
+            ped_path=Path(ped_path) if ped_path else None,
+            somalier_dir=somalier_dir,
+        )
 
     return {
         **result.to_dict(),

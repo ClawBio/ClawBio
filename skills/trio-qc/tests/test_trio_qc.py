@@ -331,17 +331,50 @@ class TestValidationChecks:
         assert not check.passed
 
     def test_no_duplicates_pass(self, valid_trio_pairs):
-        """Test no duplicates check passes."""
+        """Test no duplicates check passes (cohort-wide scope)."""
         check = check_no_duplicates(valid_trio_pairs)
         assert check.passed
+        assert "cohort-wide" in check.name
 
     def test_no_duplicates_fail(self):
-        """Test no duplicates fails when samples are duplicates."""
+        """Test no duplicates fails when samples are duplicates (cohort-wide scope)."""
         pairs = [
             SomalierPair(sample_a="SAMPLE1", sample_b="SAMPLE2", relatedness=0.95),
         ]
         check = check_no_duplicates(pairs)
         assert not check.passed
+        assert "cohort-wide" in check.name
+
+    def test_no_duplicates_trio_scoped_pass(self, valid_trio_pairs):
+        """Test no duplicates with trio-scoped filtering passes."""
+        trio_ids = ("PROBAND", "MOTHER", "FATHER")
+        check = check_no_duplicates(valid_trio_pairs, trio_ids=trio_ids)
+        assert check.passed
+        assert "trio-related" in check.name
+
+    def test_no_duplicates_trio_scoped_ignores_unrelated(self):
+        """Test trio-scoped check ignores duplicates outside trio."""
+        # Duplicate pair NOT involving trio members
+        pairs = [
+            SomalierPair(sample_a="SAMPLE1", sample_b="SAMPLE2", relatedness=0.95),
+            SomalierPair(sample_a="PROBAND", sample_b="MOTHER", relatedness=0.5),
+        ]
+        trio_ids = ("PROBAND", "MOTHER", "FATHER")
+        check = check_no_duplicates(pairs, trio_ids=trio_ids)
+        # Should PASS because SAMPLE1-SAMPLE2 are not in trio
+        assert check.passed
+        assert "trio-related" in check.name
+
+    def test_no_duplicates_trio_scoped_catches_trio_duplicate(self):
+        """Test trio-scoped check catches duplicates involving trio members."""
+        pairs = [
+            SomalierPair(sample_a="PROBAND", sample_b="SAMPLE_X", relatedness=0.95),
+        ]
+        trio_ids = ("PROBAND", "MOTHER", "FATHER")
+        check = check_no_duplicates(pairs, trio_ids=trio_ids)
+        # Should FAIL because PROBAND is in trio and has high relatedness
+        assert not check.passed
+        assert "trio-related" in check.name
 
 
 # --------------------------------------------------------------------------- #
