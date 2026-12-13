@@ -3,6 +3,19 @@ name: rare-disease-rnaseq
 description: Blood RNA-seq expression-outlier detection for rare-disease diagnostics. Cases scored against a control reference panel; outliers ranked and filtered by a haploinsufficient disease-gene panel.
 license: MIT
 metadata:
+  runtime:
+    alias: rdoutlier
+    description: "Rare-disease blood RNA-seq outlier detection (NGRL-style: cases vs control panel + disease-gene filter)"
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --counts
+    - --cases
+    - --controls
+    - --panel
+    - --z-threshold
+    - --output
+    - --seed
   openclaw:
     requires:
       bins:
