@@ -239,6 +239,74 @@ def generate_synthetic_ld_scores(n_snps: int, seed: int = 42) -> LDScores:
     return LDScores(snp=np.array(snps), l2=l2)
 
 
+def load_ld_scores(ld_dir: Path, sumstats_snps: np.ndarray) -> LDScores | None:
+    """Load LD scores from LDSC format directory.
+
+    Expects files like: chr1.l2.ldscore.gz, chr2.l2.ldscore.gz, etc.
+    Or a single file: all.l2.ldscore.gz
+
+    Args:
+        ld_dir: Directory containing LD score files
+        sumstats_snps: SNP IDs from summary statistics for filtering
+
+    Returns:
+        LDScores object or None if loading fails
+    """
+    snps = []
+    l2_scores = []
+
+    # Look for LD score files
+    ld_files = list(ld_dir.glob("*.l2.ldscore.gz")) + list(ld_dir.glob("*.l2.ldscore"))
+
+    if not ld_files:
+        print(f"  No .l2.ldscore[.gz] files found in {ld_dir}", file=sys.stderr)
+        return None
+
+    # Create lookup for sumstats SNPs
+    sumstats_set = set(sumstats_snps)
+
+    for ld_file in sorted(ld_files):
+        opener = gzip.open if str(ld_file).endswith('.gz') else open
+        try:
+            with opener(ld_file, 'rt') as f:
+                header = f.readline().strip().split('\t')
+                header_lower = [h.lower() for h in header]
+
+                # Find column indices
+                snp_col = None
+                l2_col = None
+                for i, h in enumerate(header_lower):
+                    if h in ('snp', 'rsid'):
+                        snp_col = i
+                    elif h in ('l2', 'ldscore'):
+                        l2_col = i
+
+                if snp_col is None or l2_col is None:
+                    print(f"  Warning: Could not find SNP/L2 columns in {ld_file}", file=sys.stderr)
+                    continue
+
+                for line in f:
+                    parts = line.strip().split('\t')
+                    snp = parts[snp_col]
+                    # Only keep SNPs that are in sumstats
+                    if snp in sumstats_set:
+                        try:
+                            l2 = float(parts[l2_col])
+                            snps.append(snp)
+                            l2_scores.append(l2)
+                        except ValueError:
+                            continue
+        except Exception as e:
+            print(f"  Warning: Error reading {ld_file}: {e}", file=sys.stderr)
+            continue
+
+    if len(snps) == 0:
+        print(f"  No matching SNPs found between LD scores and sumstats", file=sys.stderr)
+        return None
+
+    return LDScores(snp=np.array(snps), l2=np.array(l2_scores))
+
+
 def generate_demo_sumstats(n_snps: int = 500000, h2_true: float = 0.25,
                            seed: int = 42) -> tuple[SumStats, LDScores]:
     """Generate synthetic GWAS summary statistics for demo.
@@ -848,14 +916,23 @@ Examples:
     sumstats = parse_sumstats(args.sumstats)
     print(f"Loaded {sumstats.n_snps:,} SNPs")
 
-    # Load or generate LD scores
-    if args.ld_scores and args.ld_scores.exists():
-        print(f"Loading LD scores from {args.ld_scores}...")
-        # TODO: Implement real LD score loading
-        ld_scores = generate_synthetic_ld_scores(sumstats.n_snps)
-    else:
-        print("Using synthetic LD scores (bundled EUR reference)...")
-        ld_scores = generate_synthetic_ld_scores(sumstats.n_snps)
+    # Load LD scores - required for production analysis
+    if not args.ld_scores:
+        print("ERROR: --ld-scores is required for production analysis.", file=sys.stderr)
+        print("       Use --demo for synthetic data, or provide LD scores directory.", file=sys.stderr)
+        print("       Download EUR LD scores from: https://alkesgroup.broadinstitute.org/LDSCORE/", file=sys.stderr)
+        return 1
+
+    if not args.ld_scores.exists():
+        print(f"ERROR: LD scores directory not found: {args.ld_scores}", file=sys.stderr)
+        return 1
+
+    print(f"Loading LD scores from {args.ld_scores}...")
+    ld_scores = load_ld_scores(args.ld_scores, sumstats.snp)
+    if ld_scores is None:
+        print("ERROR: Failed to load LD scores from directory.", file=sys.stderr)
+        return 1
+    print(f"Loaded {ld_scores.n_snps:,} LD scores")
 
     # Estimate h2
     print("\nRunning LD Score regression...")
