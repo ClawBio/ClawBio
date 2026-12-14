@@ -349,6 +349,20 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🗄️</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>Verify reproducibility bundles with shared replay tests for five archive fetchers.</strong> ArrayExpress, BioStudies, ENA, GEO and PRIDE Fetch checked only the report and replayed with the development interpreter, hiding a dependency on PyYAML; a shared replay helper now restores just <code style="font-size:0.85rem;">commands.sh</code>, runs it from an unrelated directory with a dependency-free interpreter, and verifies every output and checksum against the original. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1200 · merged · 13 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>Make BUSCO Assessor replay commands portable and verify the complete bundle.</strong> The saved BUSCO command failed when run from another directory because the script path was relative to the caller, and the manifest omitted both replay files; <code style="font-size:0.85rem;">commands.sh</code> is now portable and <code style="font-size:0.85rem;">checksums.sha256</code> covers all eight demo files. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1203 (closes #1201) · merged · 13 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🔌</span>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>fix(variant-annotation): declare rest.ensembl.org as the host it fetches from.</strong> The Variant Annotation demo calls the live Ensembl VEP API without declaring the host in SKILL.md, so a <code style="font-size:0.85rem;">--sandbox</code> allow-list couldn't be built for it; the skill now declares <code style="font-size:0.85rem;">rest.ensembl.org</code> and is covered by the repository's host-declaration test. Contributed by @camlloyd.</div>
@@ -402,20 +416,6 @@ clawbio run pharmgx --demo</pre>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>test(busco): match host-dependent CPU counts in demo snapshot.</strong> The BUSCO demo snapshot failed on hosts with a different CPU count from the machine that recorded it; the test now matches the CPU field with a positive-integer matcher while keeping every other run parameter, completeness score and report value exact. Contributed by @camlloyd.</div>
             <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1191 · merged · 10 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔒</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(sandbox): keep the source checkout read-only.</strong> A sandboxed skill run could still create, modify, delete, rename or symlink-write into the repository's own checkout; output paths are now rejected when they overlap source, including through a resolved symlink, and the sandbox denies writes to source outright while output and temp writes continue. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1192 · merged · 10 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">⚙️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test: standardize network markers and run offline rendering by default.</strong> Eight skills used an unregistered <code style="font-size:0.85rem;">live</code> marker that silently skipped their external-service tests, and the same gap skipped a synthetic LocusCompare gene-track check that needed no network at all; all eight now share one <code style="font-size:0.85rem;">network</code> marker, opt-in via <code style="font-size:0.85rem;">RUN_LIVE_TESTS=1</code> is unchanged, and the offline check now runs in the default suite. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1189 · merged · 10 December 2026</div>
           </div>
         </div>
       </div>
