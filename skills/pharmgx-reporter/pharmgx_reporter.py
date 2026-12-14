@@ -1968,10 +1968,10 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
     lines.append("## Methods")
     lines.append("")
     lines.append("- **Tool**: ClawBio PharmGx Reporter v0.2.0")
-    lines.append("- **SNP panel**: 31 pharmacogenomic variants across 12 genes")
+    lines.append(f"- **SNP panel**: {len(PGX_SNPS)} pharmacogenomic variants across {len(GENE_DEFS)} genes")
     lines.append("- **Star allele calling**: Simplified DTC-compatible algorithm (single-SNP per allele)")
     lines.append("- **Phenotype assignment**: CPIC-based diplotype-to-phenotype mapping")
-    lines.append("- **Drug guidelines**: 51 drugs from CPIC (cpicpgx.org), simplified for DTC context")
+    lines.append(f"- **Drug guidelines**: {len(GUIDELINES)} drugs in the lookup table, simplified for DTC context")
     lines.append("")
 
     # Reproducibility

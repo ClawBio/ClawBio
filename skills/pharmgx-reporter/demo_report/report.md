@@ -207,10 +207,10 @@ Pharmacogenomic recommendations are based on CPIC guidelines (cpicpgx.org). DTC 
 ## Methods
 
 - **Tool**: ClawBio PharmGx Reporter v0.2.0
-- **SNP panel**: 31 pharmacogenomic variants across 12 genes
+- **SNP panel**: 33 pharmacogenomic variants across 13 genes
 - **Star allele calling**: Simplified DTC-compatible algorithm (single-SNP per allele)
 - **Phenotype assignment**: CPIC-based diplotype-to-phenotype mapping
-- **Drug guidelines**: 51 drugs from CPIC (cpicpgx.org), simplified for DTC context
+- **Drug guidelines**: 59 drugs in the lookup table, simplified for DTC context
 
 ## Reproducibility
 

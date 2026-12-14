@@ -1606,10 +1606,10 @@ Pharmacogenomic recommendations are based on CPIC guidelines (cpicpgx.org). DTC 
 ## Methods
 
 - **Tool**: ClawBio PharmGx Reporter v0.2.0
-- **SNP panel**: 31 pharmacogenomic variants across 12 genes
+- **SNP panel**: 33 pharmacogenomic variants across 13 genes
 - **Star allele calling**: Simplified DTC-compatible algorithm (single-SNP per allele)
 - **Phenotype assignment**: CPIC-based diplotype-to-phenotype mapping
-- **Drug guidelines**: 51 drugs from CPIC (cpicpgx.org), simplified for DTC context
+- **Drug guidelines**: 59 drugs in the lookup table, simplified for DTC context
 
 ## Reproducibility
 
@@ -2289,3 +2289,12 @@ def test_parse_file_drops_no_calls(tmp_path):
 def test_normalise_chrom(value, expected):
     """Docstring contract: 'chr10', '10', 10 -> '10'; unusable -> None."""
     assert _normalise_chrom(value) == expected
+
+
+def test_methods_counts_match_definitions():
+    fmt, total, pgx, _ = parse_file(str(DEMO))
+    profiles = _profiles()
+    report = generate_report(str(DEMO), fmt, total, pgx, profiles, lookup_drugs(profiles))
+    methods = report.split("## Methods")[1].split("## ")[0]
+    assert f"{len(PGX_SNPS)} pharmacogenomic variants across {len(GENE_DEFS)} genes" in methods
+    assert f"**Drug guidelines**: {len(GUIDELINES)} drugs" in methods
