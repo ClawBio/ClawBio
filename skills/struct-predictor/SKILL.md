@@ -162,7 +162,7 @@ The `msa` field is ignored by the OpenFold3 backend, which always runs with `use
 
 ## Gotchas
 
-- The model will want to `pip install openfold3` and run it. Do not assume that works on a GPU host: pip can pull a CUDA 13 torch that fails with "NVIDIA driver on your system is too old (found version 12080)" on CUDA 12.8 drivers. Check `nvidia-smi`, then pin a matching build, e.g. `pip install "torch==2.11.0+cu128" --index-url https://download.pytorch.org/whl/cu128 --extra-index-url https://pypi.org/simple`.
+- The model will want to `uv pip install openfold3` and run it. Do not assume that works on a GPU host: uv pip can pull a CUDA 13 torch that fails with "NVIDIA driver on your system is too old (found version 12080)" on CUDA 12.8 drivers. Check `nvidia-smi`, then pin a matching build, e.g. `uv pip install "torch==2.11.0+cu128" --index https://download.pytorch.org/whl/cu128`.
 - The model will want to call `run_openfold predict` directly. Do not. Its `--use-msa-server` default is not guaranteed offline, so the skill always passes `--use-msa-server=false --use-templates=false`. Dropping those flags can send sequences to the ColabFold server.
 - The model will want to say OpenFold3 works anywhere. Do not. It needs a CUDA GPU and a one-time `setup_openfold` weight download; without them stay on the Boltz-2 default.
 - The model will want to treat both engines as equally licensed. Do not. Boltz code and weights are MIT. OpenFold3 code is Apache-2.0, but no licence for its model weights is stated in its README or parameters docs; confirm with the OpenFold team before commercial use.
