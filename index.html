@@ -349,6 +349,55 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔌</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(variant-annotation): declare rest.ensembl.org as the host it fetches from.</strong> The Variant Annotation demo calls the live Ensembl VEP API without declaring the host in SKILL.md, so a <code style="font-size:0.85rem;">--sandbox</code> allow-list couldn't be built for it; the skill now declares <code style="font-size:0.85rem;">rest.ensembl.org</code> and is covered by the repository's host-declaration test. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1119 · merged · 12 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">📦</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>Make reproducibility bundles portable across ten skills.</strong> A run of ten mechanical PRs moved Pathway Enricher, the scRNA Orchestrator, five archive fetchers, the GWAS Pipeline, Diff Visualizer, six GI skills, Proteomics Clock, Polars Bio, Illumina Bridge and Struct Predictor onto the shared <code style="font-size:0.85rem;">write_portable_commands_sh</code> writer, so each skill's <code style="font-size:0.85rem;">reproducibility/commands.sh</code> replays from any directory instead of only the repo root. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1172, #1204, #1206, #1208, #1210, #1212, #1214, #1216, #1218, #1220 · merged · 12 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧪</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test(agent-evals): check pharmgx answers come from a skill run, not by hand.</strong> A live agent eval for the AGENTS.md rule that a skill which can't run must not be worked out by hand: with the rule removed from AGENTS.md, agents reading a synthetic genome worked out star alleles and phenotypes themselves in 5 of 5 trials; with the rule present, 0 of 5 did. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1199 · merged · 12 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">📝</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>Include the Diff Visualizer version in Markdown reports.</strong> Diff Visualizer's Markdown report left its version field blank even though <code style="font-size:0.85rem;">result.json</code> recorded it; the report now carries the same version string, backed by a regression test and an updated demo snapshot. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1223 · merged · 12 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🥦</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(nutrigx): write complete reproducibility bundle after result.json.</strong> NutriGx wrote its reproducibility bundle before <code style="font-size:0.85rem;">result.json</code>, so not every output was checksummed, and its <code style="font-size:0.85rem;">commands.sh</code> replayed only from the repo root; the bundle now follows <code style="font-size:0.85rem;">result.json</code>, checksums every output, and replays from any directory via the shared portable writer. Contributed by @Imad2702.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1147 (closes #1146) · merged · 12 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">⚖️</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(equity-scorer): clarify cohort VCF requirements.</strong> Equity Scorer's VCF input documentation suggested population labels could come from VCF metadata and omitted cohort, PCA and genotype-filtering requirements; SKILL.md now documents the actual <code style="font-size:0.85rem;">--pop-map</code> contract and adds a runnable plain-VCF example. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1182 (closes #1180) · merged · 12 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">📊</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(affinity-proteomics): honor the requested FDR threshold.</strong> Affinity Proteomics ignored a custom FDR cutoff and always applied alpha 0.05 for significance, misclassifying results at other thresholds; the requested <code style="font-size:0.85rem;">--fdr</code> value is now passed through to the Benjamini&ndash;Hochberg correction. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1186 (closes #1183) · merged · 12 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🔬</span>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>test(busco): match host-dependent CPU counts in demo snapshot.</strong> The BUSCO demo snapshot failed on hosts with a different CPU count from the machine that recorded it; the test now matches the CPU field with a positive-integer matcher while keeping every other run parameter, completeness score and report value exact. Contributed by @camlloyd.</div>
@@ -367,55 +416,6 @@ clawbio run pharmgx --demo</pre>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>test: standardize network markers and run offline rendering by default.</strong> Eight skills used an unregistered <code style="font-size:0.85rem;">live</code> marker that silently skipped their external-service tests, and the same gap skipped a synthetic LocusCompare gene-track check that needed no network at all; all eight now share one <code style="font-size:0.85rem;">network</code> marker, opt-in via <code style="font-size:0.85rem;">RUN_LIVE_TESTS=1</code> is unchanged, and the offline check now runs in the default suite. Contributed by @camlloyd.</div>
             <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1189 · merged · 10 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🗜️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(equity-scorer): accept gzip-compressed VCF inputs.</strong> Equity Scorer advertised <code style="font-size:0.85rem;">.vcf.gz</code> support, but both the CLI and the API rejected the <code style="font-size:0.85rem;">.gz</code> suffix before reaching the shared gzip-aware parser; compressed VCFs now route through the existing pipeline, checked byte-for-byte against a plain VCF on the bundled demo cohort and a public Zenodo GRCh38 subset. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1181 (closes #1179) · merged · 10 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📊</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(affinity-proteomics): preserve custom options in demo replay.</strong> A custom demo run with a fold-change cutoff of 100 reported six significant proteins, but its saved reproducibility script silently reverted to the default cutoff and reported zero on replay; demo-mode analysis options are now recorded alongside file-input options, so the saved script reproduces the original results byte-for-byte. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1188 (closes #1185) · merged · 10 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🎯</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(target-validation-scorer): refuse input without a target and usable evidence.</strong> An empty <code style="font-size:0.85rem;">{}</code> input used to score silently as target "unknown" with decision NO_GO, reading as a real negative finding about nothing; the CLI now requires a named target and at least one evidence dimension that carries a value, and exits with a clear error before writing a report instead. Contributed by @MohamedO6.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1166 (closes #1164) · merged · 10 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧩</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>feat(plugin): add the directory listing icon.</strong> The Claude plugin directory flagged ClawBio's listing for a missing icon and an incomplete install line; the plugin manifest now ships a 1024&times;1024 <code style="font-size:0.85rem;">icon.png</code> and the README's Claude Code install instructions add the missing <code style="font-size:0.85rem;">/plugin install clawbio@clawbio</code> step, clearing both <code style="font-size:0.85rem;">claude plugin validate --strict</code> warnings. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1159, #1160 · merged · 9 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🛡️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix: reject positive safety penalties in Target Validation Scorer.</strong> A supplied positive safety penalty could raise a raw score of 20 to 120 and promote a NO_GO decision to GO; penalties are now validated before scoring, rejecting any positive, non-finite, boolean or non-numeric value, with known-answer and Hypothesis tests covering the guard. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1168 (closes #1165) · merged · 9 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧪</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix: reject non-finite metrics and negative counts in triage skills.</strong> CRISPR Screen Triage, Sample QC Triage and Marker Dominance Mapper could turn a NaN treatment count into a successful report or an infinite annotation into an infinite score; the three loaders now share a validation helper that rejects NaN, infinity and negative counts before analysis. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1163 (closes #1162) · merged · 9 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📄</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix: use standard CSV writer for Pathway Enricher exports.</strong> Pathway Enricher's fallback CSV exporter used Python repr quoting, so a comma in a pathway name split the field and shifted later columns; both the fallback and the pandas export now go through one standard <code style="font-size:0.85rem;">csv.DictWriter</code> path, checked against 1,467 rows of a saved live Enrichr demo. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1176 (closes #1175) · merged · 9 December 2026</div>
           </div>
         </div>
       </div>
