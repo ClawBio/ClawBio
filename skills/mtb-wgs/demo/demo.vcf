@@ -1,0 +1,9 @@
+##fileformat=VCFv4.2
+##contig=<ID=NC_000962.3,length=4411532>
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele fraction">
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Depth">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+NC_000962.3	761155	.	C	T	900	PASS	AF=1.00;DP=88
+NC_000962.3	2155168	.	C	G	900	PASS	AF=0.98;DP=102
+NC_000962.3	7582	.	A	G	300	PASS	AF=0.15;DP=64
+NC_000962.3	1000000	.	G	A	500	PASS	AF=1.00;DP=75
