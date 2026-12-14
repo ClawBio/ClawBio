@@ -1,5 +1,8 @@
 """Compare finished Case B rankings with answers fixed before any real run.
 
+Case B loci are known-locus positive controls: they were known when the islet datasets were
+chosen, so a match shows the method behaves as expected there. It is not independent
+biological validation, which would need held-out loci with an external gold standard.
 Reads expected_answers.json only here, after ranking. The prioritiser never sees it.
 Usage: python validate_case_b.py --results-root <dir containing case_b_*/result.json>
 """
@@ -37,13 +40,13 @@ def validate(results_root: Path) -> list[dict]:
         g = ranking[rank - 1] if rank else {}
         tier = g.get("tier")
         if rank == 1 and tier in (1, 2):
-            outcome = "PASS (rank 1, clean colocalisation)"
+            outcome = "MATCH (expected gene rank 1, clean colocalisation)"
         elif rank == 1:
-            outcome = f"PARTIAL (rank 1 but Tier {tier}: {_flags(g) or g.get('reason', '')})"
+            outcome = f"PARTIAL MATCH (expected gene rank 1 but Tier {tier}: {_flags(g) or g.get('reason', '')})"
         elif rank:
-            outcome = f"FAIL (rank {rank}, Tier {tier})"
+            outcome = f"NO MATCH (expected gene rank {rank}, Tier {tier})"
         else:
-            outcome = "FAIL (gene not among candidates)"
+            outcome = "NO MATCH (expected gene not among candidates)"
         rows.append({"case": case, "expected": gene, "rank": rank, "tier": tier,
                      "best_pp_h4": g.get("best_pp_h4"), "top_gene": symbols[0] if symbols else None,
                      "nearest_gene": r["locus"].get("nearest_gene"), "outcome": outcome})

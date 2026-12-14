@@ -29,10 +29,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import gzip
 import importlib.util
 import json
+import os
 import struct
 import sys
 import time
@@ -44,7 +46,7 @@ from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 SKILLS = HERE.parent
-USER_AGENT = "ClawBio-gwas-gene-prioritizer/0.2"
+USER_AGENT = "ClawBio-gwas-gene-prioritizer/0.3"
 ENSEMBL = "https://rest.ensembl.org"
 
 
@@ -96,6 +98,24 @@ def _get(url: str, start: int | None = None, end: int | None = None,
 # ---------------------------------------------------------------------------
 # Tabix over HTTP (no pysam)
 # ---------------------------------------------------------------------------
+@contextlib.contextmanager
+def _atomic_open(path: Path):
+    """Write to a sibling `<name>.part`; move it to `path` only if the block finishes.
+
+    A download or write that fails part-way leaves nothing at `path`, so `fetch_case`'s
+    "file exists" cache check can only ever find a complete file.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    try:
+        with open(part, "w", encoding="utf-8", newline="\n") as fh:
+            yield fh
+        os.replace(part, path)
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
+
+
 def _reg2bins(beg: int, end: int) -> list[int]:
     end -= 1
     bins = [0]
@@ -150,8 +170,7 @@ def tabix_region(url: str, chrom: str, beg: int, end: int, out_path: Path,
     header = _inflate_bgzf(_get(url, 0, 300_000)).decode().split("\n", 1)[0]
     n = 0
     seen_last = 0
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
+    with _atomic_open(out_path) as fh:
         fh.write(header + "\n")
         for s in range(beg, end + 1, step):
             e = min(s + step - 1, end)
@@ -239,7 +258,7 @@ def candidate_genes(chrom: str, lead_pos: int, window: int, out_path: Path) -> i
         if abs(tss - lead_pos) <= window:
             rows.append((g["id"], g.get("external_name") or g["id"], chrom, tss, g["strand"]))
     rows.sort(key=lambda r: r[3])
-    with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
+    with _atomic_open(out_path) as fh:
         fh.write("gene_id\tsymbol\tchrom\ttss\tstrand\n")
         fh.writelines("\t".join(map(str, r)) + "\n" for r in rows)
     return len(rows)
@@ -297,7 +316,7 @@ def write_ld_pairs(data_dir: Path, cfg: dict, rsids: dict[str, str]) -> dict:
     out = data_dir / "ld" / "ld_pairs.tsv"
     out.parent.mkdir(parents=True, exist_ok=True)
     n = 0
-    with open(out, "w", encoding="utf-8", newline="\n") as fh:
+    with _atomic_open(out) as fh:
         fh.write("# ld_pairs.tsv in ld-1000g-region-compute format\n")
         fh.write(f"# panel: Ensembl REST ld/human/pairwise {pop}\n")
         fh.write("\t".join(["lead_variant_id", "partner_variant_id", "r2", "dprime", "panel_id", "super_pop"]) + "\n")
@@ -361,7 +380,8 @@ def fetch_case(case: dict, out_dir: Path, raw_dir: Path | None = None) -> dict:
         {"namespace": ENSEMBL, "name": "overlap/region", "version": f"release-{rel}"},
         {"namespace": ENSEMBL, "name": f"ld/human/pairwise/{pop}", "version": f"release-{rel}"},
     ]
-    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    with _atomic_open(out_dir / "manifest.json") as fh:  # written last: present only if the fetch completed
+        fh.write(json.dumps(manifest, indent=2))
     return manifest
 
 

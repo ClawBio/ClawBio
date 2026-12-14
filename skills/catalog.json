@@ -2483,7 +2483,7 @@
       "name": "gwas-gene-prioritizer",
       "cli_alias": "gwas-gene-prioritizer",
       "description": "Rank protein-coding genes within 1 Mb of a GWAS lead variant by colocalisation with tissue eQTLs (computed by coloc-abf-region-run), an LD check between GWAS and eQTL leads, and optional differential-expression direction, using tier rules fixed in advance; always reports the nearest gene as a baseline. Reads the region-fetch skills' outputs; ships type 2 diabetes islet case studies on public data.",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "status": "planned",
       "maturity_tier": "cli-registered",
       "maturity_evidence": {

@@ -1,8 +1,8 @@
 {
-  "name": "Case B (validation, secondary): ADCY5, 3q21.1",
+  "name": "Case B (known-locus positive control, secondary): ADCY5, 3q21.1",
   "chrom": "3",
   "lead_pos": 123346931,
-  "role": "validation",
+  "role": "positive_control",
   "window": 1000000,
   "gwas": {
     "url": "https://ftp.ebi.ac.uk/pub/databases/gwas/summary_statistics/GCST90018001-GCST90019000/GCST90018926/harmonised/GCST90018926.h.tsv.gz",

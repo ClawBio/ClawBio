@@ -78,7 +78,7 @@ def _load_coloc():
 
 cr, cm = _load_coloc()
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 DEFAULT_PARAMS = {
     "gwas_p": 5e-8, "cis_window": 1_000_000, "pp_h4": 0.8, "pp_h3": 0.8,
     "p1": 1e-4, "p2": 1e-4, "p12": 1e-5, "min_snps": 50,
@@ -93,6 +93,12 @@ def identity(chrom: str, pos: int, a1: str, a2: str) -> str:
     """One key per variant whatever the allele order (coloc-abf-region-run's SumstatRow.identity)."""
     a, b = sorted((a1.upper(), a2.upper()))
     return f"{str(chrom).lower().removeprefix('chr').upper()}_{int(pos)}_{a}_{b}"
+
+
+def norm_chrom(chrom) -> str:
+    """One spelling per chromosome: no `chr` prefix, upper case, M as MT (chr1 = 1, chrX = x = X)."""
+    c = str(chrom).strip().lower().removeprefix("chr").upper()
+    return "MT" if c == "M" else c
 
 
 def identity_from_id(variant_id: str) -> str | None:
@@ -203,6 +209,19 @@ class GeneEvidence:
     n_coloc_tissues: int = 0
 
 
+def resolve_direction(directions: Sequence[int]) -> tuple[int, bool]:
+    """Combine per-dataset predicted expression directions into (direction, conflict).
+
+    One sign when every nonzero direction agrees; 0 when there is none. When relevant datasets
+    disagree the direction is unresolved (0, conflict=True): never a majority vote or a tie-break,
+    so DE evidence cannot move the gene's tier and input order cannot change the answer.
+    """
+    signs = {1 if d > 0 else -1 for d in directions if d}
+    if len(signs) == 1:
+        return signs.pop(), False
+    return 0, len(signs) > 1
+
+
 def _risk_sign(beta_gwas: float) -> int:
     return 1 if beta_gwas >= 0 else -1
 
@@ -261,12 +280,15 @@ def assign_tier(ev: GeneEvidence, params: dict) -> None:
             if f not in ev.flags:
                 ev.flags.append(f)
 
+    def names(keys):
+        return ", ".join(ev.tissues[k].get("label", k) for k in keys)
+
     if relevant_clean and ev.de_class == "concordant":
-        ev.tier, ev.reason = 1, f"colocalises in {', '.join(relevant_clean)}; DE direction concordant"
+        ev.tier, ev.reason = 1, f"colocalises in {names(relevant_clean)}; DE direction concordant"
     elif relevant_clean:
-        ev.tier, ev.reason = 2, f"colocalises in {', '.join(relevant_clean)}; DE {ev.de_class}"
+        ev.tier, ev.reason = 2, f"colocalises in {names(relevant_clean)}; DE {ev.de_class}"
     elif caveat:
-        ev.tier, ev.reason = 3, f"colocalises only with a caveat ({', '.join(caveat)})"
+        ev.tier, ev.reason = 3, f"colocalises only with a caveat ({names(caveat)})"
     elif ev.de_class == "concordant" and not distinct:
         ev.tier, ev.reason = 4, "no colocalisation; DE direction concordant (weakest support)"
     else:
@@ -353,10 +375,21 @@ def coloc_one(gwas: Sequence, eqtl: Sequence, gwas_type: str, ds: dict, params: 
 def prioritise(gwas: Sequence, genes: pd.DataFrame, eqtl: list[dict], de: pd.DataFrame | None,
                ld: LDProvider, params: dict, gwas_type: str = "cc") -> dict:
     params = {**DEFAULT_PARAMS, **(params or {})}
+    ids = [ds["dataset_id"] for ds in eqtl]
+    repeated = sorted({i for i in ids if ids.count(i) > 1})
+    if repeated:
+        raise ValueError(f"each eQTL dataset_id must be unique; repeated: {', '.join(repeated)}")
+    if "chrom" not in genes.columns:
+        raise ValueError("candidate gene table needs a chrom column (gene_id, symbol, chrom, tss, strand)")
+    labels = [ds["tissue"] for ds in eqtl]
+    label = {ds["dataset_id"]: ds["tissue"] if labels.count(ds["tissue"]) == 1
+             else f"{ds['tissue']} ({ds['dataset_id']})" for ds in eqtl}
     lead = _lead(gwas)
     locus = {"lead_variant": lead.variant_id, "lead_pos": int(lead.position), "lead_p": float(lead.p_value),
              "chrom": lead.chromosome, "is_locus": bool(lead.p_value < params["gwas_p"])}
-    genes = genes.copy()
+    same_chrom = genes["chrom"].map(norm_chrom) == norm_chrom(lead.chromosome)
+    locus["n_genes_other_chromosome"] = int((~same_chrom).sum())
+    genes = genes[same_chrom].copy()
     genes["dist"] = (genes["tss"].astype(int) - locus["lead_pos"]).abs()
     genes = genes[genes["dist"] <= params["cis_window"]].sort_values("dist").reset_index(drop=True)
     nearest_set = sorted(genes.loc[genes["dist"] == genes["dist"].min(), "symbol"]) if len(genes) else []
@@ -387,14 +420,16 @@ def prioritise(gwas: Sequence, genes: pd.DataFrame, eqtl: list[dict], de: pd.Dat
         ev = GeneEvidence(g.gene_id, g.symbol, int(g.tss), g.dist / 1000)
         directions = []
         for ds in eqtl:
-            t = ds["tissue"]
+            t = ds["dataset_id"]
+            ident = {"dataset_id": t, "tissue": ds["tissue"], "label": label[t], "relevant": ds["relevant"],
+                     "flags": [], "direction": 0}
             rows = ds["by_gene"].get(g.gene_id)
             if not rows:
-                ev.tissues[t] = {"status": "not_tested", "reason": "no eQTL data for gene",
-                                 "relevant": ds["relevant"], "flags": [], "underpowered": False}
+                ev.tissues[t] = {"status": "not_tested", "reason": "no eQTL data for gene", **ident,
+                                 "underpowered": False}
                 continue
             d = coloc_one(gwas, rows, gwas_type, ds, params, lead)
-            d.update({"relevant": ds["relevant"], "flags": [], "dataset_id": ds["dataset_id"]})
+            d.update(ident)
             if d["status"] != "tested":
                 d["underpowered"] = False
                 ev.tissues[t] = d
@@ -410,15 +445,22 @@ def prioritise(gwas: Sequence, genes: pd.DataFrame, eqtl: list[dict], de: pd.Dat
                     d["flags"].append("PRIOR_SENSITIVE")
                 if d["relevant"]:
                     r1, r2row = d["_shared"]
-                    directions.append(_risk_sign(float(r1.beta)) * np.sign(aligned_beta2(r1, r2row)))
+                    d["direction"] = _risk_sign(float(r1.beta)) * int(np.sign(aligned_beta2(r1, r2row)))
             elif d["relevant"] and d["_lead_pair"] is not None:
                 r1, r2row = d["_lead_pair"]
                 if r2row.p_value is not None and r2row.p_value < params["de_lead_eqtl_p"]:
-                    directions.append(_risk_sign(float(r1.beta)) * np.sign(aligned_beta2(r1, r2row)))
+                    d["direction"] = _risk_sign(float(r1.beta)) * int(np.sign(aligned_beta2(r1, r2row)))
+            if d["direction"]:
+                directions.append(d["direction"])
             ev.tissues[t] = {k: v for k, v in d.items() if not k.startswith("_")}
-        if directions:
-            ev.predicted_direction = int(np.sign(np.sum(directions))) or int(directions[0])
+        ev.predicted_direction, conflict = resolve_direction(directions)
         ev.de_class, ev.de_detail = classify_de(g.gene_id, ev.predicted_direction, de, params["de_fdr"])
+        if conflict:
+            votes = "; ".join(f"{d['label']} {'+' if d['direction'] > 0 else '-'}"
+                              for d in ev.tissues.values() if d.get("direction"))
+            ev.flags.append("DIRECTION_CONFLICT")
+            ev.de_class = "not_tested"
+            ev.de_detail = f"conflicting eQTL directions across relevant datasets ({votes}); DE not used"
         assign_tier(ev, params)
         evid.append(ev)
     evid.sort(key=lambda e: (e.tier, -(e.best_pp_h4 if math.isfinite(e.best_pp_h4) else -1),
@@ -457,36 +499,77 @@ def categorise_lookup(beta: float, se: float, p: float, effect_of_interest: floa
     return f"inconclusive (95% CI {lo:.3f} to {hi:.3f}); not evidence of absence"
 
 
+def _records_at(rows: Sequence, chrom: str, pos: int, ref: str, alt: str) -> tuple[list, list]:
+    """Rows at chrom:pos, and those for the ref/alt pair (if given) with the sign turning beta to `alt`."""
+    at = [r for r in rows if norm_chrom(r.chromosome) == chrom and r.position == pos]
+    if not (ref and alt):
+        return at, [(r, 1) for r in at]
+    hits = []
+    for r in at:
+        pair = (r.ref.upper(), r.alt.upper())
+        if pair == (ref, alt):
+            hits.append((r, 1))
+        elif pair == (alt, ref):
+            hits.append((r, -1))
+    return at, hits
+
+
+def _one_record(at: list, hits: list, where: str) -> tuple[tuple | None, str]:
+    """The single matching record, or None and the category saying why there is none."""
+    if not hits:
+        other = f": {len(at)} record(s) here with other alleles ({_alleles(at)})" if at else ""
+        return None, f"not tested (variant absent{other})"
+    stats = {(None if r.beta is None else s * r.beta, r.se, r.p_value) for r, s in hits}
+    if len(stats) > 1:  # exact copies are one record; different statistics are never resolved by row order
+        return None, (f"ambiguous: {len(hits)} records at {where} ({_alleles([r for r, _ in hits])}); "
+                      "give ref and alt in variant_of_interest")
+    return hits[0], ""
+
+
+def _alleles(rows: Sequence) -> str:
+    return ", ".join(sorted({f"{r.ref}>{r.alt}" for r in rows}))
+
+
 def variant_lookups(voi: dict, gwas: Sequence, eqtl: list[dict], genes: pd.DataFrame,
                     effect_of_interest: float | None) -> list[dict]:
-    """Every dataset's statistics at one variant, matched on chromosome and position."""
-    chrom, pos = str(voi["chrom"]), int(voi["pos"])
-    label = voi.get("rsid") or f"{chrom}:{pos}"
+    """Every dataset's statistics at one variant: chromosome, position and, when given, ref/alt.
 
-    def at(rows):
-        return [r for r in rows if r.chromosome.removeprefix("chr") == chrom and r.position == pos]
+    beta is reported for `alt`. Several records that differ (e.g. two ALT alleles at one position)
+    are reported as ambiguous, never resolved by which row comes first.
+    """
+    chrom, pos = norm_chrom(voi["chrom"]), int(voi["pos"])
+    ref, alt = str(voi.get("ref") or "").upper(), str(voi.get("alt") or "").upper()
+    if bool(ref) != bool(alt):
+        raise ValueError("variant_of_interest needs both ref and alt, or neither")
+    where = f"{voi['chrom']}:{pos}"
+    label = voi.get("rsid") or where
 
     out = []
-    hits = at(gwas)
-    if hits:
-        h = hits[0]
-        out.append({"variant": label, "dataset": "GWAS", "beta": h.beta, "se": h.se, "p": h.p_value,
-                    "category": categorise_lookup(h.beta, h.se, h.p_value, effect_of_interest)})
+    hit, why = _one_record(*_records_at(gwas, chrom, pos, ref, alt), where)
+    if hit:
+        h, sign = hit
+        beta = sign * h.beta
+        out.append({"variant": label, "dataset": "GWAS", "record": h.variant_id, "beta": beta, "se": h.se,
+                    "p": h.p_value, "category": categorise_lookup(beta, h.se, h.p_value, effect_of_interest)})
     else:
-        out.append({"variant": label, "dataset": "GWAS", "category": "not tested (variant absent)"})
+        out.append({"variant": label, "dataset": "GWAS", "category": why})
     sym = dict(zip(genes["gene_id"], genes["symbol"], strict=True))
     for e in eqtl:
         found = False
         for gid, rows in e["by_gene"].items():
-            hits = at(rows)
-            if not hits or gid not in sym:
+            at, hits = _records_at(rows, chrom, pos, ref, alt)
+            if not at or gid not in sym:
                 continue
             found = True
-            h = hits[0]
+            hit, why = _one_record(at, hits, where)
+            if not hit:
+                out.append({"variant": label, "dataset": e["dataset_id"], "gene": sym[gid], "category": why})
+                continue
+            h, sign = hit
             n, maf = e.get("n"), h.eaf
             carriers = round(n * (1 - (1 - min(maf, 1 - maf)) ** 2)) if (n and maf is not None) else None
-            out.append({"variant": label, "dataset": e["dataset_id"], "gene": sym[gid], "beta": h.beta,
-                        "se": h.se, "p": h.p_value, "carriers": carriers})
+            out.append({"variant": label, "dataset": e["dataset_id"], "gene": sym[gid], "record": h.variant_id,
+                        "beta": sign * h.beta, "se": h.se, "p": h.p_value, "carriers": carriers})
         if not found:
             out.append({"variant": label, "dataset": e["dataset_id"], "category": "not tested (variant absent)"})
     n_eqtl = sum(1 for lk in out if "carriers" in lk)
@@ -507,6 +590,19 @@ def _fmt(x, nd=3):
     return str(x)
 
 
+def json_safe(x):
+    """Copy of x with NaN and infinity as None (JSON null): unavailable is not a number."""
+    if isinstance(x, np.generic):
+        x = x.item()
+    if isinstance(x, float):
+        return x if math.isfinite(x) else None
+    if isinstance(x, dict):
+        return {k: json_safe(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [json_safe(v) for v in x]
+    return x
+
+
 def write_outputs(res: dict, cfg: dict, out: Path, command: ReproCommand, extra: dict) -> None:
     out.mkdir(parents=True, exist_ok=True)
     tables = out / "tables"
@@ -518,7 +614,8 @@ def write_outputs(res: dict, cfg: dict, out: Path, command: ReproCommand, extra:
     crow, rank, derows = [], [], []
     for e in res["genes"]:
         for t, d in e.tissues.items():
-            crow.append({"gene_id": e.gene_id, "symbol": e.symbol, "tissue": t, "relevant": d.get("relevant"),
+            crow.append({"gene_id": e.gene_id, "symbol": e.symbol, "dataset_id": t, "tissue": d.get("tissue", t),
+                         "relevant": d.get("relevant"), "direction": d.get("direction"),
                          "status": d.get("status"), "reason": d.get("reason", ""), "nsnps": d.get("nsnps"),
                          **{f"PP.H{i}": d.get(f"PP.H{i}") for i in range(5)},
                          "p12_sweep": d.get("p12_sweep"), "priors_adjusted": d.get("priors_adjusted"),
@@ -592,7 +689,7 @@ def write_outputs(res: dict, cfg: dict, out: Path, command: ReproCommand, extra:
                       summary={"data_class": cfg.get("data_class"), "status": locus["status"],
                                "top_gene": locus.get("top_gene"), "top_tier": locus.get("top_tier"),
                                "nearest_gene": locus.get("nearest_gene")},
-                      data=json.loads(json.dumps(data, default=str)),
+                      data=json.loads(json.dumps(json_safe(data), default=str, allow_nan=False)),
                       datasets=extra.get("lineage") or None)
     write_portable_commands_sh(out, command, repo_root=_PROJECT_ROOT)
     write_environment_yml(out, "clawbio-gwas-gene-prioritizer", ["numpy", "pandas", "matplotlib", "pyyaml"])
@@ -608,6 +705,7 @@ def _heatmap(res: dict, path: Path, synthetic: bool) -> None:
     if not genes:
         return
     tissues = sorted({t for e in genes for t in e.tissues})
+    names = {t: d.get("label", t) for e in genes for t, d in e.tissues.items()}
     m = np.full((len(genes), len(tissues)), np.nan)
     for i, e in enumerate(genes):
         for j, t in enumerate(tissues):
@@ -617,7 +715,7 @@ def _heatmap(res: dict, path: Path, synthetic: bool) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fig, ax = plt.subplots(figsize=(1.6 + 1.4 * len(tissues), 0.9 + 0.32 * len(genes)))
     im = ax.imshow(m, vmin=0, vmax=1, cmap="viridis", aspect="auto")
-    ax.set_xticks(range(len(tissues)), tissues, rotation=30, ha="right", fontsize=8)
+    ax.set_xticks(range(len(tissues)), [names[t] for t in tissues], rotation=30, ha="right", fontsize=8)
     ax.set_yticks(range(len(genes)), [f"{e.symbol} (T{e.tier})" for e in genes], fontsize=8)
     for i in range(len(genes)):
         for j in range(len(tissues)):

@@ -102,7 +102,7 @@ Run from the repository root on the `feat/gwas-gene-prioritizer` branch. Steps 1
 .\.venv\Scripts\python.exe clawbio.py run gwas-gene-prioritizer --input skills\gwas-gene-prioritizer\case_studies\case_a_rs143508949.json --data-dir ..\gwas_prioritizer_data\case_a_rs143508949 --output demo_out\case_a_rs143508949
 ```
 
-**6. Compare Case B with answers written down before any run.**
+**6. Compare Case B (known-locus positive controls) with answers written down before any run.**
 
 ```powershell
 .\.venv\Scripts\python.exe skills\gwas-gene-prioritizer\validate_case_b.py --results-root demo_out
@@ -110,17 +110,21 @@ Run from the repository root on the `feat/gwas-gene-prioritizer` branch. Steps 1
 
 Open `demo_out\<case>\report.md` and `demo_out\<case>\figures\locus_evidence.png` to show the ranking and the gene × tissue PP.H4 heatmap.
 
-## Results (public data, 2026-12-05)
+## Results (public data, 2026-12-05; re-run with v0.3.0 on 2026-12-14)
 
 | Case | Role | Outcome |
 |---|---|---|
-| ADCY5 (3q21.1) | Validation | *ADCY5* rank 1 of 19, Tier 2, islet PP.H4 = 0.992: **pass** |
-| ARAP1/STARD10 (11q13.4) | Validation | *STARD10* rank 1 of 29, Tier 3, islet PP.H4 = 0.986; held at Tier 3 by the pre-set LD check (lead r² = 0.46 in 1000G EUR): **partial**. *PDE2A* also Tier 3 (PP.H4 = 0.841, LD_DISCORDANT, PRIOR_SENSITIVE), ranked below |
+| ADCY5 (3q21.1) | Positive control (known locus) | *ADCY5* rank 1 of 19, Tier 2, islet PP.H4 = 0.992: **matches the expected gene** |
+| ARAP1/STARD10 (11q13.4) | Positive control (known locus) | *STARD10* rank 1 of 29, Tier 3, islet PP.H4 = 0.986; held at Tier 3 by the pre-set LD check (lead r² = 0.46 in 1000G EUR): **partly matches**. *PDE2A* also Tier 3 (PP.H4 = 0.841, LD_DISCORDANT, PRIOR_SENSITIVE), ranked below |
 | rs143508949 (22q13.1) | Exploratory | No variant reaches P < 5e-8 (min 6e-6): **Tier 0, no ranking**. rs143508949 β = −0.0014 (95% CI −0.077 to 0.074): evidence against an effect as large as the published Qatari estimate (0.65); inconclusive for smaller effects. *CBX7* eQTL lookups inconclusive (8–17 minor-allele carriers). |
 
-Case B is a sanity check, not an independent benchmark: both loci were known when the islet datasets were chosen.
+What these results show:
 
-These are v0.2.0 numbers. v0.1.0, with its own coloc engine, gave PP.H4 = 0.988 (*ADCY5*), 0.979 (*STARD10*) and 0.777 (*PDE2A*, Tier 5), with the same ranks and tiers for the expected genes. The difference is R coloc's large-region prior rule, applied by `coloc-abf-region-run`: with ~15,000 GWAS variants in the window, p1 drops from 1e-4 to 6.6e-5. With the rule switched off, v0.2.0 gives 0.9785 and 0.7769.
+- **Computational reproducibility**: the same rankings and posteriors come back from the public data, including an independent re-run on fresh downloads by a ClawBio reviewer.
+- **Consistency with known loci**: Case B's loci and their proposed effector genes were known when the islet datasets were chosen, so a match shows the method behaves as expected on positive controls.
+- **Not independent biological validation**: that would need held-out loci, chosen without looking at the answer, scored against an external gold standard.
+
+These numbers are the same in v0.2.0 and v0.3.0. v0.1.0, with its own coloc engine, gave PP.H4 = 0.988 (*ADCY5*), 0.979 (*STARD10*) and 0.777 (*PDE2A*, Tier 5), with the same ranks and tiers for the expected genes. The difference is R coloc's large-region prior rule, applied by `coloc-abf-region-run`: with ~15,000 GWAS variants in the window, p1 drops from 1e-4 to 6.6e-5. With the rule switched off, v0.2.0 gives 0.9785 and 0.7769.
 
 ## Reproducibility
 
@@ -133,5 +137,6 @@ Every output folder contains `reproducibility/commands.sh` (the exact command), 
 - coloc-ABF assumes at most one causal variant per trait; multiple signals can push true sharing into H3.
 - LD in the case studies is 1000 Genomes EUR via Ensembl REST (rsID pairs, only those the analysis needs), written in `ld-1000g-region-compute`'s `ld_pairs.tsv` format; population-specific LD (e.g. Qatari) is not available publicly.
 - Differential expression is not yet wired in for real data, so real runs cannot reach Tier 1 or Tier 4.
+- If relevant eQTL datasets predict opposite expression directions for a gene, the direction is left unresolved (DIRECTION_CONFLICT) and DE is not used for that gene.
 - Only cis effects within ±1 Mb are assessed; genes on other chromosomes (e.g. *CDKN2A*, *SFRP4* for a chr22 variant) are out of scope.
 - Ensembl can annotate two genes with the same TSS (e.g. *ARAP1*/*STARD10*); the nearest-gene baseline then reports both.

@@ -5,7 +5,9 @@
   "variant_of_interest": {
     "rsid": "rs143508949",
     "chrom": "22",
-    "pos": 39109328
+    "pos": 39109328,
+    "ref": "A",
+    "alt": "C"
   },
   "role": "exploratory",
   "window": 1000000,

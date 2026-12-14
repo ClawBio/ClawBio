@@ -10,7 +10,7 @@ description: >-
 license: MIT
 compatibility: "Needs network access to ftp.ebi.ac.uk, rest.ensembl.org; only prioritizer_fetch.py uses the network, the analysis and --demo run offline"
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   author: Neha Nadeem
   domain: genomics
   tags:
@@ -164,22 +164,22 @@ You are **GWAS gene prioritiser**, a specialised ClawBio agent for post-GWAS int
 
 | Format | Extension | Required Fields | Example |
 |--------|-----------|-----------------|---------|
-| Case config | `.json` | name, gwas {trait_type, source}, eqtl [{dataset_id, tissue, relevant, n}] | `case_studies/case_b_adcy5.json` |
+| Case config | `.json` | name, gwas {trait_type, source}, eqtl [{dataset_id (unique), tissue, relevant, n}] | `case_studies/case_b_adcy5.json` |
 | GWAS slice | `gwas/variants.tsv` | variant_id, chromosome, position_bp, allele_a, allele_b, beta, se, p | `gwas-catalog-region-fetch` output |
 | eQTL slice per tissue | `eqtl/<dataset_id>/variants.tsv` | as above plus maf, molecular_trait_id (all genes, not filtered) | `eqtl-catalogue-region-fetch` output |
 | LD | `ld/ld_pairs.tsv` | lead_variant_id, partner_variant_id, r2 | `ld-1000g-region-compute` output |
-| Genes | `genes.tsv` | gene_id, symbol, chrom, tss | written by `prioritizer_fetch.py` (Ensembl REST) |
+| Genes | `genes.tsv` | gene_id, symbol, chrom (`chr1` = `1`), tss | written by `prioritizer_fetch.py` (Ensembl REST) |
 
-Fetch-only config keys (used by `prioritizer_fetch.py`): chrom, lead_pos, window, URLs, ld_population. Optional: `variant_of_interest` ({rsid, chrom, pos}), `effect_of_interest` (published effect size to test against), `de_path` (DE table with gene_id, log2fc, padj), `params` (override defaults), per-dataset `sdY` instead of `n`.
+Fetch-only config keys (used by `prioritizer_fetch.py`): chrom, lead_pos, window, URLs, ld_population. Optional: `variant_of_interest` ({rsid, chrom, pos, ref, alt}; without ref/alt, a position with records that differ is reported as ambiguous), `effect_of_interest` (published effect size to test against), `de_path` (DE table with gene_id, log2fc, padj), `params` (override defaults), per-dataset `sdY` instead of `n`.
 
 ## Workflow
 
 1. **Fetch** (prescriptive): run `gwas-catalog-region-fetch`, `eqtl-catalogue-region-fetch` (no gene filter) and `ld-1000g-region-compute` into the data-directory layout above, or `prioritizer_fetch.py --case <config> --output <data_dir>`, which writes the same files and `manifest.json`.
 2. **Define the locus** (prescriptive): lead = smallest GWAS P in the window. If P ≥ 5e-8, stop at Tier 0: no ranking, colocalisation "not tested".
-3. **List candidates** (prescriptive): protein-coding genes with TSS within ±1 Mb of the lead; record the nearest gene (ties reported together).
-4. **Colocalise** (prescriptive): for every gene × eQTL dataset, `coloc-abf-region-run` pairs the variants and computes PP.H0-H4 and the p12 sweep; < 50 shared variants → "not tested" for that pair.
+3. **List candidates** (prescriptive): protein-coding genes on the lead's chromosome with TSS within ±1 Mb of the lead; record the nearest gene (ties reported together).
+4. **Colocalise** (prescriptive): for every gene × eQTL dataset (kept apart by `dataset_id`, even when two share a tissue), `coloc-abf-region-run` pairs the variants and computes PP.H0-H4 and the p12 sweep; < 50 shared variants → "not tested" for that pair.
 5. **Check LD** (prescriptive): for PP.H4 ≥ 0.8, compute r² between GWAS and eQTL leads; r² < 0.5 → LD_DISCORDANT. Check other genome-wide significant peaks for r² < 0.1 with the lead → POSSIBLE_MULTI_SIGNAL.
-6. **Classify DE** (prescriptive, if a DE table is given): concordant, discordant, not_significant or not_tested relative to the direction predicted from the eQTL.
+6. **Classify DE** (prescriptive, if a DE table is given): concordant, discordant, not_significant or not_tested relative to the direction predicted from the eQTL. If relevant datasets predict opposite directions, the direction is unresolved (DIRECTION_CONFLICT) and DE is not used.
 7. **Assign tiers** (prescriptive): apply the table under Algorithm; order within a tier by PP.H4, then number of colocalising tissues, then distance.
 8. **Report** (interpretive): explain the top genes and every caveat flag in plain language; keep synthetic and real results separate.
 
@@ -195,7 +195,7 @@ uv run python skills/gwas-gene-prioritizer/prioritizer_fetch.py \
 uv run python skills/gwas-gene-prioritizer/gwas_gene_prioritizer.py \
   --input skills/gwas-gene-prioritizer/case_studies/case_b_adcy5.json --data-dir data/case_b_adcy5 --output out/case_b_adcy5
 
-# 3. Compare validation loci with answers fixed before any run
+# 3. Compare the known-locus positive controls with answers fixed before any run
 uv run python skills/gwas-gene-prioritizer/validate_case_b.py --results-root out
 
 # Demo mode (synthetic data, offline)
@@ -229,7 +229,7 @@ Tier rules, checked in order; the first match wins, so every gene gets exactly o
 | 4 | 4 | No coloc anywhere, DE concordant, no DISTINCT_SIGNALS |
 | 5 | 5 | Positional candidate only |
 
-Flags: DISTINCT_SIGNALS (PP.H3 ≥ 0.8 in a relevant tissue; blocks Tier 4), UNDERPOWERED (PP.H0+H1 > 0.5 or PP.H0+H2 > 0.5 in every tested tissue), LD_DISCORDANT, LD_NOT_TESTED, PRIOR_SENSITIVE (PP.H4 ≥ 0.8 at p12 = 1e-5 but not across `coloc-abf-region-run`'s p12 sweep, 1e-6 to 1e-4; reported, not re-tiered), POSSIBLE_MULTI_SIGNAL, DE_DISCORDANT. DE can never lift a gene above one with colocalisation evidence.
+Flags: DISTINCT_SIGNALS (PP.H3 ≥ 0.8 in a relevant tissue; blocks Tier 4), UNDERPOWERED (PP.H0+H1 > 0.5 or PP.H0+H2 > 0.5 in every tested tissue), LD_DISCORDANT, LD_NOT_TESTED, PRIOR_SENSITIVE (PP.H4 ≥ 0.8 at p12 = 1e-5 but not across `coloc-abf-region-run`'s p12 sweep, 1e-6 to 1e-4; reported, not re-tiered), POSSIBLE_MULTI_SIGNAL, DE_DISCORDANT, DIRECTION_CONFLICT (relevant datasets predict opposite expression directions: the direction is unresolved, never a vote, and DE is not used, so it cannot raise or lower the tier). DE can never lift a gene above one with colocalisation evidence.
 
 Effect direction: the eQTL beta is aligned to the GWAS effect allele by allele label before the sign is compared. Both region fetchers write forward-strand GRCh38 alleles, so no strand flip is inferred.
 
@@ -275,17 +275,17 @@ Rendered from `--demo` (synthetic):
 *ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. ...*
 ```
 
-Real public-data runs (reproduced live; answers written before the first runs in `case_studies/expected_answers.json`; v0.2.0 re-run 2026-12-05 on the same slices, LD re-queried):
+Real public-data runs (reproduced live; answers written before the first runs in `case_studies/expected_answers.json`; v0.2.0 re-run 2026-12-05, v0.3.0 re-run 2026-12-14 on the same slices):
 
-| Locus | Expected | Rank | Tier | Best islet PP.H4 | Outcome |
+| Locus | Expected | Rank | Tier | Best islet PP.H4 | Matches expected gene? |
 |---|---|---|---|---|---|
-| ADCY5 (3q21.1) | *ADCY5* | 1 of 19 | 2 | 0.992 | Pass |
-| ARAP1/STARD10 (11q13.4) | *STARD10* | 1 of 29 | 3 | 0.986 | Partial: LD_DISCORDANT (lead r² = 0.46, 1000G EUR) |
+| ADCY5 (3q21.1) | *ADCY5* | 1 of 19 | 2 | 0.992 | Yes |
+| ARAP1/STARD10 (11q13.4) | *STARD10* | 1 of 29 | 3 | 0.986 | Partly: LD_DISCORDANT (lead r² = 0.46, 1000G EUR) |
 | rs143508949 (22q13.1, exploratory) | none | — | 0 | — | No variant with P < 5e-8; no ranking |
 
 v0.1.0 (own coloc engine) gave 0.988 and 0.979 and the same ranks and tiers. The small rise is R coloc's large-region rule, which `coloc-abf-region-run` applies: with 15,230 GWAS variants in the window, p1 is lowered from 1e-4 to 6.6e-5. It also lifts *PDE2A* at 11q13.4 from 0.777 (Tier 5) to 0.841, so *PDE2A* is now Tier 3 with LD_DISCORDANT and PRIOR_SENSITIVE, ranked below *STARD10*.
 
-These loci were known when the islet datasets were chosen, so this is a sanity check, not an independent benchmark.
+What these runs show. **Computational reproducibility**: the same numbers come back from the public data, including an independent re-run on fresh downloads by a ClawBio reviewer. **Consistency with known loci**: ADCY5 and STARD10 are positive controls, chosen because their effector genes were already proposed and known when the islet datasets were picked. They are **not independent biological validation**, which would need held-out loci scored against an external gold standard.
 
 ## Output Structure
 
@@ -297,7 +297,7 @@ output_directory/
 │   └── locus_evidence.png     # Gene x tissue PP.H4 heatmap (optional: only when a gene was tested)
 ├── tables/
 │   ├── gene_ranking.tsv       # One row per gene: tier, PP.H4, flags, reason
-│   ├── coloc_results.tsv      # Every gene x tissue colocalisation
+│   ├── coloc_results.tsv      # Every gene x eQTL dataset: dataset_id, tissue, predicted direction, PP.H0-H4
 │   ├── de_support.tsv         # DE class per gene
 │   └── loci.tsv               # Lead variant and locus status
 └── reproducibility/
@@ -326,6 +326,9 @@ output_directory/
 - **The model will want to treat real runs as able to reach Tier 1 or 4.** They cannot unless a DE table is supplied (`de_path`); say "DE not tested".
 - **The model will want to filter the eQTL fetch to one gene.** Do not. Run `eqtl-catalogue-region-fetch` without `molecular_trait_id`: the prioritiser needs every gene in the window and splits the rows itself.
 - **The model will want to read an empty LD cell as r² = 0.** Do not. Ensembl and plink omit pairs; a missing pair is LD_NOT_TESTED.
+- **The model will want to settle a DIRECTION_CONFLICT by majority or by the strongest dataset.** Do not. Opposite directions in relevant datasets leave the direction unresolved; report each dataset's direction (`coloc_results.tsv`).
+- **The model will want to quote a variant lookup at a multi-allelic position without alleles.** Do not. Give `ref` and `alt`; otherwise records that differ are reported as ambiguous.
+- **The model will want to reuse a raw download folder written before v0.3.0.** Do not. Earlier versions could leave a partial slice after a network error; fetch into a new folder. From v0.3.0 a slice is renamed into place only when complete.
 
 ## Safety
 
@@ -377,6 +380,6 @@ DOIs checked against PubMed on 2026-12-05. The PISA islet dataset (QTD000574, n 
 
 ## Contributors and AI Assistance
 
-- **Author**: Neha Nadeem (individual hackathon contributor): scientific question, case studies (rs143508949; ADCY5 and STARD10 validation), data-availability rules and review of all outputs.
+- **Author**: Neha Nadeem (individual hackathon contributor): scientific question, case studies (rs143508949; ADCY5 and STARD10 positive controls), data-availability rules and review of all outputs.
 - **Reused work**: colocalisation (variant pairing, coloc.abf, large-region priors, p12 sweep) is `coloc-abf-region-run` by Aviv Madar (ClawBio PR #769, MIT); data formats and row normalisation are the ClawBio region-fetch skills'.
 - **AI assistance**: code, tests and documentation were drafted with Claude (Anthropic) via Claude Code under the author's direction. The author reviewed and approved the content; every result quoted here was produced by running the code.

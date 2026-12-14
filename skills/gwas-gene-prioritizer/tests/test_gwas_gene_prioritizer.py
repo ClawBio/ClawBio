@@ -344,7 +344,7 @@ Low PP.H4 with H0/H1/H2 dominating means **not detected; not evidence of absence
 """, 'result.json': """\
 {
   "skill": "gwas-gene-prioritizer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "completed_at": "<TIMESTAMP>",
   "input_checksum": "",
   "datasets": [],
@@ -364,6 +364,7 @@ Low PP.H4 with H0/H1/H2 dominating means **not detected; not evidence of absence
       "lead_p": 6.76392e-17,
       "chrom": "syn1",
       "is_locus": true,
+      "n_genes_other_chromosome": 0,
       "n_candidate_genes": 6,
       "nearest_gene": "SYNG0001",
       "status": "locus defined",
@@ -482,19 +483,19 @@ Low PP.H4 with H0/H1/H2 dominating means **not detected; not evidence of absence
   }
 }\
 """, 'tables/coloc_results.tsv': """\
-gene_id	symbol	tissue	relevant	status	reason	nsnps	PP.H0	PP.H1	PP.H2	PP.H3	PP.H4	p12_sweep	priors_adjusted	conflicting_rows_dropped	shared_variant	top_eqtl	r2_leads	flags
-SYNG0002	SYNG0002	syn_islet	True	tested		400	3.09577e-21	2.55352e-11	1.22201e-13	7.97265e-06	0.999992	robust		0	syn1_1100000_C_T	syn1_1100000_C_T	1.0	
-SYNG0002	SYNG0002	syn_other	False	tested		400	1.12044e-10	0.92418	3.62511e-12	0.0298554	0.0459644	no shared signal		0	syn1_1100000_C_T	syn1_1062500_T_G		
-SYNG0005	SYNG0005	syn_islet	True	tested		400	1.19767e-11	0.0987889	6.70151e-13	0.00463109	0.89658	prior-driven		0	syn1_1100000_C_T	syn1_1100000_C_T	1.0	PRIOR_SENSITIVE
-SYNG0005	SYNG0005	syn_other	False	tested		400	1.10326e-10	0.910012	4.67695e-12	0.0385259	0.0514619	no shared signal		0	syn1_1100000_C_T	syn1_1004000_T_C		
-SYNG0006	SYNG0006	syn_islet	True	tested		400	1.06273e-21	8.76579e-12	1.21946e-13	5.86904e-06	0.999994	robust		0	syn1_1100000_C_T	syn1_1100000_C_T	1.0	
-SYNG0006	SYNG0006	syn_other	False	tested		400	1.0922e-10	0.900889	6.43332e-12	0.0530185	0.0460922	no shared signal		0	syn1_1100000_C_T	syn1_1153000_A_G		
-SYNG0004	SYNG0004	syn_islet	True	tested		400	1.07532e-10	0.886965	3.89101e-12	0.0320136	0.081021	no shared signal		0	syn1_1100000_C_T	syn1_1163500_G_A		
-SYNG0004	SYNG0004	syn_other	False	tested		400	2.49299e-22	2.05632e-12	1.21861e-13	5.16711e-06	0.999995	robust		0	syn1_1100000_C_T	syn1_1100000_C_T	1.0	
-SYNG0001	SYNG0001	syn_islet	True	tested		400	1.10919e-10	0.914904	4.30751e-12	0.0354804	0.0496156	no shared signal		0	syn1_1100000_C_T	syn1_1018000_C_A		
-SYNG0001	SYNG0001	syn_other	False	tested		400	9.0413e-11	0.745763	3.47021e-12	0.0283979	0.225839	no shared signal		0	syn1_1100000_C_T	syn1_1063000_G_A		
-SYNG0003	SYNG0003	syn_islet	True	tested		400	2.98515e-19	2.46227e-09	1.21236e-10	1	1.88043e-10	no shared signal		0	syn1_1100000_C_T	syn1_1160000_C_T		
-SYNG0003	SYNG0003	syn_other	False	tested		400	1.11074e-10	0.916186	4.6846e-12	0.0385952	0.0452188	no shared signal		0	syn1_1100000_C_T	syn1_1114500_A_G		
+gene_id	symbol	dataset_id	tissue	relevant	direction	status	reason	nsnps	PP.H0	PP.H1	PP.H2	PP.H3	PP.H4	p12_sweep	priors_adjusted	conflicting_rows_dropped	shared_variant	top_eqtl	r2_leads	flags
+SYNG0002	SYNG0002	syn_islet	syn_islet	True	1	tested		400	3.09577e-21	2.55352e-11	1.22201e-13	7.97265e-06	0.999992	robust		0	syn1_1100000_C_T	syn1_1100000_C_T	1.0	
+SYNG0002	SYNG0002	syn_other	syn_other	False	0	tested		400	1.12044e-10	0.92418	3.62511e-12	0.0298554	0.0459644	no shared signal		0	syn1_1100000_C_T	syn1_1062500_T_G		
+SYNG0005	SYNG0005	syn_islet	syn_islet	True	1	tested		400	1.19767e-11	0.0987889	6.70151e-13	0.00463109	0.89658	prior-driven		0	syn1_1100000_C_T	syn1_1100000_C_T	1.0	PRIOR_SENSITIVE
+SYNG0005	SYNG0005	syn_other	syn_other	False	0	tested		400	1.10326e-10	0.910012	4.67695e-12	0.0385259	0.0514619	no shared signal		0	syn1_1100000_C_T	syn1_1004000_T_C		
+SYNG0006	SYNG0006	syn_islet	syn_islet	True	1	tested		400	1.06273e-21	8.76579e-12	1.21946e-13	5.86904e-06	0.999994	robust		0	syn1_1100000_C_T	syn1_1100000_C_T	1.0	
+SYNG0006	SYNG0006	syn_other	syn_other	False	0	tested		400	1.0922e-10	0.900889	6.43332e-12	0.0530185	0.0460922	no shared signal		0	syn1_1100000_C_T	syn1_1153000_A_G		
+SYNG0004	SYNG0004	syn_islet	syn_islet	True	0	tested		400	1.07532e-10	0.886965	3.89101e-12	0.0320136	0.081021	no shared signal		0	syn1_1100000_C_T	syn1_1163500_G_A		
+SYNG0004	SYNG0004	syn_other	syn_other	False	0	tested		400	2.49299e-22	2.05632e-12	1.21861e-13	5.16711e-06	0.999995	robust		0	syn1_1100000_C_T	syn1_1100000_C_T	1.0	
+SYNG0001	SYNG0001	syn_islet	syn_islet	True	0	tested		400	1.10919e-10	0.914904	4.30751e-12	0.0354804	0.0496156	no shared signal		0	syn1_1100000_C_T	syn1_1018000_C_A		
+SYNG0001	SYNG0001	syn_other	syn_other	False	0	tested		400	9.0413e-11	0.745763	3.47021e-12	0.0283979	0.225839	no shared signal		0	syn1_1100000_C_T	syn1_1063000_G_A		
+SYNG0003	SYNG0003	syn_islet	syn_islet	True	0	tested		400	2.98515e-19	2.46227e-09	1.21236e-10	1	1.88043e-10	no shared signal		0	syn1_1100000_C_T	syn1_1160000_C_T		
+SYNG0003	SYNG0003	syn_other	syn_other	False	0	tested		400	1.11074e-10	0.916186	4.6846e-12	0.0385952	0.0452188	no shared signal		0	syn1_1100000_C_T	syn1_1114500_A_G		
 """, 'tables/de_support.tsv': """\
 gene_id	symbol	predicted_direction	de_class	detail
 SYNG0002	SYNG0002	1	concordant	log2FC=1.00, padj=0.001
@@ -512,6 +513,162 @@ rank	gene_id	symbol	tier	best_pp_h4	n_coloc_tissues	de_class	dist_kb	is_nearest	
 5	SYNG0001	SYNG0001	5	0.0496156	0	not_tested	1.0	True	UNDERPOWERED	positional candidate only
 6	SYNG0003	SYNG0003	5	1.88043e-10	0	not_tested	20.0	False	DISTINCT_SIGNALS	positional candidate only; distinct causal variants (PP.H3)
 """, 'tables/loci.tsv': """\
-lead_variant	lead_pos	lead_p	chrom	is_locus	n_candidate_genes	nearest_gene	status	POSSIBLE_MULTI_SIGNAL	multi_signal_ld_missing	top_gene	top_tier	nearest_is_top
-syn1_1100000_C_T	1100000	6.76392e-17	syn1	True	6	SYNG0001	locus defined	False	0	SYNG0002	1	False
+lead_variant	lead_pos	lead_p	chrom	is_locus	n_genes_other_chromosome	n_candidate_genes	nearest_gene	status	POSSIBLE_MULTI_SIGNAL	multi_signal_ld_missing	top_gene	top_tier	nearest_is_top
+syn1_1100000_C_T	1100000	6.76392e-17	syn1	True	0	6	SYNG0001	locus defined	False	0	SYNG0002	1	False
 """})
+
+
+# --- Review regressions (PR #1085 review, 2026-12-10). All inputs SYNTHETIC. -----------------
+import dataclasses  # noqa: E402
+import itertools  # noqa: E402
+
+
+def _demo_inputs():
+    cfg = json.loads((gp.DEMO_DIR / "config.json").read_text(encoding="utf-8"))
+    gwas = gp.cr.load_regional_sumstats(gp.DEMO_DIR / "gwas" / "variants.tsv")
+    genes = pd.read_csv(gp.DEMO_DIR / "genes.tsv", sep="\t")
+    de = pd.read_csv(gp.DEMO_DIR / "de.tsv", sep="\t")
+    ld = gp.PairsLD(gp.DEMO_DIR / "ld" / "ld_pairs.tsv")
+    eqtl = [{**e, "by_gene": gp.read_eqtl_by_gene(gp.DEMO_DIR / "eqtl" / e["dataset_id"] / "variants.tsv")}
+            for e in cfg["eqtl"]]
+    return gwas, genes, eqtl, de, ld
+
+
+def _ranking(res):
+    return [(e.gene_id, e.tier, e.best_pp_h4, e.predicted_direction, tuple(e.flags)) for e in res["genes"]]
+
+
+def test_datasets_sharing_a_tissue_label_are_kept_apart_in_any_order():
+    """Finding 1: evidence was keyed by tissue label, so a second dataset with the same label
+    overwrote the first and the result depended on dataset order (SYNG0002 fell to rank 3, Tier 4)."""
+    gwas, genes, eqtl, de, ld = _demo_inputs()
+    same = [{**e, "tissue": "islet"} for e in eqtl]
+    runs = [gp.prioritise(gwas, genes, list(order), de, ld, {}, "cc") for order in itertools.permutations(same)]
+    for res in runs:
+        top = res["genes"][0]
+        assert (top.gene_id, top.tier) == ("SYNG0002", 1)
+        assert sorted(top.tissues) == ["syn_islet", "syn_other"]  # one entry per dataset
+        assert {d["tissue"] for d in top.tissues.values()} == {"islet"}
+    assert _ranking(runs[0]) == _ranking(runs[1])
+    shipped = gp.prioritise(gwas, genes, eqtl, de, ld, {}, "cc")
+    assert _ranking(shipped) == _ranking(runs[0])  # the label does not change the science
+    with pytest.raises(ValueError, match="dataset_id"):
+        gp.prioritise(gwas, genes, [eqtl[0], {**eqtl[1], "dataset_id": "syn_islet"}], de, ld, {}, "cc")
+
+
+def test_conflicting_eqtl_directions_are_unresolved_in_any_order():
+    """Finding 2: two relevant datasets colocalising (equal PP.H4) with opposite effect directions.
+    The tie fell back to the first dataset's direction, so order moved the gene between Tier 1 and 2."""
+    gwas, genes, eqtl, de, ld = _demo_inputs()
+    isl = eqtl[0]
+    pos = {**isl, "by_gene": {"SYNG0002": isl["by_gene"]["SYNG0002"]}}
+    neg = {**isl, "dataset_id": "syn_islet_neg", "tissue": "syn_islet_neg",
+           "by_gene": {"SYNG0002": [dataclasses.replace(r, beta=-r.beta) for r in isl["by_gene"]["SYNG0002"]]}}
+    g2 = genes[genes.gene_id == "SYNG0002"]
+    outs = []
+    for order in ([pos, neg], [neg, pos]):
+        e = gp.prioritise(gwas, g2, order, de, ld, {}, "cc")["genes"][0]
+        assert e.predicted_direction == 0 and "DIRECTION_CONFLICT" in e.flags
+        assert e.de_class == "not_tested" and "conflicting" in e.de_detail
+        assert e.tier == 2  # clean colocalisation stands; DE can neither promote nor demote
+        assert {k: d["direction"] for k, d in e.tissues.items()} == {"syn_islet": 1, "syn_islet_neg": -1}
+        outs.append((e.tier, e.predicted_direction, e.de_class, tuple(e.flags)))
+    assert outs[0] == outs[1]
+
+
+@settings(max_examples=300, deadline=None)
+@given(dirs=st.lists(st.sampled_from([-1, 0, 1]), max_size=5), seed=st.randoms())
+def test_direction_resolution_is_order_free_and_never_a_vote(dirs, seed):
+    d, conflict = gp.resolve_direction(dirs)
+    shuffled = list(dirs)
+    seed.shuffle(shuffled)
+    assert gp.resolve_direction(shuffled) == (d, conflict)
+    signs = {x for x in dirs if x}
+    assert conflict == (len(signs) > 1)
+    assert d == (signs.pop() if len(signs) == 1 else 0)
+
+
+def _row(alt, p, beta=0.1, chrom="1", pos=100, ref="A"):
+    return gp.cr.SumstatRow(f"{chrom}_{pos}_{ref}_{alt}", chrom, pos, ref, alt, beta, 0.01, p, 0.3, None)
+
+
+def test_variant_lookup_matches_alleles_and_reports_ambiguity():
+    """Finding 3: A>C (P = 1e-12) and A>G (P = 0.9) at one position; the first row in the file won."""
+    ac, ag = _row("C", 1e-12), _row("G", 0.9)
+    g1 = pd.DataFrame({"gene_id": ["G1"], "symbol": ["G1"]})
+    for rows in ([ac, ag], [ag, ac]):
+        eq = [{"dataset_id": "E", "n": 500, "by_gene": {"G1": rows}}]
+        for alt, p in (("C", 1e-12), ("G", 0.9)):
+            lk = gp.variant_lookups({"chrom": "1", "pos": 100, "ref": "A", "alt": alt}, rows, eq, g1, None)
+            assert [x["p"] for x in lk] == [p, p]
+        amb = gp.variant_lookups({"chrom": "1", "pos": 100}, rows, eq, g1, None)
+        assert all(x["category"].startswith("ambiguous") and "p" not in x for x in amb)
+    flipped = gp.variant_lookups({"chrom": "chr1", "pos": 100, "ref": "C", "alt": "A"}, [ac], [], g1, None)
+    assert flipped[0]["beta"] == -0.1 and flipped[0]["p"] == 1e-12  # beta for the requested allele
+    other = gp.variant_lookups({"chrom": "1", "pos": 100, "ref": "A", "alt": "T"}, [ac, ag], [], g1, None)
+    assert other[0]["category"].startswith("not tested (variant absent")
+
+
+def test_candidate_genes_must_share_the_lead_chromosome():
+    """Finding 4: a chr2 gene at TSS 100 was reported nearest to a chr1 lead at position 100."""
+    lead = _row("G", 1e-20, chrom="chr1")
+    genes = pd.DataFrame({"gene_id": ["GCHR2", "GCHR1"], "symbol": ["GCHR2", "GCHR1"], "chrom": ["2", "1"],
+                          "tss": [100, 200], "strand": [1, 1]})
+    res = gp.prioritise([lead], genes, [], None, gp.LDProvider(), {}, "cc")
+    assert res["locus"]["nearest_gene"] == "GCHR1" and [e.gene_id for e in res["genes"]] == ["GCHR1"]
+    assert res["locus"]["n_genes_other_chromosome"] == 1
+    assert gp.norm_chrom("chrX") == gp.norm_chrom("x") == "X" and gp.norm_chrom("chrM") == "MT"
+    with pytest.raises(ValueError, match="chrom"):
+        gp.prioritise([lead], genes.drop(columns="chrom"), [], None, gp.LDProvider(), {}, "cc")
+
+
+def test_interrupted_download_never_becomes_a_cache_hit(tmp_path, monkeypatch):
+    """Finding 5: a timeout on the second range left a partial slice at the cache path."""
+    pf = gp._load_sibling("prioritizer_fetch", "gwas-gene-prioritizer/prioritizer_fetch.py")
+    state = {"fail": True, "ranges": 0}
+
+    def fake_get(url, start=None, end=None, **kw):
+        if url.endswith(".tbi"):
+            return b""
+        if end == 300_000:  # tabix_region reads the header from the first 300 kB
+            return b"chrom\tpos\tx"
+        state["ranges"] += 1
+        if state["fail"] and state["ranges"] == 2:
+            raise TimeoutError("simulated timeout on range 2")
+        return b"1\t150\ta\n1\t250000\tb\n"
+
+    monkeypatch.setattr(pf, "_get", fake_get)
+    monkeypatch.setattr(pf, "_parse_tbi", lambda raw: (["1"], [({0: [(0, 1 << 20)]}, [0])], 1, 2))
+    monkeypatch.setattr(pf, "_inflate_bgzf", lambda data: data)
+    out = tmp_path / "raw" / "gwas.tsv"
+    with pytest.raises(TimeoutError):
+        pf.tabix_region("https://example.invalid/x.tsv.gz", "1", 1, 400_000, out, step=200_000)
+    assert not out.exists() and list(out.parent.iterdir()) == []  # nothing a retry could mistake for a cache
+    state.update(fail=False, ranges=0)
+    assert pf.tabix_region("https://example.invalid/x.tsv.gz", "1", 1, 400_000, out, step=200_000) == 2
+    assert out.read_text(encoding="utf-8").splitlines() == ["chrom\tpos\tx", "1\t150\ta", "1\t250000\tb"]
+
+
+def _strict_json(path):
+    def reject(const):
+        raise ValueError(f"non-standard JSON constant {const}")
+    return json.loads(path.read_text(encoding="utf-8"), parse_constant=reject)
+
+
+def test_result_json_is_strict_json_with_null_for_untested(tmp_path):
+    """Finding 6: untested posteriors were written as NaN, which strict JSON parsers reject."""
+    gwas, genes, eqtl, de, ld = _demo_inputs()
+    extra = pd.DataFrame([{"gene_id": "SYNGX", "symbol": "SYNGX", "chrom": "syn1", "tss": 1_100_500, "strand": 1}])
+    cfg = json.loads((gp.DEMO_DIR / "config.json").read_text(encoding="utf-8"))
+    cmd = gp.ReproCommand(script_path=Path("x.py"), args=["--demo"])
+    res = gp.prioritise(gwas, pd.concat([genes, extra], ignore_index=True), eqtl, de, ld, {}, "cc")
+    gp.write_outputs(res, cfg, tmp_path / "locus", cmd, {})
+    rank = {r["gene_id"]: r for r in _strict_json(tmp_path / "locus" / "result.json")["data"]["ranking"]}
+    assert rank["SYNGX"]["best_pp_h4"] is None and rank["SYNG0002"]["best_pp_h4"] > 0.99
+
+    nolocus, eq, _, _ = _region(tmp_path, [], 0.0, [], 0.0, 4)
+    res = gp.prioritise(nolocus, GENE, eq, None, gp.LDProvider(), {})
+    gp.write_outputs(res, {"name": "no locus", "data_class": "synthetic"}, tmp_path / "none", cmd, {})
+    data = _strict_json(tmp_path / "none" / "result.json")["data"]
+    assert all(r["best_pp_h4"] is None and r["tier"] == 0 for r in data["ranking"])
+    assert gp.json_safe({"a": [float("nan"), float("inf"), 1.5]}) == {"a": [None, None, 1.5]}

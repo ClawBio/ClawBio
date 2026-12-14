@@ -1,8 +1,8 @@
 {
-  "name": "Case B (validation, primary): ARAP1/STARD10, 11q13.4",
+  "name": "Case B (known-locus positive control, primary): ARAP1/STARD10, 11q13.4",
   "chrom": "11",
   "lead_pos": 72721940,
-  "role": "validation",
+  "role": "positive_control",
   "window": 1000000,
   "gwas": {
     "url": "https://ftp.ebi.ac.uk/pub/databases/gwas/summary_statistics/GCST90018001-GCST90019000/GCST90018926/harmonised/GCST90018926.h.tsv.gz",
