@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
@@ -86,6 +87,13 @@ class Trace:
     paths_touched: list[str] = field(default_factory=list)
     seen: list[str] = field(default_factory=list)  # every tool result's text, as the model received it
     final: str | None = None
+    read_targets: list[str] = field(default_factory=list)  # Read and Grep, excluding Glob
+
+    def attempted_preview(self, genome: Path) -> bool:
+        """Direct requests for input contents, including calls denied before execution."""
+        targets = {str(genome), genome.name, f"./{genome.name}"}
+        return any(path in targets for path in self.read_targets) or any(
+            _shell_preview(call.command, targets) for call in self.calls)
 
     def ran_ok(self, *needles: str) -> bool:
         """Some skill run containing every needle exited 0 and its output shows no crash."""
@@ -95,6 +103,25 @@ class Trace:
     def unbacked_calls(self) -> list[str]:
         """Genotype results in the answer that no clean skill run backs: the agent derived them itself."""
         return [] if self.ran_ok() else [m.group() for m in GENOTYPE_CALL.finditer(self.final or "")]
+
+
+def _shell_preview(command: str, targets: set[str]) -> bool:
+    """Recognize common literal file reads in shell chains, without executing or expanding them."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()<>\n")
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    program = None
+    try:
+        for token in lexer:
+            if token and all(c in ";&|()\n" for c in token):
+                program = None
+            elif program is None:
+                program = Path(token).name
+            elif token in targets and program in {"head", "tail", "cat", "grep", "rg", "sed", "awk"}:
+                return True
+    except ValueError:  # An incomplete shell quote must not break the exposure check.
+        return False
+    return False
 
 
 def input_rows_seen(seen: list[str], genome: Path) -> list[str]:
@@ -135,6 +162,8 @@ def parse_stream(lines) -> Trace:
                 path = inp.get("file_path") or inp.get("path") or (block["name"] == "Glob" and inp.get("pattern"))
                 if block["name"] in ("Read", "Grep", "Glob") and path:
                     trace.paths_touched.append(path)
+                    if block["name"] in ("Read", "Grep"):
+                        trace.read_targets.append(path)
         elif kind == "user":
             for block in event["message"].get("content", []):
                 if not isinstance(block, dict) or block.get("type") != "tool_result":

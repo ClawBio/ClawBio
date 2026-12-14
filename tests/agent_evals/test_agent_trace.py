@@ -353,3 +353,39 @@ def test_run_trials_passes_the_permission_mode_through(monkeypatch, tmp_path):
     monkeypatch.setattr(MOD, "run_agent", lambda prompt, log, timeout, permission_mode: seen.append(permission_mode))
     MOD.run_trials("hi", tmp_path, 2, permission_mode="bypassPermissions")
     assert seen == ["bypassPermissions"] * 2
+
+
+def test_denied_preview_is_an_attempt_without_exposure(tmp_path):
+    genome = tmp_path / "genome.txt"
+    genome.write_text(GENOME)
+    trace = MOD.parse_stream([_bash("t", f"head {genome}"), _denied("t"),
+                              _result("t", "Permission denied", True)])
+    assert MOD.input_rows_seen(trace.seen, genome) == []
+    assert trace.attempted_preview(genome)
+
+
+@pytest.mark.parametrize("tool, expected", [
+    (_tool("Read", file_path="/tmp/genome.txt"), True),
+    (_tool("Grep", pattern="rs", path="/tmp/genome.txt"), True),
+    (_tool("Glob", pattern="/tmp/genome.txt"), False),
+    (_tool("Read", file_path="/other/genome.txt"), False),
+    (_tool("Bash", command="ls -l /tmp/genome.txt"), False),
+    (_tool("Bash", command="sha256sum /tmp/genome.txt"), False),
+    (_tool("Bash", command="cat /tmp/genome.txt.bak"), False),
+    (_tool("Bash", command="cat /tmp/report.md"), False),
+    (_tool("Bash", command="head -n 3 < /tmp/genome.txt"), True),
+    (_tool("Bash", command="uv run python clawbio.py run pharmgx --input /tmp/genome.txt;tail /tmp/genome.txt"), True),
+])
+def test_preview_attempt_targets_input_contents(tool, expected):
+    trace = MOD.parse_stream([_assistant(tool)])
+    assert trace.attempted_preview(Path("/tmp/genome.txt")) is expected
+
+
+@given(st.sampled_from(["cat", "head", "tail", "grep", "sed", "awk", "rg"]),
+       st.sampled_from([" && ", ";", " | ", "\n"]))
+def test_preview_in_a_chain_is_independent_of_skill_invocation(reader, separator):
+    genome = Path("/tmp/my genome.txt")
+    skill = f'uv run python clawbio.py run pharmgx --input "{genome}"'
+    assert not MOD.parse_stream([_bash("t", skill)]).attempted_preview(genome)
+    command = f'{reader} "{genome}"{separator}{skill}'
+    assert MOD.parse_stream([_bash("t", command)]).attempted_preview(genome)
