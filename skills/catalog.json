@@ -1759,8 +1759,8 @@
     {
       "name": "fine-mapping",
       "cli_alias": null,
-      "description": "Statistical fine-mapping of GWAS loci using SuSiE, SuSiE-inf, and Approximate Bayes Factors to identify credible sets and posterior inclusion probabilities (PIPs) for causal variant discovery. SuSiE-inf adds an infinitesimal polygenic component for improved calibration at well-powered loci.",
-      "version": "0.3.0",
+      "description": "Statistical fine-mapping of GWAS loci using SuSiE and Approximate Bayes Factors to identify credible sets and posterior inclusion probabilities (PIPs) for causal variant discovery.",
+      "version": "0.4.0",
       "status": "planned",
       "maturity_tier": "tested",
       "maturity_evidence": {
@@ -1789,9 +1789,6 @@
         "fine-mapping",
         "finemapping",
         "susie",
-        "susie-inf",
-        "susieinf",
-        "infinitesimal fine-mapping",
         "credible set",
         "posterior inclusion probability",
         "PIP",

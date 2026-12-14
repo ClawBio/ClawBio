@@ -32,7 +32,13 @@ clawbio run pharmgx --demo          # runs in under 2 seconds
 
 - **[Conda](https://docs.conda.io/):** `conda install -c bioconda clawbio`
 - **Python library:** `from clawbio import run_skill; run_skill("pharmgx", demo=True)`
-- **[Claude Code](https://claude.ai/claude-code) plugin:** `/plugin marketplace add ClawBio/ClawBio` (needs Claude Code 2.1.277+)
+- **[Claude Code](https://claude.ai/claude-code) plugin** (needs Claude Code 2.1.277+):
+
+  ```
+  /plugin marketplace add ClawBio/ClawBio
+  /plugin install clawbio@clawbio
+  ```
+
 - **Cursor, VS Code, Codex, Zed or any editor that reads [Agent Skills](https://agentskills.io):** every skill is a plain Agent Skills folder. Copy or symlink the ones you need from `skills/` into `~/.agents/skills/` or your project's `.agents/skills/`. No server involved.
 - **All skills with full demo data, or developing ClawBio:** work from a source checkout ([uv](https://docs.astral.sh/uv/) recommended):
 
@@ -53,10 +59,6 @@ uv run python clawbio.py run pharmgx --demo
 <a id="dependencies"></a>
 
 Library calls, slash commands, every demo, running on your own data, tests and per-skill dependencies: [docs/usage.md](docs/usage.md).
-
-<p align="center">
-  <img src="img/clawbio-demo.gif" alt="ClawBio GWAS Lookup demo — querying 9 genomic databases from the terminal" width="700">
-</p>
 
 ---
 

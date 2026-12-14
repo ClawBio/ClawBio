@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import os
 import shlex
-import subprocess
-import sys
+import venv
 from pathlib import Path
 
 import pytest
 
-from tests.test_archive_command_coverage import SKILLS, _load_entry_point
+from clawbio.common.tests.replay import assert_replay
+from clawbio.common.tests.archive_skills import SKILLS, load_entry_point
 
 
 def _demo_app(skill: str, monkeypatch):
@@ -26,41 +26,50 @@ def _demo_app(skill: str, monkeypatch):
     attribute with monkeypatch makes pytest restore the real client at teardown,
     so a later test that patches urlopen still reaches it.
     """
-    app = _load_entry_point(skill)
+    app = load_entry_point(skill)
     monkeypatch.setattr(app.api, "http_get", app.api.http_get)
+    monkeypatch.setenv("CLAWBIO_ROOT", str(Path(__file__).resolve().parents[1]))
     return app
 
 
-def _recorded_argv(output_dir: Path) -> list[str]:
-    line = (output_dir / "reproducibility" / "commands.sh").read_text().splitlines()[1]
-    return shlex.split(line)[2:]  # drop `python <script>`
-
-
 @pytest.mark.parametrize("skill", SKILLS)
-def test_demo_run_is_recorded_as_a_demo_run(skill, tmp_path, monkeypatch):
+def test_moved_demo_replays_without_writing_to_original(skill, tmp_path, monkeypatch):
     app = _demo_app(skill, monkeypatch)
-    app.main(["--demo", "--output", str(tmp_path)])
-    assert _recorded_argv(tmp_path) == ["--demo", "--output", str(tmp_path)]
+    original = tmp_path / "original output"
+    moved = tmp_path / "moved output"
+    app.main(["--demo", f"--output={original}"])
+    original.rename(moved)
+    assert_replay(moved)
+    assert not original.exists()
+    command = (moved / "reproducibility/commands.sh").read_text()
+    assert "--demo" in command
+    assert str(tmp_path) not in command
+    assert str(Path(__file__).resolve().parents[1]) not in command
 
 
 def test_every_flag_of_a_command_run_is_recorded(tmp_path, monkeypatch):
     app = _demo_app("ena-fetch", monkeypatch)
+    output = tmp_path / "flagged output"
     argv = ["--demo", "--command", "samplesheet", "--assay", "bulk",
-            "--fastq-dir", "/data/fastq", "--output", str(tmp_path)]
+            "--fastq-dir", "/data/fastq reads", "--output", str(output)]
     app.main(argv)
-    assert _recorded_argv(tmp_path) == argv
+    command = (output / "reproducibility/commands.sh").read_text()
+    for arg in argv[:-2]:
+        assert shlex.quote(arg) in command
+    assert_replay(output)
+
+
+@pytest.fixture(scope="module")
+def archive_python(tmp_path_factory):
+    # The archive recipes declare Python and pip, with no third-party libraries.
+    root = tmp_path_factory.mktemp("archive python")
+    venv.create(root, with_pip=False)
+    return root / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
 @pytest.mark.parametrize("skill", SKILLS)
-def test_replaying_commands_sh_reproduces_the_report(skill, tmp_path, monkeypatch):
+def test_replaying_commands_sh_reproduces_the_report(skill, tmp_path, monkeypatch, archive_python):
     app = _demo_app(skill, monkeypatch)
-    app.main(["--demo", "--output", str(tmp_path)])
-    original = (tmp_path / "report.md").read_text()
-    (tmp_path / "report.md").unlink()
-
-    env = dict(os.environ,
-               PATH=f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}")
-    result = subprocess.run(["bash", str(tmp_path / "reproducibility" / "commands.sh")],
-                            env=env, capture_output=True, text=True, timeout=120)
-    assert result.returncode == 0, result.stderr
-    assert (tmp_path / "report.md").read_text() == original
+    output = tmp_path / "demo output"
+    app.main(["--demo", "--output", str(output)])
+    assert_replay(output, python=archive_python)

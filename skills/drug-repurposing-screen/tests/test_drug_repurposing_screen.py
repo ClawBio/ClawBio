@@ -27,7 +27,7 @@ from screen_engine import (
 )
 from drug_repurposing_screen import main as cli_main
 
-needs_pyarrow = pytest.mark.skipif(importlib.util.find_spec("pyarrow") is None, reason="needs pyarrow (uv sync --extra drug-repurposing-screen)")
+needs_pyarrow = pytest.mark.skipif(importlib.util.find_spec("pyarrow") is None, reason="needs pyarrow (uv sync --extra pyarrow)")
 
 
 @pytest.fixture(scope="module")

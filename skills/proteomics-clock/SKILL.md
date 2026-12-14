@@ -105,7 +105,7 @@ You are **Proteomics Clock**, a specialised ClawBio agent for computing organ-sp
 1. **Multi-organ prediction**: 23 organ-specific clocks (Adipose through Thyroid, plus Organismal, Multi-organ, Conventional)
 2. **Two generations**: Gen1 (chronological age) and Gen2 (mortality-based with Gompertz conversion to years)
 3. **Missing protein reporting**: Tracks which proteins are absent per organ, reports coverage percentage
-4. **Runtime coefficient download**: Fetches latest coefficients from GitHub, caches locally
+4. **Runtime coefficient download**: Fetches pinned coefficients from GitHub, caches locally
 
 ## Scope
 
@@ -197,6 +197,7 @@ Expected output: Predictions for 20 synthetic samples across heart, brain, kidne
 ```
 proteomics_clock_report/
 ├── report.md
+├── result.json
 ├── figures/
 │   ├── organ_distributions.png
 │   ├── organ_correlation.png
@@ -213,6 +214,23 @@ proteomics_clock_report/
     └── checksums.sha256
 ```
 
+## Replay
+
+Copy only `reproducibility/commands.sh` into the same layout under a fresh output
+directory. Set `CLAWBIO_ROOT` to the checkout and run the copy with Bash using
+the dependencies in `reproducibility/environment.yml`. Keep the input file
+and pinned coefficients available. For offline replay, point `CLAWBIO_CACHE`
+to the same populated cache. External input paths may appear in the script
+and report, so treat them as private.
+
+Run `sha256sum -c reproducibility/checksums.sha256` from the output directory
+to verify generated files. `result.json` records the input digest, selected settings,
+sample count and SHA-256 of each coefficient file used. The dataset commit
+identifies the configured download source. A local cache can contain different
+bytes, so compare `data.coefficient_sha256` across runs. The CLI retains its original JSON summary.
+The age-column argument is recorded for reproducibility. The current model
+does not calculate age residuals.
+
 ## Gotchas
 
 - **Bladder has 0 proteins**: The Bladder organ clock exists in the data but has no assigned proteins. It is excluded by default. Do not attempt to predict for it.
@@ -221,7 +239,7 @@ proteomics_clock_report/
 - **Missing proteins silently degrade accuracy**: With many missing proteins, predictions become unreliable. Always check `missing_proteins.csv` and the coverage report.
 - **Non-Olink data needs rescaling**: If using SomaLogic or mass-spec data, you must standardise and rescale using the standard deviations from Table S3 of the paper. This skill currently assumes Olink NPX input.
 - **An empty coefficient fold is an error, not a missing organ**: If the selected fold of a coefficient file has no numeric protein coefficients, the run stops with an error naming the file instead of reporting NaN for that organ. Do not switch `--fold` or drop the organ to get past it; that reports a different model or none. Delete the named file from the cache (see Network Calls) and rerun to download it again.
-- **Read the text outputs as UTF-8**: `report.md`, `tables/clock_metadata.json` and the `reproducibility/` files are written as UTF-8 with LF line endings on every OS. `report.md` and `commands.sh` repeat the input and output paths, which can hold any character, so do not read them with the locale's default encoding (cp1252 on many Windows systems).
+- **Read the text outputs as UTF-8**: `report.md`, `result.json`, `tables/clock_metadata.json` and the `reproducibility/` files are written as UTF-8 with LF line endings on every OS. Read these files with an explicit UTF-8 encoding, especially for paths containing non-ASCII characters.
 
 ## Network Calls
 

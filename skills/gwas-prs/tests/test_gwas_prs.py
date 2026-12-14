@@ -15,6 +15,9 @@ sys.path.insert(0, str(SKILL_DIR))
 
 import gwas_prs
 
+from inline_snapshot import snapshot
+from clawbio.common import demo_runner
+
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
@@ -405,3 +408,971 @@ def test_reports_do_not_record_the_input_directory(tmp_path, report):
     text = (out / report).read_text()
     assert str(private_dir) not in text and str(private_dir.resolve()) not in text
     assert patient.name in (out / "prs_report.md").read_text()
+
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    assert demo_runner.demo_outputs("gwas-prs", tmp_path) == snapshot({'prs_report.md': """\
+# GWAS Polygenic Risk Score Report
+
+**Date**: <TIMESTAMP> UTC
+**Tool**: ClawBio GWAS-PRS v0.2.0
+**Input file**: demo_patient_prs.txt
+**Format detected**: 23andme
+**Total SNPs in file**: 415
+**Genome build**: GRCh37
+
+---
+
+## Summary
+
+| Score ID | Trait | Raw Score | Percentile | Risk Category | Overlap |
+|--------|-------|-----------|------------|---------------|---------|
+| CLAWBIO-T2D-8 | Type 2 diabetes | 0.8000 | 14.3% | Low | 100.0% |
+| CLAWBIO-AF-12 | Atrial fibrillation | 1.1400 | 98.3% | High | 100.0% |
+| CLAWBIO-CAD-46 | Coronary artery disease | 2.4500 | 8.2% | Low | 100.0% |
+| CLAWBIO-BC-77 | Breast cancer | 5.0800 | 94.2% | Elevated | 100.0% |
+| CLAWBIO-PC-147 | Prostate cancer | 9.0800 | 100.0% | High | 100.0% |
+| CLAWBIO-BMI-97 | BMI | 3.1500 | 85.1% | Elevated | 100.0% |
+
+---
+
+## Score Details
+
+### CLAWBIO-T2D-8 — Type 2 diabetes
+
+| Property | Value |
+|----------|-------|
+| **Score ID** | CLAWBIO-T2D-8 |
+| **Trait** | Type 2 diabetes |
+| **Source** | ClawBio curated demo panel `CLAWBIO-T2D-8`, NOT a PGS Catalog score |
+| **Historical alias** | `PGS000013` (compatibility only; not Catalog identity) |
+| **Loci reference** | Vassy JL et al. (2014) Diabetes |
+| **Variants in score** | 8 |
+| **Variants matched** | 8 |
+| **Variants missing** | 0 |
+| **Overlap** | 100.0% |
+| **Raw PRS** | 0.800000 |
+| **Percentile** | 14.3% |
+| **Risk category** | Low |
+| **Z-score** | -1.067 |
+| **Estimation method** | curated_reference |
+| **Reference population** | EUR |
+
+**Top 8 contributing variants** (of 8 scored):
+
+| rsID | Genotype | Effect Allele | Dosage | Weight | Contribution |
+|------|----------|---------------|--------|--------|--------------|
+| rs7903146 | TC | T | 1 | 0.3100 | 0.3100 |
+| rs12255372 | TG | T | 1 | 0.2600 | 0.2600 |
+| rs4402960 | TG | T | 1 | 0.1100 | 0.1100 |
+| rs5219 | TC | T | 1 | 0.0700 | 0.0700 |
+| rs13266634 | CT | C | 1 | 0.0500 | 0.0500 |
+| rs1801282 | GG | C | 0 | 0.1400 | 0.0000 |
+| rs10811661 | CC | T | 0 | 0.1700 | 0.0000 |
+| rs1111875 | TT | C | 0 | 0.0800 | 0.0000 |
+
+### CLAWBIO-AF-12 — Atrial fibrillation
+
+| Property | Value |
+|----------|-------|
+| **Score ID** | CLAWBIO-AF-12 |
+| **Trait** | Atrial fibrillation |
+| **Source** | ClawBio curated demo panel `CLAWBIO-AF-12`, NOT a PGS Catalog score |
+| **Historical alias** | `PGS000011` (compatibility only; not Catalog identity) |
+| **Loci reference** | Tada H et al. (2014) Stroke |
+| **Variants in score** | 12 |
+| **Variants matched** | 12 |
+| **Variants missing** | 0 |
+| **Overlap** | 100.0% |
+| **Raw PRS** | 1.140000 |
+| **Percentile** | 98.3% |
+| **Risk category** | High |
+| **Z-score** | 2.130 |
+| **Estimation method** | curated_reference |
+| **Reference population** | EUR |
+
+**Top 12 contributing variants** (of 12 scored):
+
+| rsID | Genotype | Effect Allele | Dosage | Weight | Contribution |
+|------|----------|---------------|--------|--------|--------------|
+| rs2200733 | TC | T | 1 | 0.2600 | 0.2600 |
+| rs3807989 | AA | A | 2 | 0.1000 | 0.2000 |
+| rs10821415 | AA | A | 2 | 0.0900 | 0.1800 |
+| rs7164883 | AA | A | 2 | 0.0900 | 0.1800 |
+| rs7193343 | TT | T | 2 | 0.0800 | 0.1600 |
+| rs6666258 | AA | A | 2 | 0.0800 | 0.1600 |
+| rs10033464 | CC | T | 0 | 0.1400 | 0.0000 |
+| rs6843082 | AA | G | 0 | 0.1100 | 0.0000 |
+| rs2106261 | CC | T | 0 | 0.1200 | 0.0000 |
+| rs10824026 | GG | A | 0 | 0.0700 | 0.0000 |
+| rs1152591 | AA | G | 0 | 0.0600 | 0.0000 |
+| rs4946333 | CC | T | 0 | 0.0700 | 0.0000 |
+
+### CLAWBIO-CAD-46 — Coronary artery disease
+
+| Property | Value |
+|----------|-------|
+| **Score ID** | CLAWBIO-CAD-46 |
+| **Trait** | Coronary artery disease |
+| **Source** | ClawBio curated demo panel `CLAWBIO-CAD-46`, NOT a PGS Catalog score |
+| **Historical alias** | `PGS000004` (compatibility only; not Catalog identity) |
+| **Loci reference** | Abraham G et al. (2016) Eur Heart J |
+| **Variants in score** | 46 |
+| **Variants matched** | 46 |
+| **Variants missing** | 0 |
+| **Overlap** | 100.0% |
+| **Raw PRS** | 2.450000 |
+| **Percentile** | 8.2% |
+| **Risk category** | Low |
+| **Z-score** | -1.393 |
+| **Estimation method** | curated_reference |
+| **Reference population** | EUR |
+
+**Top 20 contributing variants** (of 46 scored):
+
+| rsID | Genotype | Effect Allele | Dosage | Weight | Contribution |
+|------|----------|---------------|--------|--------|--------------|
+| rs1122608 | GG | G | 2 | 0.1200 | 0.2400 |
+| rs56289821 | AA | A | 2 | 0.0800 | 0.1600 |
+| rs6903956 | AA | A | 2 | 0.0800 | 0.1600 |
+| rs4252120 | TT | T | 2 | 0.0600 | 0.1200 |
+| rs46522 | TT | T | 2 | 0.0500 | 0.1000 |
+| rs964184 | GT | G | 1 | 0.1000 | 0.1000 |
+| rs11830157 | GG | G | 2 | 0.0500 | 0.1000 |
+| rs12936587 | GG | G | 2 | 0.0500 | 0.1000 |
+| rs11206510 | TC | T | 1 | 0.0900 | 0.0900 |
+| rs9349379 | GA | G | 1 | 0.0900 | 0.0900 |
+| rs2954029 | AA | A | 2 | 0.0400 | 0.0800 |
+| rs9319428 | AA | A | 2 | 0.0400 | 0.0800 |
+| rs17465637 | CT | C | 1 | 0.0800 | 0.0800 |
+| rs9818870 | TC | T | 1 | 0.0700 | 0.0700 |
+| rs579459 | CT | C | 1 | 0.0700 | 0.0700 |
+| rs3184504 | TC | T | 1 | 0.0700 | 0.0700 |
+| rs6922269 | AG | A | 1 | 0.0700 | 0.0700 |
+| rs7173743 | TC | T | 1 | 0.0700 | 0.0700 |
+| rs12190287 | CT | C | 1 | 0.0600 | 0.0600 |
+| rs2895811 | CT | C | 1 | 0.0600 | 0.0600 |
+| ... | | | | | (26 more variants) |
+
+### CLAWBIO-BC-77 — Breast cancer
+
+| Property | Value |
+|----------|-------|
+| **Score ID** | CLAWBIO-BC-77 |
+| **Trait** | Breast cancer |
+| **Source** | ClawBio curated demo panel `CLAWBIO-BC-77`, NOT a PGS Catalog score |
+| **Historical alias** | `PGS000001` (compatibility only; not Catalog identity) |
+| **Loci reference** | Mavaddat N et al. (2015) J Natl Cancer Inst |
+| **Variants in score** | 77 |
+| **Variants matched** | 77 |
+| **Variants missing** | 0 |
+| **Overlap** | 100.0% |
+| **Raw PRS** | 5.080000 |
+| **Percentile** | 94.2% |
+| **Risk category** | Elevated |
+| **Z-score** | 1.574 |
+| **Estimation method** | curated_reference |
+| **Reference population** | EUR |
+
+**Top 20 contributing variants** (of 77 scored):
+
+| rsID | Genotype | Effect Allele | Dosage | Weight | Contribution |
+|------|----------|---------------|--------|--------|--------------|
+| rs11571833 | TT | T | 2 | 0.3400 | 0.6800 |
+| rs2981582 | AG | A | 1 | 0.2600 | 0.2600 |
+| rs2981579 | GA | G | 1 | 0.2400 | 0.2400 |
+| rs4973768 | TT | T | 2 | 0.1100 | 0.2200 |
+| rs13329835 | AA | A | 2 | 0.0900 | 0.1800 |
+| rs11814448 | AC | A | 1 | 0.1800 | 0.1800 |
+| rs132390 | AA | A | 2 | 0.0800 | 0.1600 |
+| rs2236007 | GG | G | 2 | 0.0800 | 0.1600 |
+| rs614367 | TC | T | 1 | 0.1500 | 0.1500 |
+| rs1011970 | TT | T | 2 | 0.0700 | 0.1400 |
+| rs3757318 | GA | G | 1 | 0.1400 | 0.1400 |
+| rs1830298 | TT | T | 2 | 0.0700 | 0.1400 |
+| rs10941679 | GA | G | 1 | 0.1200 | 0.1200 |
+| rs12422552 | GG | G | 2 | 0.0600 | 0.1200 |
+| rs11075995 | AA | A | 2 | 0.0600 | 0.1200 |
+| rs2016394 | GG | G | 2 | 0.0600 | 0.1200 |
+| rs204247 | GG | G | 2 | 0.0600 | 0.1200 |
+| rs616488 | AA | A | 2 | 0.0600 | 0.1200 |
+| rs1353747 | TC | T | 1 | 0.1100 | 0.1100 |
+| rs2943559 | AG | A | 1 | 0.1000 | 0.1000 |
+| ... | | | | | (57 more variants) |
+
+### CLAWBIO-PC-147 — Prostate cancer
+
+| Property | Value |
+|----------|-------|
+| **Score ID** | CLAWBIO-PC-147 |
+| **Trait** | Prostate cancer |
+| **Source** | ClawBio curated demo panel `CLAWBIO-PC-147`, NOT a PGS Catalog score |
+| **Historical alias** | `PGS000057` (compatibility only; not Catalog identity) |
+| **Loci reference** | Schumacher FR et al. (2018) Nat Genet |
+| **Variants in score** | 147 |
+| **Variants matched** | 147 |
+| **Variants missing** | 0 |
+| **Overlap** | 100.0% |
+| **Raw PRS** | 9.080000 |
+| **Percentile** | 100.0% |
+| **Risk category** | High |
+| **Z-score** | 3.518 |
+| **Estimation method** | curated_reference |
+| **Reference population** | EUR |
+
+**Top 20 contributing variants** (of 147 scored):
+
+| rsID | Genotype | Effect Allele | Dosage | Weight | Contribution |
+|------|----------|---------------|--------|--------|--------------|
+| rs10993994 | TT | T | 2 | 0.2000 | 0.4000 |
+| rs2660753 | TT | T | 2 | 0.1200 | 0.2400 |
+| rs16901979 | AC | A | 1 | 0.2100 | 0.2100 |
+| rs12621278 | AG | A | 1 | 0.1900 | 0.1900 |
+| rs1447295 | AC | A | 1 | 0.1800 | 0.1800 |
+| rs17021918 | CC | C | 2 | 0.0900 | 0.1800 |
+| rs7931342 | GG | G | 2 | 0.0900 | 0.1800 |
+| rs6465657 | CC | C | 2 | 0.0900 | 0.1800 |
+| rs339331 | TT | T | 2 | 0.0900 | 0.1800 |
+| rs7153648 | CC | C | 2 | 0.0900 | 0.1800 |
+| rs12418451 | AA | A | 2 | 0.0800 | 0.1600 |
+| rs10896449 | GG | G | 2 | 0.0800 | 0.1600 |
+| rs3771570 | GG | G | 2 | 0.0800 | 0.1600 |
+| rs7501939 | CC | C | 2 | 0.0800 | 0.1600 |
+| rs11650494 | AA | A | 2 | 0.0800 | 0.1600 |
+| rs5759167 | GG | G | 2 | 0.0800 | 0.1600 |
+| rs6983267 | GT | G | 1 | 0.1500 | 0.1500 |
+| rs1933488 | AA | A | 2 | 0.0700 | 0.1400 |
+| rs10788160 | AA | A | 2 | 0.0700 | 0.1400 |
+| rs3123078 | TT | T | 2 | 0.0700 | 0.1400 |
+| ... | | | | | (127 more variants) |
+
+### CLAWBIO-BMI-97 — BMI
+
+| Property | Value |
+|----------|-------|
+| **Score ID** | CLAWBIO-BMI-97 |
+| **Trait** | BMI |
+| **Source** | ClawBio curated demo panel `CLAWBIO-BMI-97`, NOT a PGS Catalog score |
+| **Historical alias** | `PGS000039` (compatibility only; not Catalog identity) |
+| **Loci reference** | Locke AE et al. (2015) Nature |
+| **Variants in score** | 97 |
+| **Variants matched** | 97 |
+| **Variants missing** | 0 |
+| **Overlap** | 100.0% |
+| **Raw PRS** | 3.150000 |
+| **Percentile** | 85.1% |
+| **Risk category** | Elevated |
+| **Z-score** | 1.040 |
+| **Estimation method** | curated_reference |
+| **Reference population** | EUR |
+
+**Top 20 contributing variants** (of 97 scored):
+
+| rsID | Genotype | Effect Allele | Dosage | Weight | Contribution |
+|------|----------|---------------|--------|--------|--------------|
+| rs1558902 | AA | A | 2 | 0.0900 | 0.1800 |
+| rs6265 | TT | T | 2 | 0.0500 | 0.1000 |
+| rs2207139 | GG | G | 2 | 0.0500 | 0.1000 |
+| rs13107325 | TC | T | 1 | 0.0900 | 0.0900 |
+| rs9939609 | AT | A | 1 | 0.0800 | 0.0800 |
+| rs887912 | TT | T | 2 | 0.0400 | 0.0800 |
+| rs2112347 | TT | T | 2 | 0.0400 | 0.0800 |
+| rs17024393 | CT | C | 1 | 0.0800 | 0.0800 |
+| rs12016871 | TT | T | 2 | 0.0400 | 0.0800 |
+| rs12970134 | AG | A | 1 | 0.0600 | 0.0600 |
+| rs6548238 | CT | C | 1 | 0.0600 | 0.0600 |
+| rs11847697 | TC | T | 1 | 0.0600 | 0.0600 |
+| rs2650492 | AA | A | 2 | 0.0300 | 0.0600 |
+| rs4256980 | GG | G | 2 | 0.0300 | 0.0600 |
+| rs205262 | GG | G | 2 | 0.0300 | 0.0600 |
+| rs11165643 | TT | T | 2 | 0.0300 | 0.0600 |
+| rs4740619 | CC | C | 2 | 0.0300 | 0.0600 |
+| rs1000940 | GG | G | 2 | 0.0300 | 0.0600 |
+| rs1528435 | TT | T | 2 | 0.0300 | 0.0600 |
+| rs11126666 | AA | A | 2 | 0.0300 | 0.0600 |
+| ... | | | | | (77 more variants) |
+
+---
+
+## Methods
+
+Polygenic Risk Scores (PRS) were calculated as the weighted sum of effect allele dosages across all available variants:
+
+```
+PRS = sum(effect_weight_i * dosage_i)
+```
+
+Where `dosage_i` is the number of copies (0, 1, or 2) of the effect allele at variant *i*, and `effect_weight_i` is the log odds ratio (or beta coefficient) from the original GWAS.
+
+Percentile estimates use one of two methods: (1) curated EUR reference distributions (mean and SD from published cohorts), or (2) population-level allele frequency estimates from the PGS Catalog scoring file to compute expected score and variance under Hardy-Weinberg equilibrium.
+
+**Scoring files**: ClawBio curated demo panel, NOT a PGS Catalog score. The loci are established trait associations but the weights are approximate and are not the published betas. Curated panels use `CLAWBIO-*` identifiers and filenames; historical PGS accessions are provenance metadata only. Do not cite these results as a published PRS. See ClawBio issue #356.
+
+**Genome build**: GRCh37
+
+## Limitations
+
+- PRS calculated from DTC genotype data typically covers only a subset of the variants in the full score, reducing predictive power.
+- Percentile estimates assume a European (EUR) reference population unless otherwise noted. PRS accuracy and transferability vary significantly across ancestries.
+- DTC genotype arrays may not include all variants in a PGS, especially rare variants or indels.
+- Risk categories are simplified and do not account for family history, lifestyle, or environmental factors.
+
+## Disclaimer
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
+""", 'prs_results.json': """\
+[
+  {
+    "score_id": "CLAWBIO-T2D-8",
+    "pgs_id": null,
+    "curated_demo_panel": true,
+    "curated_panel_id": "CLAWBIO-T2D-8",
+    "legacy_pgs_id": "PGS000013",
+    "legacy_pgs_compatibility": false,
+    "pgs_catalog_id": null,
+    "trait": "Type 2 diabetes",
+    "raw_score": 0.8,
+    "variants_used": 8,
+    "variants_total": 8,
+    "overlap_fraction": 1.0,
+    "percentile": 14.3,
+    "risk_category": "Low",
+    "z_score": -1.067,
+    "method": "curated_reference",
+    "reference_population": "EUR"
+  },
+  {
+    "score_id": "CLAWBIO-AF-12",
+    "pgs_id": null,
+    "curated_demo_panel": true,
+    "curated_panel_id": "CLAWBIO-AF-12",
+    "legacy_pgs_id": "PGS000011",
+    "legacy_pgs_compatibility": false,
+    "pgs_catalog_id": null,
+    "trait": "Atrial fibrillation",
+    "raw_score": 1.1400000000000001,
+    "variants_used": 12,
+    "variants_total": 12,
+    "overlap_fraction": 1.0,
+    "percentile": 98.3,
+    "risk_category": "High",
+    "z_score": 2.13,
+    "method": "curated_reference",
+    "reference_population": "EUR"
+  },
+  {
+    "score_id": "CLAWBIO-CAD-46",
+    "pgs_id": null,
+    "curated_demo_panel": true,
+    "curated_panel_id": "CLAWBIO-CAD-46",
+    "legacy_pgs_id": "PGS000004",
+    "legacy_pgs_compatibility": false,
+    "pgs_catalog_id": null,
+    "trait": "Coronary artery disease",
+    "raw_score": 2.4500000000000006,
+    "variants_used": 46,
+    "variants_total": 46,
+    "overlap_fraction": 1.0,
+    "percentile": 8.2,
+    "risk_category": "Low",
+    "z_score": -1.393,
+    "method": "curated_reference",
+    "reference_population": "EUR"
+  },
+  {
+    "score_id": "CLAWBIO-BC-77",
+    "pgs_id": null,
+    "curated_demo_panel": true,
+    "curated_panel_id": "CLAWBIO-BC-77",
+    "legacy_pgs_id": "PGS000001",
+    "legacy_pgs_compatibility": false,
+    "pgs_catalog_id": "PGS000001",
+    "trait": "Breast cancer",
+    "raw_score": 5.079999999999998,
+    "variants_used": 77,
+    "variants_total": 77,
+    "overlap_fraction": 1.0,
+    "percentile": 94.2,
+    "risk_category": "Elevated",
+    "z_score": 1.574,
+    "method": "curated_reference",
+    "reference_population": "EUR"
+  },
+  {
+    "score_id": "CLAWBIO-PC-147",
+    "pgs_id": null,
+    "curated_demo_panel": true,
+    "curated_panel_id": "CLAWBIO-PC-147",
+    "legacy_pgs_id": "PGS000057",
+    "legacy_pgs_compatibility": false,
+    "pgs_catalog_id": null,
+    "trait": "Prostate cancer",
+    "raw_score": 9.079999999999998,
+    "variants_used": 147,
+    "variants_total": 147,
+    "overlap_fraction": 1.0,
+    "percentile": 100.0,
+    "risk_category": "High",
+    "z_score": 3.518,
+    "method": "curated_reference",
+    "reference_population": "EUR"
+  },
+  {
+    "score_id": "CLAWBIO-BMI-97",
+    "pgs_id": null,
+    "curated_demo_panel": true,
+    "curated_panel_id": "CLAWBIO-BMI-97",
+    "legacy_pgs_id": "PGS000039",
+    "legacy_pgs_compatibility": false,
+    "pgs_catalog_id": null,
+    "trait": "BMI",
+    "raw_score": 3.1499999999999995,
+    "variants_used": 97,
+    "variants_total": 97,
+    "overlap_fraction": 1.0,
+    "percentile": 85.1,
+    "risk_category": "Elevated",
+    "z_score": 1.04,
+    "method": "curated_reference",
+    "reference_population": "EUR"
+  }
+]\
+""", 'prs_variants.csv': """\
+score_id,rsid,effect_allele,genotype,dosage,weight,contribution,status
+CLAWBIO-T2D-8,rs7903146,T,TC,1,0.310000,0.310000,scored
+CLAWBIO-T2D-8,rs1801282,C,GG,0,0.140000,0.000000,scored
+CLAWBIO-T2D-8,rs5219,T,TC,1,0.070000,0.070000,scored
+CLAWBIO-T2D-8,rs13266634,C,CT,1,0.050000,0.050000,scored
+CLAWBIO-T2D-8,rs10811661,T,CC,0,0.170000,0.000000,scored
+CLAWBIO-T2D-8,rs4402960,T,TG,1,0.110000,0.110000,scored
+CLAWBIO-T2D-8,rs12255372,T,TG,1,0.260000,0.260000,scored
+CLAWBIO-T2D-8,rs1111875,C,TT,0,0.080000,0.000000,scored
+CLAWBIO-AF-12,rs2200733,T,TC,1,0.260000,0.260000,scored
+CLAWBIO-AF-12,rs10033464,T,CC,0,0.140000,0.000000,scored
+CLAWBIO-AF-12,rs6843082,G,AA,0,0.110000,0.000000,scored
+CLAWBIO-AF-12,rs2106261,T,CC,0,0.120000,0.000000,scored
+CLAWBIO-AF-12,rs7193343,T,TT,2,0.080000,0.160000,scored
+CLAWBIO-AF-12,rs3807989,A,AA,2,0.100000,0.200000,scored
+CLAWBIO-AF-12,rs10821415,A,AA,2,0.090000,0.180000,scored
+CLAWBIO-AF-12,rs10824026,A,GG,0,0.070000,0.000000,scored
+CLAWBIO-AF-12,rs1152591,G,AA,0,0.060000,0.000000,scored
+CLAWBIO-AF-12,rs6666258,A,AA,2,0.080000,0.160000,scored
+CLAWBIO-AF-12,rs7164883,A,AA,2,0.090000,0.180000,scored
+CLAWBIO-AF-12,rs4946333,T,CC,0,0.070000,0.000000,scored
+CLAWBIO-CAD-46,rs11206510,T,TC,1,0.090000,0.090000,scored
+CLAWBIO-CAD-46,rs515135,G,AA,0,0.080000,0.000000,scored
+CLAWBIO-CAD-46,rs6725887,C,TT,0,0.120000,0.000000,scored
+CLAWBIO-CAD-46,rs9818870,T,TC,1,0.070000,0.070000,scored
+CLAWBIO-CAD-46,rs7692387,G,AA,0,0.060000,0.000000,scored
+CLAWBIO-CAD-46,rs12190287,C,CT,1,0.060000,0.060000,scored
+CLAWBIO-CAD-46,rs4252120,T,TT,2,0.060000,0.120000,scored
+CLAWBIO-CAD-46,rs11556924,T,CC,0,0.070000,0.000000,scored
+CLAWBIO-CAD-46,rs264,G,AA,0,0.060000,0.000000,scored
+CLAWBIO-CAD-46,rs2954029,A,AA,2,0.040000,0.080000,scored
+CLAWBIO-CAD-46,rs579459,C,CT,1,0.070000,0.070000,scored
+CLAWBIO-CAD-46,rs1746048,C,TT,0,0.060000,0.000000,scored
+CLAWBIO-CAD-46,rs12413409,G,AA,0,0.080000,0.000000,scored
+CLAWBIO-CAD-46,rs974819,A,GG,0,0.060000,0.000000,scored
+CLAWBIO-CAD-46,rs3184504,T,TC,1,0.070000,0.070000,scored
+CLAWBIO-CAD-46,rs4773144,G,GA,1,0.050000,0.050000,scored
+CLAWBIO-CAD-46,rs2895811,C,CT,1,0.060000,0.060000,scored
+CLAWBIO-CAD-46,rs17514846,A,GG,0,0.050000,0.000000,scored
+CLAWBIO-CAD-46,rs216172,C,TT,0,0.060000,0.000000,scored
+CLAWBIO-CAD-46,rs46522,T,TT,2,0.050000,0.100000,scored
+CLAWBIO-CAD-46,rs663129,A,AG,1,0.060000,0.060000,scored
+CLAWBIO-CAD-46,rs1122608,G,GG,2,0.120000,0.240000,scored
+CLAWBIO-CAD-46,rs56289821,A,AA,2,0.080000,0.160000,scored
+CLAWBIO-CAD-46,rs9982601,T,CC,0,0.120000,0.000000,scored
+CLAWBIO-CAD-46,rs17609940,G,GA,1,0.060000,0.060000,scored
+CLAWBIO-CAD-46,rs6922269,A,AG,1,0.070000,0.070000,scored
+CLAWBIO-CAD-46,rs9349379,G,GA,1,0.090000,0.090000,scored
+CLAWBIO-CAD-46,rs9369640,A,GG,0,0.100000,0.000000,scored
+CLAWBIO-CAD-46,rs2505083,C,CT,1,0.050000,0.050000,scored
+CLAWBIO-CAD-46,rs1412444,T,CC,0,0.060000,0.000000,scored
+CLAWBIO-CAD-46,rs964184,G,GT,1,0.100000,0.100000,scored
+CLAWBIO-CAD-46,rs10953541,C,CT,1,0.050000,0.050000,scored
+CLAWBIO-CAD-46,rs11830157,G,GG,2,0.050000,0.100000,scored
+CLAWBIO-CAD-46,rs9319428,A,AA,2,0.040000,0.080000,scored
+CLAWBIO-CAD-46,rs2048327,T,CC,0,0.050000,0.000000,scored
+CLAWBIO-CAD-46,rs7173743,T,TC,1,0.070000,0.070000,scored
+CLAWBIO-CAD-46,rs2246942,A,GG,0,0.050000,0.000000,scored
+CLAWBIO-CAD-46,rs6903956,A,AA,2,0.080000,0.160000,scored
+CLAWBIO-CAD-46,rs12936587,G,GG,2,0.050000,0.100000,scored
+CLAWBIO-CAD-46,rs2047009,G,AA,0,0.040000,0.000000,scored
+CLAWBIO-CAD-46,rs1561198,A,AG,1,0.050000,0.050000,scored
+CLAWBIO-CAD-46,rs17465637,C,CT,1,0.080000,0.080000,scored
+CLAWBIO-CAD-46,rs2306374,C,TT,0,0.050000,0.000000,scored
+CLAWBIO-CAD-46,rs3825807,A,AG,1,0.060000,0.060000,scored
+CLAWBIO-CAD-46,rs12526453,C,CT,1,0.060000,0.060000,scored
+CLAWBIO-CAD-46,rs6455128,T,TC,1,0.040000,0.040000,scored
+CLAWBIO-BC-77,rs2981582,A,AG,1,0.260000,0.260000,scored
+CLAWBIO-BC-77,rs3803662,A,GG,0,0.200000,0.000000,scored
+CLAWBIO-BC-77,rs889312,C,TT,0,0.130000,0.000000,scored
+CLAWBIO-BC-77,rs13387042,A,GG,0,0.120000,0.000000,scored
+CLAWBIO-BC-77,rs13281615,G,GA,1,0.080000,0.080000,scored
+CLAWBIO-BC-77,rs3817198,C,CT,1,0.070000,0.070000,scored
+CLAWBIO-BC-77,rs4973768,T,TT,2,0.110000,0.220000,scored
+CLAWBIO-BC-77,rs6504950,A,GG,0,0.050000,0.000000,scored
+CLAWBIO-BC-77,rs10941679,G,GA,1,0.120000,0.120000,scored
+CLAWBIO-BC-77,rs2046210,A,GG,0,0.090000,0.000000,scored
+CLAWBIO-BC-77,rs1219648,G,AA,0,0.180000,0.000000,scored
+CLAWBIO-BC-77,rs2981579,G,GA,1,0.240000,0.240000,scored
+CLAWBIO-BC-77,rs11249433,A,GG,0,0.090000,0.000000,scored
+CLAWBIO-BC-77,rs999737,C,TT,0,0.080000,0.000000,scored
+CLAWBIO-BC-77,rs704010,T,TC,1,0.070000,0.070000,scored
+CLAWBIO-BC-77,rs614367,T,TC,1,0.150000,0.150000,scored
+CLAWBIO-BC-77,rs909116,T,CC,0,0.060000,0.000000,scored
+CLAWBIO-BC-77,rs11780156,T,TC,1,0.090000,0.090000,scored
+CLAWBIO-BC-77,rs132390,A,AA,2,0.080000,0.160000,scored
+CLAWBIO-BC-77,rs10771399,A,GG,0,0.140000,0.000000,scored
+CLAWBIO-BC-77,rs12422552,G,GG,2,0.060000,0.120000,scored
+CLAWBIO-BC-77,rs17529111,A,AG,1,0.070000,0.070000,scored
+CLAWBIO-BC-77,rs6762644,A,GG,0,0.070000,0.000000,scored
+CLAWBIO-BC-77,rs1292011,A,GG,0,0.080000,0.000000,scored
+CLAWBIO-BC-77,rs2236007,G,GG,2,0.080000,0.160000,scored
+CLAWBIO-BC-77,rs16857609,T,CC,0,0.080000,0.000000,scored
+CLAWBIO-BC-77,rs2588809,A,GG,0,0.070000,0.000000,scored
+CLAWBIO-BC-77,rs941764,G,AA,0,0.060000,0.000000,scored
+CLAWBIO-BC-77,rs1011970,T,TT,2,0.070000,0.140000,scored
+CLAWBIO-BC-77,rs3903072,G,GA,1,0.070000,0.070000,scored
+CLAWBIO-BC-77,rs11075995,A,AA,2,0.060000,0.120000,scored
+CLAWBIO-BC-77,rs4808801,A,AG,1,0.080000,0.080000,scored
+CLAWBIO-BC-77,rs9693444,A,AC,1,0.080000,0.080000,scored
+CLAWBIO-BC-77,rs13329835,A,AA,2,0.090000,0.180000,scored
+CLAWBIO-BC-77,rs6472903,T,CC,0,0.070000,0.000000,scored
+CLAWBIO-BC-77,rs1432679,A,AG,1,0.070000,0.070000,scored
+CLAWBIO-BC-77,rs2016394,G,GG,2,0.060000,0.120000,scored
+CLAWBIO-BC-77,rs11242675,T,TC,1,0.070000,0.070000,scored
+CLAWBIO-BC-77,rs204247,G,GG,2,0.060000,0.120000,scored
+CLAWBIO-BC-77,rs11814448,A,AC,1,0.180000,0.180000,scored
+CLAWBIO-BC-77,rs720475,A,AG,1,0.070000,0.070000,scored
+CLAWBIO-BC-77,rs7726159,A,GG,0,0.080000,0.000000,scored
+CLAWBIO-BC-77,rs4784227,T,CC,0,0.220000,0.000000,scored
+CLAWBIO-BC-77,rs10069690,T,CC,0,0.100000,0.000000,scored
+CLAWBIO-BC-77,rs2823093,G,AA,0,0.070000,0.000000,scored
+CLAWBIO-BC-77,rs1550623,A,GG,0,0.060000,0.000000,scored
+CLAWBIO-BC-77,rs17356907,A,GG,0,0.070000,0.000000,scored
+CLAWBIO-BC-77,rs4849887,C,TT,0,0.080000,0.000000,scored
+CLAWBIO-BC-77,rs2943559,A,AG,1,0.100000,0.100000,scored
+CLAWBIO-BC-77,rs6678914,G,AA,0,0.060000,0.000000,scored
+CLAWBIO-BC-77,rs10759243,A,CC,0,0.060000,0.000000,scored
+CLAWBIO-BC-77,rs11977670,G,AA,0,0.050000,0.000000,scored
+CLAWBIO-BC-77,rs865686,T,CC,0,0.110000,0.000000,scored
+CLAWBIO-BC-77,rs4849825,C,CC,2,0.050000,0.100000,scored
+CLAWBIO-BC-77,rs17817449,G,GT,1,0.060000,0.060000,scored
+CLAWBIO-BC-77,rs3757318,G,GA,1,0.140000,0.140000,scored
+CLAWBIO-BC-77,rs2380205,C,TT,0,0.040000,0.000000,scored
+CLAWBIO-BC-77,rs12493607,G,GA,1,0.050000,0.050000,scored
+CLAWBIO-BC-77,rs10995190,G,AA,0,0.150000,0.000000,scored
+CLAWBIO-BC-77,rs3112572,A,GG,0,0.070000,0.000000,scored
+CLAWBIO-BC-77,rs616488,A,AA,2,0.060000,0.120000,scored
+CLAWBIO-BC-77,rs11552449,T,TC,1,0.070000,0.070000,scored
+CLAWBIO-BC-77,rs4245739,C,CA,1,0.090000,0.090000,scored
+CLAWBIO-BC-77,rs1353747,T,TC,1,0.110000,0.110000,scored
+CLAWBIO-BC-77,rs2284378,C,CC,2,0.050000,0.100000,scored
+CLAWBIO-BC-77,rs9790879,C,CT,1,0.050000,0.050000,scored
+CLAWBIO-BC-77,rs10816625,G,AA,0,0.070000,0.000000,scored
+CLAWBIO-BC-77,rs4415084,T,CC,0,0.100000,0.000000,scored
+CLAWBIO-BC-77,rs3218536,A,GG,0,0.060000,0.000000,scored
+CLAWBIO-BC-77,rs75915166,A,GG,0,0.280000,0.000000,scored
+CLAWBIO-BC-77,rs7072776,A,GG,0,0.070000,0.000000,scored
+CLAWBIO-BC-77,rs1830298,T,TT,2,0.070000,0.140000,scored
+CLAWBIO-BC-77,rs11571833,T,TT,2,0.340000,0.680000,scored
+CLAWBIO-BC-77,rs17879961,G,AA,0,0.230000,0.000000,scored
+CLAWBIO-BC-77,rs2747652,C,CT,1,0.060000,0.060000,scored
+CLAWBIO-BC-77,rs6001930,T,CC,0,0.110000,0.000000,scored
+CLAWBIO-BC-77,rs10931936,A,AA,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs1447295,A,AC,1,0.180000,0.180000,scored
+CLAWBIO-PC-147,rs6983267,G,GT,1,0.150000,0.150000,scored
+CLAWBIO-PC-147,rs16901979,A,AC,1,0.210000,0.210000,scored
+CLAWBIO-PC-147,rs10086908,T,TC,1,0.080000,0.080000,scored
+CLAWBIO-PC-147,rs10993994,T,TT,2,0.200000,0.400000,scored
+CLAWBIO-PC-147,rs2735839,G,AA,0,0.100000,0.000000,scored
+CLAWBIO-PC-147,rs10486567,G,GA,1,0.120000,0.120000,scored
+CLAWBIO-PC-147,rs4430796,A,GG,0,0.130000,0.000000,scored
+CLAWBIO-PC-147,rs11649743,G,AA,0,0.090000,0.000000,scored
+CLAWBIO-PC-147,rs1512268,T,TC,1,0.080000,0.080000,scored
+CLAWBIO-PC-147,rs2242652,A,GG,0,0.100000,0.000000,scored
+CLAWBIO-PC-147,rs4242382,A,GG,0,0.170000,0.000000,scored
+CLAWBIO-PC-147,rs7679673,C,CT,1,0.110000,0.110000,scored
+CLAWBIO-PC-147,rs2928679,T,CC,0,0.070000,0.000000,scored
+CLAWBIO-PC-147,rs1859962,G,GT,1,0.130000,0.130000,scored
+CLAWBIO-PC-147,rs17021918,C,CC,2,0.090000,0.180000,scored
+CLAWBIO-PC-147,rs12418451,A,AA,2,0.080000,0.160000,scored
+CLAWBIO-PC-147,rs8102476,C,TT,0,0.070000,0.000000,scored
+CLAWBIO-PC-147,rs11228565,A,GG,0,0.110000,0.000000,scored
+CLAWBIO-PC-147,rs7127900,A,GG,0,0.140000,0.000000,scored
+CLAWBIO-PC-147,rs2660753,T,TT,2,0.120000,0.240000,scored
+CLAWBIO-PC-147,rs7931342,G,GG,2,0.090000,0.180000,scored
+CLAWBIO-PC-147,rs10896449,G,GG,2,0.080000,0.160000,scored
+CLAWBIO-PC-147,rs2212020,T,CC,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs3096702,A,GG,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs6465657,C,CC,2,0.090000,0.180000,scored
+CLAWBIO-PC-147,rs12621278,A,AG,1,0.190000,0.190000,scored
+CLAWBIO-PC-147,rs721048,A,AG,1,0.120000,0.120000,scored
+CLAWBIO-PC-147,rs1933488,A,AA,2,0.070000,0.140000,scored
+CLAWBIO-PC-147,rs2273669,G,GA,1,0.060000,0.060000,scored
+CLAWBIO-PC-147,rs7584330,T,CC,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs3771570,G,GG,2,0.080000,0.160000,scored
+CLAWBIO-PC-147,rs6763931,C,TT,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs1465618,A,AG,1,0.080000,0.080000,scored
+CLAWBIO-PC-147,rs339331,T,TT,2,0.090000,0.180000,scored
+CLAWBIO-PC-147,rs9364554,T,CC,0,0.070000,0.000000,scored
+CLAWBIO-PC-147,rs6545977,A,GG,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs1571801,T,CC,0,0.070000,0.000000,scored
+CLAWBIO-PC-147,rs9284813,A,AG,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs6062509,A,CC,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs2121875,T,TC,1,0.070000,0.070000,scored
+CLAWBIO-PC-147,rs5945572,A,AG,1,0.080000,0.080000,scored
+CLAWBIO-PC-147,rs5945619,T,CC,0,0.070000,0.000000,scored
+CLAWBIO-PC-147,rs2807031,G,GA,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs3850699,T,CC,0,0.070000,0.000000,scored
+CLAWBIO-PC-147,rs2252004,T,TC,1,0.060000,0.060000,scored
+CLAWBIO-PC-147,rs10788160,A,AA,2,0.070000,0.140000,scored
+CLAWBIO-PC-147,rs7501939,C,CC,2,0.080000,0.160000,scored
+CLAWBIO-PC-147,rs684232,A,GG,0,0.100000,0.000000,scored
+CLAWBIO-PC-147,rs103294,T,TC,1,0.080000,0.080000,scored
+CLAWBIO-PC-147,rs8023423,T,CC,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs12653946,T,CC,0,0.090000,0.000000,scored
+CLAWBIO-PC-147,rs11672691,G,GA,1,0.090000,0.090000,scored
+CLAWBIO-PC-147,rs4699950,A,AG,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs7241993,G,AA,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs11902236,A,AG,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs2055109,T,TC,1,0.060000,0.060000,scored
+CLAWBIO-PC-147,rs13385191,A,AG,1,0.070000,0.070000,scored
+CLAWBIO-PC-147,rs8008270,G,AA,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs4858647,A,GG,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs6869841,A,AA,2,0.060000,0.120000,scored
+CLAWBIO-PC-147,rs3123078,T,TT,2,0.070000,0.140000,scored
+CLAWBIO-PC-147,rs10936632,A,AC,1,0.070000,0.070000,scored
+CLAWBIO-PC-147,rs1015801,A,AA,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs3760511,G,GA,1,0.060000,0.060000,scored
+CLAWBIO-PC-147,rs7210100,A,GG,0,0.100000,0.000000,scored
+CLAWBIO-PC-147,rs11568818,G,AA,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs9600079,T,CC,0,0.070000,0.000000,scored
+CLAWBIO-PC-147,rs7153648,C,CC,2,0.090000,0.180000,scored
+CLAWBIO-PC-147,rs12155172,A,AG,1,0.060000,0.060000,scored
+CLAWBIO-PC-147,rs11650494,A,AA,2,0.080000,0.160000,scored
+CLAWBIO-PC-147,rs6092156,G,GG,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs9297756,G,AA,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs4245739,A,CA,1,0.070000,0.070000,scored
+CLAWBIO-PC-147,rs2055115,T,CC,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs11199874,G,AA,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs11263763,A,AG,1,0.080000,0.080000,scored
+CLAWBIO-PC-147,rs4857841,T,TT,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs12500426,A,AG,1,0.060000,0.060000,scored
+CLAWBIO-PC-147,rs1270884,A,AG,1,0.070000,0.070000,scored
+CLAWBIO-PC-147,rs7611694,A,GG,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs10187424,A,AA,2,0.060000,0.120000,scored
+CLAWBIO-PC-147,rs10094059,G,GG,2,0.060000,0.120000,scored
+CLAWBIO-PC-147,rs888663,T,TT,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs6569356,G,GG,2,0.060000,0.120000,scored
+CLAWBIO-PC-147,rs7106762,A,AA,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs10875943,C,TT,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs266849,A,AG,1,0.060000,0.060000,scored
+CLAWBIO-PC-147,rs4846895,C,TT,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs8025699,T,TT,2,0.060000,0.120000,scored
+CLAWBIO-PC-147,rs1054564,A,AA,2,0.070000,0.140000,scored
+CLAWBIO-PC-147,rs5759167,G,GG,2,0.080000,0.160000,scored
+CLAWBIO-PC-147,rs138708,G,GG,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs1218582,G,AA,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs12791447,A,AG,1,0.060000,0.060000,scored
+CLAWBIO-PC-147,rs10750352,A,GG,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs3790665,G,GG,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs9911515,G,GG,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs651164,A,GG,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs12482697,A,AA,2,0.070000,0.140000,scored
+CLAWBIO-PC-147,rs2405942,A,AG,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs10411210,C,TT,0,0.060000,0.000000,scored
+CLAWBIO-PC-147,rs9623117,T,TC,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs4767364,T,CC,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs12543663,C,TT,0,0.080000,0.000000,scored
+CLAWBIO-PC-147,rs5927315,C,TT,0,0.070000,0.000000,scored
+CLAWBIO-PC-147,rs11691517,A,GG,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs2341720,T,TT,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs11214775,A,AA,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs8042680,C,TT,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs13252023,A,AG,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs11084685,C,TT,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs5013328,G,GG,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs7841060,G,GA,1,0.060000,0.060000,scored
+CLAWBIO-PC-147,rs6001979,T,TT,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs12147661,A,GG,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs56232506,G,GG,2,0.060000,0.120000,scored
+CLAWBIO-PC-147,rs4925648,C,TT,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs3129859,A,AA,2,0.050000,0.100000,scored
+CLAWBIO-PC-147,rs9287719,A,GG,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs6062244,T,CC,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs4925630,G,GT,1,0.040000,0.040000,scored
+CLAWBIO-PC-147,rs4451364,C,CT,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs1990645,G,AA,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs4129190,G,GA,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs16896742,A,AG,1,0.060000,0.060000,scored
+CLAWBIO-PC-147,rs13014756,T,CC,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs6104690,A,AG,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs1258942,T,CC,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs2299941,G,GA,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs7314948,C,TT,0,0.040000,0.000000,scored
+CLAWBIO-PC-147,rs2473046,A,AA,2,0.040000,0.080000,scored
+CLAWBIO-PC-147,rs8034463,G,GA,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs138466,T,TC,1,0.040000,0.040000,scored
+CLAWBIO-PC-147,rs11135484,A,AG,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs4614003,T,TC,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs2018334,G,AA,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs7611435,C,TT,0,0.040000,0.000000,scored
+CLAWBIO-PC-147,rs1512269,A,AG,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs620861,G,AA,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs12417461,T,CC,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs2835665,T,TT,2,0.040000,0.080000,scored
+CLAWBIO-PC-147,rs7962755,A,AG,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs4880,T,CC,0,0.050000,0.000000,scored
+CLAWBIO-PC-147,rs16860513,A,GG,0,0.040000,0.000000,scored
+CLAWBIO-PC-147,rs9326985,G,GA,1,0.050000,0.050000,scored
+CLAWBIO-PC-147,rs6467592,A,AG,1,0.040000,0.040000,scored
+CLAWBIO-BMI-97,rs1558902,A,AA,2,0.090000,0.180000,scored
+CLAWBIO-BMI-97,rs9939609,A,AT,1,0.080000,0.080000,scored
+CLAWBIO-BMI-97,rs571312,A,GG,0,0.070000,0.000000,scored
+CLAWBIO-BMI-97,rs12970134,A,AG,1,0.060000,0.060000,scored
+CLAWBIO-BMI-97,rs6548238,C,CT,1,0.060000,0.060000,scored
+CLAWBIO-BMI-97,rs10938397,G,AA,0,0.050000,0.000000,scored
+CLAWBIO-BMI-97,rs10767664,A,TT,0,0.060000,0.000000,scored
+CLAWBIO-BMI-97,rs6265,T,TT,2,0.050000,0.100000,scored
+CLAWBIO-BMI-97,rs2815752,A,AG,1,0.050000,0.050000,scored
+CLAWBIO-BMI-97,rs7498665,G,GA,1,0.050000,0.050000,scored
+CLAWBIO-BMI-97,rs3817334,T,TC,1,0.040000,0.040000,scored
+CLAWBIO-BMI-97,rs29941,G,AA,0,0.040000,0.000000,scored
+CLAWBIO-BMI-97,rs543874,G,AA,0,0.060000,0.000000,scored
+CLAWBIO-BMI-97,rs987237,A,GG,0,0.060000,0.000000,scored
+CLAWBIO-BMI-97,rs2241423,G,GA,1,0.040000,0.040000,scored
+CLAWBIO-BMI-97,rs7359397,T,CC,0,0.050000,0.000000,scored
+CLAWBIO-BMI-97,rs13078807,G,AA,0,0.040000,0.000000,scored
+CLAWBIO-BMI-97,rs2287019,C,TT,0,0.050000,0.000000,scored
+CLAWBIO-BMI-97,rs1555543,C,CT,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs713586,C,TT,0,0.040000,0.000000,scored
+CLAWBIO-BMI-97,rs887912,T,TT,2,0.040000,0.080000,scored
+CLAWBIO-BMI-97,rs2112347,T,TT,2,0.040000,0.080000,scored
+CLAWBIO-BMI-97,rs1928295,T,CC,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs3101336,C,TT,0,0.040000,0.000000,scored
+CLAWBIO-BMI-97,rs10182181,G,GA,1,0.050000,0.050000,scored
+CLAWBIO-BMI-97,rs11030104,A,GG,0,0.050000,0.000000,scored
+CLAWBIO-BMI-97,rs1516725,C,TT,0,0.050000,0.000000,scored
+CLAWBIO-BMI-97,rs2207139,G,GG,2,0.050000,0.100000,scored
+CLAWBIO-BMI-97,rs13107325,T,TC,1,0.090000,0.090000,scored
+CLAWBIO-BMI-97,rs11847697,T,TC,1,0.060000,0.060000,scored
+CLAWBIO-BMI-97,rs3888190,A,AC,1,0.040000,0.040000,scored
+CLAWBIO-BMI-97,rs2650492,A,AA,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs12566985,G,AA,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs9816226,T,AA,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs12429545,A,AG,1,0.040000,0.040000,scored
+CLAWBIO-BMI-97,rs17024393,C,CT,1,0.080000,0.080000,scored
+CLAWBIO-BMI-97,rs6567160,C,CT,1,0.050000,0.050000,scored
+CLAWBIO-BMI-97,rs3736485,A,AG,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs2176598,T,TC,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs4256980,G,GG,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs17405819,T,CC,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs16951275,T,TC,1,0.040000,0.040000,scored
+CLAWBIO-BMI-97,rs2033529,G,AA,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs205262,G,GG,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs7903146,C,TC,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs6477694,C,TT,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs1167827,G,AA,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs2365389,C,CT,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs12401738,A,AG,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs3849570,A,CC,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs17001654,G,CC,0,0.040000,0.000000,scored
+CLAWBIO-BMI-97,rs11165643,T,TT,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs2245368,C,CT,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs4740619,C,CC,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs12286929,G,GA,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs4787491,G,AA,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs1000940,G,GG,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs12016871,T,TT,2,0.040000,0.080000,scored
+CLAWBIO-BMI-97,rs1528435,T,TT,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs11126666,A,AA,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs9540493,A,AA,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs12885454,C,AA,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs7164727,T,TC,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs2033732,C,TT,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs9374842,T,TC,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs11191560,C,TT,0,0.040000,0.000000,scored
+CLAWBIO-BMI-97,rs9925964,A,GG,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs492400,C,CC,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs11583200,C,TT,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs12446632,G,GA,1,0.040000,0.040000,scored
+CLAWBIO-BMI-97,rs2836754,C,CT,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs9641123,C,CA,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs1808579,C,CC,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs7599312,G,GG,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs13191362,A,AG,1,0.040000,0.040000,scored
+CLAWBIO-BMI-97,rs11727676,T,TC,1,0.040000,0.040000,scored
+CLAWBIO-BMI-97,rs2033655,A,GG,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs657452,A,GG,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs4771122,G,GG,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs10132280,A,AC,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs17724992,A,AG,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs1460676,C,CT,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs7715256,G,AA,0,0.020000,0.000000,scored
+CLAWBIO-BMI-97,rs2920930,T,TC,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs11688816,G,GA,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs7243357,T,TT,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs17203016,G,AA,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs6804842,G,GG,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs10968576,G,AA,0,0.040000,0.000000,scored
+CLAWBIO-BMI-97,rs2075650,A,GG,0,0.040000,0.000000,scored
+CLAWBIO-BMI-97,rs11057405,G,GA,1,0.050000,0.050000,scored
+CLAWBIO-BMI-97,rs9400239,C,CT,1,0.030000,0.030000,scored
+CLAWBIO-BMI-97,rs1016287,T,CC,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs2121279,T,CC,0,0.040000,0.000000,scored
+CLAWBIO-BMI-97,rs977747,G,GG,2,0.030000,0.060000,scored
+CLAWBIO-BMI-97,rs6091540,C,TT,0,0.030000,0.000000,scored
+CLAWBIO-BMI-97,rs2925979,C,CT,1,0.030000,0.030000,scored
+""", 'result.json': """\
+{
+  "skill": "gwas-prs",
+  "version": "0.2.0",
+  "completed_at": "<TIMESTAMP>",
+  "input_checksum": "sha256:ad496a29dd2f6ad2",
+  "datasets": [],
+  "summary": {
+    "scores_calculated": 6,
+    "scores_skipped": 0,
+    "trait": "Type 2 diabetes",
+    "score_id": "CLAWBIO-T2D-8",
+    "pgs_id": null,
+    "curated_demo_panel": true,
+    "curated_panel_id": "CLAWBIO-T2D-8",
+    "legacy_pgs_id": "PGS000013",
+    "legacy_pgs_compatibility": false,
+    "pgs_catalog_id": null,
+    "raw_score": 0.8,
+    "percentile": 14.3,
+    "risk_category": "Low",
+    "overlap_fraction": 1.0
+  },
+  "data": {
+    "input_info": {
+      "filepath": "demo_patient_prs.txt",
+      "format": "23andme",
+      "total_snps": 415
+    },
+    "results": [
+      {
+        "score_id": "CLAWBIO-T2D-8",
+        "pgs_id": null,
+        "curated_demo_panel": true,
+        "curated_panel_id": "CLAWBIO-T2D-8",
+        "legacy_pgs_id": "PGS000013",
+        "legacy_pgs_compatibility": false,
+        "pgs_catalog_id": null,
+        "trait": "Type 2 diabetes",
+        "raw_score": 0.8,
+        "variants_used": 8,
+        "variants_total": 8,
+        "overlap_fraction": 1.0,
+        "percentile": 14.3,
+        "risk_category": "Low",
+        "z_score": -1.067,
+        "method": "curated_reference",
+        "reference_population": "EUR"
+      },
+      {
+        "score_id": "CLAWBIO-AF-12",
+        "pgs_id": null,
+        "curated_demo_panel": true,
+        "curated_panel_id": "CLAWBIO-AF-12",
+        "legacy_pgs_id": "PGS000011",
+        "legacy_pgs_compatibility": false,
+        "pgs_catalog_id": null,
+        "trait": "Atrial fibrillation",
+        "raw_score": 1.1400000000000001,
+        "variants_used": 12,
+        "variants_total": 12,
+        "overlap_fraction": 1.0,
+        "percentile": 98.3,
+        "risk_category": "High",
+        "z_score": 2.13,
+        "method": "curated_reference",
+        "reference_population": "EUR"
+      },
+      {
+        "score_id": "CLAWBIO-CAD-46",
+        "pgs_id": null,
+        "curated_demo_panel": true,
+        "curated_panel_id": "CLAWBIO-CAD-46",
+        "legacy_pgs_id": "PGS000004",
+        "legacy_pgs_compatibility": false,
+        "pgs_catalog_id": null,
+        "trait": "Coronary artery disease",
+        "raw_score": 2.4500000000000006,
+        "variants_used": 46,
+        "variants_total": 46,
+        "overlap_fraction": 1.0,
+        "percentile": 8.2,
+        "risk_category": "Low",
+        "z_score": -1.393,
+        "method": "curated_reference",
+        "reference_population": "EUR"
+      },
+      {
+        "score_id": "CLAWBIO-BC-77",
+        "pgs_id": null,
+        "curated_demo_panel": true,
+        "curated_panel_id": "CLAWBIO-BC-77",
+        "legacy_pgs_id": "PGS000001",
+        "legacy_pgs_compatibility": false,
+        "pgs_catalog_id": "PGS000001",
+        "trait": "Breast cancer",
+        "raw_score": 5.079999999999998,
+        "variants_used": 77,
+        "variants_total": 77,
+        "overlap_fraction": 1.0,
+        "percentile": 94.2,
+        "risk_category": "Elevated",
+        "z_score": 1.574,
+        "method": "curated_reference",
+        "reference_population": "EUR"
+      },
+      {
+        "score_id": "CLAWBIO-PC-147",
+        "pgs_id": null,
+        "curated_demo_panel": true,
+        "curated_panel_id": "CLAWBIO-PC-147",
+        "legacy_pgs_id": "PGS000057",
+        "legacy_pgs_compatibility": false,
+        "pgs_catalog_id": null,
+        "trait": "Prostate cancer",
+        "raw_score": 9.079999999999998,
+        "variants_used": 147,
+        "variants_total": 147,
+        "overlap_fraction": 1.0,
+        "percentile": 100.0,
+        "risk_category": "High",
+        "z_score": 3.518,
+        "method": "curated_reference",
+        "reference_population": "EUR"
+      },
+      {
+        "score_id": "CLAWBIO-BMI-97",
+        "pgs_id": null,
+        "curated_demo_panel": true,
+        "curated_panel_id": "CLAWBIO-BMI-97",
+        "legacy_pgs_id": "PGS000039",
+        "legacy_pgs_compatibility": false,
+        "pgs_catalog_id": null,
+        "trait": "BMI",
+        "raw_score": 3.1499999999999995,
+        "variants_used": 97,
+        "variants_total": 97,
+        "overlap_fraction": 1.0,
+        "percentile": 85.1,
+        "risk_category": "Elevated",
+        "z_score": 1.04,
+        "method": "curated_reference",
+        "reference_population": "EUR"
+      }
+    ],
+    "skipped_scores": []
+  }
+}\
+"""})

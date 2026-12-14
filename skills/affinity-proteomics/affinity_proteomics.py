@@ -301,7 +301,7 @@ def differential_abundance(
         return []
 
     pvalues = [r["pvalue"] for r in results_raw]
-    reject, padj, _, _ = multipletests(pvalues, method="fdr_bh")
+    reject, padj, _, _ = multipletests(pvalues, alpha=fdr_threshold, method="fdr_bh")
 
     results: list[DiffAbundanceResult] = []
     for r, adj_p, sig in zip(results_raw, padj, reject):
@@ -944,8 +944,8 @@ def run_pipeline(
         command += ["--platform", platform, "--input", str(input_path)]
         if meta_path is not None:
             command += ["--meta", str(meta_path)]
-        command += ["--group-col", group_col, "--contrast", ",".join(contrast),
-                    "--fdr", str(fdr), "--fc", str(fc), "--top-n", str(top_n), "--test", test]
+        command += ["--group-col", group_col, "--contrast", ",".join(contrast)]
+    command += ["--fdr", str(fdr), "--fc", str(fc), "--top-n", str(top_n), "--test", test]
     command += ["--output", str(output_dir)]
     generate_report(data, results, contrast, group_col, output_dir, demo, str(input_path), command)
 

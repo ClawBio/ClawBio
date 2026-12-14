@@ -310,6 +310,13 @@ def test_write_outputs_and_report_generation(tmp_path, record_template, vep_entr
     assert "research and educational tool" in report
 
 
+def test_default_cache_dir_is_in_temp():
+    """`clawbio run --sandbox` allows writes only under --output and the temp dir (clawbio/cli.py)."""
+    import tempfile
+
+    assert va.DEFAULT_CACHE_DIR.is_relative_to(tempfile.gettempdir())
+
+
 def test_reproducibility_commands_are_portable(tmp_path):
     """commands.sh replays from any clone: no bare script name, no machine paths."""
     out = tmp_path / "out"

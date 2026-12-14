@@ -11,11 +11,18 @@ gracefully if the binaries are not available.
 from __future__ import annotations
 
 import json
+import os
+import shlex
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+import yaml
+
+from clawbio.common import demo_runner
+from clawbio.common.tests import replay
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL_DIR))
@@ -143,6 +150,7 @@ class TestQCParams:
 @pytest.mark.skipif(SKIP_INTEGRATION, reason=SKIP_REASON)
 class TestDemoPipeline:
     def test_demo_end_to_end(self, tmp_path):
+        output = tmp_path / "demo output"
         data_dir = SKILL_DIR / "example_data"
         summary = run_pipeline(
             bed_prefix=data_dir / "example",
@@ -151,7 +159,7 @@ class TestDemoPipeline:
             covar_file=data_dir / "covariates.txt",
             trait_type="bt",
             trait_name="Y1",
-            output_dir=tmp_path,
+            output_dir=output,
             qc_params=QCParams(),
             demo=True,
         )
@@ -160,12 +168,12 @@ class TestDemoPipeline:
         assert 0.8 < summary["lambda_gc"] < 1.5
         assert summary["gws_hits"] == 0
 
-        assert (tmp_path / "report.md").exists()
-        assert (tmp_path / "result.json").exists()
-        assert (tmp_path / "tables" / "gwas_results.tsv").exists()
-        assert (tmp_path / "figures" / "manhattan.png").exists()
-        assert (tmp_path / "figures" / "qq_plot.png").exists()
-        assert (tmp_path / "reproducibility" / "commands.sh").exists()
+        assert (output / "report.md").exists()
+        assert (output / "result.json").exists()
+        assert (output / "tables" / "gwas_results.tsv").exists()
+        assert (output / "figures" / "manhattan.png").exists()
+        assert (output / "figures" / "qq_plot.png").exists()
+        assert (output / "reproducibility" / "commands.sh").exists()
 
     def test_demo_report_content(self, tmp_path):
         data_dir = SKILL_DIR / "example_data"
@@ -216,3 +224,118 @@ class TestDemoPipeline:
         ref_top_ids = {r.snp_id for r in ref_top}
         overlap = our_top_ids & ref_top_ids
         assert len(overlap) >= 3, f"Top-5 overlap: {overlap}"
+
+
+@pytest.mark.parametrize("mode", ["demo", "bgen", "bed"])
+def test_portable_replay(tmp_path, monkeypatch, mode):
+    """Exercise the CLI, plotting and reporting with stand-ins for the native tools."""
+    data = SKILL_DIR / "example_data"
+    tools = tmp_path / "test tools"
+    tools.mkdir()
+    demo = mode == "demo"
+    # The shared helper puts the interpreter directory first on PATH.
+    python = tools / "python"
+    python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n')
+    python.chmod(0o755)
+    for name in ("plink2", "regenie"):
+        binary = tools / name
+        binary.write_text("""#!/usr/bin/env python3
+import json, os, shutil, sys
+from pathlib import Path
+
+args = sys.argv[1:]
+if args == ["--version"]:
+    print("offline test double")
+    sys.exit()
+with open(os.environ["GWAS_CALLS"], "a") as log:
+    print(json.dumps(args), file=log)
+out = Path(args[args.index("--out") + 1])
+if "--make-bed" in args:
+    out.with_suffix(".bed").touch()
+elif "--indep-pairwise" in args:
+    out.with_suffix(".prune.in").touch()
+elif args[args.index("--step") + 1] == "1":
+    Path(str(out) + "_pred.list").touch()
+else:
+    trait = args[args.index("--phenoCol") + 1]
+    shutil.copyfile(os.environ["GWAS_REFERENCE"], str(out) + "_" + trait + ".regenie")
+""")
+        binary.chmod(0o755)
+    calls = tmp_path / "calls.jsonl"
+    monkeypatch.setenv("PATH", str(tools) + os.pathsep + os.environ["PATH"])
+    monkeypatch.setenv("GWAS_CALLS", str(calls))
+    monkeypatch.setenv("GWAS_REFERENCE", str(data / "test_bin_out_firth_Y1.regenie"))
+    original = tmp_path / "first output"
+    moved = tmp_path / "second output"
+    args = ["--demo"]
+    if not demo:
+        inputs = tmp_path / "input $study's files"
+        shutil.copytree(data, inputs)
+        args = ["--bed", f"{inputs.name}/example", "--pheno", f"{inputs.name}/phenotype_bin.txt",
+                "--covar", f"{inputs.name}/covariates.txt",
+                "--trait", "test $trait", "--trait-type", "qt"]
+        if mode == "bgen":
+            args.extend(["--bgen", f"{inputs.name}/example.bgen"])
+    args += ["--geno", "0.04", "--mind", "0.03", "--maf", "0.02", "--hwe", "0.0001"]
+    args += ["--ld-window", "250", "--ld-step", "25", "--ld-r2", "0.8",
+             "--step1-bsize", "80", "--step2-bsize", "150"]
+    run = subprocess.run([sys.executable, str(SKILL_DIR / "gwas_pipeline.py"),
+                          *args, "--output", str(original)], cwd=tmp_path,
+                         capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+    original.rename(moved)
+
+    # Verify each raw checksum first. Only run times and working directories vary.
+    verify = replay._verified_outputs
+
+    def verify_outputs(output):
+        files = verify(output)
+        for name in ("report.md", "result.json", "reproducibility/software_versions.json",
+                     "reproducibility/tool_commands.log"):
+            text = (output / name).read_text().replace(str(original), str(moved))
+            files[name] = demo_runner.mask(text, moved)
+        return files
+
+    monkeypatch.setattr(replay, "_verified_outputs", verify_outputs)
+    replay.assert_replay(moved, python=python)
+    repro = moved / "reproducibility"
+    versions = json.loads((repro / "software_versions.json").read_text())
+    assert versions["plink2"] == versions["regenie"] == "offline test double"
+    deps = yaml.safe_load((repro / "environment.yml").read_text())["dependencies"]
+    assert {"plink2>=2", "regenie>=3", "numpy>=1.24", "matplotlib-base>=3.7"} <= set(deps)
+    assert not original.exists()
+    assert json.loads((moved / "result.json").read_text())["total_variants_tested"] == 1000
+    command = (moved / "reproducibility/commands.sh").read_text()
+    assert ("--demo" in command) == demo
+    assert str(SKILL_DIR) not in command
+    records = calls.read_text().splitlines()
+    assert len(records) == 8
+    assert [line.replace(str(original), str(moved)) for line in records[:4]] == records[4:]
+    step1 = json.loads(records[-2])
+    assert "--use-relative-path" in step1
+    assert step1[step1.index("--out") + 1] == "step1/fit_out"
+    step2 = json.loads(records[-1])
+    if mode == "bed":
+        assert "--bgen" not in step2
+        assert step2[step2.index("--bed") + 1] == str(inputs / "example")
+    elif mode == "bgen":
+        assert step2[step2.index("--bgen") + 1] == str(inputs / "example.bgen")
+
+    # A second replay must not reuse a stale prediction list or association file.
+    rerun = subprocess.run(["bash", str(moved / "reproducibility/commands.sh")],
+                           cwd=tmp_path, capture_output=True, text=True,
+                           env=dict(os.environ, CLAWBIO_ROOT=str(SKILL_DIR.parents[1]), PYTHON=sys.executable))
+    assert rerun.returncode != 0
+    assert "fresh output" in rerun.stderr
+    assert calls.read_text().splitlines() == records
+
+    if mode == "bgen":
+        (inputs / "example.bgen").unlink()
+        fresh = tmp_path / "missing input" / "reproducibility"
+        fresh.mkdir(parents=True)
+        script = shutil.copy2(repro / "commands.sh", fresh)
+        missing = subprocess.run(["bash", script], cwd=tmp_path, capture_output=True, text=True,
+                                 env=dict(os.environ, CLAWBIO_ROOT=str(SKILL_DIR.parents[1]), PYTHON=sys.executable))
+        assert missing.returncode != 0
+        assert "example.bgen" in missing.stderr
+        assert calls.read_text().splitlines() == records

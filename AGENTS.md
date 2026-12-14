@@ -299,7 +299,7 @@ copy it from that code's current output.
 1. **Create the directories**: `mkdir -p skills/<your-skill-name>/tests skills/<your-skill-name>/examples`. Pick a name that is neither an existing folder nor any `cli_alias` in `skills/catalog.json`.
 2. **Copy the template**: `cp templates/SKILL-TEMPLATE.md skills/<your-skill-name>/SKILL.md`
 3. **Fill in every required section of SKILL.md** (do not delete template sections):
-   - YAML frontmatter: name (must match folder), version, author, description, inputs, outputs, `trigger_keywords` (minimum 3)
+   - YAML frontmatter: name (must match folder), version, author (GitHub handle, e.g. `"@octocat"`), description, inputs, outputs, `trigger_keywords` (minimum 3)
    - `## Trigger`: "Fire when" list + "Do NOT fire when" list. Make triggers loud and explicit.
    - `## Scope`: Confirm one skill, one task. If it does two jobs, split it.
    - `## Workflow`: Numbered steps only, no prose paragraphs. Set freedom level per step (prescriptive for fragile ops, flexible for creative ops).
@@ -324,7 +324,7 @@ copy it from that code's current output.
 |-------|------------|
 | YAML: `name` | Present, matches folder name |
 | YAML: `version` | Semver format |
-| YAML: `author` | Present |
+| YAML: `author` | GitHub handle(s), `@handle` |
 | YAML: `description` | One line, specific |
 | YAML: `inputs` | Present with format and required flag |
 | YAML: `outputs` | Present with format |
@@ -372,6 +372,7 @@ uv run python tests/benchmark/mock_api_server.py &
 - **Claim an issue before you start work on it**: follow [Working on an Issue](CONTRIBUTING.md#working-on-an-issue).
 - **Filing a bug**: use `.github/ISSUE_TEMPLATE/bug_report.md` as the body and fill in every section. Report only what you ran, never what you read in the code.
 - Branch from `main` in a new git worktree and run `uv sync` in it (each worktree needs its own `.venv`), so agents can work in parallel — name branches `feat/<skill-name>` or `fix/<skill-name>`
+- Open PRs against `ClawBio/ClawBio`: `gh pr create --repo ClawBio/ClawBio --head <your-user>:<branch>`
 - **One skill per PR** — keep changes focused
 - Update `skills/catalog.json` if you changed any SKILL.md YAML frontmatter
 - Tests must pass on Python 3.12, 3.13 and 3.14

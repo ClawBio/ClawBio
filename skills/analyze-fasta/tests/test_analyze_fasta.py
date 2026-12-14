@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from hypothesis import given, example, strategies as st
 from inline_snapshot import snapshot
 
 from clawbio.common import demo_runner
@@ -797,3 +798,46 @@ _ClawBio is a research and educational tool. It is not a medical device and does
   }
 }\
 """})
+
+
+@pytest.mark.parametrize("sequence, charged, aromatic", [
+    ("ACDEFGHIKLMNPQRSTVWY", 20.0, 15.0),
+    ("DEKRDEKRDEKR", 100.0, 0.0),
+    ("FWYFWYFWYFWY", 0.0, 100.0),
+])
+def test_cli_residue_percentages_match_counts(tmp_path, sequence, charged, aromatic):
+    """Known counts; Biopython 1.88 amino_acids_percent is on a 0–100 scale.
+
+    https://biopython.org/docs/1.88/api/Bio.SeqUtils.ProtParam.html
+    """
+    fasta = tmp_path / "synthetic.faa"
+    fasta.write_text(f">synthetic\n{sequence}\n")
+    out = tmp_path / "output"
+    run_cli(["--input", str(fasta), "--output", str(out)])
+    result = json.loads((out / "result.json").read_text())
+    assert result["sequence_type"] == "protein"
+    protein = result["sequences"][0]
+    assert protein["charged_residues_pct"] == pytest.approx(charged)
+    assert protein["aromatic_residues_pct"] == pytest.approx(aromatic)
+    assert protein["aromaticity"] == pytest.approx(aromatic / 100)
+
+
+
+
+@given(st.text(alphabet="ACDEFGHIKLMNPQRSTVWY", min_size=1, max_size=100))
+@example("ACDEFGHIKLMNPQRSTVWY")
+@example("R" + "K" * 25 + "D" + "A" * 21)
+def test_residue_percentages_have_correct_units(sequence):
+    """Independent residue counting checks units, not just bounds."""
+    import importlib.util
+    from Bio.Seq import Seq
+    from Bio.SeqRecord import SeqRecord
+    spec = importlib.util.spec_from_file_location("analyze_fasta_percent_test", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    result = module.analyze_protein(SeqRecord(Seq(sequence), id="synthetic"))
+    for field, residues in [("charged_residues_pct", "RKDE"), ("aromatic_residues_pct", "FWY")]:
+        expected = 100 * sum(residue in residues for residue in sequence) / len(sequence)
+        # Half a displayed decimal unit, allowing floating-point rounding at ties.
+        assert result[field] == pytest.approx(expected, abs=0.050000001)
+        assert 0 <= result[field] <= 100

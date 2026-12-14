@@ -379,3 +379,89 @@ def test_missing_input_returns_error(tmp_path: Path) -> None:
     exit_code = pe.main(["--input", str(tmp_path / "nonexistent.txt"),
                          "--output", str(tmp_path / "out")])
     assert exit_code == 1
+
+
+@pytest.mark.parametrize("demo", [True, False])
+def test_generated_command_replays_original_input_mode(tmp_path, demo):
+    """SKILL.md reproducibility pack must replay the selected demo/file input mode."""
+    import subprocess
+    output = tmp_path / "output with spaces"
+    gene_file = tmp_path / "genes with spaces.txt"
+    gene_file.write_text("APP\nAPOE\n")
+    args = (["--demo"] if demo else ["--input", str(gene_file)])
+    args += ["--output", str(output), "--databases", "kegg"]
+    with patch.object(pe, "run_enrichr", return_value=({"kegg": []}, {})), patch.object(pe, "HAS_VIZ", False):
+        assert pe.main(args) == 0
+    original = json.loads((output / "result.json").read_text())
+    # Execute the generated shell script through the real parser and report writer.
+    # The interpreter driver replaces only network results and optional plotting.
+    driver = tmp_path / "replay-python"
+    driver.write_text(
+        f"#!{sys.executable}\n"
+        "import importlib.util, sys\n"
+        "from unittest.mock import patch\n"
+        "spec = importlib.util.spec_from_file_location('replayed_pathway', sys.argv[1])\n"
+        "pe = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(pe)\n"
+        "with patch.object(pe, 'run_enrichr', return_value=({'kegg': []}, {})), patch.object(pe, 'HAS_VIZ', False):\n"
+        "    raise SystemExit(pe.main(sys.argv[2:]))\n"
+    )
+    driver.chmod(0o755)
+    (output / "result.json").unlink()
+    run = subprocess.run(["bash", str(output / "reproducibility/commands.sh")],
+                         cwd=tmp_path, env={**os.environ, "PYTHON": str(driver), "CLAWBIO_ROOT": str(PROJECT_ROOT)},
+                         capture_output=True, text=True, timeout=30)
+    assert run.returncode == 0, run.stderr
+    replayed = json.loads((output / "result.json").read_text())
+    assert replayed["input_genes"] == original["input_genes"]
+    if not demo:
+        assert replayed["input_genes"] == ["APP", "APOE"]
+    assert replayed["databases_queried"] == ["kegg"]
+    assert replayed["significant_counts"] == original["significant_counts"]
+
+
+@pytest.mark.parametrize("has_viz", [True, False])
+@pytest.mark.parametrize("term", ['Synthetic, pathway', 'Synthetic "quoted" pathway', 'Synthetic\npathway'])
+def test_csv_round_trip_preserves_fields(tmp_path, has_viz, term):
+    """Python csv contract: special characters stay inside their original field."""
+    import csv
+    row = dict(rank=1, term=term, pvalue=0.001, zscore=2.5, combined_score=10.0,
+               genes=["APP", "APOE"], adj_pvalue=0.01, gene_count=2)
+    with patch.object(pe, "HAS_VIZ", has_viz):
+        pe.save_tables({"kegg": [row]}, ["kegg"], tmp_path)
+    with (tmp_path / "kegg_enrichment.csv").open(newline="", encoding="utf-8") as handle:
+        decoded = list(csv.DictReader(handle))
+    assert decoded == [{**{k: str(v) for k, v in row.items()}, "genes": "APP|APOE"}]
+    assert row["genes"] == ["APP", "APOE"]
+
+
+@pytest.mark.parametrize("has_viz", [True, False])
+def test_empty_csv_retains_column_names(tmp_path, has_viz):
+    import csv
+    with patch.object(pe, "HAS_VIZ", has_viz):
+        pe.save_tables({"kegg": []}, ["kegg"], tmp_path)
+    with (tmp_path / "kegg_enrichment.csv").open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        assert reader.fieldnames == ["rank", "term", "pvalue", "zscore", "combined_score", "genes", "adj_pvalue", "gene_count"]
+        assert list(reader) == []
+
+
+@settings(max_examples=40, deadline=None)
+@given(term=st.text(alphabet='ABC xyz,\"\n\rβ', min_size=1, max_size=50))
+def test_csv_round_trip_is_independent_of_optional_libraries(tmp_path_factory, term):
+    import csv
+    directory = tmp_path_factory.mktemp("csv-roundtrip")
+    row = dict(rank=1, term=term, pvalue=0.5, zscore=1.0, combined_score=2.0,
+               genes=["APP"], adj_pvalue=0.75, gene_count=1)
+    exports = []
+    for available in (True, False):
+        with patch.object(pe, "HAS_VIZ", available):
+            pe.save_tables({"kegg": [row]}, ["kegg"], directory)
+        path = directory / "kegg_enrichment.csv"
+        exports.append(path.read_bytes())
+        with path.open(newline="", encoding="utf-8") as handle:
+            decoded = next(csv.DictReader(handle))
+        assert decoded["term"] == term
+        assert float(decoded["pvalue"]) == 0.5
+        assert None not in decoded
+    assert exports[0] == exports[1]

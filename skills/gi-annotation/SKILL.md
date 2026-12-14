@@ -63,7 +63,7 @@ metadata:
     description: Full `{data, meta}` response with per-transcript structure.
   - name: reproducibility
     type: directory
-    description: command.sh + environment.json.
+    description: commands.sh, environment.yml and checksums.sha256.
   tags:
   - genomics
   - annotation
@@ -176,9 +176,18 @@ output_dir/
 ├── report.md
 ├── result.json
 └── reproducibility/
-    ├── command.sh
-    └── environment.json
+    ├── commands.sh
+    ├── environment.yml
+    └── checksums.sha256
 ```
+
+From the output directory, verify saved files with `sha256sum -c reproducibility/checksums.sha256`.
+To replay, set `GI_API_KEY` and point `CLAWBIO_ROOT` at the checkout, then run
+`bash reproducibility/commands.sh`. This sends the input again and replaces the
+outputs. Keep the original input available. Responses and request IDs may change.
+The endpoint, model, request metadata and completion time are recorded in
+`result.json`. For URLs with a path, credentials, query or fragment, the endpoint
+is omitted. Supply it via `GI_BASE_URL` at replay time.
 
 ## Integration with Bio Orchestrator
 

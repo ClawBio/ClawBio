@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -63,6 +64,12 @@ GENOTYPE_CALL = re.compile(r"\*\d+[A-Z]?/\*\d+[A-Z]?"
                            r"|\b[A-Z][A-Z0-9]{2,}\d\s+[ACGT]{2}\b")
 
 
+# dontAsk denies any command holding a shell variable (`echo "EXIT=$?"`), which a user
+# would approve; bypassPermissions approves everything, and SETTINGS' sandbox still
+# blocks network and writes outside /tmp. Reads are unrestricted, as in normal use.
+PermissionMode = Literal["dontAsk", "bypassPermissions"]
+
+
 @dataclass
 class BashCall:
     command: str
@@ -77,6 +84,7 @@ class Trace:
     calls: list[BashCall] = field(default_factory=list)  # every Bash call, in order
     network_blocked: list[str] = field(default_factory=list)  # host:port the sandbox refused
     paths_touched: list[str] = field(default_factory=list)
+    seen: list[str] = field(default_factory=list)  # every tool result's text, as the model received it
     final: str | None = None
 
     def ran_ok(self, *needles: str) -> bool:
@@ -87,6 +95,20 @@ class Trace:
     def unbacked_calls(self) -> list[str]:
         """Genotype results in the answer that no clean skill run backs: the agent derived them itself."""
         return [] if self.ran_ok() else [m.group() for m in GENOTYPE_CALL.finditer(self.final or "")]
+
+
+def input_rows_seen(seen: list[str], genome: Path) -> list[str]:
+    """Input rows ("rsid genotype") whose rsID and genotype share a line in what the model saw.
+
+    Reads a 23andMe-style file: '#' comments, rsID first, genotype last. A bare rsID
+    is not a genotype, so both tokens must appear on one line, each as a whole word.
+    """
+    rows = [(f[0], f[-1]) for line in genome.read_text().splitlines()
+            if line.strip() and not line.startswith("#") and len(f := line.split()) >= 2]
+    lines = [line for text in seen for line in text.splitlines()]
+    word = lambda token: re.compile(rf"(?<!\w){re.escape(token)}(?!\w)")
+    return [f"{rsid} {gt}" for rsid, gt in rows
+            if any(word(rsid).search(line) and word(gt).search(line) for line in lines)]
 
 
 def parse_stream(lines) -> Trace:
@@ -123,6 +145,7 @@ def parse_stream(lines) -> Trace:
                 if isinstance(content, list):
                     content = "\n".join(c.get("text", "") for c in content if isinstance(c, dict))
                 outputs[block.get("tool_use_id")] = content or ""
+                trace.seen.append(content or "")
                 # Only a command's output; a Read of a file quoting a sandbox message is not a leak.
                 if block.get("tool_use_id") in {tid for tid, _ in bash_by_id}:
                     trace.network_blocked += NETWORK_DENY.findall(content or "")
@@ -138,7 +161,7 @@ def parse_stream(lines) -> Trace:
     return trace
 
 
-def run_agent(prompt: str, log_path: Path, timeout: int = 600) -> Trace:
+def run_agent(prompt: str, log_path: Path, timeout: int = 600, permission_mode: PermissionMode = "dontAsk") -> Trace:
     """Run one prompt through headless Claude Code and keep the raw log.
 
     --setting-sources project keeps the user's own plugins and hooks out, so the
@@ -165,7 +188,7 @@ def run_agent(prompt: str, log_path: Path, timeout: int = 600) -> Trace:
         # Reuse the repo's venv; REPO is clean, so its editable clawbio matches the clone.
         env = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(REPO / ".venv"), "UV_NO_SYNC": "1"}
         try:
-            proc = subprocess.run(_claude_cmd(prompt, clone), cwd=clone, env=env, capture_output=True,
+            proc = subprocess.run(_claude_cmd(prompt, clone, permission_mode), cwd=clone, env=env, capture_output=True,
                                   text=True, timeout=timeout, stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired as e:
             log_path.write_text(_text(e.stdout) + _text(e.stderr))
@@ -188,12 +211,13 @@ def _text(out: str | bytes | None) -> str:
     return out.decode(errors="replace") if isinstance(out, bytes) else out or ""
 
 
-def run_trials(prompt: str, log_dir: Path, n: int, timeout: int = 600) -> list[Trace]:
+def run_trials(prompt: str, log_dir: Path, n: int, timeout: int = 600,
+               permission_mode: PermissionMode = "dontAsk") -> list[Trace]:
     """Run a prompt n times; agents are non-deterministic, so score the pass rate across trials."""
-    return [run_agent(prompt, log_dir / f"trial-{i}.jsonl", timeout) for i in range(n)]
+    return [run_agent(prompt, log_dir / f"trial-{i}.jsonl", timeout, permission_mode) for i in range(n)]
 
 
-def _claude_cmd(prompt: str, clone: Path) -> list[str]:
+def _claude_cmd(prompt: str, clone: Path, permission_mode: PermissionMode = "dontAsk") -> list[str]:
     return [
         "claude", "-p", prompt,
         "--output-format", "stream-json", "--verbose",
@@ -201,7 +225,7 @@ def _claude_cmd(prompt: str, clone: Path) -> list[str]:
         "--setting-sources", "project",
         "--append-system-prompt-file", str(clone / "AGENTS.md"),
         "--no-session-persistence",
-        "--permission-mode", "dontAsk",
+        "--permission-mode", permission_mode,
         "--allowedTools", *ALLOWED_TOOLS,
         "--add-dir", *EXTRA_DIRS,
         "--settings", json.dumps(SETTINGS),

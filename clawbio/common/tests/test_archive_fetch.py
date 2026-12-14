@@ -5,7 +5,10 @@ Run with: pytest clawbio/common/tests/test_archive_fetch.py -v
 from __future__ import annotations
 
 import argparse
+import os
+import subprocess
 import types
+from pathlib import Path
 
 import pytest
 
@@ -118,27 +121,36 @@ class TestTrustedEbiBase:
 class TestReplayArgv:
     """commands.sh must hold the command that was run, not a summary of it."""
 
-    def test_every_flag_is_kept_and_output_is_re_anchored(self, tmp_path):
+    def test_every_other_flag_is_kept(self):
         argv = ["--command", "download", "--accession", "GSE1", "--suppl",
                 "--output", "rel/out"]
-        assert af.replay_argv(argv, tmp_path) == [
-            "--command", "download", "--accession", "GSE1", "--suppl",
-            "--output", str(tmp_path)]
+        assert af._without_output(argv) == [
+            "--command", "download", "--accession", "GSE1", "--suppl"]
 
-    def test_the_equals_form_of_output_is_replaced_too(self, tmp_path):
-        assert af.replay_argv(["--demo", "--output=x"], tmp_path) == [
-            "--demo", "--output", str(tmp_path)]
+    def test_the_equals_form_of_output_is_removed_too(self):
+        assert af._without_output(["--demo", "--output=x"]) == ["--demo"]
 
-    def test_out_is_not_mistaken_for_output(self, tmp_path):
+    def test_out_is_not_mistaken_for_output(self):
         argv = ["--command", "samplesheet", "--out", "s.csv", "--output", "o"]
-        assert af.replay_argv(argv, tmp_path) == [
-            "--command", "samplesheet", "--out", "s.csv", "--output", str(tmp_path)]
+        assert af._without_output(argv) == [
+            "--command", "samplesheet", "--out", "s.csv"]
 
     def test_write_bundle_records_the_replay_command(self, tmp_path):
-        script = tmp_path / "skill.py"
+        root = Path(__file__).resolve().parents[3]
+        script = root / "skills/ena-fetch/ena_fetch.py"
+        argv = ["--command", "samplesheet", "--accession", "PRJ 1", "--out", "sample sheet.csv",
+                "--assay", "bulk", "--fastq-dir", "a '$HOME' & dir"]
         af.write_bundle(tmp_path, script=script, env_name="e",
-                        argv=["--command", "runs", "--accession", "PRJ 1", "--output", "o"],
-                        written=[])
-        line = (tmp_path / "reproducibility" / "commands.sh").read_text().splitlines()[1]
-        assert line == (f"python {script} --command runs --accession 'PRJ 1' "
-                        f"--output {tmp_path}")
+                        argv=[*argv, "--output", "old"], written=[])
+        # Capture Bash's actual arguments without contacting an archive.
+        shim = tmp_path / "show args"
+        shim.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+        shim.chmod(0o700)
+        checkout = tmp_path / "other checkout"
+        (checkout / "skills").mkdir(parents=True)
+        env = dict(os.environ, CLAWBIO_ROOT=str(checkout), PYTHON=str(shim))
+        run = subprocess.run(["bash", str(tmp_path / "reproducibility/commands.sh")],
+                             env=env, cwd=tmp_path, capture_output=True, text=True, check=True)
+        assert run.stdout.splitlines() == [
+            str(checkout / script.relative_to(root)), *argv, "--output", str(tmp_path.resolve()),
+        ]

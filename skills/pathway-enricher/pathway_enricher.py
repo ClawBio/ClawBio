@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import logging
 import sys
@@ -515,31 +516,15 @@ def save_tables(
     database_keys: list[str],
     tables_dir: Path,
 ) -> None:
-    """Write per-library CSV files."""
-    if not HAS_VIZ:
-        # Write minimal CSVs without pandas
-        for key in database_keys:
-            rows = all_results.get(key, [])
-            out = tables_dir / f"{key}_enrichment.csv"
-            with out.open("w") as fh:
-                fh.write("rank,term,pvalue,adj_pvalue,zscore,combined_score,gene_count,genes\n")
-                for r in rows:
-                    genes_str = "|".join(r["genes"])
-                    fh.write(
-                        f"{r['rank']},{r['term']!r},{r['pvalue']},{r['adj_pvalue']},"
-                        f"{r['zscore']},{r['combined_score']},{r['gene_count']},{genes_str!r}\n"
-                    )
-        return
-
+    """Write per-library CSV files, independently of visualization dependencies."""
+    fields = ["rank", "term", "pvalue", "zscore", "combined_score", "genes", "adj_pvalue", "gene_count"]
     for key in database_keys:
-        rows = all_results.get(key, [])
         out = tables_dir / f"{key}_enrichment.csv"
-        if not rows:
-            pd.DataFrame().to_csv(out, index=False)
-            continue
-        df = pd.DataFrame(rows)
-        df["genes"] = df["genes"].apply(lambda g: "|".join(g))
-        df.to_csv(out, index=False)
+        with out.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fields)
+            writer.writeheader()
+            for row in all_results.get(key, []):
+                writer.writerow({**row, "genes": "|".join(row["genes"])})
         logger.info("Saved table → %s", out)
 
 
@@ -715,8 +700,8 @@ def main(argv: list[str] | None = None) -> int:
             repro_cmd = ReproCommand(
                 script_path=skill_script,
                 args=[
-                    "--input", input_arg,
-                    "--output", str(output_dir),
+                    *(["--demo"] if args.demo else ["--input", ReproPath(args.input.resolve(), anchor="repo_root")]),
+                    "--output", ReproPath(output_dir, anchor="output_dir"),
                     "--databases", *database_keys,
                 ],
                 comment="Pathway Enricher reproducibility command",

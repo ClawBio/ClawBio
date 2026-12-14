@@ -1246,7 +1246,10 @@ def call_diplotype(gene, pgx_snps):
             return f"{gdef['ref']}/{gdef['ref']}"
         return f"{gdef['ref']}/{gdef['ref']} ({len(tested)}/{len(gene_rsids)} SNPs tested)"
 
-    detected.sort(key=lambda v: (0 if v["effect"] == "no_function" else 1))
+    # no_function first; normal_function (e.g. CYP2D6 *2 / rs16947) last. Decreased-function
+    # alleles such as CYP2D6 *10 and *41 sit on a *2 backbone, so the *2 marker is also present
+    # and must not take a chromosome copy ahead of them.
+    detected.sort(key=lambda v: {"no_function": 0, "normal_function": 2}.get(v["effect"], 1))
 
     # Phase ambiguity detection: if 2+ heterozygous (copies==1) variants are
     # detected and at least one has no_function effect, the cis/trans phase

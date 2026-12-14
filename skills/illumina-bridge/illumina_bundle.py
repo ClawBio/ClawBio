@@ -66,7 +66,8 @@ def _resolve_artifact(
     label: str,
 ) -> Path:
     if override:
-        path = Path(override).expanduser().resolve()
+        # Discovery and replay must parse linked files under the same filename.
+        path = Path(override).expanduser().absolute()
         if not path.exists() or not path.is_file():
             raise FileNotFoundError(f"{label} override not found: {path}")
         return path
@@ -438,6 +439,10 @@ def parse_qc_metrics(qc_path: str | Path) -> dict[str, Any]:
 
     qc_path = Path(qc_path)
     suffix = qc_path.suffix.lower()
+    if qc_path.is_symlink():
+        target_suffix = qc_path.resolve().suffix.lower()
+        if target_suffix in {".json", ".csv", ".tsv"}:
+            suffix = target_suffix
 
     if suffix == ".json":
         try:
