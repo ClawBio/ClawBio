@@ -40,7 +40,6 @@ import argparse
 import csv
 import json
 import math
-import shlex
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -59,9 +58,12 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from clawbio.common.report import skill_version  # noqa: E402
 from clawbio.common.reproducibility import (  # noqa: E402
+    ReproCommand,
+    ReproPath,
     write_checksums,
     write_commands_sh,
     write_environment_yml,
+    write_portable_commands_sh,
 )
 from coloc_abf_math import (  # noqa: E402
     DEFAULT_P1,
@@ -72,6 +74,7 @@ from coloc_abf_math import (  # noqa: E402
     ColocError,
     aligned_log_abf,
     coloc_sensitivity,
+    estimate_sdy,
     format_prior_change,
     run_coloc_abf,
 )
@@ -93,6 +96,11 @@ EXCLUDED_INVALID_SE = "non_positive_or_non_finite_se"
 EXCLUDED_MISSING_ALLELES = "missing_chromosome_position_or_alleles"
 EXCLUDED_DUPLICATE_ROW = "duplicate_row_same_statistics"
 EXCLUDED_NOT_SHARED = "variant_not_present_in_the_other_trait"
+
+# What a summary-statistics file writes for a value it does not have, compared
+# case-insensitively. One set, read the same way for a number, an allele, a
+# chromosome and an identifier: a missing allele or identifier names no variant.
+MISSING_VALUE_TOKENS = frozenset({"", "NA", "NAN", "NULL", "."})
 
 _REQUIRED_COLUMNS = ("variant_id", "chromosome", "position", "ref", "alt", "beta", "se")
 
@@ -174,18 +182,32 @@ def _canonical(column: str) -> str:
     return _ALIASES.get(c, c)
 
 
+def _present(value: str | None) -> bool:
+    """True when `value` is there, not absent or a missing-value token."""
+    return value is not None and str(value).strip().upper() not in MISSING_VALUE_TOKENS
+
+
 def _to_float(value: str | None) -> float | None:
-    if value is None:
+    if not _present(value):
         return None
     v = value.strip()
-    if v == "" or v.upper() in {"NA", "NAN", "NULL", "."}:
-        return None
     try:
         f = float(v)
     except ValueError:
         return None
     # "-nan" (C printf, PLINK) parses to NaN: a missing value, like "NA".
     return None if math.isnan(f) else f
+
+
+def _whole_number(value: str | None) -> int:
+    """A coordinate written as a whole number ("100", or "100.0"). A fraction is
+    refused rather than truncated, which would move the row onto another variant,
+    and so is a non-finite value."""
+    text = (value or "").strip()
+    f = float(text)
+    if not math.isfinite(f) or not f.is_integer():
+        raise ValueError(f"must be a finite whole number, got {text!r}")
+    return int(f)
 
 
 def load_regional_sumstats(path: str | Path) -> list[SumstatRow]:
@@ -229,9 +251,16 @@ def load_regional_sumstats(path: str | Path) -> list[SumstatRow]:
         if eaf is None:
             eaf = _to_float(row.get("maf"))
         try:
-            position = int(float(row["position"]))
+            position = _whole_number(row["position"])
         except (TypeError, ValueError) as exc:
             raise ColocInputError(f"{path} line {line_no}: bad position: {exc}") from exc
+        # N may be fractional (an effective sample size, which R accepts); it must
+        # be finite.
+        n = _to_float(row.get("n"))
+        if n is not None and not math.isfinite(n):
+            raise ColocInputError(
+                f"{path} line {line_no}: bad n: must be a finite number, "
+                f"got {row['n'].strip()!r}")
         rows.append(SumstatRow(
             variant_id=(row.get("variant_id") or "").strip(),
             chromosome=str(row.get("chromosome") or "").strip(),
@@ -242,7 +271,7 @@ def load_regional_sumstats(path: str | Path) -> list[SumstatRow]:
             se=_to_float(row.get("se")),
             p_value=_to_float(row.get("p_value")),
             eaf=eaf,
-            n=_to_float(row.get("n")),
+            n=n,
         ))
 
     if not rows:
@@ -284,22 +313,81 @@ def variants_in_file(rows: Sequence[SumstatRow]) -> int:
     identifier outright, where this runner drops or collapses those rows, so for
     such a file the count is this rule rather than R's.
     """
-    seen: set[tuple[str, str, int, frozenset[str]]] = set()
+    return len(_rows_as_r_reads_them(rows))
+
+
+def _rows_as_r_reads_them(rows: Sequence[SumstatRow], *,
+                          refuse_conflicts: bool = False) -> list[SumstatRow]:
+    """The rows of one file that R coloc would be handed: every row with a beta
+    and a standard error, an exact copy (same identifier, chromosome, position and
+    allele pair) taken once. With `refuse_conflicts` (the sdY estimate), two such
+    rows that disagree on a field the calculation reads stop the run, so the row
+    order cannot pick the estimate."""
+    seen: dict[tuple[str, str, int, frozenset[str]], SumstatRow] = {}
     for r in rows:
         if r.beta is None or r.se is None or math.isnan(r.beta) or math.isnan(r.se):
             continue
-        seen.add((
+        first = seen.setdefault((
             r.variant_id,
             r.chromosome.lower().removeprefix("chr"),
             r.position,
             frozenset({r.ref.upper(), r.alt.upper()}),
-        ))
-    return len(seen)
+        ), r)
+        differ = [f for f in _CALCULATION_FIELDS
+                  if refuse_conflicts and not _same_value(getattr(first, f), getattr(r, f))]
+        if differ:
+            raise ColocError(
+                f"variant {r.variant_id!r} at {r.chromosome}:{r.position} appears on two "
+                f"rows whose {', '.join(differ)} differ; the sdY estimate cannot choose "
+                "between them, so keep one row.")
+    return list(seen.values())
+
+
+def estimate_file_sdy(rows: Sequence[SumstatRow], n: float | None, label: str) -> float:
+    """Estimate a quantitative trait's sdY from one whole input file.
+
+    R coloc estimates an unsupplied sdY from each dataset as it is handed in
+    (`sdY.est` over that dataset's varbeta, MAF and N) and only then merges the
+    two traits, so the estimate reads every row of the file, not only the
+    variants the other trait shares. It reads the rows `variants_in_file`
+    counts. R refuses the whole dataset when any of them has a missing frequency
+    or one outside (0, 1), and so does this, rather than estimate from a subset.
+    `n` from the config applies to every row; without it each row needs its own.
+    """
+    kept = _rows_as_r_reads_them(rows, refuse_conflicts=True)
+    bad = [r.variant_id or r.identity for r in kept
+           if r.eaf is None or not 0.0 < r.eaf < 1.0]
+    if bad:
+        raise ColocError(
+            f"{label}: a quantitative trait without sdY needs an allele frequency "
+            f"strictly between 0 and 1 on every variant in its file so that sdY can be "
+            f"estimated, and {len(bad)} lack one (e.g. {bad[:3]}). Supply sdY in the "
+            "config instead, or the frequencies. (R coloc refuses the same file.)"
+        )
+    if n is None:
+        if any(r.n is None for r in kept):
+            raise ColocError(
+                f"{label}: a quantitative trait without sdY needs a sample size, "
+                "either as n in the config or as an n column with a value on every row."
+            )
+        n_arr: float | np.ndarray = np.asarray([r.n for r in kept], dtype=float)
+    else:
+        n_arr = float(n)
+    eaf = np.asarray([r.eaf for r in kept], dtype=float)
+    try:
+        return estimate_sdy(np.asarray([r.se for r in kept], dtype=float),
+                            np.minimum(eaf, 1.0 - eaf), n_arr)
+    except ColocError as exc:
+        raise ColocError(f"{label}: {exc}") from exc
 
 
 def _usable(row: SumstatRow) -> str | None:
-    """The exclusion reason for a row, or None when it can be used."""
-    if not (row.chromosome and row.ref and row.alt) or row.position <= 0:
+    """The exclusion reason for a row, or None when it can be used.
+
+    An allele written as a missing-value token ('.', 'NA') is absent: two rows at
+    one position with ref A and alt '.' are not shown to be the same variant.
+    """
+    if not all(_present(v) for v in (row.chromosome, row.ref, row.alt)) or row.position <= 0:
         return EXCLUDED_MISSING_ALLELES
     if row.beta is None or row.se is None:
         return EXCLUDED_MISSING_STATS
@@ -308,8 +396,11 @@ def _usable(row: SumstatRow) -> str | None:
     return None
 
 
-def _excluded_record(trait: str, row: SumstatRow, reason: str) -> dict[str, Any]:
+def _excluded_record(side: str, trait: str, row: SumstatRow, reason: str) -> dict[str, Any]:
+    """One excluded row. `side` ("trait1" or "trait2") names the file it came from;
+    `trait` is the user's label, which two traits may share."""
     return {
+        "side": side,
         "trait": trait,
         "variant_id": row.variant_id,
         "chromosome": row.chromosome,
@@ -320,37 +411,66 @@ def _excluded_record(trait: str, row: SumstatRow, reason: str) -> dict[str, Any]
     }
 
 
+# The fields of a row the calculation reads: beta and se for the Bayes factor,
+# frequency and N for an estimated sdY. Two copies of a variant must agree on all.
+_CALCULATION_FIELDS = ("beta", "se", "eaf", "n")
+
+
+def _refuse_conflicting_copies(trait: str, rows: Sequence[SumstatRow]) -> None:
+    """Stop the run when two rows for one variant disagree on a field the
+    calculation reads.
+
+    Keeping either copy would let the row order pick the answer (an estimated
+    sdY reads the frequency and N), so there is no row to keep. Exact copies
+    pass. Checked over the rows that can be paired (`_usable`): a row excluded for
+    a missing allele or statistic is recorded as excluded, as before, and the sdY
+    estimate checks its own rows (`_rows_as_r_reads_them`).
+    """
+    first: dict[str, SumstatRow] = {}
+    for row in rows:
+        if _usable(row) is not None:
+            continue
+        seen = first.setdefault(row.identity, row)
+        differ = [f for f in _CALCULATION_FIELDS
+                  if not _same_value(getattr(seen, f), getattr(row, f))]
+        if differ:
+            raise ColocError(
+                f"{trait}: variant {row.identity} appears on two rows whose "
+                f"{', '.join(differ)} differ (identifiers {seen.variant_id!r} and "
+                f"{row.variant_id!r}). coloc.abf needs one row per variant and cannot "
+                "choose between them, so keep one row, or split the rows by molecular "
+                "trait if they belong to different transcripts or splicing events."
+            )
+
+
+def _same_value(a: float | None, b: float | None) -> bool:
+    """Equal, with two missing values (None, or NaN) counted as equal."""
+    a_missing = a is None or math.isnan(a)
+    b_missing = b is None or math.isnan(b)
+    return a_missing and b_missing if (a_missing or b_missing) else a == b
+
+
 def _index_one_trait(
-    trait: str, rows: Sequence[SumstatRow], excluded: list[dict[str, Any]]
+    side: str, trait: str, rows: Sequence[SumstatRow], excluded: list[dict[str, Any]]
 ) -> dict[str, SumstatRow]:
     """Index one trait's rows by variant, recording every row that is dropped.
 
-    Two rows for one variant carrying the same statistics are a duplicated row,
-    so the second is dropped and recorded. Two rows for one variant whose
-    statistics differ cannot be reconciled here, so the run stops: picking one
-    would silently choose an answer.
+    Two rows for one variant that disagree stop the run first
+    (`_refuse_conflicting_copies`), so any further row for a variant already
+    indexed is an exact copy: it is dropped and recorded as a duplicated row.
     """
+    _refuse_conflicting_copies(trait, rows)
     by_variant: dict[str, SumstatRow] = {}
     for row in rows:
         reason = _usable(row)
         if reason is not None:
-            excluded.append(_excluded_record(trait, row, reason))
+            excluded.append(_excluded_record(side, trait, row, reason))
             continue
         key = row.identity
-        seen = by_variant.get(key)
-        if seen is None:
-            by_variant[key] = row
+        if key in by_variant:
+            excluded.append(_excluded_record(side, trait, row, EXCLUDED_DUPLICATE_ROW))
             continue
-        if (seen.beta, seen.se) == (row.beta, row.se):
-            excluded.append(_excluded_record(trait, row, EXCLUDED_DUPLICATE_ROW))
-            continue
-        raise ColocError(
-            f"{trait}: variant {key} appears on two rows whose beta or standard error "
-            f"differ (identifiers {seen.variant_id!r} and {row.variant_id!r}). "
-            "coloc.abf needs one row per variant and cannot choose between them, so "
-            "keep one row, or split the rows by molecular trait if they belong to "
-            "different transcripts or splicing events."
-        )
+        by_variant[key] = row
     return by_variant
 
 
@@ -368,20 +488,21 @@ def pair_region(
     partition what was read from each file.
     """
     excluded: list[dict[str, Any]] = []
-    by_variant1 = _index_one_trait(label1, rows1, excluded)
-    by_variant2 = _index_one_trait(label2, rows2, excluded)
+    by_variant1 = _index_one_trait("trait1", label1, rows1, excluded)
+    by_variant2 = _index_one_trait("trait2", label2, rows2, excluded)
 
     shared = [k for k in by_variant1 if k in by_variant2]
     for key, row in by_variant1.items():
         if key not in by_variant2:
-            excluded.append(_excluded_record(label1, row, EXCLUDED_NOT_SHARED))
+            excluded.append(_excluded_record("trait1", label1, row, EXCLUDED_NOT_SHARED))
     for key, row in by_variant2.items():
         if key not in by_variant1:
-            excluded.append(_excluded_record(label2, row, EXCLUDED_NOT_SHARED))
+            excluded.append(_excluded_record("trait2", label2, row, EXCLUDED_NOT_SHARED))
 
     # A variant keeps the identifier the first trait gave it, so the reported lead
     # comes back in the user's own terms; an identifier naming more than one
-    # variant falls back to the key, which names exactly one.
+    # variant, or a missing-value token naming none, falls back to the key, which
+    # names exactly one.
     id_counts: dict[str, int] = {}
     for key in by_variant1:
         vid = by_variant1[key].variant_id
@@ -389,10 +510,11 @@ def pair_region(
     display_ids = []
     for key in shared:
         vid = by_variant1[key].variant_id
-        display_ids.append(vid if vid and id_counts.get(vid) == 1 else key)
+        display_ids.append(vid if _present(vid) and id_counts.get(vid) == 1 else key)
 
-    for trait, n_read in ((label1, len(rows1)), (label2, len(rows2))):
-        n_excluded = sum(1 for e in excluded if e["trait"] == trait)
+    # Accounted by side, not by label: two traits may carry the same label.
+    for side, trait, n_read in (("trait1", label1, len(rows1)), ("trait2", label2, len(rows2))):
+        n_excluded = sum(1 for e in excluded if e["side"] == side)
         if len(shared) + n_excluded != n_read:
             raise ColocError(
                 f"{trait}: {len(shared)} shared plus {n_excluded} excluded does not "
@@ -421,8 +543,14 @@ def dataset_from_rows(
     label: str,
     sdY: float | None,
     n: float | None,
+    sdY_estimated: bool = False,
 ) -> ColocDataset:
-    """Build a dataset for the computation, folding EAF to MAF when sdY is absent."""
+    """Build a dataset for the computation, folding EAF to MAF when sdY is absent.
+
+    `run_pair` estimates an absent sdY from the whole file first and passes it in
+    with `sdY_estimated=True`; estimating here, from `rows` alone, is only right
+    when `rows` is the whole file.
+    """
     maf = None
     if trait_type == "quant" and sdY is None:
         eafs = [r.eaf for r in rows]
@@ -450,6 +578,7 @@ def dataset_from_rows(
         sdY=sdY,
         maf=maf,
         n=n,
+        sdY_estimated=sdY_estimated,
     )
 
 
@@ -523,10 +652,17 @@ def run_pair(
 ) -> dict[str, Any]:
     """Pair, colocalise, sweep p12, and return everything the writers need."""
     paired = pair_region(rows1, rows2, label1=label1, label2=label2)
+    # An unsupplied sdY comes from each whole file, before the merge, as in R.
+    est1 = trait1_type == "quant" and sdY1 is None
+    est2 = trait2_type == "quant" and sdY2 is None
+    if est1:
+        sdY1 = estimate_file_sdy(rows1, n1, label1)
+    if est2:
+        sdY2 = estimate_file_sdy(rows2, n2, label2)
     d1 = dataset_from_rows(paired.keys, paired.rows1, trait1_type,
-                           label=label1, sdY=sdY1, n=n1)
+                           label=label1, sdY=sdY1, n=n1, sdY_estimated=est1)
     d2 = dataset_from_rows(paired.keys, paired.rows2, trait2_type,
-                           label=label2, sdY=sdY2, n=n2)
+                           label=label2, sdY=sdY2, n=n2, sdY_estimated=est2)
 
     aligned = aligned_log_abf(d1, d2, n_full=(paired.n_counted1, paired.n_counted2))
     result = run_coloc_abf(d1, d2, p1=p1, p2=p2, p12=p12, aligned=aligned)
@@ -563,8 +699,15 @@ def hypothesis_labels(label1: str = "the first trait",
     }
 
 
-def write_outputs(run: dict[str, Any], output_dir: Path, invocation: str) -> dict[str, Path]:
-    """Write the report, the result, the tables, the figure and the bundle."""
+def write_outputs(run: dict[str, Any], output_dir: Path,
+                  invocation: ReproCommand | str) -> dict[str, Path]:
+    """Write the report, the result, the tables, the figure and the bundle.
+
+    `invocation` is the command written to reproducibility/commands.sh: a
+    `ReproCommand` (what the CLI passes) is rendered by ClawBio's portable
+    helper, so the replay finds the script and the inputs from any directory; a
+    plain string is written as given.
+    """
     output_dir = Path(output_dir)
     (output_dir / "tables").mkdir(parents=True, exist_ok=True)
     (output_dir / "figures").mkdir(parents=True, exist_ok=True)
@@ -593,9 +736,10 @@ def write_outputs(run: dict[str, Any], output_dir: Path, invocation: str) -> dic
     excluded_tsv = output_dir / "tables" / "excluded_variants.tsv"
     with excluded_tsv.open("w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, delimiter="\t", lineterminator="\n")
-        w.writerow(["trait", "variant_id", "chromosome", "position", "ref", "alt", "reason"])
+        w.writerow(["side", "trait", "variant_id", "chromosome", "position", "ref", "alt",
+                    "reason"])
         for rec in paired.excluded:
-            w.writerow([rec["trait"], rec["variant_id"], rec["chromosome"],
+            w.writerow([rec["side"], rec["trait"], rec["variant_id"], rec["chromosome"],
                         rec["position"], rec["ref"], rec["alt"], rec["reason"]])
 
     figure = _write_sensitivity_figure(sens, output_dir / "figures" / "sensitivity_p12.png",
@@ -657,7 +801,10 @@ def write_outputs(run: dict[str, Any], output_dir: Path, invocation: str) -> dic
     report_md = output_dir / "report.md"
     report_md.write_text(_render_report(run, payload), encoding="utf-8")
 
-    write_commands_sh(output_dir, invocation)
+    if isinstance(invocation, ReproCommand):
+        write_portable_commands_sh(output_dir.resolve(), invocation, repo_root=_PROJECT_ROOT)
+    else:
+        write_commands_sh(output_dir, invocation)
     write_environment_yml(
         output_dir,
         env_name="clawbio-coloc-abf-region-run",
@@ -819,7 +966,8 @@ def _load_config(path: Path) -> dict[str, Any]:
     return cfg
 
 
-def run_from_config(config_path: Path, output_dir: Path, invocation: str) -> dict[str, Any]:
+def run_from_config(config_path: Path, output_dir: Path,
+                    invocation: ReproCommand | str) -> dict[str, Any]:
     """Read a config, run the pair, write everything, and return the run."""
     cfg = _load_config(config_path)
     base = config_path.parent
@@ -852,6 +1000,25 @@ def available_demos() -> dict[str, Path]:
 
 
 DEFAULT_DEMO = "sort1_eqtl_x_ldl_gwas"
+
+
+def replay_command(demo: str | None, config_path: Path, output_dir: Path) -> ReproCommand:
+    """The command reproducibility/commands.sh replays.
+
+    The script is anchored at the repository root and the config resolved to
+    where it was found, so the replay works from any directory, including when
+    the script was run by absolute path from a data directory. The output is the
+    directory commands.sh sits in.
+    """
+    output_dir = Path(output_dir).resolve()
+    args: list[str | ReproPath] = (
+        ["--demo", demo] if demo is not None
+        else ["--input", ReproPath(Path(config_path).resolve(), anchor="repo_root")])
+    return ReproCommand(
+        script_path=_SKILL_DIR.relative_to(_PROJECT_ROOT) / Path(__file__).name,
+        args=[*args, "--output", ReproPath(output_dir, anchor="output_dir")],
+        comment=f"Reproduce this {SKILL_NAME} run",
+    )
 
 
 def headline(run: dict[str, Any]) -> str:
@@ -908,11 +1075,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.output is None:
         parser.error("--output is required")
 
-    invocation = shlex.join([
-        "python", f"skills/{_SKILL_DIR.name}/{Path(__file__).name}",
-        *(["--demo", args.demo] if args.demo is not None else ["--input", str(config_path)]),
-        "--output", str(args.output),
-    ])
+    invocation = replay_command(args.demo, config_path, args.output)
 
     try:
         run = run_from_config(config_path, args.output, invocation)

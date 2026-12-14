@@ -129,6 +129,9 @@ class ColocDataset:
     sdY: float | None = None
     maf: np.ndarray | None = None
     n: float | np.ndarray | None = None
+    # True when `sdY` was estimated by the caller (from a whole input file, before
+    # the two traits were paired) rather than measured; reported as estimated.
+    sdY_estimated: bool = False
 
     def __post_init__(self) -> None:
         beta = np.asarray(self.beta, dtype=float)
@@ -498,7 +501,7 @@ def _resolve_w(d: ColocDataset) -> tuple[float, float | None, bool]:
     if d.sdY is not None:
         if not math.isfinite(d.sdY) or d.sdY <= 0:
             raise ColocError(f"dataset {d.label!r}: sdY must be positive")
-        return prior_variance("quant", d.sdY), d.sdY, False
+        return prior_variance("quant", d.sdY), d.sdY, d.sdY_estimated
     if d.maf is not None and d.n is not None:
         sdy = estimate_sdy(d.se, d.maf, d.n)
         return prior_variance("quant", sdy), sdy, True

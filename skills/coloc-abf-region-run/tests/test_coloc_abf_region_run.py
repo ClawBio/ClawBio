@@ -125,6 +125,33 @@ class TestLoading:
         assert rows[0].beta is None
         assert rows[1].se is None
 
+    @pytest.mark.parametrize("position", ["100.9", "inf", "-inf", "nan", "1e400"])
+    def test_a_fractional_or_non_finite_position_is_an_input_error(self, tmp_path, position):
+        """int(float(position)) truncated 100.9 to 100, pairing it with the other
+        file's variant at 100, and 'inf' raised an uncaught OverflowError."""
+        path = _write_tsv(tmp_path / "a.tsv", [
+            _row("rs1", position, "A", "G", 0.1, 0.02),
+            _row("rs2", 200, "C", "T", 0.1, 0.02)])
+        with pytest.raises(skill.ColocInputError, match="line 2: bad position: must be a "
+                                                        "finite whole number"):
+            skill.load_regional_sumstats(path)
+
+    def test_a_whole_number_written_with_a_decimal_point_is_read(self, tmp_path):
+        path = _write_tsv(tmp_path / "a.tsv", [_row("rs1", "100.0", "A", "G", 0.1, 0.02)])
+        assert skill.load_regional_sumstats(path)[0].position == 100
+
+    @pytest.mark.parametrize("n", ["inf", "-inf"])
+    def test_a_non_finite_n_is_an_input_error(self, tmp_path, n):
+        path = _write_tsv(tmp_path / "a.tsv", [_row("rs1", 100, "A", "G", 0.1, 0.02, n=n)])
+        with pytest.raises(skill.ColocInputError, match="bad n: must be a finite number"):
+            skill.load_regional_sumstats(path)
+
+    def test_a_fractional_effective_n_is_kept(self, tmp_path):
+        """An effective N may be fractional, and R accepts it."""
+        path = _write_tsv(tmp_path / "a.tsv", [_row("rs1", 100, "A", "G", 0.1, 0.02,
+                                                    n=15234.6)])
+        assert skill.load_regional_sumstats(path)[0].n == 15234.6
+
     def test_a_missing_file_says_so(self, tmp_path):
         with pytest.raises(skill.ColocInputError, match="not found"):
             skill.load_regional_sumstats(tmp_path / "absent.tsv")
@@ -233,6 +260,26 @@ class TestPairing:
         assert any(e["reason"] == skill.EXCLUDED_MISSING_ALLELES
                    for e in paired.excluded)
 
+    @pytest.mark.parametrize("token", [".", "NA", "na", "NULL", "nan", ""])
+    def test_a_missing_allele_does_not_establish_a_shared_variant(self, tmp_path, token):
+        """Two rows at one position with ref A and alt '.' were paired as one variant
+        (PP.H4 0.9999999986 in the review). A real variant keeps the run alive."""
+        path = _write_tsv(tmp_path / "a.tsv", [
+            _row("v1", 100, "A", token, 0.18, 0.025),
+            _row("v2", 200, "A", "G", 0.0, 0.025)])
+        rows = skill.load_regional_sumstats(path)
+        run = skill.run_pair(rows, rows, trait1_type="quant", trait2_type="quant",
+                             label1="a", label2="b", sdY1=1.0, sdY2=1.0)
+        assert run["paired"].keys == ["1_200_A_G"]
+        assert [(e["variant_id"], e["reason"]) for e in run["paired"].excluded] == [
+            ("v1", skill.EXCLUDED_MISSING_ALLELES)] * 2
+
+    @pytest.mark.parametrize("token", [".", "NA"])
+    def test_a_missing_value_identifier_is_never_reported_as_the_lead(self, token):
+        """An identifier written '.' names no variant, so the lead is reported by key."""
+        rows = self._rows([(token, "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 500)])
+        assert skill.pair_region(rows, rows).display_ids == ["1_100_A_G"]
+
     def test_a_duplicated_row_is_dropped_and_recorded(self):
         """One variant written twice with the same numbers is a duplicated row."""
         left = self._rows([
@@ -252,6 +299,58 @@ class TestPairing:
         with pytest.raises(ColocError, match="cannot choose"):
             skill.pair_region(left, left[:1])
 
+    @pytest.mark.parametrize("second", [{"eaf": 0.4}, {"n": 2000}, {"se": 0.03}])
+    def test_copies_of_one_variant_that_disagree_on_any_field_used_stop_the_run(
+            self, second):
+        """Two copies with equal beta and se but a different frequency were one row,
+        and which copy won depended on the row order (PP.H4 0.519082 or 0.514354 in
+        the review)."""
+        import dataclasses
+        first = skill.SumstatRow("v2", "1", 200, "A", "G", 0.0, 0.025, None, 0.2, 1000)
+        left = [skill.SumstatRow("v1", "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 1000),
+                first, dataclasses.replace(first, **second)]
+        with pytest.raises(ColocError, match="cannot choose"):
+            skill.pair_region(left, left[:1])
+
+    @pytest.mark.parametrize("second", [{"eaf": 0.4}, {"n": 2000}])
+    def test_disagreeing_copies_of_an_excluded_row_stop_only_an_sdy_estimate(self, second):
+        """A row with a missing allele is excluded, not paired, so its copies do not stop
+        the pairing; the sdY estimate still reads them, and there they must agree."""
+        import dataclasses
+        first = skill.SumstatRow("v2", "1", 200, "A", ".", 0.0, 0.025, None, 0.2, 1000)
+        left = [skill.SumstatRow("v1", "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 1000),
+                skill.SumstatRow("v3", "1", 300, "A", "G", 0.0, 0.02, None, 0.3, 1000),
+                first, dataclasses.replace(first, **second)]
+        right = left[:2]
+        kw = dict(trait1_type="quant", trait2_type="quant", label1="a", label2="b", sdY2=1.0)
+        assert skill.run_pair(left, right, sdY1=1.0, **kw)["result"].n_snps == 2
+        with pytest.raises(ColocError, match="cannot choose"):
+            skill.run_pair(left, right, n1=1000, **kw)
+
+    def test_rows_with_a_missing_allele_and_different_ids_still_run(self):
+        """The review of this fix: rs1 and rs2 at 1:100 with an empty alternate allele
+        and different betas used to be excluded and the run went ahead (R accepts the
+        same data); the conflict check must not stop it."""
+        left = [skill.SumstatRow("rs1", "1", 100, "A", "", 0.1, 0.02, None, 0.3, 1000),
+                skill.SumstatRow("rs2", "1", 100, "A", "", 0.2, 0.03, None, 0.3, 1000),
+                skill.SumstatRow("s2", "1", 200, "A", "G", 0.18, 0.025, None, 0.3, 1000)]
+        right = [left[2]]
+        run = skill.run_pair(left, right, trait1_type="quant", trait2_type="quant",
+                             label1="a", label2="b", sdY1=1.0, sdY2=1.0)
+        assert run["result"].n_snps == 1
+
+    def test_exact_copies_collapse_whichever_comes_first(self):
+        import dataclasses
+        a = skill.SumstatRow("v2", "1", 200, "A", "G", 0.0, 0.025, None, 0.2, 1000)
+        b = dataclasses.replace(a, variant_id="v2_again")
+        left = [skill.SumstatRow("v1", "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 1000)]
+        right = [left[0], dataclasses.replace(a, beta=0.0)]
+        kw = dict(trait1_type="quant", trait2_type="quant", label1="a", label2="b",
+                  sdY2=1.0, n1=1000)
+        pp = [skill.run_pair(left + order, right, **kw)["result"].pp
+              for order in ([a, b], [b, a])]
+        assert pp[0] == pp[1]
+
     def test_kept_and_excluded_account_for_every_row_read(self):
         left = self._rows([
             ("rs1", "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 500),
@@ -267,6 +366,23 @@ class TestPairing:
         for trait, n_read in (("trait1", 4), ("trait2", 2)):
             n_excluded = sum(1 for e in paired.excluded if e["trait"] == trait)
             assert len(paired.keys) + n_excluded == n_read
+
+    def test_two_traits_with_one_label_and_an_excluded_row_still_run(self, tmp_path):
+        """Accounting grouped by label merged the two traits' exclusions when the
+        labels matched, and the run stopped on a pairing-accounting error."""
+        left = self._rows([
+            ("rs1", "1", 100, "A", "G", 0.1, 0.02, None, 0.3, 500),
+            ("rs_left_only", "1", 300, "A", "G", 0.1, 0.02, None, 0.3, 500),
+        ])
+        right = left[:1]
+        run = skill.run_pair(left, right, trait1_type="quant", trait2_type="quant",
+                             label1="LDL", label2="LDL", sdY1=1.0, sdY2=1.0)
+        assert [(e["side"], e["trait"], e["variant_id"]) for e in run["paired"].excluded] == [
+            ("trait1", "LDL", "rs_left_only")]
+        skill.write_outputs(run, tmp_path, "test")
+        with (tmp_path / "tables" / "excluded_variants.tsv").open(newline="") as fh:
+            table = list(csv.DictReader(fh, delimiter="\t"))
+        assert [(r["side"], r["variant_id"]) for r in table] == [("trait1", "rs_left_only")]
 
     def test_a_multi_allelic_site_under_one_rsid_is_two_variants_and_keeps_pairing(self):
         """One rsID, two alleles: the alleles decide, and the key is reported.
@@ -359,6 +475,56 @@ class TestRunPair:
         with pytest.raises(ColocError, match="allele frequency"):
             skill.run_pair(left, right, trait1_type="quant", trait2_type="quant",
                            label1="expression", label2="a trait", sdY2=1.0, n1=500)
+
+
+_UNEQUAL = Path(__file__).parent / "fixtures" / "unequal_sets_sdy"
+_UNEQUAL_R = json.loads((_UNEQUAL / "r_reference.json").read_text())
+
+
+class TestSdyFromTheWholeFile:
+    """An unsupplied sdY is estimated from each whole file, before the two traits
+    are paired, as R coloc does; the numbers come from a real R run
+    (capture_r_reference_unequal_sets.R), not from a fixture that supplies sdY."""
+
+    def test_sdy_and_posteriors_match_r_on_unequal_variant_sets(self, tmp_path):
+        run = skill.run_from_config(_UNEQUAL / "config.yaml", tmp_path, "test")
+        result = run["result"]
+        assert result.n_snps == _UNEQUAL_R["nsnps"]
+        assert result.sdy_estimated == {"trait1": True, "trait2": True}
+        for side in ("trait1", "trait2"):
+            assert result.sdy_used[side] == pytest.approx(_UNEQUAL_R["sdY"][side], rel=1e-9)
+        for h, v in _UNEQUAL_R["pp"].items():
+            assert result.pp[h] == pytest.approx(v, rel=1e-6, abs=1e-12), h
+
+    def test_the_review_three_variant_example_matches_r(self, tmp_path):
+        """Trait 1 has three variants and no sdY, trait 2 two of them and sdY 1.
+        Estimating over the two shared rows gave sdY 0.409878 and PP.H4 0.517234."""
+        t1 = _write_tsv(tmp_path / "t1.tsv", [
+            _row(f"s{p}", p, "A", "G", b, s, eaf=0.3, n=1000)
+            for p, b, s in ((1, 0.056, 0.02), (2, 0, 0.02), (3, 0, 0.005))])
+        t2 = _write_tsv(tmp_path / "t2.tsv", [
+            _row(f"s{p}", p, "A", "G", b, 0.025) for p, b in ((1, 0.18), (2, 0))])
+        run = skill.run_pair(skill.load_regional_sumstats(t1), skill.load_regional_sumstats(t2),
+                             trait1_type="quant", trait2_type="quant",
+                             label1="trait 1", label2="trait 2", sdY2=1.0)
+        ref = _UNEQUAL_R["review_example"]
+        assert run["result"].sdy_used["trait1"] == pytest.approx(ref["sdY_trait1"], rel=1e-9)
+        assert run["result"].pp["PP.H4"] == pytest.approx(ref["PP.H4"], rel=1e-6)
+
+    @pytest.mark.parametrize("eaf", ["NA", "0", "1", "1.2"])
+    def test_a_bad_frequency_anywhere_in_the_file_refuses_the_estimate(self, tmp_path, eaf):
+        """R refuses the whole dataset ('MAF contains missing values', 'MAF should be
+        a numeric, strictly >0 & <1'), even on a row the other trait does not share."""
+        t1 = _write_tsv(tmp_path / "t1.tsv", [
+            _row("s1", 1, "A", "G", 0.056, 0.02, n=1000),
+            _row("s2", 2, "A", "G", 0, 0.02, n=1000),
+            _row("s3", 3, "A", "G", 0, 0.005, eaf=eaf, n=1000)])
+        t2 = _write_tsv(tmp_path / "t2.tsv", [
+            _row(f"s{p}", p, "A", "G", b, 0.025) for p, b in ((1, 0.18), (2, 0))])
+        with pytest.raises(ColocError, match="allele frequency strictly between 0 and 1"):
+            skill.run_pair(skill.load_regional_sumstats(t1), skill.load_regional_sumstats(t2),
+                           trait1_type="quant", trait2_type="quant",
+                           label1="trait 1", label2="trait 2", sdY2=1.0)
 
 
 # ---------------------------------------------------------------------------
@@ -468,6 +634,77 @@ class TestCli:
         payload = json.loads((out / "result.json").read_text())
         assert payload["sensitivity"]["rule"] == "PP.H4 >= 0.999"
 
+    @pytest.mark.parametrize("position", ["100.9", "inf"])
+    def test_a_malformed_position_stops_the_run_rather_than_pairing(self, tmp_path,
+                                                                    position, capsys):
+        """100.9 used to be paired with the other file's variant at 100."""
+        _write_tsv(tmp_path / "t1.tsv", [_row("rs1", position, "A", "G", 0.18, 0.025),
+                                         _row("rs2", 200, "C", "T", 0.0, 0.025)])
+        _write_tsv(tmp_path / "t2.tsv", [_row("rs1", 100, "A", "G", 0.18, 0.025),
+                                         _row("rs2", 200, "C", "T", 0.0, 0.025)])
+        config = tmp_path / "c.json"
+        config.write_text(json.dumps({
+            "trait1": {"sumstats": "t1.tsv", "trait_type": "quant", "sdY": 1.0},
+            "trait2": {"sumstats": "t2.tsv", "trait_type": "quant", "sdY": 1.0},
+        }), encoding="utf-8")
+        assert skill.main(["--input", str(config), "--output", str(tmp_path / "o")]) == 2
+        assert "bad position" in capsys.readouterr().err
+        assert not (tmp_path / "o" / "result.json").exists()
+
+    @pytest.mark.parametrize("replay_from", ["data", "elsewhere", "checkout"])
+    def test_the_replay_command_reproduces_a_run_started_outside_the_checkout(
+            self, tmp_path, replay_from):
+        """Run the script by absolute path from a data directory with relative
+        paths, then run the written commands.sh from the data directory, from an
+        unrelated directory and from the checkout. The replay used to name the
+        script relative to the checkout and the inputs relative to the data
+        directory, so no directory satisfied both."""
+        import os
+        import shutil
+        data = tmp_path / "data"
+        data.mkdir()
+        demo = SKILL_DIR / "examples"
+        shutil.copytree(demo / "sumstats", data / "sumstats")
+        shutil.copy(demo / "sort1_eqtl_x_ldl_gwas.yaml", data / "config.yaml")
+        # This interpreter under both names a replay may call, so a failure is
+        # about paths, not about which interpreter is installed.
+        bin_dir = tmp_path / "bin"
+        bin_dir.mkdir()
+        for name in ("python", "python3"):
+            shim = bin_dir / name
+            shim.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding="utf-8")
+            shim.chmod(0o755)
+        env = {**os.environ, "PYTHON": sys.executable,
+               "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}
+        first = subprocess.run(
+            [sys.executable, str(SCRIPT), "--input", "config.yaml", "--output", "out"],
+            cwd=data, capture_output=True, text=True, env=env)
+        assert first.returncode == 0, first.stderr
+        original = tmp_path / "original"
+        shutil.copytree(data / "out", original)
+        # Replay from a moved copy holding only its reproducibility bundle, so every
+        # output found afterwards was written by the replay.
+        moved = tmp_path / "moved"
+        shutil.copytree(data / "out" / "reproducibility", moved / "reproducibility")
+        shutil.rmtree(data / "out")
+
+        cwd = {"data": data, "elsewhere": tmp_path / "elsewhere",
+               "checkout": SKILL_DIR.parents[1]}[replay_from]
+        cwd.mkdir(exist_ok=True)
+        replay = subprocess.run(["bash", str(moved / "reproducibility" / "commands.sh")],
+                                cwd=cwd, capture_output=True, text=True, env=env)
+        assert replay.returncode == 0, replay.stderr
+        # commands.sh writes into the output directory it sits in.
+        for table in ("posteriors.tsv", "sensitivity_p12.tsv", "excluded_variants.tsv"):
+            assert (moved / "tables" / table).read_bytes() == \
+                (original / "tables" / table).read_bytes(), table
+        replayed, first_result = (json.loads((d / "result.json").read_text())
+                                  for d in (moved, original))
+        replayed.pop("generated_utc")
+        first_result.pop("generated_utc")
+        assert replayed == first_result
+        assert not (data / "out").exists()
+
     def test_neither_input_nor_demo_is_an_argument_error(self):
         with pytest.raises(SystemExit):
             skill.main(["--output", "/tmp/whatever"])
@@ -570,7 +807,7 @@ class TestOutputContract:
         skill.main(["--demo", "--output", str(tmp_path)])
         text = (tmp_path / "tables" / "excluded_variants.tsv").read_text()
         assert text.splitlines()[0].split("\t") == [
-            "trait", "variant_id", "chromosome", "position", "ref", "alt", "reason"]
+            "side", "trait", "variant_id", "chromosome", "position", "ref", "alt", "reason"]
 
     def test_every_excluded_row_reaches_the_table(self, tmp_path):
         """A dropped variant is a row with a reason, not a number in a log."""

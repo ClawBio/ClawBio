@@ -13,7 +13,7 @@ description: |
 license: MIT
 metadata:
   author: Aviv Madar
-  version: 0.1.0
+  version: 0.1.1
   domain: statistical-genetics
   tags:
     - colocalisation
@@ -148,8 +148,9 @@ evidence favours one shared causal variant or two different ones.
   the candidate shared variant, and a statement of whether the call survives the
   prior it is most sensitive to.
 - **Why ClawBio**: the arithmetic is written from Wakefield 2009 and
-  Giambartolomei 2014, it is pinned against R coloc's own output on four frozen
-  examples, and every claim it refuses to make is in the report.
+  Giambartolomei 2014, it is pinned against R coloc's own output on five frozen
+  examples (one with sdY estimated from unequal variant sets), and every claim it
+  refuses to make is in the report.
 
 ## Core Capabilities
 
@@ -201,16 +202,24 @@ give `beta` as log odds.
 
 1. **Read** both summary-statistics files, mapping header aliases to canonical
    columns. Prescriptive: a file missing a required column stops the run and the
-   error names the column.
+   error names the column, and so does a position that is not a finite whole
+   number (`100.0` is read as 100; `100.9`, `inf` and `nan` are refused, never
+   truncated) or an `n` that is not finite. `n` may be fractional, as an
+   effective sample size is.
 2. **Pair** the variants on chromosome, position and the allele pair, never on
    the identifier alone. Prescriptive: one variant written in either allele order
    is one variant; two alleles at one position are two variants.
 3. **Account** for every row that will not be used: missing or degenerate
    statistics, no alleles, a duplicated row, or a variant the other trait did not
-   measure. Each one is written out with its reason.
+   measure. Each one is written out with its reason. Prescriptive: a missing-value
+   token (empty, `NA`, `NAN`, `NULL` or `.`, any case) is not an allele and not an
+   identifier, so it never makes two rows one variant.
 4. **Resolve** each trait's prior effect variance: `(0.15 sdY)^2` for a
    quantitative trait, `0.2^2` for a case-control trait, estimating sdY when it
-   was not supplied.
+   was not supplied. Prescriptive: the estimate reads each trait's whole file,
+   before pairing, as R coloc does. A file with a missing allele frequency or one
+   outside (0, 1), or a standard error that is not positive, on any row it reads
+   is refused, as R refuses it, and so is a variant whose rows disagree there.
 5. **Compute** each trait's per-variant approximate Bayes factor and combine them
    into PP.H0 to PP.H4 at the configured priors, lowered on a large region as R
    coloc lowers them. Prescriptive: when a prior is lowered, the report says so.
@@ -275,7 +284,9 @@ fixed seed; a test regenerates them and requires a byte-for-byte match.
    `lABF = 0.5 (log(1-r) + r z^2)`.
 2. **sdY estimation** when a quantitative trait does not supply it.
    `2 N MAF (1-MAF)` is linear in `1/Var(beta)` through the origin with slope
-   `sdY^2`, so sdY is the square root of the least-squares slope.
+   `sdY^2`, so sdY is the square root of the least-squares slope. It is fitted
+   over every row of the trait's own file, not only the variants the two traits
+   share, because R coloc estimates it before merging the datasets.
 3. **Posterior combine** (Giambartolomei 2014) over the variants both traits
    measured, with `logsum` the log-sum-exp:
    `lH1 = log(p1) + logsum(l1)`; `lH2 = log(p2) + logsum(l2)`;
@@ -379,9 +390,9 @@ output_directory/
 ├── tables/
 │   ├── posteriors.tsv             # The five posteriors with their meanings
 │   ├── sensitivity_p12.tsv        # One row per swept p12
-│   └── excluded_variants.tsv      # Every variant that did not reach the computation
+│   └── excluded_variants.tsv      # Every variant that did not reach the computation: side (trait1 or trait2), label, reason
 └── reproducibility/
-    ├── commands.sh                # The command that reproduces this run
+    ├── commands.sh                # Reproduces this run into this directory; replays from any working directory
     ├── environment.yml            # Conda environment for the skill
     └── checksums.sha256           # SHA-256 of the outputs, relative to output_directory
 ```
@@ -392,6 +403,9 @@ output_directory/
 - `numpy` >= 2.0; the per-variant arithmetic
 - `matplotlib` >= 3.7; the sensitivity figure
 - `pyyaml` >= 6.0; reading the config
+
+**Tests only**: `hypothesis`, for the property tests; it is in ClawBio's `dev`
+dependency group.
 
 **Not a dependency**: the R `coloc` package, an offline reference only (Safety).
 
@@ -437,9 +451,10 @@ output_directory/
 
 - **Expecting a pairwise judgement from one file of many traits**: a table with
   several transcripts, splicing events or molecular traits of one gene repeats
-  each variant, once per trait. Two rows for one variant whose statistics differ
-  stop the run rather than being silently reduced to one, because there is no
-  basis for choosing. Split the rows by molecular trait and colocalise each
+  each variant, once per trait. Two rows for one variant that differ in beta,
+  standard error, allele frequency or sample size stop the run rather than being
+  silently reduced to one, because there is no basis for choosing and the row
+  order would otherwise pick the answer. Exact copies are collapsed. Split the rows by molecular trait and colocalise each
   against the GWAS.
 
 ## Safety
@@ -449,7 +464,7 @@ output_directory/
 - **Licence boundary**: the R `coloc` package is GPL and ClawBio is MIT, so it is
   never installed, imported, vendored or invoked. The arithmetic is a clean-room
   implementation from Wakefield 2009 and Giambartolomei 2014; the large-region
-  prior adjustment is matched to R's behaviour. The two `tests/capture_r_reference*.R`
+  prior adjustment is matched to R's behaviour. The `tests/capture_r_reference*.R`
   scripts let anyone re-derive the reference numbers in an environment of their
   own; the test suite does not run them.
 - **Disclaimer**: every report carries the ClawBio medical disclaimer.
