@@ -79,7 +79,7 @@ This is the full audited surface; see the skill's own CLI Reference section for 
 | `--bowtie2_dpad` | integer | `15` | Bowtie2 `--dpad` padding around DP table. |
 | `--bowtie2_rdg` | string | `5,3` | Bowtie2 `--rdg` read gap penalties as `open,extend`. |
 | `--bowtie2_rfg` | string | `5,3` | Bowtie2 `--rfg` reference gap penalties as `open,extend`. |
-| `--bowtie2_softclip` | boolean | `False` | Enable Bowtie2 local alignment mode (`--local`). |
+| `--bowtie2_softclip` | boolean | `False` | Add Bowtie2's local-mode match bonus (`--ma`), plus `--local` when `--bowtie2_preset` is empty; the default preset is already local. |
 | `--bowtie2_ma` | integer | `2` | Bowtie2 `--ma` match bonus used with `--local`. |
 | `--bowtie2_dovetail` | boolean | `True` | Allow dovetailing mates (`--dovetail`). |
 | `--markdup` | boolean | `False` | Run SAMtools markdup deduplication on non-UMI libraries. Off by default: position-based duplicate removal is not valid for chemical-probing libraries without UMIs, where reads sharing a 5' start are independent RT events rather than PCR duplicates. UMI libraries are always deduplicated via UMI-tools. |
@@ -105,7 +105,7 @@ This is the full audited surface; see the skill's own CLI Reference section for 
 | `--rfcount_mask_file` | string | `—` | Path to rf-count mask file (`--mask-file`). |
 | `--rfcount_primary_only` | boolean | `False` | Use only primary alignments in rf-count (`--primary-only`). |
 | `--rfcount_discard_clipped_reads` | boolean | `False` | Discard reads with excessive 5' or 3' end clipping in rf-count / rf-count-genome (`--discard-clipped-reads`). |
-| `--rfcount_map_max_coverage` | integer | `—` | In mutation mode (`-m`), downsample reads in rf-count (`--max-coverage`) towards this mean coverage. Unset means off; leave it unset for small RNAs. Ignored with `--count_genome true`. |
+| `--rfcount_map_max_coverage` | integer | `—` | In mutation mode (`-m`), downsample reads in rf-count (`--max-coverage`) so that each transcript's mean per-base coverage is at most this value (minimum 1000). Unset means off; leave it unset for small RNAs. Ignored with `--count_genome true`. |
 | `--rfcount_paired_only` | boolean | `False` | For paired-end samples, use only reads with both mates mapped (`--paired-only`). |
 | `--rfcount_properly_paired` | boolean | `False` | For paired-end samples, use only properly paired reads (`--properly-paired`). |
 | `--rfcount_map_sort_by_read_name` | boolean | `True` | In mutation mode (`-m`), pre-sort paired-end reads by read name (`--sort-by-read-name`). No effect on single-end data. |
@@ -129,7 +129,7 @@ This is the full audited surface; see the skill's own CLI Reference section for 
 | `--rfnorm_ignore_lower_than_untreated` | boolean | `False` | Set reactivities lower than untreated to zero for Ding or Siegfried scoring (`--ignore-lower-than-untreated`). |
 | `--rfnorm_mean_coverage` | number | `0` | Discard transcripts with mean coverage below this threshold (`--mean-coverage`). |
 | `--rfnorm_median_coverage` | number | `0` | Discard transcripts with median coverage below this threshold (`--median-coverage`). |
-| `--rfnorm_nan` |  | `—` | Positions with read coverage below this threshold are reported as NaN (`--nan`). Auto: 1000 for MaP, 50 for RT-stop. Set to 0 to disable NaN masking. |
+| `--rfnorm_nan` | integer | `—` | Positions with read coverage below this threshold are reported as NaN (`--nan`). Auto: 1000 for MaP, 50 for RT-stop. Set to 0 to disable NaN masking. |
 | `--rfnorm_prefilter_min_coverage` | integer | `1` | `--count_genome true` only: after rf-rctools extract, keep transcripts with at least one position at this coverage or higher before rf-norm. Set to 0 to keep the full annotation RC. |
 | `--rfnorm_img` | boolean | `False` | Generate per-transcript reactivity plots with R in rf-norm (`--img`). Off by default, as they are slow on large transcriptomes. |
 | `--rffold_img` | boolean | `False` | Generate ViennaRNA RNAplot structure diagrams via rf-fold (`-g`). Disabled by default; slow on large transcriptomes. R2DT template-based diagrams are drawn unless `--skip_r2dt` is set. |
