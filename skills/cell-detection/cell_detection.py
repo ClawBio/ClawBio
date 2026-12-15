@@ -148,10 +148,64 @@ def _finalize_loaded_array(arr: np.ndarray, axes: str, path: str, z_projection: 
     return None
 
 
-def load_image(path: str, z_projection: str = "max") -> tuple[np.ndarray, int]:
+# Default pixel budget (Y x X) for picking an OME-Zarr resolution level:
+# the first level at or under it is loaded, so a whole-slide pyramid loads a
+# downsampled level instead of the full-resolution image.
+OME_ZARR_MAX_PIXELS = 4096 * 4096
+
+# Axis letters for OME-Zarr axes whose name is not a single letter.
+_OME_AXIS_TYPES = {"channel": "C", "time": "T"}
+
+
+def _ome_axis_letter(axis: dict | str) -> str:
+    if isinstance(axis, str):  # OME-Zarr 0.3 lists axis names only
+        return axis.upper()
+    name = str(axis.get("name", ""))
+    if len(name) == 1:
+        return name.upper()
+    letter = _OME_AXIS_TYPES.get(str(axis.get("type", "")))
+    if letter is None:
+        raise ValueError(f"Unsupported OME-Zarr axis {axis}")
+    return letter
+
+
+def _load_ome_zarr(path: Path, level: int | None) -> tuple[np.ndarray, str]:
+    """Read one resolution level of an OME-Zarr image and its axes string."""
+    import zarr
+
+    group = zarr.open_group(str(path), mode="r")
+    attrs = group.attrs.asdict()
+    # OME-Zarr 0.5 nests the metadata under "ome"; 0.4 and earlier do not
+    multiscales = attrs.get("ome", attrs).get("multiscales")
+    if not multiscales:
+        raise ValueError(f"{path} is a Zarr group without OME-Zarr multiscales metadata")
+    multiscale = multiscales[0]
+    # OME-Zarr 0.1 and 0.2 have no axes and are always 5D TCZYX
+    axes = "".join(_ome_axis_letter(a) for a in multiscale.get("axes", "tczyx"))
+    datasets = multiscale["datasets"]
+
+    if level is None:
+        y, x = axes.index("Y"), axes.index("X")
+        level = len(datasets) - 1
+        for i, dataset in enumerate(datasets):
+            shape = group[dataset["path"]].shape
+            if shape[y] * shape[x] <= OME_ZARR_MAX_PIXELS:
+                level = i
+                break
+    elif not 0 <= level < len(datasets):
+        raise ValueError(f"OME-Zarr level {level} does not exist: {path} has levels 0 to {len(datasets) - 1}")
+
+    array = group[datasets[level]["path"]]
+    print(f"[cell-detection] OME-Zarr level {level} of {len(datasets)}: shape {array.shape}, axes {axes}")
+    return np.asarray(array[...]), axes
+
+
+def load_image(path: str, z_projection: str = "max", level: int | None = None) -> tuple[np.ndarray, int]:
     """Load image and return (array, n_channels).
 
-    Supported inputs: TIFF/TIF, CZI, ND2, PNG, JPG/JPEG.
+    Supported inputs: TIFF/TIF, CZI, ND2, PNG, JPG/JPEG, and OME-Zarr
+    directories (one resolution level, chosen by ``level`` or, by default,
+    the first level within ``OME_ZARR_MAX_PIXELS``).
 
     Output layouts:
       - 2D greyscale: H×W, n_channels=1
@@ -171,7 +225,13 @@ def load_image(path: str, z_projection: str = "max") -> tuple[np.ndarray, int]:
     extension = p.suffix.lower()
     arr: np.ndarray
     axes = ""
-    if extension in (".tif", ".tiff"):
+    if p.is_dir():
+        if not ((p / "zarr.json").exists() or (p / ".zattrs").exists()):
+            raise ValueError(f"{path} is a directory but not an OME-Zarr image")
+        arr, axes = _load_ome_zarr(p, level)
+    elif level is not None:
+        raise ValueError(f"level={level} applies to OME-Zarr input only, not {path}")
+    elif extension in (".tif", ".tiff"):
         import tifffile
         with tifffile.TiffFile(str(p)) as tf:
             arr = tf.asarray()
@@ -531,6 +591,8 @@ def repro_command_for_bundle(args: argparse.Namespace, output_dir: Path) -> Repr
         cmd_args.extend(["--cellprob_threshold", str(args.cellprob_threshold)])
     if args.z_projection != "max":
         cmd_args.extend(["--z_projection", args.z_projection])
+    if getattr(args, "level", None) is not None:
+        cmd_args.extend(["--level", str(args.level)])
 
     cmd_args.extend(["--output", ReproPath(output_dir, anchor="output_dir")])
 
@@ -545,7 +607,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="cell-detection — cell segmentation using cpsam (Cellpose 4.0)"
     )
-    parser.add_argument("--input", help="Input image (TIFF, CZI, ND2, PNG, JPG)")
+    parser.add_argument("--input", help="Input image (TIFF, CZI, ND2, PNG, JPG, or an OME-Zarr directory)")
+    parser.add_argument("--level", type=int, default=None, help="OME-Zarr resolution level to segment (default: the first level up to 4096 x 4096 pixels)")
     parser.add_argument("--diameter", type=float, default=None, help="Cell diameter in pixels (default: auto)")
     parser.add_argument(
         "--use_gpu",
@@ -598,7 +661,7 @@ def main() -> None:
             parser.error("--input is required unless --demo is used")
 
         if args.do_3D and args.z_projection != "none":
-            img_none, n_channels_none = load_image(args.input, z_projection="none")
+            img_none, n_channels_none = load_image(args.input, z_projection="none", level=args.level)
             if img_none.ndim == 2 and n_channels_none == 1:
                 print(
                     "[cell-detection] Warning: --do_3D requested for 2D single-channel "
@@ -609,7 +672,7 @@ def main() -> None:
             else:
                 parser.error("--do_3D requires --z_projection none for volumetric inputs")
 
-        img, n_channels = load_image(args.input, z_projection=args.z_projection)
+        img, n_channels = load_image(args.input, z_projection=args.z_projection, level=args.level)
         if args.do_3D and img.ndim == 2 and n_channels == 1:
             print(
                 "[cell-detection] Warning: --do_3D requested for 2D single-channel "
@@ -673,7 +736,7 @@ def main() -> None:
     write_environment_yml(
         output_dir,
         env_name="clawbio-cell-detection",
-        pip_deps=["cellpose>=4.0", "tifffile", "czifile>=2019.7.2.2", "nd2>=0.11.1", "Pillow", "numpy", "matplotlib", "scikit-image", "scipy"],
+        pip_deps=["cellpose>=4.0", "tifffile", "czifile>=2019.7.2.2", "nd2>=0.11.1", "zarr>=3", "Pillow", "numpy", "matplotlib", "scikit-image", "scipy"],
         python_version="3.10",
     )
     write_portable_commands_sh(
