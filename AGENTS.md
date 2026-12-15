@@ -209,7 +209,6 @@ ClawBio/
 ├── tests/
 │   └── benchmark/          # AD ground truth, mock APIs, scoring, fine-mapping benchmark
 ├── examples/               # Shared demo data (VCFs, CSVs)
-├── profiles/               # PatientProfile JSONs
 ├── output/                 # Generated reports (timestamped)
 ├── GENOMEBOOK/             # Synthetic-genetics sandbox data and reports
 ├── corpas-30x/             # Corpas 30x WGS reference genome and benchmark inputs

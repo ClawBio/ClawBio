@@ -111,7 +111,6 @@ NO_DEMO = "import argparse\np = argparse.ArgumentParser()\np.add_argument('--out
         ({"r_skill.R": "x\n"}, {"demo": True}, "Python"),
         ({"s.py": NO_OUT}, {"demo": True}, "--output"),
         ({"s.py": NO_IN}, {"input_path": "x.vcf"}, "--input"),
-        ({"s.py": NO_IN}, {"profile_path": "PT001.json"}, "--input"),  # the profile's file goes in as --input
         ({"s.py": NO_DEMO}, {"demo": True}, "--demo"),
     ],
 )

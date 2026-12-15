@@ -15,12 +15,11 @@ def test_source_output_refused_before_any_directory_or_worker(monkeypatch, tmp_p
               'ancestor': tmp_path, 'symlink': alias / 'new/results'}[target]
     monkeypatch.setattr(cli, 'CLAWBIO_DIR', repo)
     monkeypatch.setattr(cli, '_ensure_output_directory', lambda *a: pytest.fail('created output'))
-    monkeypatch.setattr(cli, 'upload_profile', lambda *a: pytest.fail('created profile'))
     monkeypatch.setattr(cli.subprocess, 'run', lambda *a, **k: pytest.fail('launched process'))
     if full_profile:
-        result = cli._run_full_profile(None, 'synthetic.txt', str(output), sandbox=True)
+        result = cli._run_full_profile('synthetic.txt', str(output), sandbox=True)
     else:
-        result = cli._run_skill('pharmgx', None, str(output), True, None, 30, None, sandbox=True)
+        result = cli._run_skill('pharmgx', None, str(output), True, None, 30, sandbox=True)
     assert not result['success']
     assert 'source checkout' in result['stderr']
     assert not (repo / 'new').exists()
@@ -31,7 +30,7 @@ def test_default_source_output_is_refused(monkeypatch, tmp_path):
     repo.mkdir()
     monkeypatch.setattr(cli, 'CLAWBIO_DIR', repo)
     monkeypatch.setattr(cli, 'DEFAULT_OUTPUT_ROOT', repo / 'output')
-    result = cli._run_skill('pharmgx', None, None, True, None, 30, None, sandbox=True)
+    result = cli._run_skill('pharmgx', None, None, True, None, 30, sandbox=True)
     assert not result['success']
     assert 'source checkout' in result['stderr']
     assert not (repo / 'output').exists()
@@ -65,6 +64,6 @@ def test_unsandboxed_source_output_remains_allowed(monkeypatch, tmp_path):
     output = repo / 'out'
     monkeypatch.setattr(cli, 'CLAWBIO_DIR', repo)
     monkeypatch.setattr(cli.subprocess, 'run', lambda *a, **k: SimpleNamespace(returncode=0, stdout='', stderr=''))
-    result = cli._run_skill('pharmgx', None, str(output), True, None, 30, None, sandbox=False)
+    result = cli._run_skill('pharmgx', None, str(output), True, None, 30, sandbox=False)
     assert result['success']
     assert output.is_dir()
