@@ -137,7 +137,7 @@ Antiplatelet, opioids, statins, anticoagulants, PPIs, antidepressants (TCAs, SSR
 ```
 output_directory/
 ├── report.md              # Full pharmacogenomic report
-├── report.html            # HTML report with a note for missing CYP2C9 *5, *6, *8 or *11 results
+├── report.html            # HTML version of the report
 ├── result.json            # Machine-readable gene profiles + drug recommendations
 └── reproducibility/
     ├── commands.sh        # Exact command to reproduce this run
