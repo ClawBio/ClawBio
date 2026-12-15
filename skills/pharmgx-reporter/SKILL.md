@@ -128,10 +128,6 @@ Expected output: A multi-section report covering 12 gene profiles with metabolis
 
 CYP2C19, CYP2D6, CYP2C9, VKORC1, SLCO1B1, DPYD, TPMT, UGT1A1, CYP3A5, CYP2B6, NUDT15, CYP1A2
 
-The variant table uses [CPIC clinical function](https://api.cpicpgx.org/v1/allele?id=eq.779286) for SLCO1B1 `*5`.
-The panel uses rs4149056 C as a marker for this allele. Other alleles can share this marker.
-For CT, the variant table shows `no_function` for the allele. The gene profile shows decreased function for the genotype.
-
 ## Drug Classes
 
 Antiplatelet, opioids, statins, anticoagulants, PPIs, antidepressants (TCAs, SSRIs, SNRIs), antipsychotics, NSAIDs, oncology, immunosuppressants, antivirals
