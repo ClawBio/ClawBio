@@ -3,7 +3,7 @@ name: nfcore-rnastructurome-wrapper
 description: Wrapper skill for running nf-core/rnastructurome — chemical-probing RNA structure analysis (SHAPE/DMS, RT-stop/MaP readout) from FASTQ to per-base reactivity, secondary-structure predictions, and 2D diagrams.
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   author: Victoria Begley (RNAcentral, EMBL-EBI)
   domain: transcriptomics
   tags:
@@ -128,9 +128,9 @@ One skill, one task: run `nf-core/rnastructurome` from FASTQ to per-base reactiv
 - **Always required per row**: `sample`, `fastq_1`, `sample_group`, `condition` (`treated`/`untreated`/`denatured`), `replicate`.
 - **Required information, may be global**: `method` (`SHAPE`/`DMS`), `principle` (`RT-stop`/`MaP`, case-insensitive), `organism` (Latin binomial, e.g. `Homo sapiens`) — set per row or via `--method`/`--principle`/`--organism` when uniform across the run.
 - **Optional, falls back to a global flag or default**: `sample_id`, `fastq_2`, `chemical`, `RT_enzyme`, `pH`, `adapter_3p`, `adapter_5p`, `umi_pattern`.
-- `sample_group` + `condition` + `replicate` pair treated/untreated/denatured controls for `rf-norm`: untreated requires a matching treated sample; denatured requires matching treated and untreated. Pairing is not strictly exact by default — with `fuzzy_untreated_pairing` (default `true`) a treated group with no exact untreated match falls back to the untreated sample sharing the same `sample_group` base token (the part before the first `_`) at the same replicate, e.g. `MDA-MB-231_untreated` r1 serves `MDA-MB-231_MTX` r1; and if exactly one untreated control exists for the reference it is reused for every unmatched treated group, with a warning. Set `fuzzy_untreated_pairing: false` to require exact matches (unmatched treated groups then run without an untreated control). After the run, tell the user which untreated control served each treated group — read it from the pipeline log (the fallback logs a warning naming the reused control) — so they can confirm the shared control is the one they intended.
+- `sample_group` + `condition` + `replicate` pair treated/untreated/denatured controls for `rf-norm`: untreated requires a matching treated sample; denatured requires matching treated and untreated. Each `sample_group`+`replicate` takes at most one treated, one untreated and one denatured sample; a second of any is a hard error (give re-sequenced runs of one sample the same `sample` name instead). `replicate` cannot contain underscores. Pairing is not strictly exact by default: a treated group with no exact match falls back to the control from the same reference whose `sample_group` shares the longest leading substring with it, e.g. `MDA-MB-231_DMSO` r1 serves `MDA-MB-231_MTX` r1, and an arm's only control is reused across its replicates. A group sharing no leading substring with any control gets none. Set `exact_untreated_pairing: true` to require exact matches (unmatched treated groups then run without an untreated control). After the run, tell the user which untreated control served each treated group — read it from the pipeline log (the fallback logs a warning naming the control it used) — so they can confirm it is the one they intended.
 - **`sample_group` also names the output.** Every `norm/<sample_group>_<replicate>/`, `fold/<sample_group>/` directory, wiggle, bigWig, RDAT and R2DT file is named after it, so it should be a clean, meaningful, filesystem-safe label (e.g. `HEK293_DMS`, `MDA-MB-231_MTX`), not a throwaway token — it is what users will see in every deliverable.
-- Rows sharing the same `sample` value are technical replicates and are merged (`cat/fastq`) automatically — this is separate from the `replicate` column, which is a biological-replicate identifier for `rf-norm` pairing.
+- Rows sharing the same `sample` value are technical replicates and are merged (`cat/fastq`) automatically, and must agree on every column but `sample_id` and the FASTQ paths — this is separate from the `replicate` column, which is a biological-replicate identifier for `rf-norm` pairing.
 - `pH` matters when `method` is `DMS`: pH ≥ 8.0 sets reactive bases to `ACGU` (all four bases); otherwise the default is `AC`.
 
 ## Workflow
@@ -140,22 +140,23 @@ One skill, one task: run `nf-core/rnastructurome` from FASTQ to per-base reactiv
 3. **Write the samplesheet**: one row per FASTQ pair, enforcing the required-column rules above.
 4. **Invoke Nextflow**: build the command from the CLI reference below, pick a profile with a container engine (`docker`/`singularity`/`conda`/institutional).
 5. **Run and watch**: this is a real Nextflow execution — stream stdout, don't background it silently, and use `-resume` on retry rather than restarting from scratch.
-6. **Report control pairing**: list which untreated control served each treated group. Exact `sample_group`+`replicate` matches come from the samplesheet; `fuzzy_untreated_pairing` fallbacks (base-token match, or one control reused for the whole reference) appear only as `log.warn` lines in `.nextflow.log`, so read them from there. Flag every fallback pairing and any treated group that ran without an untreated control. Ask the user to confirm the pairing is the one they intended before interpreting reactivities.
-7. **Point to outputs**: after completion, resolve the specific files the user asked for (reactivity, structure diagrams, RDAT) from the Output Structure section below, rather than pointing at the whole `--outdir`.
+6. **Report control pairing**: list which untreated control served each treated group. Exact `sample_group`+`replicate` matches come from the samplesheet; fallbacks (longest shared `sample_group` prefix, or an arm's lone control reused across replicates) appear only as `log.warn` lines in `.nextflow.log`, so read them from there. Flag every fallback pairing and any treated group that ran without an untreated control. Ask the user to confirm the pairing is the one they intended before interpreting reactivities.
+7. **Report the QC gate**: list every WARN and FAIL in `pipeline_info/qc_gate/qc_gate_report.tsv` (mapped reads, DMS signal, replicate correlation, FastQC). The default `qc_gate: warn` only reports them, so a finished run can still hold samples that failed.
+8. **Point to outputs**: after completion, resolve the specific files the user asked for (reactivity, structure diagrams, RDAT) from the Output Structure section below, rather than pointing at the whole `--outdir`.
 
 ## CLI Reference
 
-Full parameter surface (185 parameters): [`references/parameters.md`](references/parameters.md). Everyday flags:
+Full parameter surface (200 parameters): [`references/parameters.md`](references/parameters.md). Everyday flags:
 
 ```bash
 # Default: no reference supplied — auto-download from Ensembl/NCBI by organism, STAR genome route
-nextflow run nf-core/rnastructurome -r 1.0.0 \
+nextflow run nf-core/rnastructurome -r 1.2.0 \
   -profile docker \
   --input samplesheet.csv \
   --outdir ./results
 
 # User-supplied genome reference (genome route)
-nextflow run nf-core/rnastructurome -r 1.0.0 \
+nextflow run nf-core/rnastructurome -r 1.2.0 \
   -profile docker \
   --input samplesheet.csv \
   --fasta genome.fa --gtf annotation.gtf.gz \
@@ -167,14 +168,14 @@ cat > params.yaml <<'YAML'
 fasta: transcripts.fa
 transcriptome: true
 YAML
-nextflow run nf-core/rnastructurome -r 1.0.0 \
+nextflow run nf-core/rnastructurome -r 1.2.0 \
   -profile docker \
   --input samplesheet.csv \
   -params-file params.yaml \
   --outdir ./results
 
 # Force principle/method/organism globally instead of per samplesheet row
-nextflow run nf-core/rnastructurome -r 1.0.0 \
+nextflow run nf-core/rnastructurome -r 1.2.0 \
   -profile docker \
   --input samplesheet.csv \
   --method SHAPE --principle RT-stop --organism "Homo sapiens" \
@@ -186,14 +187,14 @@ structextract: true
 rfeval_reference: known_structures.db
 jackknife_reference: known_structures.db
 YAML
-nextflow run nf-core/rnastructurome -r 1.0.0 \
+nextflow run nf-core/rnastructurome -r 1.2.0 \
   -profile docker \
   --input samplesheet.csv \
   -params-file params.yaml \
   --outdir ./results
 
 # Resume after a failure or to add samples
-nextflow run nf-core/rnastructurome -r 1.0.0 \
+nextflow run nf-core/rnastructurome -r 1.2.0 \
   -profile docker \
   --input samplesheet.csv \
   --outdir ./results \
@@ -203,7 +204,7 @@ nextflow run nf-core/rnastructurome -r 1.0.0 \
 ## Demo
 
 ```bash
-nextflow run nf-core/rnastructurome -r 1.0.0 -profile test,docker --outdir ./rnastructurome_demo
+nextflow run nf-core/rnastructurome -r 1.2.0 -profile test,docker --outdir ./rnastructurome_demo
 ```
 
 Uses the human mitochondrial chromosome (16,569 bp) as reference with reads from ENST00000389680 (MT-RNR1), fetched from `nf-core/test-datasets` (`rnastructurome` branch). Exercises the STAR genome route, rf-count and rf-fold on tiny data — but note the profile sets `rfnorm_raw: true`, `count_genome: true` and `rfnorm_nan: 0` so that rf-fold still has input on so few reads, which means the demo does **not** exercise reactivity normalisation; don't read its `norm/` output as representative. Other bundled profiles: `test_transcriptome` (Bowtie route), `test_prokaryote` (NCBI fallback, auto-switches to the transcriptome route), `test_full`.
@@ -226,11 +227,11 @@ Key routing rules an agent must get right:
 
 ## Example Output
 
-Rendered examples of every output — `count/rfcount_summary_all_samples.tsv`, `rfnorm.log`, `rfcorrelate.log`, RDAT records, R2DT and ViennaRNA structure diagrams, IGV track screenshots, rf-jackknife/rf-eval metrics and the MultiQC sections — are in the versioned upstream docs: [nf-co.re/rnastructurome/1.0.0/docs/output](https://nf-co.re/rnastructurome/1.0.0/docs/output/). Read them alongside the layout below when deciding which file answers the user's question.
+Rendered examples of every output — `count/rfcount_summary_all_samples.tsv`, `rfnorm.log`, `rfcorrelate.log`, RDAT records, R2DT and ViennaRNA structure diagrams, IGV track screenshots, rf-jackknife/rf-eval metrics and the MultiQC sections — are in the versioned upstream docs: [nf-co.re/rnastructurome/1.2.0/docs/output](https://nf-co.re/rnastructurome/1.2.0/docs/output/). Read them alongside the layout below when deciding which file answers the user's question.
 
 ## Output Structure
 
-All paths relative to `--outdir`. See the [1.0.0 output docs](https://nf-co.re/rnastructurome/1.0.0/docs/output/) for the full annotated layout; the parts an agent will point users to most:
+All paths relative to `--outdir`. See the [1.2.0 output docs](https://nf-co.re/rnastructurome/1.2.0/docs/output/) for the full annotated layout; the parts an agent will point users to most:
 
 ```
 <outdir>/
@@ -242,17 +243,19 @@ All paths relative to `--outdir`. See the [1.0.0 output docs](https://nf-co.re/r
 │   │   └── rfnorm.log
 │   ├── genome_bw/*.bw                      # genome-coordinate bigWig tracks
 │   └── transcript_bw/*.bw                  # transcript-coordinate bigWig tracks (prefer these — genome tracks superpose isoforms)
-├── correlate/                              # replicate reproducibility (if --correlate_replicates, >1 replicate)
+├── correlate/                              # replicate reproducibility (unless --skip_correlate_replicates; >1 replicate)
 ├── fold/
 │   └── <sample_group>/
-│       ├── structures/r2dt/*.svg           # 2D structure diagrams
+│       ├── structures/r2dt/*.svg, *.json   # 2D structure diagrams + RNA 2D JSON layouts (RNAcanvas, RNAvigate)
 │       ├── structures/viennarna/*.svg
 │       ├── rdat/*.rdat                     # RMDB-compatible deposition format
-│       ├── bp/*.bp                         # base-pair arc tracks
+│       ├── dp/*.dp                         # base-pair probability dot plots (pairs ≥10%)
 │       └── shannon/*.wig                   # Shannon-entropy tracks
 ├── jackknife/                              # optional, if --jackknife_reference
+├── eval/                                   # optional, if --rfeval_reference
 ├── multiqc/                                # aggregated QC report
 └── pipeline_info/
+    └── qc_gate/qc_gate_report.tsv          # PASS/WARN/FAIL per QC check (unless --qc_gate off)
 ```
 
 ## Dependencies
@@ -264,7 +267,7 @@ All paths relative to `--outdir`. See the [1.0.0 output docs](https://nf-co.re/r
 
 ## Gotchas
 
-- **Boolean params go in a params file, not on the command line.** The model will want to write `--transcriptome true`, `--structextract true`, `--skip_markdup false`, etc. Do not. The CLI no longer accepts boolean values: nf-schema validation rejects `--flag true`/`--flag false` for `boolean` params, so the run stops before it starts. Put every boolean in a YAML and pass it with `-params-file params.yaml`:
+- **Boolean params go in a params file, not on the command line.** The model will want to write `--transcriptome true`, `--structextract true`, `--markdup true`, etc. Do not. The CLI no longer accepts boolean values: nf-schema validation rejects `--flag true`/`--flag false` for `boolean` params, so the run stops before it starts. Put every boolean in a YAML and pass it with `-params-file params.yaml`:
 
   ```yaml
   # params.yaml
@@ -272,7 +275,7 @@ All paths relative to `--outdir`. See the [1.0.0 output docs](https://nf-co.re/r
   structextract: true
   ```
 
-  Non-boolean params (`--fasta`, `--gtf`, `--method`, `--organism`, paths, numbers) are fine inline on the CLI; only booleans need the file. Every `boolean` row in [`references/parameters.md`](references/parameters.md) is subject to this rule.
+  String and path params (`--fasta`, `--gtf`, `--method`, `--organism`) are fine inline on the CLI. On Nextflow 26, integer params given on the CLI fail validation too (they arrive as strings), so put numbers in the params file as well. Every `boolean` row in [`references/parameters.md`](references/parameters.md) is subject to this rule.
 - **`join` is 1:1 and consumes both channels.** Not an agent-facing flag, but relevant if you're asked to explain or modify pipeline behaviour: fanning one reference to N samples uses `combine(by: 0)`.
 - **A gzipped GTF works fine as `--gtf`** — the pipeline decompresses it once internally; do not pre-decompress before passing it in.
 - **Transcript IDs with parentheses** (e.g. `tK(UUU)K`) are sanitised by the pipeline on ingest because RNA Framework's XML parser hangs on them. Don't strip that behaviour or hand-edit sanitised IDs back to their original form mid-run.
@@ -282,9 +285,12 @@ All paths relative to `--outdir`. See the [1.0.0 output docs](https://nf-co.re/r
 - **`organism`, `sample_group`, and `replicate` are hard requirements**, not soft defaults — don't invent placeholder values to get a samplesheet to validate; ask the user instead.
 - **Untreated/denatured samples need a matching treated sample** in the same `sample_group`+`replicate`, or `rf-norm` fails for that group.
 - **R2DT diagrams need a container profile.** R2DT is container-only and produces no software-version entry under `-profile conda` — this is expected, not a bug, if you're checking `pipeline_info` version YAML.
-- **`rfeval_terminal_as_unpaired: true` on its own fails.** `rfeval_ignore_terminal` defaults to `true`, and rf-eval refuses both: "Parameters -tu and -it are mutually exclusive". If the user wants terminal pairs treated as unpaired, set `rfeval_ignore_terminal: false` in the same params file.
-- **`rfnorm_norm_method` accepts 2, 3, 4 only.** rf-norm itself numbers its methods 1=2-8%, 2=90% Winsorizing, 3=Box-plot, 4=Mitchell, so the model will want to offer `1`. Do not: 1.0.0 rejects it at launch ("Unsupported rf-norm normalization method"). The pipeline's default is Box-plot (3), or Winsorizing (2) when the scoring method is Rouskin.
-- **Six rf-fold flag letters in the 1.0.0 schema descriptions are stale** ([`references/parameters.md`](references/parameters.md) is generated from that schema, but carries the corrected letters): `rffold_unconstrained` is passed as `-i` (not `-u`), `rffold_vienna_no_lonely_pairs` as `-nlp`, `rffold_vienna_constrained` as `-hc`, `rffold_vienna_max_bp_span` as `-md`, `rffold_fold_constraint_file` as `-c`, `rffold_dotplot` as `-dp` (in rf-fold, `-d` is the RNAstructure data path). The pipeline's behaviour is correct; only the descriptions are off, so don't "fix" a run by hand-passing the documented letter through `ext.args`. `rffold_vienna_bp_span` and `rffold_unpaired_constraint_file` are declared in the schema but not read by any module in 1.0.0 — setting them does nothing. Both are being corrected upstream.
+- **`rfeval_terminal_as_unpaired: true` on its own fails.** Terminal pairs are ignored by default (`rfeval_include_terminal: false`), and rf-eval refuses both: "Parameters -tu and -it are mutually exclusive". If the user wants terminal pairs treated as unpaired, set `rfeval_include_terminal: true` in the same params file.
+- **Old parameter names from 1.0.0 and 1.1.0 are ignored, with only a warning.** nf-schema logs them as unrecognised and the run goes on with the default, so `r2dt: false` from an old params file no longer turns R2DT off. 1.2.0 renamed every boolean that was on by default so that all booleans default to `false`, e.g. `r2dt` → `skip_r2dt`, `correlate_replicates` → `skip_correlate_replicates`, `rffold_use_alifold` → `skip_rffold_alifold`, `four_base_dms` → `skip_four_base_dms`, `rfeval_ignore_terminal` → `rfeval_include_terminal`; `skip_markdup` and `fuzzy_untreated_pairing` are gone (use `markdup`, `exact_untreated_pairing`). Use the names in [`references/parameters.md`](references/parameters.md), and invert the value when translating an old params file. The full table is in the [1.2.0 changelog](https://github.com/nf-core/rnastructurome/blob/1.2.0/CHANGELOG.md).
+- **Results differ from runs on earlier releases.** DMS-MaP samples at pH ≥ 8 get four-base DMS reactivities, multi-replicate groups get one RNAalifold consensus structure, and the default rf-fold slope/intercept is `3.0`/`-0.6` for DMS (was `4.6`/`-2`) and intercept `-0.6` for NAI (was `-0.8`). To compare with an older run, set `skip_four_base_dms: true`, `skip_rffold_alifold: true` and the old `rffold_slope`/`rffold_intercept`, or rerun both on 1.2.0.
+- **`rfnorm_norm_method` is ignored for four-base DMS samples** (DMS-MaP at pH ≥ 8), which always use Mitchell (4), with a warning. Set `skip_four_base_dms: true` if the user needs another method there.
+- **Low-depth samples stop at `rf-count`.** Only transcripts with at least the lower of `rfnorm_nan` and `rfnorm_normfactor_min_coverage` reads are counted (1000 for MaP, 50 for RT-stop by default), and a sample with no transcript that deep stops the run. Lower `rfnorm_nan` only if the user accepts reactivities from fewer reads.
+- **Ensembl references are pinned for 32 common organisms** (`conf/ensembl_genomes.config` upstream), so runs on one pipeline version use the same genome and GTF. Setting `ensembl_release` to a number turns all pins off; to move one organism, use `ensembl_genome_pin_overrides` in the params file.
 - **Don't set `process.scratch = true` globally in a custom config.** With glob `path()` outputs at high transcript counts it overflows Nextflow's unstage step and surfaces as "Missing output file" on otherwise healthy tasks. The pipeline sets `scratch = false` on the heavy processes for this reason; leave it.
 - **`--outdir` should be outside any pipeline source checkout** you're iterating on, same reasoning as the other nf-core wrappers — keep multi-gigabyte run artifacts out of a git-tracked tree.
 - **Demo (`-profile test`) needs network access** — its FASTQs and reference come from `nf-core/test-datasets` over HTTPS. Not a local-first violation of user data (there is none in the demo), just a prerequisite for the demo itself.
@@ -322,13 +328,13 @@ Local hacks are non-reproducible and get lost on the next `nextflow pull`; the f
 
 **Owner: RNAcentral (EMBL-EBI)** — the same team that maintains the upstream `nf-core/rnastructurome` pipeline, so version bumps and Gotcha updates here should track pipeline releases. Route questions and PRs for this skill to the SKILL.md author.
 
-Pinned upstream: `nf-core/rnastructurome` v1.0.0. Before changing the default version, re-diff `nextflow.config`, `assets/schema_input.json`, `nextflow_schema.json`, and `docs/output.md`, then regenerate [`references/parameters.md`](references/parameters.md) from the new `nextflow_schema.json` (re-applying the hand-corrected rf-fold flag letters if the schema descriptions are still wrong) and review this file's Gotchas/CLI Reference sections against the new release's notes, `docs/usage.md` and `conf/modules.config`. Bump `-r` in every command in this file and `demo/README.md` together.
+Pinned upstream: `nf-core/rnastructurome` v1.2.0. Before changing the default version, re-diff `nextflow.config`, `assets/schema_input.json`, `nextflow_schema.json`, and `docs/output.md`, then regenerate [`references/parameters.md`](references/parameters.md) from the new `nextflow_schema.json` (re-applying the hand-corrected descriptions listed at the top of that file if the schema is still wrong) and review this file's Gotchas/CLI Reference sections against the new release's notes, `docs/usage.md` and `conf/modules.config`. Bump `-r` in every command in this file and `demo/README.md` together.
 
 ## Citations
 
 - [nf-core/rnastructurome](https://github.com/nf-core/rnastructurome)
-- [nf-core/rnastructurome usage (1.0.0)](https://nf-co.re/rnastructurome/1.0.0/docs/usage/)
-- [nf-core/rnastructurome output (1.0.0)](https://nf-co.re/rnastructurome/1.0.0/docs/output/)
+- [nf-core/rnastructurome usage (1.2.0)](https://nf-co.re/rnastructurome/1.2.0/docs/usage/)
+- [nf-core/rnastructurome output (1.2.0)](https://nf-co.re/rnastructurome/1.2.0/docs/output/)
 - [Nextflow](https://www.nextflow.io/)
 - [RNA Framework](https://rnaframework.readthedocs.io/) — Incarnato lab
 - [ViennaRNA](https://www.tbi.univie.ac.at/RNA/)

@@ -1,8 +1,8 @@
 # nf-core/rnastructurome parameter reference
 
-Generated from `nextflow_schema.json` in [nf-core/rnastructurome](https://github.com/nf-core/rnastructurome) v1.0.0.
+Generated from `nextflow_schema.json` in [nf-core/rnastructurome](https://github.com/nf-core/rnastructurome) v1.2.0.
 Regenerate after a pipeline version bump rather than hand-editing: see the skill's SKILL.md `## Maintenance` section.
-Six rf-fold flag letters are hand-corrected against `conf/modules.config`, because the 1.0.0 schema descriptions name letters rf-fold never receives: `rffold_unconstrained` `-i`, `rffold_vienna_no_lonely_pairs` `-nlp`, `rffold_vienna_constrained` `-hc`, `rffold_vienna_max_bp_span` `-md`, `rffold_fold_constraint_file` `-c`, `rffold_dotplot` `-dp`. The `--fasta` description is likewise hand-corrected: the schema says "transcript FASTA", but by default it is read as a genome FASTA for STAR (see `--transcriptome`). Re-apply these after any regeneration until the schema is fixed upstream.
+The `--fasta`, `--ensembl_base_url` and `--ensembl_species_map` descriptions are hand-corrected: the schema says "transcript FASTA", but by default `--fasta` is read as a genome FASTA for STAR (see `--transcriptome`) and Ensembl resolution fetches a genome FASTA and GTF. Re-apply these after any regeneration until the schema is fixed upstream.
 This is the full audited surface; see the skill's own CLI Reference section for the subset used in everyday runs.
 
 ## Input/output options
@@ -22,7 +22,10 @@ This is the full audited surface; see the skill's own CLI Reference section for 
 | `--gtf` | string | `—` | Path to transcript annotation GTF file. |
 | `--genomes` | object | `—` | Optional custom reference map keyed by organism/reference name. |
 | `--ensembl_base_url` | string | `https://ftp.ensembl.org/pub` | Ensembl FTP base URL used when auto-resolving the reference: soft-masked genome FASTA + GTF (default STAR route) or cDNA FASTA (`transcriptome: true`). |
-| `--ensembl_release` | string | `current` | Ensembl release for reference auto-resolution (`current`, `latest`, or release number like `114`). |
+| `--ensembl_release` | string | `current` | Ensembl release for genome, annotation and transcript FASTA auto-resolution (`current`, `latest`, or a release number like `114`). With `current`, organisms with a built-in pin use their pinned genebuild instead; a release number turns the built-in pins off. |
+| `--ensembl_organisms_base_url` | string | `https://ftp.ebi.ac.uk/pub/ensemblorganisms` | Base URL of the accession-keyed Ensembl FTP that pinned references are downloaded from. |
+| `--ensembl_genome_pins` | object | `—` | Map from Ensembl species name to a pinned genebuild (`<assembly accession>/<provider>/<YYYY_MM>`) on the accession-keyed Ensembl FTP; defaults in `conf/ensembl_genomes.config`. |
+| `--ensembl_genome_pin_overrides` | object | `—` | Pin chosen organisms to another genebuild, keyed by Ensembl species name (`<assembly accession>/<provider>/<YYYY_MM>`). Merged over the built-in pins, so only the organisms given change; applies whatever `--ensembl_release` is. Set it in a `-params-file`. |
 | `--ensembl_species_map` | object | `—` | Optional map from organism keys to Ensembl species names used for reference auto-resolution. |
 | `--ncbi_accessions_map` | object | `—` | Internal map from normalized viral organism keys to NCBI accession lists. |
 
@@ -38,7 +41,7 @@ This is the full audited surface; see the skill's own CLI Reference section for 
 | `--RT_enzyme` | string | `—` | Fallback reverse transcriptase enzyme for rows missing `RT_enzyme` (e.g. `M-MLV`). |
 | `--pH` | number | `—` | Fallback DMS reaction pH for rows missing `pH`. |
 | `--umi_pattern` | string | `—` | Fallback UMI pattern for rows missing `umi_pattern`. Supplying a pattern enables umi_tools extract before cutadapt. |
-| `--fuzzy_untreated_pairing` | boolean | `True` | When true (default), a treated group with no exact `sample_group`+`replicate` untreated match falls back to the untreated sample sharing the same sample_group base token (portion before the first `_`) at the same replicate — e.g. `MDA-MB-231_untreated_r1` can serve as control for `MDA-MB-231_MTX_treated_r1`. If a treated group still has no untreated after that, and exactly one untreated control exists anywhere else in the same reference, that single control is reused for it (with a warning) — e.g. one shared untreated backing several treated replicates. Set false to require exact matches; unmatched treated groups then proceed without an untreated control (scoring method 2 or 4). |
+| `--exact_untreated_pairing` | boolean | `False` | Require an exact `sample_group`+`replicate` match when pairing treated samples with untreated/denatured controls. By default, a treated group with no exact match falls back to the control whose `sample_group` shares the longest leading substring with it (see the usage docs). With this set, unmatched treated groups proceed without an untreated control (scoring method 2 or 4). |
 
 ## Read trimming options
 
@@ -52,6 +55,8 @@ This is the full audited surface; see the skill's own CLI Reference section for 
 | `--cutadapt_len` | integer | `25` | Minimum read length retained after trimming. |
 | `--cutadapt_min_align` | integer | `3` | Minimum adapter overlap required for trimming. |
 | `--cutadapt_trim_n` | boolean | `True` | Trim terminal N bases. |
+| `--cutadapt_nextseq_trim` | integer | `—` | Enable cutadapt `--nextseq-trim` with this 3' quality cutoff, trimming high-quality poly-G tails left by 2-colour (NextSeq/NovaSeq) chemistry. Off by default. |
+| `--cutadapt_discard_untrimmed` | boolean | `False` | Discard reads in which no adapter was found. For short-insert libraries (e.g. tRNA, miRNA) where every genuine read runs into the adapter. |
 
 ## Alignment options
 
@@ -74,18 +79,18 @@ This is the full audited surface; see the skill's own CLI Reference section for 
 | `--bowtie2_dpad` | integer | `15` | Bowtie2 `--dpad` padding around DP table. |
 | `--bowtie2_rdg` | string | `5,3` | Bowtie2 `--rdg` read gap penalties as `open,extend`. |
 | `--bowtie2_rfg` | string | `5,3` | Bowtie2 `--rfg` reference gap penalties as `open,extend`. |
-| `--bowtie2_softclip` | boolean | `—` | Enable Bowtie2 local alignment mode (`--local`). |
+| `--bowtie2_softclip` | boolean | `False` | Enable Bowtie2 local alignment mode (`--local`). |
 | `--bowtie2_ma` | integer | `2` | Bowtie2 `--ma` match bonus used with `--local`. |
 | `--bowtie2_dovetail` | boolean | `True` | Allow dovetailing mates (`--dovetail`). |
-| `--skip_markdup` | boolean | `True` | Skip SAMtools markdup deduplication (default: true). Position-based duplicate removal is not valid for chemical-probing libraries without UMIs, where reads sharing a 5' start are independent RT events rather than PCR duplicates. Leave enabled; UMI libraries are still deduplicated via UMI-tools. Set false only if you have a specific reason. |
+| `--markdup` | boolean | `False` | Run SAMtools markdup deduplication on non-UMI libraries. Off by default: position-based duplicate removal is not valid for chemical-probing libraries without UMIs, where reads sharing a 5' start are independent RT events rather than PCR duplicates. UMI libraries are always deduplicated via UMI-tools. |
 | `--star_map_sjdb_overhang` | integer | `200` | STAR `--sjdbOverhang` for MaP alignment. Ideally `readLength - 1`; default 200 suits 201 bp reads. |
 
 ## RNAframework options
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `--rfcount_img` | boolean | `False` | Deprecated: rf-count plot generation (`-g`) is always enabled. |
-| `--rfcount_strandedness` | string | `unstranded` | Library strandedness fallback for rf-count-genome when RSeQC inference is unavailable (e.g. viral/bacterial references without a usable BED annotation). Allowed: unstranded, first, second. |
+| `--rfcount_img` | boolean | `False` | Generate per-transcript coverage plots with R in rf-count (`-g`). Off by default, as they are slow on large transcriptomes. |
+| `--rfcount_strandedness` | string | `auto` | Library strandedness on the genome route (rf-count-genome, and the MaP sense-strand filter on the default route). 'auto' uses RSeQC infer_experiment per sample, or unstranded where it cannot run; 'first' (read 2 sense), 'second' (read 1 sense) or 'unstranded' override the inferred value for every sample. Allowed: auto, unstranded, first, second. |
 | `--rfcount_genome_map_quality` | integer | `0` | Minimum MAPQ score for rf-count-genome (`--map-quality`). Useful for filtering multi-mappers; 0 keeps all alignments. |
 | `--rfcount_genome_block_size` | integer | `100000` | Block size for per-chromosome memory allocation in rf-count-genome (`-bs`); increase for large genomes. |
 | `--rfcount_genome_samtools_threads` | integer | `1` | SAMtools working threads per processor instance in rf-count-genome (`-wt`); total threads = `-p` × `-wt`. |
@@ -100,6 +105,7 @@ This is the full audited surface; see the skill's own CLI Reference section for 
 | `--rfcount_mask_file` | string | `—` | Path to rf-count mask file (`--mask-file`). |
 | `--rfcount_primary_only` | boolean | `False` | Use only primary alignments in rf-count (`--primary-only`). |
 | `--rfcount_discard_clipped_reads` | boolean | `False` | Discard reads with excessive 5' or 3' end clipping in rf-count / rf-count-genome (`--discard-clipped-reads`). |
+| `--rfcount_map_max_coverage` | integer | `—` | In mutation mode (`-m`), downsample reads in rf-count (`--max-coverage`) towards this mean coverage. Unset means off; leave it unset for small RNAs. Ignored with `--count_genome true`. |
 | `--rfcount_paired_only` | boolean | `False` | For paired-end samples, use only reads with both mates mapped (`--paired-only`). |
 | `--rfcount_properly_paired` | boolean | `False` | For paired-end samples, use only properly paired reads (`--properly-paired`). |
 | `--rfcount_map_sort_by_read_name` | boolean | `True` | In mutation mode (`-m`), pre-sort paired-end reads by read name (`--sort-by-read-name`). No effect on single-end data. |
@@ -113,42 +119,43 @@ This is the full audited surface; see the skill's own CLI Reference section for 
 | `--rfnorm_window_offset` | integer | `—` | Normalization window offset (`--window-offset`). |
 | `--rfnorm_dynamic_window` | integer/boolean | `—` | Enable dynamic normalization window (`--dynamic-window`). Set to a positive integer to enable (value is passed to `--norm-window`); set to `false` or `0` to explicitly disable even for DMS (which enables it by default). Leave unset to use the per-method default. |
 | `--rfnorm_norm_independent` | boolean | `False` | Normalize each reactive base independently (`--norm-independent`). |
+| `--skip_four_base_dms` | boolean | `False` | Skip four-base DMS analysis (Mitchell et al., 2023) for DMS-MaP samples at pH >= 8. By default rf-count keeps only G->C/G->T mutations on G (`-om H2N,G2Y -ncl`) and rf-norm normalises each base separately (`-4d`). |
 | `--rfnorm_use_normfactor` | boolean | `—` | Cross-experiment normalization via rf-normfactor (one factor set per reference, fed to rf-norm via `-nf`), putting reactivities on a common scale. Leave unset for auto (enabled only for a reference with more than one treated sample to cross-normalise); set `true` to force on, `false` to force off (per-sample box-plot). |
 | `--rfnorm_normfactor_min_coverage` | integer | `—` | rf-normfactor minimum coverage (`-mc`): bases below this coverage are excluded from the normalization factor calculation. Auto: 1000 for MaP, 50 for RT-stop; leave unset to use the auto default. |
 | `--rfnorm_score_method` | integer | `—` | Override rf-norm scoring method (`-sm`). 1=Ding, 2=Rouskin, 3=Siegfried, 4=Zubradt. Allowed: 1, 2, 3, 4. |
-| `--rfnorm_norm_method` | integer | `—` | Override rf-norm normalization method (`-nm`). 2=90% Winsorizing, 3=Box-plot, 4=Mitchell (MaP only). Allowed: 2, 3, 4. |
+| `--rfnorm_norm_method` | integer | `—` | Override rf-norm normalization method (`-nm`). 1=2-8%, 2=90% Winsorizing, 3=Box-plot, 4=Mitchell (MaP only). Allowed: 1, 2, 3, 4. |
 | `--rfnorm_raw` | boolean | `False` | Score raw reactivities without applying normalization (`--raw`). |
 | `--rfnorm_pseudocount` | number | `—` | Pseudocount used by Ding scoring (`--pseudocount`). |
 | `--rfnorm_ignore_lower_than_untreated` | boolean | `False` | Set reactivities lower than untreated to zero for Ding or Siegfried scoring (`--ignore-lower-than-untreated`). |
 | `--rfnorm_mean_coverage` | number | `0` | Discard transcripts with mean coverage below this threshold (`--mean-coverage`). |
 | `--rfnorm_median_coverage` | number | `0` | Discard transcripts with median coverage below this threshold (`--median-coverage`). |
 | `--rfnorm_nan` |  | `—` | Positions with read coverage below this threshold are reported as NaN (`--nan`). Auto: 1000 for MaP, 50 for RT-stop. Set to 0 to disable NaN masking. |
-| `--rfnorm_prefilter_min_coverage` | integer | `1` | Genome route only: after rf-rctools extract, keep transcripts with at least one position at this coverage or higher before rf-norm. Set to 0 to keep the full annotation RC. |
-| `--rfnorm_img` | boolean | `False` | Deprecated: rf-norm plot generation (`--img`) is always enabled. |
-| `--rffold_img` | boolean | `False` | Generate ViennaRNA RNAplot structure diagrams via rf-fold (`-g`). Disabled by default; slow on large transcriptomes. Use `--r2dt` for template-based diagrams instead. |
+| `--rfnorm_prefilter_min_coverage` | integer | `1` | `--count_genome true` only: after rf-rctools extract, keep transcripts with at least one position at this coverage or higher before rf-norm. Set to 0 to keep the full annotation RC. |
+| `--rfnorm_img` | boolean | `False` | Generate per-transcript reactivity plots with R in rf-norm (`--img`). Off by default, as they are slow on large transcriptomes. |
+| `--rffold_img` | boolean | `False` | Generate ViennaRNA RNAplot structure diagrams via rf-fold (`-g`). Disabled by default; slow on large transcriptomes. R2DT template-based diagrams are drawn unless `--skip_r2dt` is set. |
 | `--jackknife_reference` | string | `—` | Path to a reference `.db` structure file for rf-jackknife normalisation assessment. When provided, rf-jackknife runs between rf-norm and rf-fold and the output CSV reports optimal slope/intercept values. When omitted, rf-fold runs directly using whatever slope/intercept params are set. |
 | `--rfjackknife_slope` | string | `0,5` | Comma-separated slope range to search in rf-jackknife (`-sl`), e.g. `0,5`. |
 | `--rfjackknife_intercept` | string | `-3,0` | Comma-separated intercept range to search in rf-jackknife (`-in`), e.g. `-3,0`. |
 | `--rfjackknife_slope_step` | number | `0.2` | Step size for slope grid search in rf-jackknife (`-ss`). |
 | `--rfjackknife_intercept_step` | number | `0.2` | Step size for intercept grid search in rf-jackknife (`-is`). |
-| `--rfjackknife_mfmi` | boolean | `True` | Use modified FMI (Lan et al. 2022) instead of standard FMI in rf-jackknife (`-m`). |
-| `--rfjackknife_relaxed` | boolean | `True` | Use relaxed FMI criteria (Deigan et al. 2009) in rf-jackknife (`-x`). |
-| `--rfjackknife_keep_lonelypairs` | boolean | `True` | Retain lonely base-pairs (1 bp helices) in the reference structure before comparison (`-kl`). |
-| `--rfjackknife_keep_pseudoknots` | boolean | `—` | Retain pseudoknotted base-pairs in the reference structure during FMI comparison (`-kp`). Disabled by default because rf-fold cannot predict pseudoknots, so including them systematically lowers FMI. |
-| `--rfjackknife_only_common` | boolean | `—` | Only use transcripts present across all replicates in rf-jackknife (`-oc`). |
-| `--rfjackknife_img` | boolean | `—` | Generate R heatmap of grid-search results in rf-jackknife (`-g`). |
+| `--rfjackknife_standard_fmi` | boolean | `False` | Use the standard FMI in rf-jackknife instead of the modified FMI (Lan et al. 2022; `-m`), which is used by default. |
+| `--rfjackknife_strict_fmi` | boolean | `False` | Use strict FMI criteria in rf-jackknife instead of the relaxed criteria (Deigan et al. 2009; `-x`), which are used by default. |
+| `--rfjackknife_drop_lonelypairs` | boolean | `False` | Drop lonely base-pairs (1 bp helices) from the reference structure before comparison in rf-jackknife. By default they are kept (`-kl`). |
+| `--rfjackknife_keep_pseudoknots` | boolean | `False` | Retain pseudoknotted base-pairs in the reference structure during FMI comparison (`-kp`). Disabled by default because rf-fold cannot predict pseudoknots, so including them systematically lowers FMI. |
+| `--rfjackknife_only_common` | boolean | `False` | Only use transcripts present across all replicates in rf-jackknife (`-oc`). |
+| `--rfjackknife_img` | boolean | `False` | Generate R heatmap of grid-search results in rf-jackknife (`-g`). |
 | `--rfjackknife_rf_fold_params` | string | `-md 600` | Additional rf-fold parameters passed inside rf-jackknife (`-rp`), e.g. `-md 500`. |
-| `--rfjackknife_pool_all` | boolean | `True` | Pool XMLs from all sample groups into a single rf-jackknife run (output: `jackknife/all_groups/`) instead of running one jackknife per group. Default: true. |
+| `--skip_rfjackknife_pool_all` | boolean | `False` | Run one rf-jackknife per sample group (output: `jackknife/<group>_jackknife/`) instead of pooling the XMLs of all sample groups into a single run (`jackknife/all_groups_jackknife/`). Only the pooled run sets the rf-fold slope and intercept. |
 | `--stop_after_jackknife` | boolean | `False` | Stop the pipeline after rf-jackknife completes, skipping rf-fold, structure visualisation, browser track generation, and RDAT output. Useful for calibration runs where you only want jackknife statistics. |
 | `--rfrctools_gtf_feature` | string | `exon` | GTF feature type to extract with rf-rctools (`-f`); override for non-standard annotations. |
 | `--rfrctools_gtf_attribute` | string | `transcript_id` | GTF attribute used as the output RC entry ID by rf-rctools (`-b`). |
 | `--rfeval_reference` | string | `—` | Path to a `.db` file of known RNA secondary structures. Enables rf-eval when provided. |
 | `--rfeval_windows` | string | `—` | Optional manifest of sub-region references, one per line: `ref_seq_id start end structure_id [strand]` (1-based inclusive, in the XML's own coordinate space). When set, rf-norm reactivities are sliced to each window before rf-eval, so a sub-region structure (e.g. an Rfam element on a whole chromosome) is scored against a matching windowed XML instead of the diluted full transcript. `structure_id` must match an entry in `--rfeval_reference`. |
 | `--rfeval_reactivity_cutoff` | number | `0.7` | Cutoff for classifying a base as highly-reactive in rf-eval unpaired-coefficient calculation (`-c`). |
-| `--rfeval_ignore_terminal` | boolean | `True` | Exclude terminal base-pairs from rf-eval calculations (`-it`). |
+| `--rfeval_include_terminal` | boolean | `False` | Include terminal base-pairs in rf-eval calculations. By default they are excluded (`-it`). |
 | `--rfeval_terminal_as_unpaired` | boolean | `False` | Treat terminal base-pairs as unpaired in rf-eval (`-tu`). |
-| `--rfeval_keep_pseudoknots` | boolean | `True` | Retain pseudoknotted base-pairs in rf-eval (`-kp`). |
-| `--rfeval_keep_lonelypairs` | boolean | `True` | Retain lonely/isolated base-pairs in rf-eval (`-kl`). |
+| `--rfeval_drop_pseudoknots` | boolean | `False` | Drop pseudoknotted base-pairs in rf-eval. By default they are kept (`-kp`). |
+| `--rfeval_drop_lonelypairs` | boolean | `False` | Drop lonely base-pairs in rf-eval. By default they are kept (`-kl`). |
 | `--rfeval_img` | boolean | `False` | Generate R metric plots in rf-eval (`-g`). |
 | `--structextract` | boolean | `False` | Run rf-structextract after rf-fold to extract high-confidence, low-reactivity / low-Shannon structural motifs from the folded structures. |
 | `--structextract_win_size` | integer | `50` | rf-structextract window size in nt for median reactivity/Shannon calculations (`-w`). |
@@ -167,33 +174,46 @@ This is the full audited surface; see the skill's own CLI Reference section for 
 | `--structextract_pvalue` | number | `0.05` | rf-structextract p-value threshold for energy significance (`-v`); requires `--structextract_eval_energy`. |
 | `--structextract_n_shufflings` | integer | `100` | rf-structextract number of sequence shufflings for energy evaluation (`-ns`). |
 | `--structextract_dinucl_shuffle` | boolean | `False` | rf-structextract preserves dinucleotide frequencies when shuffling for energy evaluation (`-ds`). |
-| `--structextract_plot` | boolean | `True` | Render an SVG diagram per extracted rf-structextract motif via ViennaRNA RNAplot. |
-| `--correlate_replicates` | boolean | `True` | Run rf-correlate to compute pairwise reactivity-profile correlations between replicates of each sample group (a replicate-reproducibility QC surfaced in MultiQC). Only runs for sample groups with more than one replicate; a no-op otherwise. |
+| `--skip_structextract_plot` | boolean | `False` | Skip the SVG diagram drawn with ViennaRNA RNAplot for each extracted rf-structextract motif. |
+| `--skip_correlate_replicates` | boolean | `False` | Skip rf-correlate, which by default computes pairwise reactivity-profile correlations between the replicates of each sample group (when it has more than one) and reports them in MultiQC. |
 | `--rfcorrelate_cap_react` | number | `1.5` | Cap reactivities to this value before Pearson correlation in rf-correlate (`--cap-react`). Not applied to the Spearman run, which is rank-based. |
 | `--correlate_min_values` | number | `—` | rf-correlate minimum number of values to calculate a correlation (`-m`); a value between 0 and 1 is interpreted as a fraction of transcript length. Unset uses the tool default (off). |
 | `--correlate_ignore_sequence` | boolean | `False` | rf-correlate ignores sequence differences (e.g. SNVs) between compared transcripts (`-I`). |
 | `--correlate_img` | boolean | `False` | Generate the rf-correlate correlation heatmap PDF (`-g`; requires R). |
-| `--rffold_ct` | boolean | `False` | Write CT format structures with rf-fold (`-ct`). Disabled by default to keep dot-bracket output. |
+| `--rffold_ct` | boolean | `False` | Also write each predicted structure as a CT file, in `fold/<group>/ct/`. Dot-bracket is always written, as the downstream steps read it. |
 | `--rffold_window` | integer | `1000` | Enable windowed MFE folding in rf-fold with this window size (`-w -fw N`). Set null/unset to fold the whole transcript instead. |
 | `--rffold_partition_window` | integer | `1000` | Partition-function window size in rf-fold (`-pw N`). |
 | `--rffold_unconstrained` | boolean | `False` | Fold without reactivity constraints in rf-fold (`-i`). |
 | `--rffold_vienna_no_lonely_pairs` | boolean | `False` | Pass ViennaRNA no-lonely-pairs mode to rf-fold (`-nlp`). |
 | `--rffold_vienna_constrained` | boolean | `False` | Use ViennaRNA hard constraints with rf-fold (`-hc`). |
 | `--rffold_vienna_max_bp_span` | integer | `600` | Maximal base-pair span for ViennaRNA in rf-fold (`-md`). |
-| `--rffold_vienna_bp_span` | integer | `—` | Minimal base-pair span for ViennaRNA in rf-fold (`-vms`). **Unused in 1.0.0:** declared but read by no module; setting it does nothing. |
 | `--rffold_only_common` | integer | `—` | Only fold transcripts covered in at least this number of XML experiments (`-oc`). |
+| `--skip_rffold_alifold` | boolean | `False` | Fold each replicate on its own instead of folding a group's replicates together with RNAalifold, constrained by all their reactivity profiles (`-ua`). Single-replicate groups always use RNAfold. |
 | `--rffold_fold_constraint_file` | string | `—` | Constraint file for allowed base-pairing positions (`-c`). |
-| `--rffold_unpaired_constraint_file` | string | `—` | Constraint file for required unpaired positions (`-uc`). **Unused in 1.0.0:** declared but read by no module; setting it does nothing. |
-| `--rffold_dotplot` | boolean | `True` | Generate dot plots from rf-fold (`-dp`). |
-| `--rffold_shannon_entropy` | boolean | `True` | Compute and report Shannon entropy in rf-fold (`-sh`). |
-| `--rffold_slope` | number | `—` | Slope for reactivity-to-folding-constraint conversion in rf-fold (`-sl`). Auto by `chemical`: DMS 4.6, NAI 2.2, 2A3 1, other/unset 1.8. Overridden by jackknife calibration when available. |
-| `--rffold_intercept` | number | `—` | Intercept for reactivity-to-folding-constraint conversion in rf-fold (`-in`). Auto by `chemical`: DMS -2, NAI -0.8, 2A3 -0.4, other/unset -0.6. Overridden by jackknife calibration when available. |
-| `--rffold_vienna_rnaplot` | string | `RNAplot` | Path to ViennaRNA `RNAplot` binary for SVG structure plots in rf-fold (`-vrp`). |
-| `--r2dt` | boolean | `True` | Generate template-based 2D RNA structure diagrams using R2DT, coloured by normalised SHAPE/chemical-probing reactivity. |
+| `--skip_rffold_dotplot` | boolean | `False` | Skip rf-fold's partition-function dot plots (`-dp`) and the base-pair probability outputs made from them. |
+| `--skip_rffold_shannon_entropy` | boolean | `False` | Skip rf-fold's per-position Shannon entropy (`-sh`) and the Shannon entropy tracks. |
+| `--rffold_slope` | number | `—` | Slope for reactivity-to-folding-constraint conversion in rf-fold (`-sl`). Auto by `chemical`: DMS 3.0, NAI 2.2, 2A3 1, other/unset 1.8. Overridden by jackknife calibration when available. |
+| `--rffold_intercept` | number | `—` | Intercept for reactivity-to-folding-constraint conversion in rf-fold (`-in`). Auto by `chemical`: DMS -0.6, NAI -0.6, 2A3 -0.4, other/unset -0.6. Overridden by jackknife calibration when available. |
+| `--rffold_vienna_rnaplot` | string | `RNAplot` | Path to ViennaRNA `RNAplot` binary for the ViennaRNA and rf-structextract SVG structure plots. |
+| `--skip_r2dt` | boolean | `False` | Skip the template-based 2D structure diagrams drawn with R2DT and coloured by normalised reactivity; ViennaRNA RNAplot diagrams are still drawn. |
 | `--r2dt_templatable_biotypes` | string | `rRNA,Mt_rRNA,tRNA,Mt_tRNA,snoRNA,scaRNA,snRNA,SRP_RNA,RNase_P_RNA,RNase_MRP_RNA,tmRNA` | Comma-separated GTF biotypes sent to R2DT. R2DT only has templates for structured ncRNA classes; transcripts of other biotypes (mRNA, lncRNA, ...) are excluded so R2DT never force-fits them to the wrong template, and are drawn by ViennaRNA instead. Matched case-insensitively against transcript/gene biotype. |
-| `--rfwiggle_report_zeroes` | boolean | `True` | Report positions with zero reactivity in the WIG/BigWig output (`-z`). Enabled by default so genome browsers receive complete tracks without gaps. |
+| `--rfwiggle_skip_zeroes` | boolean | `False` | Leave bases without coverage out of the WIG/BigWig tracks. By default they are reported as 0 (`-z`), so genome browsers draw a continuous track. |
 | `--rfwiggle_keep_bases` | string | `—` | Restrict WIG output to specific bases using an IUPAC code or combination (e.g. `AC` for DMS probing) (`-kb`). Default: all bases (`N`). |
 | `--rnaframework_r_path` | string | `/usr/bin/R` | Path to R executable used by rf-count, rf-norm, and rf-fold plotting. |
+
+## QC gate options
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `--qc_gate` | string | `warn` | Run the QC gate and report each check (`warn`), also stop the run at the first failing check (`stop`), or skip the checks (`off`). Allowed: off, warn, stop. |
+| `--qc_fastqc_quality_min_reads_pct` | number | `5.0` | A post-trim FastQC per-base quality FAIL only counts if at least this % of reads reach its first failing position; otherwise it warns. |
+| `--qc_min_mapped_pct` | number | `60.0` | Minimum % of reads mapped per sample (samtools flagstat, after deduplication). |
+| `--qc_min_mean_depth` | number | `100` | Minimum mean read depth over the reference, checked instead of mapped % for viral genomes (under 1 MB, at most 12 records) and with `--qc_gate_on_depth`. |
+| `--qc_gate_on_depth` | boolean | `False` | Check mean read depth instead of mapped % on every reference, for references that hold only part of the library (for example ncRNA-only transcriptomes). |
+| `--qc_min_correlation` | number | `0.5` | Minimum pairwise replicate reactivity correlation (rf-correlate, Pearson and Spearman) per sample group. |
+| `--qc_max_untreated_base_spread` | number | `15.0` | Largest spread, in percentage points, of the untreated sample's per-base mutation shares before the check warns. |
+| `--qc_min_treated_mutation_rate` | number | `0` | Minimum % of treated alignments with a mutation (MaP) before the check warns; 0 turns this check off. |
+| `--qc_max_untreated_site_rate` | number | `0.1` | The DMS signal check skips sites mutated in more than this fraction of untreated reads (modified bases, SNPs). |
 
 ## Institutional config options
 
@@ -234,4 +254,3 @@ This is the full audited surface; see the skill's own CLI Reference section for 
 | `--help` | boolean/string | `—` | Display the help message. |
 | `--help_full` | boolean | `—` | Display the full detailed help message. |
 | `--show_hidden` | boolean | `—` | Display hidden parameters in the help message (only works when --help or --help_full are provided). |
-
