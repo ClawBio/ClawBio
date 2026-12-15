@@ -664,25 +664,20 @@ GUIDELINES = {
     },
     # --- TPMT / NUDT15 drugs ---
     "Azathioprine": {
-        "brand": "Imuran", "class": "Immunosuppressant", "gene": "TPMT",
-        "recs": {
-            "normal_metabolizer": "standard",
-            "intermediate_metabolizer": "caution", "poor_metabolizer": "avoid",
-        },
+        "brand": "Imuran", "class": "Immunosuppressant", "genes": ["TPMT", "NUDT15"],
+        "special": "thiopurine",
+        "poor": ("avoid", "For nonmalignant conditions, CPIC suggests considering a nonthiopurine alternative."),
     },
     "Mercaptopurine": {
-        "brand": "Purinethol", "class": "Immunosuppressant", "gene": "TPMT",
-        "recs": {
-            "normal_metabolizer": "standard",
-            "intermediate_metabolizer": "caution", "poor_metabolizer": "avoid",
-        },
+        "brand": "Purinethol", "class": "Immunosuppressant", "genes": ["TPMT", "NUDT15"],
+        "special": "thiopurine",
+        "poor": ("caution", "For malignancy, CPIC recommends a substantial reduction in starting dose and frequency. "
+                            "For nonmalignant conditions, CPIC suggests considering a nonthiopurine alternative."),
     },
     "Thioguanine": {
-        "brand": "Tabloid", "class": "Immunosuppressant", "gene": "TPMT",
-        "recs": {
-            "normal_metabolizer": "standard",
-            "intermediate_metabolizer": "caution", "poor_metabolizer": "avoid",
-        },
+        "brand": "Tabloid", "class": "Immunosuppressant", "genes": ["TPMT", "NUDT15"],
+        "special": "thiopurine",
+        "poor": ("caution", "For malignancy, CPIC recommends a substantial reduction in starting dose and frequency."),
     },
     # --- UGT1A1 drug ---
     "Irinotecan": {
@@ -892,6 +887,41 @@ def _dpyd_note(gene, profile):
     return None
 
 
+def _thiopurine_result(drug_name, profiles):
+    """CPIC 2025 update, Tables 2–4 and Other considerations (PMID 41618934)."""
+    info = GUIDELINES[drug_name]
+    genes = info["genes"]
+    phenotypes = [profiles.get(g, {}).get("phenotype") for g in genes]
+    known = {"Normal Metabolizer", "Intermediate Metabolizer", "Poor Metabolizer"}
+    missing = [g for g, phenotype in zip(genes, phenotypes) if phenotype not in known]
+    notes = []
+    if "Poor Metabolizer" in phenotypes:
+        status, guidance = info["poor"]
+        notes.append(f"High risk of severe myelosuppression. {guidance}")
+    elif phenotypes.count("Intermediate Metabolizer") == 2:
+        status = "caution"
+        notes.append("Intermediate metabolism for both genes increases toxicity risk further. "
+                     "A larger starting dose reduction may be needed.")
+    elif "Intermediate Metabolizer" in phenotypes:
+        status = "caution"
+        notes.append("Increased toxicity risk. A reduction may be needed depending on the starting dose.")
+    elif missing:
+        status = "indeterminate"
+    else:
+        status = "standard"
+        notes.append("Both phenotypes support the standard starting dose.")
+
+    if missing:
+        notes.append(f"Phenotype unavailable for {', '.join(missing)}. Risk assessment is incomplete.")
+    result = {
+        "drug": drug_name, "brand": info["brand"], "class": info["class"],
+        "gene": "+".join(genes), "classification": status,
+    }
+    if notes:
+        result["note"] = " ".join(notes)
+    return result
+
+
 def lookup_single_drug(drug_name, profiles):
     """Look up a single resolved drug against gene profiles.
 
@@ -901,6 +931,14 @@ def lookup_single_drug(drug_name, profiles):
     info = GUIDELINES.get(drug_name)
     if not info:
         return None
+
+    if info.get("special") == "thiopurine":
+        result = _thiopurine_result(drug_name, profiles)
+        for field in ("diplotype", "phenotype"):
+            result[field] = " / ".join(
+                f"{g} {profiles.get(g, {}).get(field, '?')}" for g in info["genes"]
+            )
+        return result
 
     # Warfarin is multi-gene special case
     if info.get("special") == "warfarin":
@@ -964,7 +1002,13 @@ def format_dosage_card(result, visible_dose=None):
         "indeterminate": "Insufficient data for recommendation.",
     }
     rec_text = result.get("note") or _CLS_TEXT.get(cl, "")
-    if visible_dose:
+    # A photo cannot establish the indication or whether a dose is appropriate.
+    if result["gene"] == "TPMT+NUDT15":
+        if cl == "avoid":
+            cls_label = "CONSIDER AN ALTERNATIVE"
+        elif cl == "standard":
+            cls_label = "STANDARD STARTING DOSE"
+    elif visible_dose:
         if cl == "standard":
             rec_text = f"Your genotype supports {result['drug']} {visible_dose} as prescribed."
         elif cl == "caution":
@@ -1433,6 +1477,11 @@ def lookup_drugs(profiles):
     results = {"standard": [], "caution": [], "avoid": [], "indeterminate": []}
 
     for drug_name, drug in GUIDELINES.items():
+        if drug.get("special") == "thiopurine":
+            entry = _thiopurine_result(drug_name, profiles)
+            results[entry["classification"]].append(entry)
+            continue
+
         if drug.get("special") == "warfarin":
             classification, warfarin_note = get_warfarin_rec(profiles)
             entry = {
@@ -1519,13 +1568,7 @@ def enrich_with_clinpgx(drug_results, cache_dir=None):
     all_drugs = []
     for cat_list in drug_results.values():
         all_drugs.extend(cat_list)
-    genes = sorted({d["gene"] for d in all_drugs if d["gene"] not in ("", "CYP2C9+VKORC1")})
-    # Add both genes for warfarin
-    if any(d["gene"] == "CYP2C9+VKORC1" for d in all_drugs):
-        for g in ("CYP2C9", "VKORC1"):
-            if g not in genes:
-                genes.append(g)
-        genes.sort()
+    genes = sorted({gene for d in all_drugs for gene in d["gene"].split("+") if gene})
 
     enrichment = {}
     total = len(genes)
@@ -1625,7 +1668,8 @@ def extract_phenotype_recs(enrichment, drug_results, profiles):
     """
     from clawbio.common.rec_shortener import extract_all_source_recs, shorten_rec
 
-    # Build drug→(gene, phenotype) mapping
+    # Only single-gene profiles can be matched by this extractor. For combined
+    # results keep the local guidance and the ClinPGx evidence metadata.
     drug_phenotype = {}
     for cat_drugs in drug_results.values():
         for d in cat_drugs:
@@ -1806,7 +1850,7 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
                      "relevant SNPs were not found in the input file: "
                      f"{', '.join(not_tested)}")
         lines.append("")
-        lines.append("Drugs depending on these genes are marked INDETERMINATE below. "
+        lines.append("An available result for another gene can still identify risk. "
                      "Do not assume normal metabolism for untested genes.")
         lines.append("")
     if unknown_pheno:
@@ -2082,7 +2126,7 @@ def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_r
             "caution",
             f"{len(not_tested)} gene(s) not assessed",
             f"Relevant SNPs not found in input file: {', '.join(not_tested)}. "
-            "Drugs depending on these genes are marked Insufficient below. "
+            "An available result for another gene can still identify risk. "
             "Do not assume normal metabolism for untested genes.",
         )
     unmapped = [g for g in unknown_pheno if g not in not_tested]
@@ -2108,9 +2152,12 @@ def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_r
 
         drug_cell = f"<strong>{_html.escape(d['drug'])}</strong> ({_html.escape(d['brand'])})"
         evidence_cell = _evidence_level_html(enrichment_entry)
-        rec_cell = badge + _evidence_cell_html(enrichment_entry, classification=cls)
         notes_cell = _html.escape(d['class'])
-        if d.get("note"):
+        if d["gene"] == "TPMT+NUDT15" and d.get("note"):
+            rec_cell = badge + "<br>" + _html.escape(d["note"])
+        else:
+            rec_cell = badge + _evidence_cell_html(enrichment_entry, classification=cls)
+        if d.get("note") and d["gene"] != "TPMT+NUDT15":
             notes_cell += f'<br><small style="color:#c0392b">{_html.escape(d["note"])}</small>'
         links_cell = _drug_links_html(d["gene"], gene_rsid_map)
 
