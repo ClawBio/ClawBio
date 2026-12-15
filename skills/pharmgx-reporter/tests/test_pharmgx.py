@@ -39,6 +39,7 @@ from pharmgx_reporter import (
     generate_report,
     generate_html_report,
     enrich_with_clinpgx,
+    extract_phenotype_recs,
     _evidence_cell_html,
     _evidence_level_html,
     _normalise_chrom,
@@ -328,8 +329,6 @@ def test_thiopurine_report_with_poor_nudt15():
 
 def test_thiopurine_enrichment_uses_both_gene_symbols(monkeypatch, tmp_path):
     """ClinPGx accepts one gene per query. Never infer a joint recommendation from one gene."""
-    import pharmgx_reporter as pgx
-
     queried = []
     class Client:
         def __init__(self, **kwargs):
@@ -350,7 +349,7 @@ def test_thiopurine_enrichment_uses_both_gene_symbols(monkeypatch, tmp_path):
     enrichment = {"azathioprine": {"_guidelines": [{"source": "CPIC"}]}}
     monkeypatch.setattr("clawbio.common.rec_shortener.extract_all_source_recs",
                         lambda **kwargs: pytest.fail("Single-gene lookup for thiopurines"))
-    pgx.extract_phenotype_recs(enrichment, drugs, _profiles())
+    extract_phenotype_recs(enrichment, drugs, _profiles())
     assert "source_recs" not in enrichment["azathioprine"]
 
 
@@ -1446,7 +1445,7 @@ def test_script_demo_looks_up_no_host(tmp_path, monkeypatch):
     """A demo must run offline. HOME is empty so a warm ClinPGx cache cannot hide a call."""
     import socket
 
-    import pharmgx_reporter
+    from pharmgx_reporter import main
 
     looked_up = []
 
@@ -1457,7 +1456,7 @@ def test_script_demo_looks_up_no_host(tmp_path, monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", refuse)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(sys, "argv", ["pharmgx_reporter.py", "--demo", "--output", str(tmp_path / "out")])
-    pharmgx_reporter.main()
+    main()
     assert looked_up == []
     assert (tmp_path / "out" / "report.md").exists()
 
