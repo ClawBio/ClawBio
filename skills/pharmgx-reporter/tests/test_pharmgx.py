@@ -87,6 +87,32 @@ def _profiles():
     return profiles
 
 
+def test_cyp2c9_clinical_allele_effect():
+    """CPIC clinicalfunctionalstatus, allele 777673, definition 777672 (2026-12-15)."""
+    variant = GENE_DEFS["CYP2C9"]["variants"]["rs1057910"]
+    assert variant == {"allele": "*3", "alt": "C", "effect": "no_function"}
+    _, _, pgx, _ = parse_file(str(DEMO))
+    pgx["rs1057910"] = {**PGX_SNPS["rs1057910"], "genotype": "AC"}
+    profiles = _profiles()
+    diplotype = call_diplotype("CYP2C9", pgx)
+    profiles["CYP2C9"] = {"diplotype": diplotype, "phenotype": call_phenotype("CYP2C9", diplotype)}
+    args = (str(DEMO), "23andme", len(pgx), pgx, profiles, lookup_drugs(profiles))
+    assert "| rs1057910 | CYP2C9 | *3 | AC | no_function |" in generate_report(*args)
+    row = "<td>rs1057910</td><td>CYP2C9</td><td>*3</td><td>AC</td><td>no_function</td>"
+    assert row in generate_html_report(*args)
+
+
+@pytest.mark.parametrize("gene,calls,diplotype,phenotype", [
+    ("CYP2C9", {"rs1799853": "CT", "rs1057910": "AC"}, "*2/*3", "Poor Metabolizer"),
+    ("CYP2C9", {"rs1799853": "CC", "rs1057910": "AC"}, "*1/*3", "Intermediate Metabolizer"),
+])
+def test_cyp2c9_clinical_phenotypes(gene, calls, diplotype, phenotype):
+    """CPIC /v1/diplotype, 2026-12-15."""
+    snps = {key: {"genotype": gt} for key, gt in calls.items()}
+    assert call_diplotype(gene, snps) == diplotype
+    assert call_phenotype(gene, diplotype) == phenotype
+
+
 def test_cyp2c19_diplotype():
     """Demo patient: rs4244285 AG (*2 het) + rs12248560 CT (*17 het) → phase ambiguity."""
     p = _profiles()
