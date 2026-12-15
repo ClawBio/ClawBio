@@ -88,7 +88,7 @@ PGX_SNPS = {
     "rs28399499": {"gene": "CYP2B6", "allele": "*18", "effect": "no_function"},
     # NUDT15
     "rs116855232": {"gene": "NUDT15", "allele": "*3", "effect": "no_function"},
-    "rs147390019": {"gene": "NUDT15", "allele": "*2", "effect": "decreased_function"},
+    "rs147390019": {"gene": "NUDT15", "allele": "*4", "effect": "no_function"},
     # CYP1A2
     "rs762551":   {"gene": "CYP1A2", "allele": "*1F", "effect": "increased_function"},
     "rs2069514":  {"gene": "CYP1A2", "allele": "*1C", "effect": "decreased_function"},
@@ -284,12 +284,12 @@ GENE_DEFS = {
         "ref": "*1",
         "variants": {
             "rs116855232": {"allele": "*3", "alt": "T", "effect": "no_function"},
-            "rs147390019": {"allele": "*2", "alt": "A", "effect": "decreased_function"},
+            "rs147390019": {"allele": "*4", "alt": "A", "effect": "no_function"},
         },
         "phenotypes": {
             "Normal Metabolizer":       ["*1/*1"],
-            "Intermediate Metabolizer": ["*1/*2", "*1/*3"],
-            "Poor Metabolizer":         ["*2/*2", "*2/*3", "*3/*3"],
+            "Intermediate Metabolizer": ["*1/*2", "*1/*3", "*1/*4"],
+            "Poor Metabolizer":         ["*2/*2", "*2/*3", "*3/*3", "*2/*4", "*3/*4", "*4/*4"],
         },
     },
     "CYP1A2": {
