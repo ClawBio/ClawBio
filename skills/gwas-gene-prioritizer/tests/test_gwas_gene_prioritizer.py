@@ -585,7 +585,8 @@ def test_direction_resolution_is_order_free_and_never_a_vote(dirs, seed):
     assert gp.resolve_direction(shuffled) == (d, conflict)
     signs = {x for x in dirs if x}
     assert conflict == (len(signs) > 1)
-    assert d == (signs.pop() if len(signs) == 1 else 0)
+    expected = next(iter(signs)) if len(signs) == 1 else 0
+    assert d == expected
 
 
 def _row(alt, p, beta=0.1, chrom="1", pos=100, ref="A"):
