@@ -15,7 +15,7 @@ In Manuel's case, the combination of **VKORC1 TT** (high warfarin sensitivity) a
 
 The complete 23andMe SNP chip file (~600,000 variants) is available on Figshare:
 
-**[23andMe SNP chip genotype data — doi:10.6084/m9.figshare.693052](https://figshare.com/articles/dataset/23andMe_SNP_chip_genotype_data/92682)**
+**[23andMe SNP chip genotype data — doi:10.6084/m9.figshare.92682.v1](https://figshare.com/articles/dataset/23andMe_SNP_chip_genotype_data/92682)**
 
 ClawBio ships a compressed copy at `skills/genome-compare/data/manuel_corpas_23andme.txt.gz`.
 
