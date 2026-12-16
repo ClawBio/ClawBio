@@ -110,6 +110,13 @@ def items() -> list:
         rows.append({"id": r["rule_id"], "section": "Lab threshold", "item": f"{r['flag_label']} ({age}); adds "
                      f"{r['weight']} to {r['category']}, urgency {r['urgency']}", "current": f"< {r['below']} {r['unit']}",
                      "source": r["source_id"]})
+    for r in nav.read_csv("lab_reference.csv"):
+        sex = f", {r['sex']}" if r["sex"] else ""
+        rng = (f"{r['low']}-{r['high']}" if r["low"] and r["high"] else f">= {r['low']}" if r["low"] else f"<= {r['high']}")
+        rows.append({"id": f"ref_{r['analyte']}_{r['age_min_months']}_{r['age_max_months']}{('_' + r['sex']) if r['sex'] else ''}",
+                     "section": "Reference range (shown in the report)",
+                     "item": f"{nav.LAB_LABEL[r['analyte']]} at {r['age_min_months']}-{r['age_max_months']} months{sex}: "
+                     f"{r['basis']}", "current": f"{rng} {nav.LAB_UNIT[r['analyte']]}", "source": r["source_id"]})
     for r in nav.read_csv("ig_reference.csv"):
         rows.append({"id": f"{r['analyte']}_{r['age_min_months']}_{r['age_max_months']}", "section": "Immunoglobulin cut-off",
                      "item": f"{r['analyte']} low at {r['age_min_months']}-{r['age_max_months']} months (n={r['n']})",

@@ -388,7 +388,55 @@ def triage(patient: Dict[str, Any], labs: Dict[str, float]) -> Dict[str, Any]:
         "notes": context_notes(patient, lab_flags, suspected, labs),
         "next_tests": next_tests(suspected, labs, patient, lab_flags),
         "interim_care": interim_care(patient, suspected, lab_flags, labs),
+        "lab_results": lab_results(patient, labs),
     }
+
+
+LAB_ORDER = ["ALC", "ANC", "PLT", "HB", "IgG", "IgA", "IgM"]
+LAB_LABEL = {"ALC": "Lymphocytes", "ANC": "Neutrophils", "PLT": "Platelets", "HB": "Haemoglobin",
+             "IgG": "IgG", "IgA": "IgA", "IgM": "IgM"}
+LAB_UNIT = {"ALC": "x10^9/L", "ANC": "x10^9/L", "PLT": "x10^9/L", "HB": "g/L", "IgG": "g/L", "IgA": "g/L", "IgM": "g/L"}
+
+
+def lab_results(patient, labs) -> List[Dict[str, object]]:
+    """Each lab value with its reference for the child's age (data/lab_reference.csv, ig_reference.csv). Display only:
+    scoring uses the cut-offs in lab_rules.csv and the 2.5th percentile in ig_reference.csv."""
+    age, sex = patient["age_months"], patient.get("sex")
+    refs = [dict(r, low=r["low"], high=r["high"]) for r in read_csv("lab_reference.csv")]
+    refs += [{"analyte": r["analyte"], "age_min_months": r["age_min_months"], "age_max_months": r["age_max_months"],
+              "sex": "", "low": r["p2_5_g_per_l"], "high": r["p97_5_g_per_l"],
+              "basis": "2.5th–97.5th centile" if r["p2_5_g_per_l"] else "97.5th centile",
+              "source_id": r["source_id"]} for r in read_csv("ig_reference.csv")]
+    out = []
+    for test in sorted(labs, key=lambda t: LAB_ORDER.index(t) if t in LAB_ORDER else len(LAB_ORDER)):
+        v = labs[test]
+        ref = next((r for r in refs if r["analyte"] == test
+                    and float(r["age_min_months"]) <= age < float(r["age_max_months"]) + 1
+                    and r["sex"] in ("", sex)), None)
+        low = float(ref["low"]) if ref and ref["low"] else None
+        high = float(ref["high"]) if ref and ref["high"] else None
+        flag = "low" if low is not None and v < low else "high" if high is not None and v > high else ""
+        if flag and ref and ref["basis"].startswith("10th"):
+            flag = {"low": "below 10th centile", "high": "above 90th centile"}[flag]
+        out.append({"test": test, "value": v, "unit": LAB_UNIT.get(test, ""), "low": low, "high": high,
+                    "basis": ref["basis"] if ref else "", "flag": flag, "source": ref["source_id"] if ref else ""})
+    return out
+
+
+def lab_num(v: float, T: "Translator", unit: str = "") -> str:
+    """A cell count keeps one decimal (9.0, 1.0); 140 g/L or 450 x10^9/L stay whole. Decimal mark per language."""
+    text = f"{v:.1f}" if unit == "x10^9/L" and v < 100 and float(v).is_integer() else f"{v:g}"
+    return text.replace(".", T.templates.get("decimal", "."))
+
+
+def ref_text(x: Dict[str, object], T: "Translator") -> str:
+    """The reference column: '3.9-9.0 (10th-90th centile)', '>= 1.0 (lower limit)', or why there is none."""
+    num = lambda v: lab_num(v, T, x["unit"])
+    if x["low"] is None and x["high"] is None:
+        return T("No reference for this age")
+    rng = (f"{num(x['low'])}–{num(x['high'])}" if x["low"] is not None and x["high"] is not None
+           else f"≥ {num(x['low'])}" if x["low"] is not None else f"≤ {num(x['high'])}")
+    return f"{rng} ({T(x['basis'])})"
 
 
 LEVEL_LABEL = {"strong": "closest match", "possible": "possible match", "weak": "weak match"}
@@ -876,7 +924,7 @@ def write_outputs(outdir: Path, patient, res, panel, candidates, inputs, argv, w
             sources[parts[0]] = parts[2]
     gf = res.get("genetic_followup")
     used = {s for item in res["rules_fired"] + res["alerts"] + res["notes"] + res["interim_care"]
-            + (gf["actions"] if gf else []) for s in item["source"].split(";")}
+            + res.get("lab_results", []) + (gf["actions"] if gf else []) for s in item["source"].split(";") if s}
     if res.get("roh") is not None:
         used.add("AUTOMAP2021")
     used = sorted(used)
@@ -966,6 +1014,9 @@ class Translator:
         self.missing.append(text)
         return text
 
+    def num(self, v: float) -> str:
+        return f"{v:g}".replace(".", self.templates.get("decimal", "."))
+
     def age(self, months) -> str:
         return f"{months:g} months" if self.lang == "en" else self.templates["age"].format(n=f"{months:g}")
 
@@ -984,6 +1035,13 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
          f"**{T('Date')}**: {r['date']}  ", f"**{T('Urgency')}**: **{T(r['urgency'].upper())}**", ""]
     if r["alerts"]:
         L += [f"## {T('Safety alerts')}", ""] + [f"- {T(a['alert'])} _({cite_md(a['source'], links)})_" for a in r["alerts"]] + [""]
+    if r.get("lab_results"):
+        L += [f"## {T('Blood results')}", "", f"| {T('Test')} | {T('Result')} | {T('Reference for age')} | {T('Source')} |",
+              "|---|---|---|---|"]
+        L += [f"| {T(LAB_LABEL.get(x['test'], x['test']))} | {T.num(x['value'])} {x['unit']}"
+              + (f" **{T(x['flag'])}**" if x["flag"] else "") + f" | {ref_text(x, T)} | "
+              + (cite_md(x["source"], links) if x["source"] else "") + " |" for x in r["lab_results"]]
+        L += [""]
     L += [f"## {T('Suspected categories')}", ""]
     if any(s["level"] != "weak" for s in r["suspected"]):
         L += [f"*{T(MATCH_NOTE)}*", "", f"| {T('Category')} | {T('Pattern match')} | {T('Why')} |", "|---|---|---|"]
@@ -1054,6 +1112,13 @@ def render_html(patient, r, T: Optional["Translator"] = None) -> str:
                          for name, genes in panels_by_category(r))
     tests = "".join(f"<li><b>{e(t['cost'])}</b> {e(T(t['test']))}</li>" for t in r["next_tests"])
     links = r.get("source_links", {})
+    lab_rows = "".join(f"<tr><td>{e(T(LAB_LABEL.get(x['test'], x['test'])))}</td>"
+                       f"<td><bdi dir=\"ltr\">{e(T.num(x['value']))} {e(x['unit'])}</bdi>"
+                       + (f" <b class=\"flag\">{e(T(x['flag']))}</b>" if x["flag"] else "") + "</td>"
+                       f"<td>{e(ref_text(x, T))}</td><td><small>{cite_html(x['source'], links) if x['source'] else ''}</small></td></tr>"
+                       for x in r.get("lab_results", []))
+    lab_html = (f"<h2>{e(T('Blood results'))}</h2><div class=\"wrap\"><table><tr><th>{e(T('Test'))}</th><th>{e(T('Result'))}</th>"
+                f"<th>{e(T('Reference for age'))}</th><th>{e(T('Source'))}</th></tr>{lab_rows}</table></div>") if lab_rows else ""
     alerts = "".join(f"<li>{e(T(a['alert']))} <small>({cite_html(a['source'], links)})</small></li>" for a in r["alerts"])
     notes = "".join(f"<li>{e(T(n['note']))} <small>({cite_html(n['source'], links)})</small></li>" for n in r["notes"])
     interim = "".join(f"<li>{e(T(c['care']))} <small>({cite_html(c['source'], links)}; {e(T(c['evidence']))})</small></li>"
@@ -1091,12 +1156,13 @@ h1{{font-size:28px;margin:0 0 4px}}h2{{font-size:19px;margin-top:28px}}
 .alert{{background:#fff1e6;border-inline-start:4px solid #ff7a1a;padding:8px 14px;padding-inline-start:28px}}
 table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:1px solid #d5e3ee;padding:6px;text-align:start;vertical-align:top}}
 .wrap{{overflow-x:auto}}.care{{background:#eef6f3;border-inline-start:4px solid #1F6F5C;padding:8px 14px;padding-inline-start:28px}}.after{{background:#eef2fb;border-inline-start:4px solid #3949ab;padding:8px 14px;padding-inline-start:28px}}
-.verdict{{font-weight:700}}.verdict.confirmed{{color:#1F6F5C}}.verdict.vus,.verdict.negative,.verdict.one_hit{{color:#8a5a00}}.nomatch{{background:#fff6e5;border-inline-start:4px solid #e65100;padding:8px 14px}}small{{color:#4a5b72}}a{{color:#1F5FA8}}.sources{{font-size:13px;color:#4a5b72}}footer{{margin-top:32px;font-size:13px;color:#4a5b72}}
+.verdict{{font-weight:700}}.verdict.confirmed{{color:#1F6F5C}}.verdict.vus,.verdict.negative,.verdict.one_hit{{color:#8a5a00}}.nomatch{{background:#fff6e5;border-inline-start:4px solid #e65100;padding:8px 14px}}small{{color:#4a5b72}}a{{color:#1F5FA8}}.sources{{font-size:13px;color:#4a5b72}}footer{{margin-top:32px;font-size:13px;color:#4a5b72}}.flag{{color:#c62828}}
 </style></head><body>
 <h1>{e(T('IEI Navigator triage report'))}</h1>
 <p><bdi>{e(str(patient.get('id', '')))}</bdi> · <bdi>{e(T.age(patient['age_months']))}</bdi> · {e(T(str(patient.get('sex', ''))))} · <bdi>{e(str(patient.get('country', '')))}</bdi> · <bdi>{e(r['date'])}</bdi></p>
 <p><span class="u">{e(T('Urgency'))}: {e(T(r['urgency'].upper()))}</span></p>
 {f'<h2>{e(T("Safety alerts"))}</h2><ul class="alert">{alerts}</ul>' if alerts else ''}
+{lab_html}
 <h2>{e(T('Suspected categories'))}</h2>{suspected_html}
 <h2>{e(T('Next tests, cheapest first'))}</h2><ul>{tests}</ul>
 {f'<h2>{e(T("While waiting for results"))}</h2><p><small>{e(T(INTERIM_NOTE))}</small></p><ul class="care">{interim}</ul>' if interim else ''}

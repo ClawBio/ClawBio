@@ -10,6 +10,18 @@
 - Si une transfusion est nécessaire, utiliser des produits sanguins cellulaires irradiés pendant les examens ; suivre la politique locale pour les produits CMV-sûrs. _([BSH2020](https://doi.org/10.1111/bjh.17015))_
 - Adresser maintenant en immunologie pédiatrique. La survie après greffe dans le DICS était de 94 % lorsque la greffe était faite à 3,5 mois ou moins. _([PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/))_
 
+## Résultats sanguins
+
+| Examen | Résultat | Référence pour l'âge | Source |
+|---|---|---|---|
+| Lymphocytes | 0,85 x10^9/L **sous le 10e centile** | 3,9–9,0 (10e–90e centile) | [SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext) |
+| Neutrophiles | 2,1 x10^9/L | ≥ 1,0 (limite inférieure) | [PCH_NEUTROPENIA](https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia) |
+| Plaquettes | 310 x10^9/L | 140–450 (intervalle du laboratoire) | [ABPATH_CBC](https://abpath.org/wp-content/uploads/2023/07/Pediatric-CBC-ref-ranges_2.1.21.pdf) |
+| Hémoglobine | 105 g/L | ≥ 90 (seuil HLH-2004 ; pas de seuil OMS avant 6 mois) | [HLH2004](https://pubmed.ncbi.nlm.nih.gov/16937360/) |
+| IgG | 1,2 g/L **bas** | 1,97–10,13 (2,5e–97,5e centile) | [PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584) |
+| IgA | 0,05 g/L | ≤ 0,91 (97,5e centile) | [PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584) |
+| IgM | 0,1 g/L **bas** | 0,27–1,95 (2,5e–97,5e centile) | [PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584) |
+
 ## Catégories suspectées
 
 *Correspondance avec un profil, pas un diagnostic : les poids des signes sont des choix de l'auteur, listés dans le dossier de relecture clinique pour validation.*
@@ -101,6 +113,7 @@ Régions d'homozygotie autosomiques : 1, 19,02 Mb au total (méthode AutoMap). D
 ## Sources
 
 - **[AAAAI_IVIG](https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf)**: AAAAI. Eight guiding principles for effective use of IVIG for patients with primary immunodeficiency. https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf
+- **[ABPATH_CBC](https://abpath.org/wp-content/uploads/2023/07/Pediatric-CBC-ref-ranges_2.1.21.pdf)**: Base Lab Hematology. Pediatric CBC Reference Values (LTR10211), last approved 10/6/2014, revision 1.00; hosted by the American Board of Pathology. https://abpath.org/wp-content/uploads/2023/07/Pediatric-CBC-ref-ranges_2.1.21.pdf
 - **[ACMG2015](https://pubmed.ncbi.nlm.nih.gov/25741868/)**: Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424. https://pubmed.ncbi.nlm.nih.gov/25741868/
 - **[AUTOMAP2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/)**: Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap
 - **[BCG_SCID_2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/)**: BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/
@@ -109,6 +122,7 @@ Régions d'homozygotie autosomiques : 1, 19,02 Mb au total (méthode AutoMap). D
 - **[CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html)**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
 - **[HAGUE1994](https://adc.bmj.com/content/70/4/260)**: Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260
 - **HEURISTIC**: This skill
+- **[HLH2004](https://pubmed.ncbi.nlm.nih.gov/16937360/)**: Henter JI et al. HLH-2004: diagnostic and therapeutic guidelines for hemophagocytic lymphohistiocytosis. Pediatr Blood Cancer 2007;48(2):124-131. https://pubmed.ncbi.nlm.nih.gov/16937360/
 - **[IDUK_SCID](https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf)**: Immunodeficiency UK. Severe combined immunodeficiency (SCID), 2nd edition, 2024. https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf
 - **[IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580)**: How I Treat: Infections and inborn errors of immunity. J Hum Immun 2025;2(1):e20250137. https://rupress.org/jhi/article/2/1/e20250137/278580
 - **[IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/)**: Poli MC et al. Human inborn errors of immunity: 2024 update on the classification from the IUIS Expert Committee. J Hum Immun 2025. doi:10.70962/jhi.20250003. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/
@@ -117,6 +131,7 @@ Régions d'homozygotie autosomiques : 1, 19,02 Mb au total (méthode AutoMap). D
 - **[MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia)**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
 - **[MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid)**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
 - **[PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/)**: Pai SY et al. Transplantation outcomes for severe combined immunodeficiency, 2000-2009. N Engl J Med 2014;371(5):434-446. doi:10.1056/NEJMoa1401177. https://pubmed.ncbi.nlm.nih.gov/25075835/
+- **[PCH_NEUTROPENIA](https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia)**: Perth Children's Hospital. Neutropenia: pre-referral guideline. https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia
 - **[PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584)**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
 - **[SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481)**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
 - **[SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext)**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext

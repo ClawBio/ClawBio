@@ -2,7 +2,7 @@
   "skill": "iei-navigator",
   "version": "0.1.0",
   "date": "2026-12-05",
-  "data_sha256": "54b0996fcb57f9b7e31aa09f102fee6d947e014020a31b734bf1f1e32bf96bcb",
+  "data_sha256": "60b9c4a754206320a403e8739569ba45a3b255eab2047ea9bf2e81885ebddbda",
   "patient": {
     "id": "SYNTH-SCID-01",
     "age_months": 5.0,
@@ -303,6 +303,78 @@
       "evidence": "heuristic"
     }
   ],
+  "lab_results": [
+    {
+      "test": "ALC",
+      "value": 0.85,
+      "unit": "x10^9/L",
+      "low": 3.9,
+      "high": 9.0,
+      "basis": "10th\u201390th centile",
+      "flag": "below 10th centile",
+      "source": "SHEARER2003"
+    },
+    {
+      "test": "ANC",
+      "value": 2.1,
+      "unit": "x10^9/L",
+      "low": 1.0,
+      "high": null,
+      "basis": "lower limit",
+      "flag": "",
+      "source": "PCH_NEUTROPENIA"
+    },
+    {
+      "test": "PLT",
+      "value": 310.0,
+      "unit": "x10^9/L",
+      "low": 140.0,
+      "high": 450.0,
+      "basis": "laboratory range",
+      "flag": "",
+      "source": "ABPATH_CBC"
+    },
+    {
+      "test": "HB",
+      "value": 105.0,
+      "unit": "g/L",
+      "low": 90.0,
+      "high": null,
+      "basis": "HLH-2004 cut-off; no WHO cut-off under 6 months",
+      "flag": "",
+      "source": "HLH2004"
+    },
+    {
+      "test": "IgG",
+      "value": 1.2,
+      "unit": "g/L",
+      "low": 1.97,
+      "high": 10.13,
+      "basis": "2.5th\u201397.5th centile",
+      "flag": "low",
+      "source": "PIZA2026"
+    },
+    {
+      "test": "IgA",
+      "value": 0.05,
+      "unit": "g/L",
+      "low": null,
+      "high": 0.91,
+      "basis": "97.5th centile",
+      "flag": "",
+      "source": "PIZA2026"
+    },
+    {
+      "test": "IgM",
+      "value": 0.1,
+      "unit": "g/L",
+      "low": 0.27,
+      "high": 1.95,
+      "basis": "2.5th\u201397.5th centile",
+      "flag": "low",
+      "source": "PIZA2026"
+    }
+  ],
   "roh": {
     "regions": [
       {
@@ -536,6 +608,7 @@
   ],
   "sources": {
     "AAAAI_IVIG": "AAAAI. Eight guiding principles for effective use of IVIG for patients with primary immunodeficiency. https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf",
+    "ABPATH_CBC": "Base Lab Hematology. Pediatric CBC Reference Values (LTR10211), last approved 10/6/2014, revision 1.00; hosted by the American Board of Pathology. https://abpath.org/wp-content/uploads/2023/07/Pediatric-CBC-ref-ranges_2.1.21.pdf",
     "ACMG2015": "Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424. https://pubmed.ncbi.nlm.nih.gov/25741868/",
     "AUTOMAP2021": "Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap",
     "BCG_SCID_2022": "BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/",
@@ -544,6 +617,7 @@
     "CDC_T81": "CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
     "HAGUE1994": "Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260",
     "HEURISTIC": "This skill",
+    "HLH2004": "Henter JI et al. HLH-2004: diagnostic and therapeutic guidelines for hemophagocytic lymphohistiocytosis. Pediatr Blood Cancer 2007;48(2):124-131. https://pubmed.ncbi.nlm.nih.gov/16937360/",
     "IDUK_SCID": "Immunodeficiency UK. Severe combined immunodeficiency (SCID), 2nd edition, 2024. https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf",
     "IEI_INFECTIONS_2025": "How I Treat: Infections and inborn errors of immunity. J Hum Immun 2025;2(1):e20250137. https://rupress.org/jhi/article/2/1/e20250137/278580",
     "IUIS2024": "Poli MC et al. Human inborn errors of immunity: 2024 update on the classification from the IUIS Expert Committee. J Hum Immun 2025. doi:10.70962/jhi.20250003. https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/",
@@ -552,6 +626,7 @@
     "MSD_LYMPHOPENIA": "MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia",
     "MSD_SCID": "MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid",
     "PAI2014": "Pai SY et al. Transplantation outcomes for severe combined immunodeficiency, 2000-2009. N Engl J Med 2014;371(5):434-446. doi:10.1056/NEJMoa1401177. https://pubmed.ncbi.nlm.nih.gov/25075835/",
+    "PCH_NEUTROPENIA": "Perth Children's Hospital. Neutropenia: pre-referral guideline. https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia",
     "PIZA2026": "Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584",
     "SCID_SUPPORT": "Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)",
     "SHEARER2003": "Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext",
@@ -559,6 +634,7 @@
   },
   "source_links": {
     "AAAAI_IVIG": "https://www.aaaai.org/Aaaai/media/MediaLibrary/PDF%20Documents/Practice%20Resources/IVIG-guiding-principles.pdf",
+    "ABPATH_CBC": "https://abpath.org/wp-content/uploads/2023/07/Pediatric-CBC-ref-ranges_2.1.21.pdf",
     "ACMG2015": "https://pubmed.ncbi.nlm.nih.gov/25741868/",
     "AUTOMAP2021": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/",
     "BCG_SCID_2022": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/",
@@ -566,6 +642,7 @@
     "CDC_ROTA2010": "https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm",
     "CDC_T81": "https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
     "HAGUE1994": "https://adc.bmj.com/content/70/4/260",
+    "HLH2004": "https://pubmed.ncbi.nlm.nih.gov/16937360/",
     "IDUK_SCID": "https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf",
     "IEI_INFECTIONS_2025": "https://rupress.org/jhi/article/2/1/e20250137/278580",
     "IUIS2024": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/",
@@ -574,6 +651,7 @@
     "MSD_LYMPHOPENIA": "https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia",
     "MSD_SCID": "https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid",
     "PAI2014": "https://pubmed.ncbi.nlm.nih.gov/25075835/",
+    "PCH_NEUTROPENIA": "https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia",
     "PIZA2026": "https://doi.org/10.3389/fimmu.2026.1969584",
     "SCID_SUPPORT": "https://doi.org/10.3389/fped.2019.00481",
     "SHEARER2003": "https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext",

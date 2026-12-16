@@ -65,6 +65,24 @@ class TestDemoCases(unittest.TestCase):
             self.assertEqual(len(match), 1, want)
             self.assertEqual(nav.TEST_SOURCES[match[0]], "DVORAK2023")
 
+    def test_every_lab_value_has_its_age_reference_in_the_report(self):
+        out, r = run_demo("scid")
+        rows = {x["test"]: x for x in r["lab_results"]}
+        self.assertEqual(list(rows), ["ALC", "ANC", "PLT", "HB", "IgG", "IgA", "IgM"])
+        self.assertEqual((rows["ALC"]["low"], rows["ALC"]["high"], rows["ALC"]["flag"]), (3.9, 9.0, "below 10th centile"))
+        self.assertEqual((rows["IgG"]["low"], rows["IgG"]["flag"], rows["IgG"]["source"]), (1.97, "low", "PIZA2026"))
+        self.assertEqual(rows["HB"]["source"], "HLH2004")  # 5 months: WHO sets no cut-off under 6 months
+        md = (out / "report.md").read_text()
+        self.assertIn("## Blood results", md)
+        self.assertIn("3.9–9.0 (10th–90th centile)", md)
+
+    def test_haemoglobin_reference_follows_who_2024_by_age_and_sex(self):
+        cases = [(12, None, 105), (36, None, 110), (96, None, 115), (156, None, 120), (190, "female", 120), (190, "male", 130)]
+        for age, sex, low in cases:
+            x = nav.lab_results({"age_months": age, "sex": sex}, {"HB": 100.0})[0]
+            self.assertEqual((x["low"], x["source"]), (low, "WHO_HB2024"), (age, sex))
+            self.assertEqual(x["flag"], "low" if 100 < low else "")
+
     def test_scid_referral_cites_the_pidtc_transplant_study(self):
         _, r = run_demo("scid")
         alert = next(a for a in r["alerts"] if a["alert"].startswith("Refer now"))
