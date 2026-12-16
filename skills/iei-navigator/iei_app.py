@@ -30,6 +30,9 @@ import iei_navigator as nav  # noqa: E402
 
 # Signs grouped the way a clinician reads a history. Every feature in data/features.csv is in exactly one group
 # (checked by the tests).
+# Form layout: these groups fill the left column, the others the right.
+LEFT_GROUPS = {"Infections", "Fever, inflammation, autoimmunity and blood"}
+
 GROUPS: List[Tuple[str, List[str]]] = [
     ("Infections", ["recurrent_otitis", "recurrent_sinusitis", "recurrent_pneumonia", "antibiotics_no_effect",
                     "iv_antibiotics", "deep_seated_infections", "deep_abscesses", "persistent_thrush",
@@ -174,7 +177,7 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
     def opt(options, chosen):
         return "".join(f"<option{' selected' if o == chosen else ''}>{e(o)}</option>" for o in options)
 
-    groups_html = ""
+    columns = {"left": "", "right": ""}
     for title, ids in GROUPS:
         rows = "".join(
             f"<label class='sign'><input type='checkbox' name='feature' value='{e(i)}'{' checked' if i in ticked else ''}>"
@@ -182,7 +185,7 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
             f"</span></label>" for i in ids)
         n = sum(i in ticked for i in ids)
         # A group with ticked signs opens by itself, so a loaded demo shows its signs straight away.
-        groups_html += (f"<details class='grp'{' open' if n else ''}><summary>{e(title)} "
+        columns["left" if title in LEFT_GROUPS else "right"] += (f"<details class='grp'{' open' if n else ''}><summary>{e(title)} "
                         f"<span class='cnt'>{f'({n} ticked)' if n else ''}</span></summary>{rows}</details>")
     lab_rows = "".join(
         f"<div class='labrow'><span>{e(label)}</span>"
@@ -220,7 +223,7 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
 <p class='note'>Tick every sign the child has or has had. Leave the rest blank. Click a group to open it.</p>
 <div class='find'><input type='search' id='signsearch' placeholder='Find a sign, e.g. BCG, thrush, eczema' aria-label='Find a sign'>
 <button type='button' class='mini' id='openall'>Open all groups</button><span class='note' id='nomatch' hidden>No sign matches.</span></div>
-<div class='cols'><div>{groups_html.split('</details>', 1)[0]}</details></div><div>{groups_html.split('</details>', 1)[1]}</div></div>
+<div class='cols'><div>{columns['left']}</div><div>{columns['right']}</div></div>
 <fieldset><legend>Blood results (leave blank if not done)</legend>{lab_rows}
 <p class='note'>Choose the unit your lab printed; the tool converts. Immunoglobulins are compared with ranges for the child’s age.</p></fieldset>
 <fieldset><legend>Genetic result, once it is back (optional)</legend>{gene_rows}

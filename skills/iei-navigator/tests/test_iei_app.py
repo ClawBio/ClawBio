@@ -118,6 +118,12 @@ class TestSignGroups(unittest.TestCase):
         self.assertIn("id='signsearch'", page)
         self.assertEqual(page.count("<details class='grp'"), len(app.GROUPS))
 
+    def test_fever_group_sits_under_infections_in_the_left_column(self):
+        page = app.form_page().decode("utf-8")
+        left = page.split("<div class='cols'><div>", 1)[1].split("</div><div>", 1)[0]
+        self.assertLess(left.index("Infections"), left.index("Fever, inflammation, autoimmunity and blood"))
+        self.assertNotIn("Growth, gut and family", left)
+
     def test_blank_form_has_every_group_closed(self):
         page = app.form_page().decode("utf-8")
         self.assertNotIn("<details class='grp' open>", page)
