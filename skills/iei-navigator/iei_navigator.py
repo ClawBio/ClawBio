@@ -55,6 +55,14 @@ URGENCY_ORDER = ["none", "routine", "high", "urgent"]
 DISCLAIMER = ("ClawBio is a research tool, not a medical device. This triage supports referral "
               "and test ordering; a clinician makes every clinical decision.")
 
+# Tests with a published source; every other test in NEXT_TESTS is the author's choice (HEURISTIC).
+TEST_SOURCES = {
+    "TREC count (T-cell receptor excision circles), the newborn screening test for SCID, where available": "DVORAK2023",
+    "Maternal T cells in the child's blood (maternal engraftment), which can make the T-cell count look normal": "DVORAK2023",
+}
+
+BA1_AF = 0.05  # ACMG 2015 BA1: allele frequency above 5% is stand-alone evidence that a variant is benign
+
 NEXT_TESTS = {
     "scid_cid": [
         ("$", "Repeat full blood count with differential"),
@@ -62,6 +70,8 @@ NEXT_TESTS = {
         ("$$", "IgG, IgA, IgM against age-specific ranges"),
         ("$$", "Lymphocyte subsets by flow cytometry: CD3, CD4, CD8, CD19, CD16/56"),
         ("$$$", "Naive T cells (CD45RA) and T-cell proliferation to mitogens at a reference lab"),
+        ("$$$", "TREC count (T-cell receptor excision circles), the newborn screening test for SCID, where available"),
+        ("$$$", "Maternal T cells in the child's blood (maternal engraftment), which can make the T-cell count look normal"),
         ("$$$$", "Targeted SCID/CID gene panel (see gene_panel.tsv)"),
     ],
     "syndromic_cid": [
@@ -422,9 +432,9 @@ def safety_alerts(patient: Dict[str, Any], suspected: List[Dict[str, Any]], lab_
                        "source": "BSH2020"})
     if t_cell and (any(f["rule"] == "alc_infant" for f in lab_flags)
                    or (cats.get("scid_cid") == "strong" and patient["age_months"] < 12)):
-        alerts.append({"alert": "Refer now to paediatric immunology. Transplant survival for SCID is about 96% when "
-                                "diagnosed by 3 months of age.",
-                       "source": "MSD_SCID"})
+        alerts.append({"alert": "Refer now to paediatric immunology. Survival after transplant for SCID was 94% when the "
+                                "transplant was done at 3.5 months of age or younger.",
+                       "source": "PAI2014"})
     feats = set(patient["features"])
     if "hlh_features" in feats:
         alerts.insert(0, {"alert": "Suspected HLH is life-threatening: refer the same day to a paediatric haematology or "
@@ -699,18 +709,25 @@ def rank_variants(vcf: Path, patient, suspected, roh: Optional[Dict[str, Any]] =
                 why.append("single heterozygous call in a recessive gene: look for a second variant")
             impact = ann.get("IMPACT", "")
             score += {"HIGH": 2, "MODERATE": 1}.get(impact, 0)
+            if impact in ("HIGH", "MODERATE"):
+                why.insert(0, f"{impact.lower()}-impact change")
             clin = str(ann.get("CLIN_SIG") or info.get("CLNSIG") or "").lower()
             if "pathogenic" in clin and "conflicting" not in clin:
                 score += 3; why.append(f"ClinVar: {clin}")
+            elif "benign" in clin and "conflicting" not in clin:
+                score -= 3; why.append(f"ClinVar: {clin}")
             af = _float(ann.get("gnomADe_AF") or ann.get("MAX_AF") or info.get("AF_gnomad"))
-            if af is not None and af > 0.01:
+            benign_by_frequency = af is not None and af > BA1_AF
+            if benign_by_frequency:
+                score -= 4; why.append(f"benign by frequency (AF {af:g}, above 5%, ACMG BA1)")
+            elif af is not None and af > 0.01:
                 score -= 4; why.append(f"common in gnomAD (AF {af:g})")
             out.append({"gene": g["gene"], "chrom": cols[0], "pos": cols[1], "ref": cols[3], "alt": cols[4],
                         "zygosity": zyg, "category": g["category"], "disorder": g["disorder"],
                         "inheritance": g["inheritance"], "consequence": ann.get("Consequence", ""),
                         "impact": impact, "clinvar": clin, "gnomad_af": "" if af is None else af,
-                        "score": score, "why": "; ".join(why)})
-    out.sort(key=lambda r: -r["score"])
+                        "score": score, "benign_by_frequency": benign_by_frequency, "why": "; ".join(why)})
+    out.sort(key=lambda r: (r["benign_by_frequency"], -r["score"]))  # BA1 variants are never candidates: listed last
     if not csq_fields:
         warnings.append("No VEP CSQ header found: ranking used INFO GENE/CLNSIG only. Annotate with vcf-annotator first.")
     if any(r["gnomad_af"] == "" for r in out):
@@ -912,6 +929,7 @@ class Translator:
         ("cytopenia", r"^Low (?P<lines>.+) \(cytopenia in two or more lines, HLH-2004 thresholds\)$"),
         ("roh_inside", r"^inside a (?P<mb>[\d.]+) Mb run of homozygosity$"),
         ("gnomad_common", r"^common in gnomAD \(AF (?P<af>[\d.e-]+)\)$"),
+        ("ba1", r"^benign by frequency \(AF (?P<af>[\d.e-]+), above 5%, ACMG BA1\)$"),
         ("clinvar", r"^ClinVar: (?P<sig>.+)$"),
         ("few_calls", r"^Only (?P<n>\d+) usable genotype calls; AutoMap requires at least 10,000 for reliable runs of homozygosity\. Treat the ROH result as indicative only\.$"),
         ("warning_signs", r"^(?P<n>\d+) of the 10 warning signs \(two or more: evaluate\)$"),
@@ -992,7 +1010,7 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
     if r["candidates"]:
         L += ["", f"## {T('Ranked variants')}", "",
               f"| {T('Gene')} | {T('Variant')} | {T('Zygosity')} | {T('Rank points')} | {T('Why')} |", "|---|---|---|---|---|"]
-        L += [f"| {c['gene']} | {c['chrom']}:{c['pos']} {c['ref']}>{c['alt']} | {T(c['zygosity'])} | {c['score']} | {T.join_why(c['why'])} |"
+        L += [f"| {c['gene']} | {c['chrom']}:{c['pos']} {c['ref']}>{c['alt']}{' (' + c['consequence'].replace('_', ' ') + ')' if c.get('consequence') else ''} | {T(c['zygosity'])} | {c['score']} | {T.join_why(c['why'])} |"
               for c in r["candidates"][:10]]
     if roh:
         L += ["", f"## {T('Runs of homozygosity')}", "", roh_sentence(roh, T) + f" _({cite_md('AUTOMAP2021', links)})_", ""]
@@ -1050,7 +1068,7 @@ def render_html(patient, r, T: Optional["Translator"] = None) -> str:
         gf_html = (f"<h2>{e(T('After the genetic result'))}</h2><p><small>{e(T(FOLLOWUP_NOTE))}</small></p>"
                    f"<p><b>{e(T('Genetic result'))}</b>: <bdi dir=\"ltr\">{e(shown)}</bdi><br><b>{e(T('Interpretation'))}</b>: "
                    f"<span class=\"verdict {e(gf['outcome'])}\">{e(T(gf['verdict']))}</span></p><ul class=\"after\">{acts}</ul>")
-    cands = "".join(f"<tr><td><i>{e(c['gene'])}</i></td><td dir=\"ltr\">{e(c['chrom'])}:{e(c['pos'])} {e(c['ref'])}&gt;{e(c['alt'])}</td>"
+    cands = "".join(f"<tr><td><i>{e(c['gene'])}</i></td><td dir=\"ltr\">{e(c['chrom'])}:{e(c['pos'])} {e(c['ref'])}&gt;{e(c['alt'])}{' (' + e(c['consequence'].replace('_', ' ')) + ')' if c.get('consequence') else ''}</td>"
                     f"<td>{e(T(c['zygosity']))}</td><td>{c['score']}</td><td>{e(T.join_why(c['why']))}</td></tr>" for c in r["candidates"][:10])
     roh_html = ""
     if r.get("roh"):

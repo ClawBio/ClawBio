@@ -271,7 +271,7 @@ output_directory/
 ## Reproduce and Reuse
 
 ```bash
-python3 -m unittest discover -s skills/iei-navigator/tests          # 72 tests, under a second (standard library only)
+python3 -m unittest discover -s skills/iei-navigator/tests          # 75 tests, under a second (standard library only)
 uv run pytest skills/iei-navigator                                   # adds 6 Hypothesis properties and the demo snapshot
 SOURCE_DATE_EPOCH=1796472000 python3 skills/iei-navigator/iei_navigator.py --demo scid --output out/
 cd out && shasum -a 256 -c reproducibility/checksums.sha256          # every output: OK
@@ -337,7 +337,7 @@ The agent (LLM) collects features, runs the skill and explains the report. The s
 
 ## Clinician Review
 
-Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (214 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
+Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (218 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
 
 ## Maintenance
 

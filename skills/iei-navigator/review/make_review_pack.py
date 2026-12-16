@@ -74,6 +74,9 @@ CODE_RULES = [
     ("var_impact", "Variant score", "VEP impact HIGH +2, MODERATE +1; ClinVar pathogenic or likely pathogenic +3", "+2 / +1 / +3",
      "HEURISTIC"),
     ("var_af", "Variant score", "gnomAD allele frequency above 1% subtracts 4", "0.01 / -4", "HEURISTIC"),
+    ("var_ba1", "Variant score", "Allele frequency above 5% (ACMG BA1): benign by frequency, listed after every other "
+     "variant", "0.05", "ACMG2015"),
+    ("var_clinvar_benign", "Variant score", "ClinVar benign or likely benign subtracts 3", "-3", "HEURISTIC"),
 ]
 
 QUESTIONS = [
@@ -120,7 +123,7 @@ def items() -> list:
     for cat, tests in nav.NEXT_TESTS.items():
         for i, (cost, t) in enumerate(tests, 1):
             rows.append({"id": f"test_{cat}_{i}", "section": "Next tests", "item": f"{nav.CATEGORIES[cat]}: {t}",
-                         "current": cost, "source": "HEURISTIC"})
+                         "current": cost, "source": nav.TEST_SOURCES.get(t, "HEURISTIC")})
     for k, v in nav.ROH.items():
         rows.append({"id": f"roh_{k}", "section": "Runs of homozygosity", "item": k.replace("_", " "), "current": str(v),
                      "source": "AUTOMAP2021"})

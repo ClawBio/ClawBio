@@ -107,7 +107,6 @@
   "Bone marrow failure gene panel (see gene_panel.tsv)": "Panel de gènes de l'insuffisance médullaire (voir gene_panel.tsv)",
   "Give no live vaccines (BCG, rotavirus, oral polio, MMR, varicella, yellow fever) until T-cell immunity has been checked.": "Ne donner aucun vaccin vivant (BCG, rotavirus, polio oral, ROR, varicelle, fièvre jaune) tant que l'immunité T n'a pas été vérifiée.",
   "If a transfusion is needed, use irradiated cellular blood components while tests are under way; follow local policy on CMV-safe components.": "Si une transfusion est nécessaire, utiliser des produits sanguins cellulaires irradiés pendant les examens ; suivre la politique locale pour les produits CMV-sûrs.",
-  "Refer now to paediatric immunology. Transplant survival for SCID is about 96% when diagnosed by 3 months of age.": "Adresser maintenant en immunologie pédiatrique. La survie après greffe dans le DICS est d'environ 96 % quand le diagnostic est posé avant 3 mois.",
   "Suspected HLH is life-threatening: refer the same day to a paediatric haematology or immunology centre and check ferritin, triglycerides and fibrinogen now.": "Une HLH suspectée met en jeu le pronostic vital : adresser le jour même à un centre d'hématologie ou d'immunologie pédiatrique et doser maintenant ferritine, triglycérides et fibrinogène.",
   "Give no live vaccines, bacterial or viral: leukocyte adhesion deficiency and Chediak-Higashi syndrome are listed with all live vaccines contraindicated.": "Ne donner aucun vaccin vivant, bactérien ou viral : le déficit d'adhésion leucocytaire et le syndrome de Chediak-Higashi contre-indiquent tous les vaccins vivants.",
   "Give no live bacterial vaccines (BCG, oral typhoid Ty21a). Do not revaccinate with BCG.": "Ne donner aucun vaccin bactérien vivant (BCG, typhoïde oral Ty21a). Ne pas revacciner par le BCG.",
@@ -281,7 +280,12 @@
   "weak match": "correspondance faible",
   "No pattern matched. This does not rule out an inborn error of immunity: if you are still concerned, refer to a paediatric immunologist.": "Aucun profil ne correspond. Cela n'exclut pas un déficit immunitaire primitif : en cas de doute, adresser à un immunologue pédiatre.",
   "Lymphocytes are normal for age, so no T-cell alerts are given. This does not rule out a combined immunodeficiency: check lymphocyte subsets before MMR, varicella or any other live vaccine.": "Les lymphocytes sont normaux pour l'âge, donc aucune alerte lymphocytaire T n'est donnée. Cela n'exclut pas un déficit immunitaire combiné : vérifier les sous-populations lymphocytaires avant le ROR, la varicelle ou tout autre vaccin vivant.",
-  "Lymphocyte count normal for age: classic SCID less likely, so this stays a possible match (Omenn syndrome and MHC class II deficiency can have normal counts)": "Lymphocytes normaux pour l'âge : un DICS classique est moins probable, cette catégorie reste donc une correspondance possible (le syndrome d'Omenn et le déficit en CMH de classe II peuvent avoir un taux normal)"
+  "Lymphocyte count normal for age: classic SCID less likely, so this stays a possible match (Omenn syndrome and MHC class II deficiency can have normal counts)": "Lymphocytes normaux pour l'âge : un DICS classique est moins probable, cette catégorie reste donc une correspondance possible (le syndrome d'Omenn et le déficit en CMH de classe II peuvent avoir un taux normal)",
+  "TREC count (T-cell receptor excision circles), the newborn screening test for SCID, where available": "Dosage des TREC (cercles d'excision du récepteur T), le test du dépistage néonatal du DICS, si disponible",
+  "Maternal T cells in the child's blood (maternal engraftment), which can make the T-cell count look normal": "Lymphocytes T maternels dans le sang de l'enfant (greffe materno-fœtale), qui peuvent faire paraître normal le nombre de lymphocytes T",
+  "Refer now to paediatric immunology. Survival after transplant for SCID was 94% when the transplant was done at 3.5 months of age or younger.": "Adresser maintenant en immunologie pédiatrique. La survie après greffe dans le DICS était de 94 % lorsque la greffe était faite à 3,5 mois ou moins.",
+  "high-impact change": "variation à fort impact",
+  "moderate-impact change": "variation à impact modéré"
  },
  "templates": {
   "sep": " ; ",
@@ -301,6 +305,7 @@
   "skip_unknown": "Examen inconnu ignoré : {test}",
   "skip_unit": "{test} ignoré : unité « {unit} » non reconnue",
   "roh_summary": "Régions d'homozygotie autosomiques : {n}, {mb} Mb au total (méthode AutoMap). Dans la cohorte de validation d'AutoMap (patients de familles consanguines), le total médian était de 234,8 Mb (de 90,6 à 819,5 Mb, mesuré sur puces SNP).",
-  "implausible": "{test} ignoré : {value} {unit} n'est pas une valeur plausible ; vérifier l'unité"
+  "implausible": "{test} ignoré : {value} {unit} n'est pas une valeur plausible ; vérifier l'unité",
+  "ba1": "bénin selon la fréquence (FA {af}, supérieure à 5 %, ACMG BA1)"
  }
 }

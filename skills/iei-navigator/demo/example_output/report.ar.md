@@ -8,7 +8,7 @@
 
 - لا تُعطَ أي لقاحات حية (BCG، الروتا، شلل الأطفال الفموي، الحصبة والنكاف والحصبة الألمانية MMR، الحماق، الحمى الصفراء) حتى يتم فحص مناعة الخلايا التائية. _([WHO_BCG2018](https://iris.who.int/handle/10665/260307), [CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm), [CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html))_
 - إذا لزم نقل الدم، استخدم مكونات دم خلوية مشععة أثناء إجراء الفحوص؛ واتبع السياسة المحلية بشأن المكونات الآمنة من CMV. _([BSH2020](https://doi.org/10.1111/bjh.17015))_
-- أحِل الطفل الآن إلى طب المناعة للأطفال. نسبة البقاء بعد الزرع في SCID نحو 96% عند التشخيص قبل عمر 3 أشهر. _([MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid))_
+- أحِل الطفل الآن إلى طب المناعة للأطفال. بلغت نسبة البقاء بعد الزرع في نقص المناعة المشترك الشديد 94% عندما أُجري الزرع في عمر 3.5 أشهر أو أقل. _([PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/))_
 
 ## الفئات المشتبه بها
 
@@ -33,6 +33,8 @@
 | $$ | تعداد الخلايا البائية (CD19) |
 | $$ | زرع أو PCR من الآفة لتحديد BCG أو متفطرات أخرى |
 | $$$ | الخلايا التائية الساذجة (CD45RA) وتكاثر الخلايا التائية استجابةً للمطفِّرات في مختبر مرجعي |
+| $$$ | عدّ دوائر استئصال مستقبل الخلايا التائية (TREC)، وهو اختبار فحص حديثي الولادة لنقص المناعة المشترك الشديد، إن توفّر |
+| $$$ | الخلايا التائية من الأم في دم الطفل (انغراس خلايا الأم)، وقد تجعل عدد الخلايا التائية يبدو طبيعيًا |
 | $$$$ | لوحة جينات موجّهة لـ SCID/CID (انظر gene_panel.tsv) |
 
 ## في انتظار النتائج
@@ -79,9 +81,9 @@
 
 | الجين | المتغير | حالة اللواقح | نقاط الترتيب | السبب |
 |---|---|---|---|---|
-| RAG1 | chr11:36532000 AG>A | متماثل اللواقح | 11 | متماثل اللواقح في جين متنحٍّ؛ يتوافق مع قرابة الوالدين؛ داخل منطقة تماثل لواقح طولها 19.02 Mb |
-| IL7R | chr5:35870000 C>T | متغاير اللواقح | 4 | متغير واحد متغاير اللواقح في جين متنحٍّ: ابحث عن متغير ثانٍ |
-| DCLRE1C | chr10:14900000 G>A | متماثل اللواقح | 4 | متماثل اللواقح في جين متنحٍّ؛ يتوافق مع قرابة الوالدين؛ خارج مناطق تماثل اللواقح المكتشفة؛ شائع في gnomAD (التكرار 0.12) |
+| RAG1 | chr11:36532000 AG>A (frameshift variant) | متماثل اللواقح | 11 | تغيير عالي التأثير؛ متماثل اللواقح في جين متنحٍّ؛ يتوافق مع قرابة الوالدين؛ داخل منطقة تماثل لواقح طولها 19.02 Mb |
+| IL7R | chr5:35870000 C>T (missense variant) | متغاير اللواقح | 4 | تغيير متوسط التأثير؛ متغير واحد متغاير اللواقح في جين متنحٍّ: ابحث عن متغير ثانٍ |
+| DCLRE1C | chr10:14900000 G>A (missense variant) | متماثل اللواقح | 1 | تغيير متوسط التأثير؛ متماثل اللواقح في جين متنحٍّ؛ يتوافق مع قرابة الوالدين؛ خارج مناطق تماثل اللواقح المكتشفة؛ ClinVar: benign؛ حميد بحسب التكرار (التكرار 0.12، أعلى من 5%، ACMG BA1) |
 
 ## مناطق تماثل اللواقح
 
@@ -114,6 +116,7 @@
 - **[JMF](https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/)**: Jeffrey Modell Foundation. 10 Warning Signs of Primary Immunodeficiency, published 13 August 2022. https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/
 - **[MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia)**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
 - **[MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid)**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
+- **[PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/)**: Pai SY et al. Transplantation outcomes for severe combined immunodeficiency, 2000-2009. N Engl J Med 2014;371(5):434-446. doi:10.1056/NEJMoa1401177. https://pubmed.ncbi.nlm.nih.gov/25075835/
 - **[PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584)**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
 - **[SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481)**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
 - **[SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext)**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext

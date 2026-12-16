@@ -8,7 +8,7 @@
 
 - Give no live vaccines (BCG, rotavirus, oral polio, MMR, varicella, yellow fever) until T-cell immunity has been checked. _([WHO_BCG2018](https://iris.who.int/handle/10665/260307), [CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm), [CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html))_
 - If a transfusion is needed, use irradiated cellular blood components while tests are under way; follow local policy on CMV-safe components. _([BSH2020](https://doi.org/10.1111/bjh.17015))_
-- Refer now to paediatric immunology. Transplant survival for SCID is about 96% when diagnosed by 3 months of age. _([MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid))_
+- Refer now to paediatric immunology. Survival after transplant for SCID was 94% when the transplant was done at 3.5 months of age or younger. _([PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/))_
 
 ## Suspected categories
 
@@ -33,6 +33,8 @@
 | $$ | B-cell count (CD19) |
 | $$ | Culture or PCR of the lesion to identify BCG or other mycobacteria |
 | $$$ | Naive T cells (CD45RA) and T-cell proliferation to mitogens at a reference lab |
+| $$$ | TREC count (T-cell receptor excision circles), the newborn screening test for SCID, where available |
+| $$$ | Maternal T cells in the child's blood (maternal engraftment), which can make the T-cell count look normal |
 | $$$$ | Targeted SCID/CID gene panel (see gene_panel.tsv) |
 
 ## While waiting for results
@@ -79,9 +81,9 @@ Genes from the IUIS 2024 tables, one panel per category:
 
 | Gene | Variant | Zygosity | Rank points | Why |
 |---|---|---|---|---|
-| RAG1 | chr11:36532000 AG>A | homozygous | 11 | homozygous in a recessive gene; fits parental relatedness; inside a 19.02 Mb run of homozygosity |
-| IL7R | chr5:35870000 C>T | heterozygous | 4 | single heterozygous call in a recessive gene: look for a second variant |
-| DCLRE1C | chr10:14900000 G>A | homozygous | 4 | homozygous in a recessive gene; fits parental relatedness; not inside a detected run of homozygosity; common in gnomAD (AF 0.12) |
+| RAG1 | chr11:36532000 AG>A (frameshift variant) | homozygous | 11 | high-impact change; homozygous in a recessive gene; fits parental relatedness; inside a 19.02 Mb run of homozygosity |
+| IL7R | chr5:35870000 C>T (missense variant) | heterozygous | 4 | moderate-impact change; single heterozygous call in a recessive gene: look for a second variant |
+| DCLRE1C | chr10:14900000 G>A (missense variant) | homozygous | 1 | moderate-impact change; homozygous in a recessive gene; fits parental relatedness; not inside a detected run of homozygosity; ClinVar: benign; benign by frequency (AF 0.12, above 5%, ACMG BA1) |
 
 ## Runs of homozygosity
 
@@ -114,6 +116,7 @@ Genes from the IUIS 2024 tables, one panel per category:
 - **[JMF](https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/)**: Jeffrey Modell Foundation. 10 Warning Signs of Primary Immunodeficiency, published 13 August 2022. https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/
 - **[MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia)**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
 - **[MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid)**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
+- **[PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/)**: Pai SY et al. Transplantation outcomes for severe combined immunodeficiency, 2000-2009. N Engl J Med 2014;371(5):434-446. doi:10.1056/NEJMoa1401177. https://pubmed.ncbi.nlm.nih.gov/25075835/
 - **[PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584)**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
 - **[SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481)**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
 - **[SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext)**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext

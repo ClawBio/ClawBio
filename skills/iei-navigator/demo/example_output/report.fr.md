@@ -8,7 +8,7 @@
 
 - Ne donner aucun vaccin vivant (BCG, rotavirus, polio oral, ROR, varicelle, fièvre jaune) tant que l'immunité T n'a pas été vérifiée. _([WHO_BCG2018](https://iris.who.int/handle/10665/260307), [CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm), [CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html))_
 - Si une transfusion est nécessaire, utiliser des produits sanguins cellulaires irradiés pendant les examens ; suivre la politique locale pour les produits CMV-sûrs. _([BSH2020](https://doi.org/10.1111/bjh.17015))_
-- Adresser maintenant en immunologie pédiatrique. La survie après greffe dans le DICS est d'environ 96 % quand le diagnostic est posé avant 3 mois. _([MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid))_
+- Adresser maintenant en immunologie pédiatrique. La survie après greffe dans le DICS était de 94 % lorsque la greffe était faite à 3,5 mois ou moins. _([PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/))_
 
 ## Catégories suspectées
 
@@ -33,6 +33,8 @@
 | $$ | Numération des lymphocytes B (CD19) |
 | $$ | Culture ou PCR de la lésion pour identifier le BCG ou d'autres mycobactéries |
 | $$$ | Lymphocytes T naïfs (CD45RA) et prolifération T aux mitogènes dans un laboratoire de référence |
+| $$$ | Dosage des TREC (cercles d'excision du récepteur T), le test du dépistage néonatal du DICS, si disponible |
+| $$$ | Lymphocytes T maternels dans le sang de l'enfant (greffe materno-fœtale), qui peuvent faire paraître normal le nombre de lymphocytes T |
 | $$$$ | Panel de gènes ciblé DICS/DIC (voir gene_panel.tsv) |
 
 ## En attendant les résultats
@@ -79,9 +81,9 @@ Gènes des tables IUIS 2024, un panel par catégorie :
 
 | Gène | Variant | Zygotie | Points de classement | Pourquoi |
 |---|---|---|---|---|
-| RAG1 | chr11:36532000 AG>A | homozygote | 11 | homozygote dans un gène récessif ; compatible avec la consanguinité des parents ; dans une région d'homozygotie de 19,02 Mb |
-| IL7R | chr5:35870000 C>T | hétérozygote | 4 | un seul variant hétérozygote dans un gène récessif : rechercher un second variant |
-| DCLRE1C | chr10:14900000 G>A | homozygote | 4 | homozygote dans un gène récessif ; compatible avec la consanguinité des parents ; hors des régions d'homozygotie détectées ; fréquent dans gnomAD (FA 0.12) |
+| RAG1 | chr11:36532000 AG>A (frameshift variant) | homozygote | 11 | variation à fort impact ; homozygote dans un gène récessif ; compatible avec la consanguinité des parents ; dans une région d'homozygotie de 19,02 Mb |
+| IL7R | chr5:35870000 C>T (missense variant) | hétérozygote | 4 | variation à impact modéré ; un seul variant hétérozygote dans un gène récessif : rechercher un second variant |
+| DCLRE1C | chr10:14900000 G>A (missense variant) | homozygote | 1 | variation à impact modéré ; homozygote dans un gène récessif ; compatible avec la consanguinité des parents ; hors des régions d'homozygotie détectées ; ClinVar : benign ; bénin selon la fréquence (FA 0.12, supérieure à 5 %, ACMG BA1) |
 
 ## Régions d'homozygotie
 
@@ -114,6 +116,7 @@ Régions d'homozygotie autosomiques : 1, 19,02 Mb au total (méthode AutoMap). D
 - **[JMF](https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/)**: Jeffrey Modell Foundation. 10 Warning Signs of Primary Immunodeficiency, published 13 August 2022. https://www.info4pi.org/wjmf/vickis-corner/primary-immunodeficiency-defined/10-warning-signs-of-primary-immunodeficiency/
 - **[MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia)**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
 - **[MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid)**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
+- **[PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/)**: Pai SY et al. Transplantation outcomes for severe combined immunodeficiency, 2000-2009. N Engl J Med 2014;371(5):434-446. doi:10.1056/NEJMoa1401177. https://pubmed.ncbi.nlm.nih.gov/25075835/
 - **[PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584)**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
 - **[SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481)**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
 - **[SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext)**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext

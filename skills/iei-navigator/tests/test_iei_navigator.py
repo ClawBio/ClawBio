@@ -43,11 +43,33 @@ class TestDemoCases(unittest.TestCase):
         self.assertIn("irradiated", text)
         self.assertEqual(r["candidates"][0]["gene"], "RAG1")
 
-    def test_common_variant_is_penalised(self):
+    def test_variant_above_5_percent_is_benign_by_frequency_and_listed_last(self):
         _, r = run_demo("scid")
         dcl = next(c for c in r["candidates"] if c["gene"] == "DCLRE1C")
-        self.assertIn("common in gnomAD", dcl["why"])
-        self.assertLess(dcl["score"], r["candidates"][0]["score"])
+        self.assertTrue(dcl["benign_by_frequency"])
+        self.assertIn("ACMG BA1", dcl["why"])
+        self.assertIn("ClinVar: benign", dcl["why"])
+        self.assertEqual(r["candidates"][-1]["gene"], "DCLRE1C")
+
+    def test_variant_reasons_start_with_the_kind_of_change(self):
+        _, r = run_demo("scid")
+        rag1 = r["candidates"][0]
+        self.assertEqual(rag1["gene"], "RAG1")
+        self.assertTrue(rag1["why"].startswith("high-impact change"))
+
+    def test_scid_tests_include_trec_and_maternal_engraftment_with_their_source(self):
+        _, r = run_demo("scid")
+        tests = [t["test"] for t in r["next_tests"]]
+        for want in ("TREC count", "Maternal T cells"):
+            match = [t for t in tests if t.startswith(want)]
+            self.assertEqual(len(match), 1, want)
+            self.assertEqual(nav.TEST_SOURCES[match[0]], "DVORAK2023")
+
+    def test_scid_referral_cites_the_pidtc_transplant_study(self):
+        _, r = run_demo("scid")
+        alert = next(a for a in r["alerts"] if a["alert"].startswith("Refer now"))
+        self.assertIn("94%", alert["alert"])
+        self.assertEqual(alert["source"], "PAI2014")
 
     def test_msmd_child_gets_bacterial_vaccine_alert_not_scid_alerts(self):
         _, r = run_demo("msmd")

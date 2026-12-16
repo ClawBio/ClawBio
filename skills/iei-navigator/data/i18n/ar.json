@@ -107,7 +107,6 @@
   "Bone marrow failure gene panel (see gene_panel.tsv)": "لوحة جينات فشل نخاع العظم (انظر gene_panel.tsv)",
   "Give no live vaccines (BCG, rotavirus, oral polio, MMR, varicella, yellow fever) until T-cell immunity has been checked.": "لا تُعطَ أي لقاحات حية (BCG، الروتا، شلل الأطفال الفموي، الحصبة والنكاف والحصبة الألمانية MMR، الحماق، الحمى الصفراء) حتى يتم فحص مناعة الخلايا التائية.",
   "If a transfusion is needed, use irradiated cellular blood components while tests are under way; follow local policy on CMV-safe components.": "إذا لزم نقل الدم، استخدم مكونات دم خلوية مشععة أثناء إجراء الفحوص؛ واتبع السياسة المحلية بشأن المكونات الآمنة من CMV.",
-  "Refer now to paediatric immunology. Transplant survival for SCID is about 96% when diagnosed by 3 months of age.": "أحِل الطفل الآن إلى طب المناعة للأطفال. نسبة البقاء بعد الزرع في SCID نحو 96% عند التشخيص قبل عمر 3 أشهر.",
   "Suspected HLH is life-threatening: refer the same day to a paediatric haematology or immunology centre and check ferritin, triglycerides and fibrinogen now.": "الاشتباه بـ HLH حالة مهددة للحياة: أحِل الطفل في اليوم نفسه إلى مركز أمراض دم أو مناعة للأطفال، وافحص الفيريتين والدهون الثلاثية والفيبرينوجين الآن.",
   "Give no live vaccines, bacterial or viral: leukocyte adhesion deficiency and Chediak-Higashi syndrome are listed with all live vaccines contraindicated.": "لا تُعطَ أي لقاحات حية، بكتيرية أو فيروسية: نقص التصاق الكريات البيض ومتلازمة شدياق-هيغاشي مدرجان ضمن الحالات التي تُمنع فيها جميع اللقاحات الحية.",
   "Give no live bacterial vaccines (BCG, oral typhoid Ty21a). Do not revaccinate with BCG.": "لا تُعطَ أي لقاحات بكتيرية حية (BCG، لقاح التيفوئيد الفموي Ty21a). لا تُعِد التطعيم بـ BCG.",
@@ -281,7 +280,12 @@
   "weak match": "تطابق ضعيف",
   "No pattern matched. This does not rule out an inborn error of immunity: if you are still concerned, refer to a paediatric immunologist.": "لم يتطابق أي نمط. هذا لا ينفي وجود خطأ خلقي في المناعة: إذا بقي القلق قائمًا، أحِل إلى طبيب مناعة الأطفال.",
   "Lymphocytes are normal for age, so no T-cell alerts are given. This does not rule out a combined immunodeficiency: check lymphocyte subsets before MMR, varicella or any other live vaccine.": "الخلايا اللمفاوية طبيعية بالنسبة للعمر، لذا لا تُعطى تنبيهات الخلايا التائية. هذا لا ينفي نقص مناعة مشتركًا: افحص مجموعات الخلايا اللمفاوية قبل لقاح MMR أو جدري الماء أو أي لقاح حي آخر.",
-  "Lymphocyte count normal for age: classic SCID less likely, so this stays a possible match (Omenn syndrome and MHC class II deficiency can have normal counts)": "عدد الخلايا اللمفاوية طبيعي بالنسبة للعمر: SCID التقليدي أقل احتمالًا، لذا تبقى هذه الفئة تطابقًا محتملًا (قد يكون العدد طبيعيًا في متلازمة أومن ونقص MHC من الصنف الثاني)"
+  "Lymphocyte count normal for age: classic SCID less likely, so this stays a possible match (Omenn syndrome and MHC class II deficiency can have normal counts)": "عدد الخلايا اللمفاوية طبيعي بالنسبة للعمر: SCID التقليدي أقل احتمالًا، لذا تبقى هذه الفئة تطابقًا محتملًا (قد يكون العدد طبيعيًا في متلازمة أومن ونقص MHC من الصنف الثاني)",
+  "TREC count (T-cell receptor excision circles), the newborn screening test for SCID, where available": "عدّ دوائر استئصال مستقبل الخلايا التائية (TREC)، وهو اختبار فحص حديثي الولادة لنقص المناعة المشترك الشديد، إن توفّر",
+  "Maternal T cells in the child's blood (maternal engraftment), which can make the T-cell count look normal": "الخلايا التائية من الأم في دم الطفل (انغراس خلايا الأم)، وقد تجعل عدد الخلايا التائية يبدو طبيعيًا",
+  "Refer now to paediatric immunology. Survival after transplant for SCID was 94% when the transplant was done at 3.5 months of age or younger.": "أحِل الطفل الآن إلى طب المناعة للأطفال. بلغت نسبة البقاء بعد الزرع في نقص المناعة المشترك الشديد 94% عندما أُجري الزرع في عمر 3.5 أشهر أو أقل.",
+  "high-impact change": "تغيير عالي التأثير",
+  "moderate-impact change": "تغيير متوسط التأثير"
  },
  "templates": {
   "sep": "؛ ",
@@ -301,6 +305,7 @@
   "skip_unknown": "تم تجاهل فحص غير معروف: {test}",
   "skip_unit": "تم تجاهل {test}: الوحدة '{unit}' غير معروفة",
   "roh_summary": "عدد مناطق تماثل اللواقح على الصبغيات الجسدية: {n}، بمجموع {mb} Mb (طريقة AutoMap). في مجموعة التحقق الخاصة بـ AutoMap من مرضى عائلات ذات قرابة، كان الوسيط الإجمالي 234.8 Mb (المدى من 90.6 إلى 819.5 Mb، مقيسًا بمصفوفات SNP).",
-  "implausible": "تم تجاهل {test}: القيمة {value} {unit} غير معقولة؛ تحقق من الوحدة"
+  "implausible": "تم تجاهل {test}: القيمة {value} {unit} غير معقولة؛ تحقق من الوحدة",
+  "ba1": "حميد بحسب التكرار (التكرار {af}، أعلى من 5%، ACMG BA1)"
  }
 }
