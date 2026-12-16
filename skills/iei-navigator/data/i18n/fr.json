@@ -445,7 +445,19 @@
   "Treatment so far": "Traitements à ce jour",
   "In the treatment log": "Dans le journal des traitements",
   "outside the range": "hors de l'intervalle",
-  "Referred to paediatric immunology": "Adressé en immunologie pédiatrique"
+  "Referred to paediatric immunology": "Adressé en immunologie pédiatrique",
+  "Back to this step": "Retour à cette étape",
+  "Closest pattern so far": "Correspondance la plus proche à ce stade",
+  "If genetic testing is done": "Si un test génétique est fait",
+  "Meanwhile": "En attendant",
+  "Measures from earlier steps that still apply": "Mesures des étapes précédentes toujours valables",
+  "Open the whole report": "Ouvrir le rapport complet",
+  "Results": "Résultats",
+  "The gene lists are in the whole report.": "Les listes de gènes sont dans le rapport complet.",
+  "This page shows what matters at this step. The whole report has every result, category, gene and source.": "Cette page montre ce qui compte à cette étape. Le rapport complet contient tous les résultats, catégories, gènes et sources.",
+  "Warnings and notes": "Mises en garde et remarques",
+  "genes": "gènes",
+  "see the whole report": "voir le rapport complet"
  },
  "templates": {
   "sep": " ; ",

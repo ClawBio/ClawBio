@@ -106,7 +106,7 @@ button,.btn{font:inherit;font-weight:700;background:var(--accent);color:#fff;bor
 nav.steps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}nav.steps .st{flex:1;min-width:150px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none}
 nav.steps .st.done{border-color:#2e7d32}nav.steps .st.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .summary{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:14px}
-.casebar{padding:12px 20px 4px;background:var(--paper)}.stepdate{max-width:280px;margin:0 0 12px}.verdict{font-size:14px;max-width:560px}.verdict.go b{color:#2e7d32}.verdict.check b{color:#e65100}.verdict.wait b{color:#1565c0}.verdict.stop b,.verdict.done b{color:#607d8b}.casebar nav.steps{margin-bottom:10px}.btn.ghost.dark{color:var(--ink);border-color:#B9B2A4}
+.casebar{padding:12px 20px 4px;background:var(--paper)}nav.views{display:flex;gap:4px;margin-top:10px;border-bottom:2px solid #d9d3c7}nav.views a{padding:6px 14px;border-radius:6px 6px 0 0;text-decoration:none;color:inherit;font-size:14px}nav.views a.on{background:#10223a;color:#fff;font-weight:700}.stepdate{max-width:280px;margin:0 0 12px}.verdict{font-size:14px;max-width:560px}.verdict.go b{color:#2e7d32}.verdict.check b{color:#e65100}.verdict.wait b{color:#1565c0}.verdict.stop b,.verdict.done b{color:#607d8b}.casebar nav.steps{margin-bottom:10px}.btn.ghost.dark{color:var(--ink);border-color:#B9B2A4}
 table.cases{border-collapse:collapse;width:100%}table.cases td,table.cases th{text-align:left;padding:8px;border-bottom:1px solid #EEE8DC}
 body.report{height:100vh;display:flex;flex-direction:column}body.report iframe{flex:1;width:100%;border:0;background:#fff}
 """
@@ -372,11 +372,16 @@ use two rows. A negative test: choose “negative” and leave the gene blank.</
     return page("IEI Navigator", body + (SIGN_SCRIPT if "id='signsearch'" in shown else ""))
 
 
-def result_page(run: str, res: Dict[str, object], lang: str, case: Optional[Dict[str, object]] = None) -> bytes:
+def result_page(run: str, res: Dict[str, object], lang: str, case: Optional[Dict[str, object]] = None,
+                full: bool = False) -> bytes:
+    """A saved run. For a case step it opens on the step report (what this step needs); the whole report is one tab away."""
     e = html.escape
     names = {"en": "English", "fr": "Français", "ar": "العربية"}
-    tabs = "".join(f"<a class='btn ghost{' on' if l == lang else ''}' href='/run/{e(run)}?lang={l}'>{n}</a>" for l, n in names.items())
-    report = "report.html" if lang == "en" else f"report.{lang}.html"
+    stepped = bool(case) and bool((res.get("patient") or {}).get("step"))  # type: ignore[union-attr]
+    keep = (f"&case={e(str(case['id']))}" if case else "") + ("&view=full" if full else "")
+    tabs = "".join(f"<a class='btn ghost{' on' if l == lang else ''}' href='/run/{e(run)}?lang={l}{keep}'>{n}</a>" for l, n in names.items())
+    sfx = "" if lang == "en" else f".{lang}"
+    report = f"step_report{sfx}.html" if stepped and not full else f"report{sfx}.html"
     letter = "referral_letter.html" if lang == "en" else f"referral_letter.{lang}.html"
     body = (f"<header><h1>IEI Navigator</h1><small>Urgency: <b>{e(str(res['urgency']).upper())}</b></small>"
             f"<div class='demos' style='margin-left:auto'>{tabs}"
@@ -390,12 +395,16 @@ def result_page(run: str, res: Dict[str, object], lang: str, case: Optional[Dict
                if step < 4 else "")
         urgent = (f"<div class='err'><b>Urgent: refer now.</b> Do not wait for the next step. "
                   f"<a href='/files/{e(run)}/{letter}' target='_blank' rel='noopener'>Open the referral letter</a></div>"
-                  if res["urgency"] == "urgent" else "")
+                  if res["urgency"] == "urgent" or (res.get("gate") or {}).get("status") == "refer" else "")  # type: ignore[union-attr]
         g = res.get("gate") or {}
         verdict = (f"<span class='verdict {e(str(g.get('status', '')))}'><b>{e(nav.GATE_STATUS[g['status']])}</b>: "  # type: ignore[index]
                    f"{e(nav.GATE_TEXT[g['key']])}</span>" if g and g.get("status") != "refer" else "")  # type: ignore[index]
+        base = f"/run/{e(run)}?case={e(cid)}" + (f"&lang={lang}" if lang != "en" else "")
+        views = (f"<nav class='views'><a class='{'' if full else 'on'}' href='{base}'>Step {step} report</a>"
+                 f"<a class='{'on' if full else ''}' href='{base}&view=full'>Whole report</a>"
+                 f"<a href='/files/{e(run)}/{report}' target='_blank' rel='noopener'>Open to print</a></nav>")
         body += (f"<div class='casebar'>{step_bar(cid, step, case.get('visits', []))}{urgent}"  # type: ignore[arg-type]
-                 f"<div class='find'><a class='btn ghost dark' href='/case?id={e(cid)}&step={step}'>Edit step {step}</a>{nxt}{verdict}</div></div>")
+                 f"<div class='find'><a class='btn ghost dark' href='/case?id={e(cid)}&step={step}'>Edit step {step}</a>{nxt}{verdict}</div>{views}</div>")
     body += f"<iframe src='/files/{e(run)}/{report}' title='Triage report'></iframe>"
     return page("IEI Navigator report", body).replace(b"<body>", b"<body class='report'>", 1)
 
@@ -578,7 +587,8 @@ def case_delays(runs: Path) -> List[Dict[str, object]]:
         for x in visits:
             res_path = runs / str(x["run"]) / "result.json"
             res = json.loads(res_path.read_text(encoding="utf-8")) if res_path.exists() else {}
-            if x["urgency"] == "urgent" and (advised is None or when(x) < advised):
+            refer = x["urgency"] == "urgent" or (res.get("gate") or {}).get("status") == "refer"
+            if refer and (advised is None or when(x) < advised):
                 advised = when(x)
             confirmed = (res.get("genetic_followup") or {}).get("outcome") == "confirmed"
             if confirmed and (diagnosed is None or when(x) < diagnosed):
@@ -629,7 +639,7 @@ def summary_page(runs: Path) -> bytes:
     show = lambda x: "–" if x is None else str(x)
     stats = "".join(
         f"<tr><td>{e(label)}</td><td>{'–' if m[k]['median'] is None else format(m[k]['median'], 'g')}</td><td>{m[k]['n']}</td></tr>"  # type: ignore[index]
-        for k, label in [("days_to_referral_advice", "First visit to the tool advising referral (urgent)"),
+        for k, label in [("days_to_referral_advice", "First visit to the tool advising referral"),
                          ("days_advice_to_referral", "Referral advised to referral made"),
                          ("days_to_referral", "First visit to referral made"),
                          ("days_to_genetic_diagnosis", "First visit to genetic diagnosis")])
@@ -643,7 +653,7 @@ def summary_page(runs: Path) -> bytes:
 <fieldset><legend>Medians, in days ({m['cases']} cases)</legend><table class='cases'><tr><th>Interval</th><th>Median days</th><th>Cases with both dates</th></tr>{stats}</table>
 <p class='note'>Infants with a SCID picture (closest match) where referral was advised: {m['scid_advised']}; advised by 3 months of age: {m['scid_advised_by_3_months']}. Transplant survival is highest when SCID is diagnosed by 3 months of age (MSD Manual, Severe Combined Immunodeficiency).</p></fieldset>
 <fieldset><legend>Each case</legend><table class='cases'><tr><th>Study code</th><th>Age at first visit (months)</th><th>First visit</th><th>Days to referral advice</th><th>Age at referral advice (months)</th><th>Days from advice to referral</th><th>Days to genetic diagnosis</th><th>SCID picture</th></tr>{cases}</table>
-<p class='note'>“Referral advised” is the first step the tool marked URGENT. “Referral made” is the date entered as referred. “Genetic diagnosis” is the first step 4 where the genetic result fits the picture.</p></fieldset></main>"""
+<p class='note'>“Referral advised” is the first step the tool marked URGENT or ended with “Refer now”. “Referral made” is the date entered as referred. “Genetic diagnosis” is the first step 4 where the genetic result fits the picture.</p></fieldset></main>"""
     return page("IEI Navigator delays", body)
 
 
@@ -705,7 +715,8 @@ class Handler(BaseHTTPRequestHandler):
             lang = (q.get("lang") or ["en"])[0]
             cid = (q.get("case") or [""])[0]
             case = load_case(self.runs, cid) if CODE_RE.fullmatch(cid) else None
-            return self.send(result_page(m.group(1), res, lang if lang in ("en", "fr", "ar") else "en", case))
+            full = (q.get("view") or [""])[0] == "full"
+            return self.send(result_page(m.group(1), res, lang if lang in ("en", "fr", "ar") else "en", case, full))
         if u.path == "/cases":
             return self.send(cases_page(self.runs))
         if u.path == "/summary":
@@ -728,7 +739,7 @@ class Handler(BaseHTTPRequestHandler):
                 step = 1
             values = case["values"] if case else {"id": cid}
             return self.send(form_page(values, step=step, visits=visits))  # type: ignore[arg-type]
-        m = re.fullmatch(r"/files/([\w-]+)/((?:report|referral_letter)(?:\.(?:fr|ar))?\.html|result\.json)", u.path)
+        m = re.fullmatch(r"/files/([\w-]+)/((?:report|step_report|referral_letter)(?:\.(?:fr|ar))?\.html|result\.json)", u.path)
         if m and (self.runs / m.group(1) / m.group(2)).exists():
             ctype = "application/json" if m.group(2).endswith("json") else "text/html; charset=utf-8"
             return self.send((self.runs / m.group(1) / m.group(2)).read_bytes(), ctype)

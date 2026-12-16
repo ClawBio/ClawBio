@@ -84,6 +84,13 @@ class TestForm(unittest.TestCase):
         r1 = json.loads((self.runs / run1 / "result.json").read_text())
         self.assertIn("fl_subsets", [o["id"] for o in r1["first_line"]])  # infant with SCID signs: subsets in parallel
         self.assertIn("Go to step 2", body)
+        self.assertIn(f"src='/files/{run1}/step_report.html'", body)  # a case step opens on its step report
+        status, full = self.get(f"/run/{run1}?case=CASE-T1&view=full")
+        self.assertIn(f"src='/files/{run1}/report.html'", full)
+        status, page_fr = self.get(f"/run/{run1}?case=CASE-T1&lang=fr")
+        self.assertIn(f"src='/files/{run1}/step_report.fr.html'", page_fr)
+        status, _ = self.get(f"/files/{run1}/step_report.ar.html")
+        self.assertEqual(status, 200)
         # Step 2 carries step 1 in hidden fields and asks for the first results only
         status, page = self.get("/case?id=CASE-T1&step=2")
         hidden = self.hidden_fields(page)
@@ -135,21 +142,22 @@ class TestForm(unittest.TestCase):
                                ("age_unit", "months"), ("feature", "recurrent_otitis")])
         rows = {r["study_code"]: r for r in app.case_delays(self.runs)}
         d1 = rows["DELAY-1"]
-        self.assertEqual((d1["first_visit"], d1["referral_advised"], d1["referred"]), ("2026-01-01", "2026-01-11", "2026-01-14"))
-        self.assertEqual((d1["days_to_referral_advice"], d1["days_advice_to_referral"], d1["days_to_referral"]), (10, 3, 13))
+        self.assertEqual((d1["first_visit"], d1["referral_advised"], d1["referred"]), ("2026-01-01", "2026-01-01", "2026-01-14"))
+        self.assertEqual((d1["days_to_referral_advice"], d1["days_advice_to_referral"], d1["days_to_referral"]), (0, 13, 13))
+        # an infant with a SCID picture is told to refer at the first visit, before any result
         self.assertEqual((d1["genetic_diagnosis"], d1["days_to_genetic_diagnosis"]), ("2026-02-20", 50))
-        self.assertEqual(d1["age_at_referral_advice_months"], 2.3)
+        self.assertEqual(d1["age_at_referral_advice_months"], 2.0)
         self.assertTrue(d1["scid_picture"])
         self.assertIsNone(rows["DELAY-2"]["referral_advised"])
         m = app.delay_medians([rows["DELAY-1"], rows["DELAY-2"]])  # other tests share this folder
-        self.assertEqual(m["days_to_referral_advice"], {"n": 1, "median": 10})
+        self.assertEqual(m["days_to_referral_advice"], {"n": 1, "median": 0})
         self.assertEqual((m["scid_advised"], m["scid_advised_by_3_months"]), (1, 1))
         status, page = self.get("/summary")
         self.assertEqual(status, 200)
         self.assertIn("DELAY-1", page)
         status, csv_text = self.get("/summary.csv")
         self.assertTrue(csv_text.startswith("study_code,age_first_visit_months"))
-        self.assertIn("DELAY-1,2.0,2026-01-01,2026-01-11,10,2.3,2026-01-14,3,13,2026-02-20,50,True,4,urgent", csv_text)
+        self.assertIn("DELAY-1,2.0,2026-01-01,2026-01-01,0,2.0,2026-01-14,13,13,2026-02-20,50,True,4,urgent", csv_text)
         r = json.loads(next((self.runs / v["run"] / "result.json") for v in
                             json.loads((self.runs / "cases" / "DELAY-1.json").read_text())["visits"] if v["step"] == 2).read_text())
         self.assertEqual(r["patient"]["referred_date"], "2026-01-14")

@@ -445,7 +445,19 @@
   "Treatment so far": "العلاج حتى الآن",
   "In the treatment log": "في سجل العلاج",
   "outside the range": "خارج المدى",
-  "Referred to paediatric immunology": "أُحيل إلى طب المناعة للأطفال"
+  "Referred to paediatric immunology": "أُحيل إلى طب المناعة للأطفال",
+  "Back to this step": "العودة إلى هذه الخطوة",
+  "Closest pattern so far": "أقرب نمط حتى الآن",
+  "If genetic testing is done": "إذا أُجري الفحص الجيني",
+  "Meanwhile": "في الأثناء",
+  "Measures from earlier steps that still apply": "إجراءات من خطوات سابقة ما زالت سارية",
+  "Open the whole report": "افتح التقرير الكامل",
+  "Results": "النتائج",
+  "The gene lists are in the whole report.": "قوائم الجينات في التقرير الكامل.",
+  "This page shows what matters at this step. The whole report has every result, category, gene and source.": "تعرض هذه الصفحة ما يهم في هذه الخطوة. يحتوي التقرير الكامل على كل النتائج والفئات والجينات والمصادر.",
+  "Warnings and notes": "تحذيرات وملاحظات",
+  "genes": "جينات",
+  "see the whole report": "انظر التقرير الكامل"
  },
  "templates": {
   "sep": "؛ ",

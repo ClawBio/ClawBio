@@ -7,7 +7,6 @@ scid_pjp_ig,scid_cid,t_cell,"Start Pneumocystis prophylaxis (co-trimoxazole) and
 scid_antifungal,scid_cid,t_cell,Many centres add antifungal prophylaxis (fluconazole).,SCID_SUPPORT,review
 scid_bcg,scid_cid,t_cell;bcg,"BCG was given: discuss early treatment with two or more anti-mycobacterial drugs with the specialist, even if the child has no symptoms.",BCG_SCID_2022;IEI_INFECTIONS_2025,case series
 scid_cmv,scid_cid,t_cell,"Check the mother's CMV status. If it is positive or unknown, specialists advise formula feeds instead of breast milk until the child is assessed.",IEI_INFECTIONS_2025;IDUK_SCID,review
-scid_blood,scid_cid,t_cell,"If a blood transfusion is needed, give only irradiated cellular blood components until a T-cell immunodeficiency is excluded.",BSH2020,guideline
 scid_hla,scid_cid,t_cell;no_hiv,"Ask the transplant centre about HLA typing of the child and family early, so a donor can be found quickly.",HEURISTIC,heuristic
 antibody_igrt,antibody,,"If antibody deficiency is confirmed, immunoglobulin replacement is the main treatment.",AAAAI_IVIG,practice principle
 antibody_bridge,antibody,,"Until immunoglobulin starts, antibiotic prophylaxis can be discussed as a bridge.",HEURISTIC,heuristic

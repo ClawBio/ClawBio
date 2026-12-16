@@ -1295,12 +1295,17 @@ def write_outputs(outdir: Path, patient, res, panel, candidates, inputs, argv, w
         written.append(p)
     p = outdir / "report.md"; p.write_text(render_markdown(patient, result), encoding="utf-8"); written.append(p)
     p = outdir / "report.html"; p.write_text(render_html(patient, result), encoding="utf-8"); written.append(p)
+    if patient.get("step"):
+        p = outdir / "step_report.html"; p.write_text(render_html(patient, result, step_view=True), encoding="utf-8"); written.append(p)
     p = outdir / "referral_letter.html"; p.write_text(render_letter(patient, result), encoding="utf-8"); written.append(p)
     for lang in langs:
         T = Translator(lang)
         p = outdir / f"referral_letter.{lang}.html"; p.write_text(render_letter(patient, result, T), encoding="utf-8"); written.append(p)
         p = outdir / f"report.{lang}.md"; p.write_text(render_markdown(patient, result, T), encoding="utf-8"); written.append(p)
         p = outdir / f"report.{lang}.html"; p.write_text(render_html(patient, result, T), encoding="utf-8"); written.append(p)
+        if patient.get("step"):
+            p = outdir / f"step_report.{lang}.html"
+            p.write_text(render_html(patient, result, T, step_view=True), encoding="utf-8"); written.append(p)
         if T.missing:
             result.setdefault("untranslated", {})[lang] = sorted(set(T.missing))
             (outdir / "result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
@@ -1462,7 +1467,11 @@ def roh_sentence(roh, T) -> str:
     return T.templates["roh_summary"].format(n=n, mb=mb.replace(".", T.templates.get("decimal", ".")))
 
 
-def render_html(patient, r, T: Optional["Translator"] = None) -> str:
+STEP_VIEW_NOTE = "This page shows what matters at this step. The whole report has every result, category, gene and source."
+
+
+def render_html(patient, r, T: Optional["Translator"] = None, step_view: bool = False) -> str:
+    """The whole triage report, or (step_view) only what the current step of a case needs, linked to the whole report."""
     T = T or Translator()
     e = html.escape
     step_html = (f"<p class=\"ctx\"><b>{e(T('Step'))}</b>: {patient['step']}/4, {e(T(STEPS[patient['step']]))} (<bdi>{e(patient['step_date'])}</bdi>)</p>"
@@ -1537,23 +1546,7 @@ def render_html(patient, r, T: Optional["Translator"] = None) -> str:
                        if rows_roh else ""))
     srcs = "".join(f'<li id="src-{e(k)}"><b>{cite_html(k, links)}</b>: <bdi dir="ltr">{e(v)}</bdi></li>'
                    for k, v in r.get("sources", {}).items())
-    font = "'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif" if rtl else "system-ui,sans-serif"
-    trans_note = f"<p><small>{e(T('Translated from the English report; the English version is the reference.'))}</small></p>" if T.lang != "en" else ""
-    return f"""<!DOCTYPE html><html lang="{T.lang}" dir="{'rtl' if rtl else 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(T('IEI Navigator triage report'))}</title><style>
-body{{font:16px/1.6 {font};max-width:880px;margin:0 auto;padding:24px 16px;color:#10223a}}
-h1{{font-size:28px;margin:0 0 4px}}h2{{font-size:19px;margin-top:28px}}
-.u{{display:inline-block;background:{colour};color:#fff;padding:6px 14px;border-radius:6px;font-weight:700}}
-.alert{{background:#fff1e6;border-inline-start:4px solid #ff7a1a;padding:8px 14px;padding-inline-start:28px}}
-.gate{{border:1px solid #d9d3c7;border-inline-start:6px solid #1565c0;border-radius:8px;padding:4px 16px 8px;margin:14px 0}}.gate h2{{margin-top:8px}}.gate.refer{{border-inline-start-color:#c62828;background:#fdecea}}.gate.go{{border-inline-start-color:#2e7d32}}.gate.check{{border-inline-start-color:#e65100;background:#fff8f0}}.gate.stop,.gate.done{{border-inline-start-color:#607d8b}}.gate.wait{{border-inline-start-color:#1565c0}}
-table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:1px solid #d5e3ee;padding:6px;text-align:start;vertical-align:top}}
-.wrap{{overflow-x:auto}}.care{{background:#eef6f3;border-inline-start:4px solid #1F6F5C;padding:8px 14px;padding-inline-start:28px}}.after{{background:#eef2fb;border-inline-start:4px solid #3949ab;padding:8px 14px;padding-inline-start:28px}}
-.verdict{{font-weight:700}}.verdict.confirmed{{color:#1F6F5C}}.verdict.vus,.verdict.negative,.verdict.one_hit{{color:#8a5a00}}.nomatch{{background:#fff6e5;border-inline-start:4px solid #e65100;padding:8px 14px}}small{{color:#4a5b72}}a{{color:#1F5FA8}}.sources{{font-size:13px;color:#4a5b72}}footer{{margin-top:32px;font-size:13px;color:#4a5b72}}.flag{{color:#c62828}}
-</style></head><body>
-<h1>{e(T('IEI Navigator triage report'))}</h1>
-<p><bdi>{e(str(patient.get('id', '')))}</bdi> · <bdi>{e(T.age(patient['age_months']))}</bdi> · {e(T(str(patient.get('sex', ''))))} · <bdi>{e(str(patient.get('country', '')))}</bdi> · <bdi>{e(r['date'])}</bdi></p>{ctx_html}
-<p><span class="u">{e(T('Urgency'))}: {e(T(r['urgency'].upper()))}</span></p>
-{gate_html}{changes_html}
+    full = f"""{gate_html}{changes_html}
 {f'<h2>{e(T("Safety alerts"))}</h2><ul class="alert">{alerts}</ul>' if alerts else ''}
 {first_html}
 {lab_html}
@@ -1569,6 +1562,63 @@ table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:
 {roh_html}
 {f'<h2>{e(T("Warnings"))}</h2><ul>{warns}</ul>' if warns else ''}
 {f'<h2>{e(T("Sources"))}</h2><ul class="sources">{srcs}</ul>' if srcs else ''}
+"""
+    content, title = full, T('IEI Navigator triage report')
+    step = patient.get("step")
+    if step_view and step:
+        g_short = (f"<div class=\"gate {e(g['status'])}\"><h2>{e(T(GATE_STATUS[g['status']]))}</h2>"
+                   f"<p><b>{e(T(GATE_TEXT[g['key']]))}</b> <small>({cite_html(g['source'], links)})</small></p></div>") if g else ""
+        main = [x for x in r["suspected"] if x["level"] != "weak"]
+        so_far = (f"<p><b>{e(T('Closest pattern so far'))}</b>: " + e(sep.join(f"{T(x['name'])} ({T(LEVEL_LABEL[x['level']])})" for x in main))
+                  + f" <small>({e(T('pattern match, not a diagnosis'))})</small></p>") if main else f"<p class=\"nomatch\">{e(T(NO_MATCH))}</p>"
+        subsets = set(SUBSETS.values())
+        def labs_for(keep):
+            rows = [x for x in r.get("lab_results", []) if keep(x["test"])]
+            body = "".join(f"<tr><td>{e(T(LAB_LABEL.get(x['test'], x['test'])))}</td><td><bdi dir=\"ltr\">{e(T.num(x['value']))} {e(x['unit'])}</bdi>"
+                           + (f" <b class=\"flag\">{e(T(x['flag']))}</b>" if x["flag"] else "") + f"</td><td>{e(ref_text(x, T))}</td></tr>" for x in rows)
+            return (f"<h2>{e(T('Results'))}</h2><div class=\"wrap\"><table><tr><th>{e(T('Test'))}</th><th>{e(T('Result'))}</th>"
+                    f"<th>{e(T('Reference for age'))}</th></tr>{body}</table></div>") if body else ""
+        alerts_html = f'<h2>{e(T("Safety alerts"))}</h2><ul class="alert">{alerts}</ul>' if alerts else ""
+        notes_html = f'<h2>{e(T("Warnings and notes"))}</h2><ul>{notes}</ul>' if notes else ""
+        new = r.get("new_care")
+        care = [c for c in r.get("interim_care", []) if new is None or c["id"] in new]
+        earlier = len(r.get("interim_care", [])) - len(care)
+        care_html = ((f'<h2>{e(T("Meanwhile"))}</h2><p><small>{e(T(INTERIM_NOTE))}</small></p>'
+                      + (f'<ul class="care">' + "".join(f"<li>{e(care_text(c, T))} <small>({cite_html(c['source'], links)}; "
+                                                        f"{e(T(c['evidence']))})</small></li>" for c in care) + "</ul>" if care else "")
+                      + (f"<p><small>{e(T('Measures from earlier steps that still apply'))}: {earlier} "
+                         f"({e(T('see the whole report'))}).</small></p>" if earlier else ""))
+                     if r.get("interim_care") and step < 4 else "")
+        genes_short = ("<h2>" + e(T("If genetic testing is done")) + "</h2><ul>" + "".join(
+            f"<li><b>{e(T(name))}</b>: {len(genes)} {e(T('genes'))}</li>" for name, genes in panels_by_category(r))
+            + f"</ul><p><small>{e(T('The gene lists are in the whole report.'))}</small></p>") if panel_html else ""
+        parts = {1: [g_short, alerts_html, first_html, so_far, notes_html, care_html],
+                 2: [g_short, changes_html, labs_for(lambda t: t not in subsets), alerts_html, notes_html, so_far, tests_html, care_html],
+                 3: [g_short, changes_html, labs_for(lambda t: t in subsets), pattern_html, so_far, tests_html, genes_short,
+                     alerts_html, notes_html, care_html],
+                 4: [g_short, changes_html, gf_html or tests_html, so_far, alerts_html, notes_html]}[step]
+        content = "\n".join(x for x in parts + [timeline_html] if x)
+        title = f"{T('Step')} {step}/4: {T(STEPS[step])}"
+    other = ("report" if step_view else "step_report") + ("" if T.lang == "en" else f".{T.lang}") + ".html"
+    switch = (f"<p class=\"switch\"><small>{e(T(STEP_VIEW_NOTE))}</small> <a href=\"{other}\">{e(T('Open the whole report'))}</a></p>" if step_view and step
+              else (f"<p class=\"switch\"><a href=\"{other}\">{e(T('Back to this step'))}</a></p>" if step else ""))
+    font = "'Noto Naskh Arabic','Segoe UI',Tahoma,sans-serif" if rtl else "system-ui,sans-serif"
+    trans_note = f"<p><small>{e(T('Translated from the English report; the English version is the reference.'))}</small></p>" if T.lang != "en" else ""
+    return f"""<!DOCTYPE html><html lang="{T.lang}" dir="{'rtl' if rtl else 'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(title)}</title><style>
+body{{font:16px/1.6 {font};max-width:880px;margin:0 auto;padding:24px 16px;color:#10223a}}
+h1{{font-size:28px;margin:0 0 4px}}h2{{font-size:19px;margin-top:28px}}
+.u{{display:inline-block;background:{colour};color:#fff;padding:6px 14px;border-radius:6px;font-weight:700}}
+.alert{{background:#fff1e6;border-inline-start:4px solid #ff7a1a;padding:8px 14px;padding-inline-start:28px}}
+.gate{{border:1px solid #d9d3c7;border-inline-start:6px solid #1565c0;border-radius:8px;padding:4px 16px 8px;margin:14px 0}}.gate h2{{margin-top:8px}}.gate.refer{{border-inline-start-color:#c62828;background:#fdecea}}.gate.go{{border-inline-start-color:#2e7d32}}.gate.check{{border-inline-start-color:#e65100;background:#fff8f0}}.gate.stop,.gate.done{{border-inline-start-color:#607d8b}}.gate.wait{{border-inline-start-color:#1565c0}}
+table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:1px solid #d5e3ee;padding:6px;text-align:start;vertical-align:top}}
+.wrap{{overflow-x:auto}}.care{{background:#eef6f3;border-inline-start:4px solid #1F6F5C;padding:8px 14px;padding-inline-start:28px}}.after{{background:#eef2fb;border-inline-start:4px solid #3949ab;padding:8px 14px;padding-inline-start:28px}}
+.verdict{{font-weight:700}}.verdict.confirmed{{color:#1F6F5C}}.verdict.vus,.verdict.negative,.verdict.one_hit{{color:#8a5a00}}.nomatch{{background:#fff6e5;border-inline-start:4px solid #e65100;padding:8px 14px}}small{{color:#4a5b72}}a{{color:#1F5FA8}}.sources{{font-size:13px;color:#4a5b72}}footer{{margin-top:32px;font-size:13px;color:#4a5b72}}.flag{{color:#c62828}}.switch{{background:#f2f6fa;border-radius:6px;padding:6px 12px}}
+</style></head><body>
+<h1>{e(title)}</h1>
+<p><bdi>{e(str(patient.get('id', '')))}</bdi> · <bdi>{e(T.age(patient['age_months']))}</bdi> · {e(T(str(patient.get('sex', ''))))} · <bdi>{e(str(patient.get('country', '')))}</bdi> · <bdi>{e(r['date'])}</bdi></p>{ctx_html}
+<p><span class="u">{e(T('Urgency'))}: {e(T(r['urgency'].upper()))}</span></p>{switch}
+{content}
 <footer>{e(T(DISCLAIMER))}{trans_note}</footer></body></html>"""
 
 
@@ -1798,7 +1848,8 @@ def step_gate(patient: Dict[str, Any], res: Dict[str, Any]) -> Optional[Dict[str
     strong = [s for s in res["suspected"] if s["level"] == "strong"]
     flagged = [x for x in res.get("lab_results", []) if x["flag"]]
     shown = {x["test"] for x in res.get("lab_results", [])}
-    if res["urgency"] == "urgent" and step < 4:
+    refer_alert = any(a["source"] in ("PAI2014", "HLH2004") for a in res["alerts"])  # same-day referral alerts
+    if (res["urgency"] == "urgent" or refer_alert) and step < 4:
         items = [o["test"] for o in res.get("first_line", [])] if step == 1 else other_tests + gene_tests
         return {"status": "refer", "key": "refer", "items": items, "source": "PAI2014;ESID2012"}
     if step == 1:
@@ -1877,12 +1928,13 @@ def run(patient_path: Path, labs_path: Optional[Path], vcf_path: Optional[Path],
         warnings += gw
         res["genetic_followup"] = genetic_followup(patient, res["suspected"], variants)
     res["gate"] = step_gate(patient, res)
-    res["changes"], res["previous_step"] = None, None
+    res["changes"], res["previous_step"], res["new_care"] = None, None, None
     prev: Dict[str, Any] = {}
     if previous_path:
         prev = json.loads(previous_path.read_text(encoding="utf-8"))
         res["changes"] = changes_since(prev, res)
         res["previous_step"] = (prev.get("patient") or {}).get("step")
+        res["new_care"] = [c["id"] for c in res["interim_care"] if c["id"] not in {x["id"] for x in prev.get("interim_care", [])}]
     res["timeline"] = None
     if patient.get("step"):  # earlier steps from the previous result; a redone step replaces its later ones
         before = [t for t in (prev.get("timeline") or []) if t["step"] < patient["step"]]

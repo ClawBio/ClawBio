@@ -74,7 +74,6 @@ Genes IUIS 2024 lists with this pattern: *RAG1, RAG2, DCLRE1C, PRKDC, NHEJ1, LIG
 - Many centres add antifungal prophylaxis (fluconazole). _([SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481); review)_
 - BCG was given: discuss early treatment with two or more anti-mycobacterial drugs with the specialist, even if the child has no symptoms. _([BCG_SCID_2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/), [IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580); case series)_
 - Check the mother's CMV status. If it is positive or unknown, specialists advise formula feeds instead of breast milk until the child is assessed. _([IEI_INFECTIONS_2025](https://rupress.org/jhi/article/2/1/e20250137/278580), [IDUK_SCID](https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf); review)_
-- If a blood transfusion is needed, give only irradiated cellular blood components until a T-cell immunodeficiency is excluded. _([BSH2020](https://doi.org/10.1111/bjh.17015); guideline)_
 - Ask the transplant centre about HLA typing of the child and family early, so a donor can be found quickly. _(HEURISTIC; heuristic)_
 
 ## After the genetic result
@@ -133,7 +132,7 @@ Genes from the IUIS 2024 tables, one panel per category:
 - **[ACMG2015](https://pubmed.ncbi.nlm.nih.gov/25741868/)**: Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424. https://pubmed.ncbi.nlm.nih.gov/25741868/
 - **[AUTOMAP2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/)**: Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap
 - **[BCG_SCID_2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/)**: BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/
-- **[BSH2020](https://doi.org/10.1111/bjh.17015)**: Foukaneli T, Kerr P, Bolton-Maggs PHB, et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020;191(5):704-724. https://doi.org/10.1111/bjh.17015
+- **[BSH2020](https://doi.org/10.1111/bjh.17015)**: Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015
 - **[CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm)**: MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm
 - **[CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html)**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
 - **[DVORAK2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/)**: Dvorak CC et al. The diagnosis of severe combined immunodeficiency: implementation of the PIDTC 2022 Definitions. J Allergy Clin Immunol 2023;151(2):547-555.e5. doi:10.1016/j.jaci.2022.10.021. https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/

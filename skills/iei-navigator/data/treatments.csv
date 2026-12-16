@@ -4,7 +4,7 @@ antibiotic_prophylaxis,Antibiotic prophylaxis,antibody_bridge
 cotrimoxazole,Co-trimoxazole (Pneumocystis prophylaxis),scid_pjp_ig;phagocyte_cgd
 antifungal,Antifungal treatment or prophylaxis,scid_antifungal;phagocyte_cgd
 immunoglobulin,Immunoglobulin replacement (IVIG or SCIG),scid_pjp_ig;antibody_igrt
-transfusion,Blood transfusion (red cells or platelets),scid_blood;bmf_blood
+transfusion,Blood transfusion (red cells or platelets),bmf_blood
 antimycobacterial,Anti-mycobacterial treatment (TB or BCG),scid_bcg;msmd_treat
 isolation,Protective isolation or care at home,scid_isolation
 formula_feeds,Formula feeds instead of breast milk,scid_cmv

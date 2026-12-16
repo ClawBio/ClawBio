@@ -185,7 +185,7 @@ A doctor never writes YAML. The form asks for age (months or years), sex, countr
 3. **Immune tests**: lymphocyte subsets, lymphocyte pattern and genes to check.
 4. **Genetics**: the genetic result and what follows.
 
-Every step ends with one gate (refer now, waiting for results, check a secondary cause first, go to the next step, not needed now, or done), with the tests it rests on, and lists what changed since the previous step (urgency, matches, new results, alerts, lymphocyte pattern, genetic verdict). Every step also has a date and a treatment log (started, stopped or given, from a fixed list, no doses). The log is checked against the results: an IgG measured on or after the first immunoglobulin infusion cannot be read (AAAAI), and a transfusion in a child who may have a T-cell immunodeficiency prompts a check that it was irradiated (BSH 2020). A case timeline (each step's date, urgency, verdict and findings, and every treatment by date) goes into the report and the referral letter. A "referred on" date can be entered at any step. The **Diagnostic delay** page (`/summary`, or `python3 iei_app.py --summary --output <runs folder>` for CSV) lists, per case and as medians, the days from the first visit to the tool advising referral (first URGENT step), to the referral made, and to a genetic diagnosis, and how many infants with a SCID picture had referral advised by 3 months of age (MSD). Study codes and dates only. The command line does the same with `--previous <result.json of the last step>`. An urgent result at any step shows "Urgent: refer now" with the referral letter straight away: the steps never delay a referral. The one-page form stays for quick use.
+After each step the form opens on that step's own report (`step_report.html`, also in French and Arabic): step 1 what to order and any safety alert, step 2 the first results with warnings and the next tests, step 3 the lymphocyte subsets, pattern and genetic testing, step 4 the genetic verdict and what to do after it; care measures from earlier steps are counted, not repeated. The whole report is one tab away. Every step ends with one gate (refer now, waiting for results, check a secondary cause first, go to the next step, not needed now, or done), with the tests it rests on, and lists what changed since the previous step (urgency, matches, new results, alerts, lymphocyte pattern, genetic verdict). Every step also has a date and a treatment log (started, stopped or given, from a fixed list, no doses). The log is checked against the results: an IgG measured on or after the first immunoglobulin infusion cannot be read (AAAAI), and a transfusion in a child who may have a T-cell immunodeficiency prompts a check that it was irradiated (BSH 2020). A case timeline (each step's date, urgency, verdict and findings, and every treatment by date) goes into the report and the referral letter. A "referred on" date can be entered at any step. The **Diagnostic delay** page (`/summary`, or `python3 iei_app.py --summary --output <runs folder>` for CSV) lists, per case and as medians, the days from the first visit to the tool advising referral (first URGENT step), to the referral made, and to a genetic diagnosis, and how many infants with a SCID picture had referral advised by 3 months of age (MSD). Study codes and dates only. The command line does the same with `--previous <result.json of the last step>`. An urgent result at any step shows "Urgent: refer now" with the referral letter straight away: the steps never delay a referral. The one-page form stays for quick use.
 
 ## CLI Reference
 
@@ -281,7 +281,7 @@ output_directory/
 ## Reproduce and Reuse
 
 ```bash
-python3 -m unittest discover -s skills/iei-navigator/tests          # 101 tests, under a second (standard library only)
+python3 -m unittest discover -s skills/iei-navigator/tests          # 102 tests, under a second (standard library only)
 uv run pytest skills/iei-navigator                                   # adds 6 Hypothesis properties and the demo snapshot
 SOURCE_DATE_EPOCH=1796472000 python3 skills/iei-navigator/iei_navigator.py --demo scid --output out/
 cd out && shasum -a 256 -c reproducibility/checksums.sha256          # every output: OK
@@ -347,7 +347,7 @@ The agent (LLM) collects features, runs the skill and explains the report. The s
 
 ## Clinician Review
 
-Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (355 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
+Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (354 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
 
 ## Maintenance
 

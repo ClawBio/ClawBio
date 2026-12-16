@@ -198,7 +198,8 @@ class TestDemoCases(unittest.TestCase):
         ab = [30, "recurrent_otitis", "recurrent_pneumonia", "recurrent_sinusitis", "antibiotics_no_effect"]
         scid = [4, "failure_to_thrive", "persistent_thrush", "chronic_diarrhoea"]
         key = lambda r: r["gate"]["key"]
-        self.assertEqual(key(self._step(d, "s1", 1, scid)), "wait1")
+        self.assertEqual(key(self._step(d, "s1", 1, scid)), "refer")  # SCID picture in an infant: refer at the first visit
+        self.assertEqual(key(self._step(d, "a1", 1, ab)), "wait1")
         self.assertEqual(key(self._step(d, "w2", 2, ab)), "wait2")
         self.assertEqual(key(self._step(d, "g2", 2, ab, "ALC,3.0,10^9/L\nIgG,2.0,g/L\nIgA,0.3,g/L\nIgM,0.5,g/L\n")), "go2")
         self.assertEqual(key(self._step(d, "n2", 2, [30, "recurrent_otitis"], "ALC,3.0,10^9/L\nIgG,8,g/L\n")), "stop2")
@@ -244,11 +245,12 @@ class TestDemoCases(unittest.TestCase):
         scid = case("scid", "age_months: 4\nstep: 2\nstep_date: 2026-03-10\nfeatures:\n  - failure_to_thrive\n"
                     "  - persistent_thrush\ntreatments:\n  - transfusion 2026-03-02 given\n", "ALC,0.8,10^9/L\n")
         self.assertIn(nav.TRANSFUSION_T_CELL, [n["note"] for n in scid["notes"]])
-        blood = next(c for c in scid["interim_care"] if c["id"] == "scid_blood")
-        self.assertEqual(blood["logged"][0]["treatment"], "transfusion")
         md = (d / "scid" / "report.md").read_text()
-        self.assertIn("[In the treatment log: Given: Blood transfusion (red cells or platelets) 2026-03-02]", md)
         self.assertIn("| 2026-03-02 | Given: Blood transfusion (red cells or platelets) |", md)
+        igrt = next(c for c in after["interim_care"] if c["id"] == "antibody_igrt")
+        self.assertEqual(igrt["logged"][0]["treatment"], "immunoglobulin")
+        self.assertIn("[In the treatment log: Started: Immunoglobulin replacement (IVIG or SCIG) 2026-03-01]",
+                      (d / "after" / "report.md").read_text())
         plain = case("plain", "age_months: 30\nfeatures:\n  - recurrent_otitis\n")
         self.assertIsNone(plain["timeline"])
         self.assertEqual(plain["patient"]["treatments"], [])
@@ -271,6 +273,31 @@ class TestDemoCases(unittest.TestCase):
         letter = (d / "t3" / "referral_letter.html").read_text()
         self.assertIn("Case timeline", letter)
         self.assertIn("Step 3, Immune tests", letter)
+
+    def test_each_step_has_its_own_report(self):
+        d = Path(tempfile.mkdtemp())
+        scid = [4, "failure_to_thrive", "persistent_thrush", "chronic_diarrhoea"]
+        sub = "ALC,0.8,10^9/L\nIgG,1.2,g/L\nCD3,30,cells/uL\nCD19,10,cells/uL\nNK,700,cells/uL\n"
+        self._step(d, "v1", 1, scid)
+        self._step(d, "v2", 2, scid, "ALC,0.8,10^9/L\nIgG,1.2,g/L\n", prev="v1")
+        self._step(d, "v3", 3, scid, sub, prev="v2")
+        self._step(d, "v4", 4, scid, sub, prev="v3", gene="RAG1,pathogenic,homozygous")
+        page = {n: (d / f"v{n}" / "step_report.html").read_text() for n in (1, 2, 3, 4)}
+        self.assertIn("Step 1/4: First visit", page[1])
+        self.assertIn("Order now (first visit)", page[1])  # step 1 tells the GP what to order
+        self.assertNotIn("Next tests, cheapest first", page[1])
+        self.assertIn("Lymphocytes", page[2]); self.assertNotIn("CD3 T cells", page[2])
+        self.assertIn("Next tests, cheapest first", page[2])
+        self.assertIn("Measures from earlier steps that still apply: 8", page[2])  # not repeated step after step
+        self.assertIn("CD3 T cells", page[3]); self.assertIn("T−B−NK+", page[3]); self.assertNotIn("<td>IgG</td>", page[3])
+        self.assertIn("After the genetic result", page[4]); self.assertNotIn("Order now", page[4])
+        for n in (1, 2, 3, 4):
+            self.assertIn('href="report.html"', page[n])  # one click to the whole report
+            self.assertNotIn("Gene panel</h2>", page[n])
+            self.assertIn('href="step_report.html"', (d / f"v{n}" / "report.html").read_text())
+        (d / "plain.yaml").write_text("age_months: 30\nfeatures:\n  - recurrent_otitis\n", encoding="utf-8")
+        nav.run(d / "plain.yaml", None, None, d / "plain", [])
+        self.assertFalse((d / "plain" / "step_report.html").exists())  # one-page mode keeps one report
 
     def test_changes_since_the_previous_step_are_listed(self):
         d = Path(tempfile.mkdtemp())

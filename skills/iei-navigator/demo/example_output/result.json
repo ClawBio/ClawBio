@@ -2,7 +2,7 @@
   "skill": "iei-navigator",
   "version": "0.1.0",
   "date": "2026-12-05",
-  "data_sha256": "96118b4eeca58c7a9ba3314647ce97b2e881f6b21cfd6e6cfa80d834dc84e95c",
+  "data_sha256": "9ba2e28606f9a29a97a0f84f85852bedb4b1a34a9f26d4b74bff51a9d162f96e",
   "patient": {
     "id": "SYNTH-SCID-01",
     "age_months": 5.0,
@@ -377,14 +377,6 @@
       "logged": []
     },
     {
-      "id": "scid_blood",
-      "care": "If a blood transfusion is needed, give only irradiated cellular blood components until a T-cell immunodeficiency is excluded.",
-      "category": "scid_cid",
-      "source": "BSH2020",
-      "evidence": "guideline",
-      "logged": []
-    },
-    {
       "id": "scid_hla",
       "care": "Ask the transplant centre about HLA typing of the child and family early, so a donor can be found quickly.",
       "category": "scid_cid",
@@ -630,6 +622,7 @@
   "gate": null,
   "changes": null,
   "previous_step": null,
+  "new_care": null,
   "timeline": null,
   "gene_panel": [
     "IL2RG",
@@ -773,7 +766,7 @@
     "ACMG2015": "Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424. https://pubmed.ncbi.nlm.nih.gov/25741868/",
     "AUTOMAP2021": "Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap",
     "BCG_SCID_2022": "BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/",
-    "BSH2020": "Foukaneli T, Kerr P, Bolton-Maggs PHB, et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020;191(5):704-724. https://doi.org/10.1111/bjh.17015",
+    "BSH2020": "Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015",
     "CDC_ROTA2010": "MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm",
     "CDC_T81": "CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
     "DVORAK2023": "Dvorak CC et al. The diagnosis of severe combined immunodeficiency: implementation of the PIDTC 2022 Definitions. J Allergy Clin Immunol 2023;151(2):547-555.e5. doi:10.1016/j.jaci.2022.10.021. https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/",
