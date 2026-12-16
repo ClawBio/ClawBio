@@ -346,3 +346,17 @@ def test_cli_rejects_invalid_model_params_without_network(params, endpoint, caps
     ]) == 1
     assert "Error:" in capsys.readouterr().err
     assert endpoint["requests"] == []
+
+
+def test_flock_missing_content_returns_no_route(endpoint):
+    from clawbio.providers.flock import FlockRouter
+
+    endpoint["body"]["choices"][0]["message"]["content"] = None
+    router = FlockRouter(api_key="test-key")
+    try:
+        result = router.route_query("test")
+    finally:
+        router.client.close()
+    assert result["skill"] is None
+    assert result["confidence"] == 0.0
+    assert "Failed to parse" in result["reasoning"]
