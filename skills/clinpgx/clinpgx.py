@@ -274,7 +274,11 @@ def query_gene(client: ClinPGxClient, symbol: str) -> dict:
     annotations = client.get_clinical_annotations(gene_symbol=symbol)
 
     print(f"  Fetching guidelines...")
-    guidelines = client.get_guidelines(gene_accession_id=gene_id)
+    # The API can return the same guidelines in a different order on each request.
+    guidelines = sorted(
+        client.get_guidelines(gene_accession_id=gene_id),
+        key=lambda guideline: guideline.get("id") or "",
+    )
 
     print(f"  Fetching drug labels...")
     labels = client.get_drug_labels(gene_symbol=symbol)

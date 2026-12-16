@@ -11,6 +11,7 @@ import csv
 import json
 import sys
 import time
+from itertools import permutations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -235,6 +236,15 @@ def test_query_gene_found():
     assert len(result["clinical_annotations"]) == 1
     assert len(result["guidelines"]) == 1
     assert len(result["drug_labels"]) == 1
+
+
+def test_guideline_order_is_independent_of_api_order():
+    client = _make_mock_client()
+    guidelines = [dict(MOCK_GUIDELINE, id=key) for key in ("PA1", "PA2", "PA3")]
+    expected = [extract_guideline_row(row) for row in guidelines]
+    for order in permutations(guidelines):
+        client.get_guidelines.return_value = list(order)
+        assert query_gene(client, "CYP2D6")["guidelines"] == expected
 
 
 def test_query_gene_not_found():
@@ -615,20 +625,6 @@ def test_demo_output_matches_snapshot(tmp_path):
 
 | Guideline | Source | Dosing Info |
 |-----------|--------|-------------|
-| Annotation of DPWG Clinical Guideline for zuclopenthixol and CYP2D6 | DPWG | Yes |
-| Annotation of DPWG Clinical Guideline for doxepin and CYP2D6 | DPWG | Yes |
-| Annotation of DPWG Clinical Guideline for metoprolol and CYP2D6 | DPWG | Yes |
-| Annotation of CPIC Clinical Guideline for codeine and CYP2D6 | CPIC | No |
-| Annotation of CPIC Clinical Guideline for nortriptyline and CYP2D6 | CPIC | Yes |
-| Annotation of CPIC Clinical Guideline for imipramine and CYP2C19, CYP2D6 | CPIC | Yes |
-| Annotation of CPIC Clinical Guideline for doxepin and CYP2C19, CYP2D6 | CPIC | Yes |
-| Annotation of CPIC Clinical Guideline for trimipramine and CYP2C19, CYP2D6 | CPIC | Yes |
-| Annotation of CPIC Clinical Guideline for desipramine and CYP2D6 | CPIC | Yes |
-| Annotation of CPIC Clinical Guideline for amitriptyline and CYP2C19, CYP2D6 | CPIC | Yes |
-| Annotation of CPIC Clinical Guideline for clomipramine and CYP2C19, CYP2D6 | CPIC | Yes |
-| Annotation of CPNDS Clinical Guideline for codeine and CYP2D6 | CPNDS | No |
-| Annotation of CPIC Clinical Guideline for paroxetine and CYP2D6 | CPIC | Yes |
-| Annotation of CPIC Clinical Guideline for fluvoxamine and CYP2D6 | CPIC | Yes |
 | Annotation of DPWG Clinical Guideline for clozapine and CYP2D6 | DPWG | No |
 | Annotation of DPWG Clinical Guideline for aripiprazole and CYP2D6 | DPWG | Yes |
 | Annotation of DPWG Clinical Guideline for duloxetine and CYP2D6 | DPWG | No |
@@ -651,11 +647,25 @@ def test_demo_output_matches_snapshot(tmp_path):
 | Annotation of DPWG Clinical Guideline for amitriptyline and CYP2D6 | DPWG | Yes |
 | Annotation of DPWG Clinical Guideline for haloperidol and CYP2D6 | DPWG | Yes |
 | Annotation of DPWG Clinical Guideline for atomoxetine and CYP2D6 | DPWG | Yes |
+| Annotation of DPWG Clinical Guideline for zuclopenthixol and CYP2D6 | DPWG | Yes |
+| Annotation of DPWG Clinical Guideline for doxepin and CYP2D6 | DPWG | Yes |
+| Annotation of DPWG Clinical Guideline for metoprolol and CYP2D6 | DPWG | Yes |
+| Annotation of CPIC Clinical Guideline for codeine and CYP2D6 | CPIC | No |
+| Annotation of CPIC Clinical Guideline for nortriptyline and CYP2D6 | CPIC | Yes |
+| Annotation of CPIC Clinical Guideline for imipramine and CYP2C19, CYP2D6 | CPIC | Yes |
+| Annotation of CPIC Clinical Guideline for doxepin and CYP2C19, CYP2D6 | CPIC | Yes |
+| Annotation of CPIC Clinical Guideline for trimipramine and CYP2C19, CYP2D6 | CPIC | Yes |
+| Annotation of CPIC Clinical Guideline for desipramine and CYP2D6 | CPIC | Yes |
+| Annotation of CPIC Clinical Guideline for amitriptyline and CYP2C19, CYP2D6 | CPIC | Yes |
+| Annotation of CPIC Clinical Guideline for clomipramine and CYP2C19, CYP2D6 | CPIC | Yes |
+| Annotation of CPNDS Clinical Guideline for codeine and CYP2D6 | CPNDS | No |
+| Annotation of CPIC Clinical Guideline for paroxetine and CYP2D6 | CPIC | Yes |
+| Annotation of CPIC Clinical Guideline for fluvoxamine and CYP2D6 | CPIC | Yes |
+| Annotation of CPIC Clinical Guideline for ondansetron and CYP2D6 | CPIC | No |
+| Annotation of CPIC Clinical Guideline for tropisetron and CYP2D6 | CPIC | No |
 | Annotation of CPIC Clinical Guideline for tamoxifen and CYP2D6 | CPIC | Yes |
 | Annotation of CPNDS Clinical Guideline for tamoxifen and CYP2D6 | CPNDS | Yes |
 | Annotation of CPIC Clinical Guideline for atomoxetine and CYP2D6 | CPIC | Yes |
-| Annotation of CPIC Clinical Guideline for ondansetron and CYP2D6 | CPIC | No |
-| Annotation of CPIC Clinical Guideline for tropisetron and CYP2D6 | CPIC | No |
 | Annotation of DPWG Clinical Guideline for quinidine and CYP2D6 | DPWG | No |
 | Annotation of DPWG Clinical Guideline for methylphenidate and CYP2D6 | DPWG | No |
 | Annotation of DPWG Clinical Guideline for gefitinib and CYP2D6 | DPWG | Yes |
@@ -674,17 +684,17 @@ def test_demo_output_matches_snapshot(tmp_path):
 | Annotation of DPWG Clinical Guideline for quetiapine and CYP2D6 | DPWG | No |
 | Annotation of DPWG Clinical Guideline for sotalol and CYP2D6 | DPWG | No |
 | Annotation of DPWG Clinical Guideline for brexpiprazole and CYP2D6 | DPWG | Yes |
-| Annotation of RNPGx Clinical Guideline for tamoxifen and CYP2D6 | RNPGx | No |
 | Annotation of RNPGx Clinical Guideline for antidepressants and CYP2C19, CYP2D6 | RNPGx | Yes |
-| Annotation of CPIC Clinical Guideline for tramadol and CYP2D6 | CPIC | No |
+| Annotation of RNPGx Clinical Guideline for tamoxifen and CYP2D6 | RNPGx | No |
 | Annotation of CPIC Clinical Guideline for methadone, oxycodone and COMT, CYP2D6, OPRM1 | CPIC | No |
+| Annotation of CPIC Clinical Guideline for tramadol and CYP2D6 | CPIC | No |
 | Annotation of CPIC Clinical Guideline for hydrocodone and CYP2D6 | CPIC | No |
-| Annotation of CPIC Clinical Guideline for fluoxetine and CYP2D6 | CPIC | No |
 | Annotation of CPIC Clinical Guideline for venlafaxine and CYP2D6 | CPIC | No |
 | Annotation of CPIC Clinical Guideline for vortioxetine and CYP2D6 | CPIC | Yes |
+| Annotation of CPIC Clinical Guideline for fluoxetine and CYP2D6 | CPIC | No |
 | Annotation of CPIC Clinical Guideline for duloxetine and CYP2D6 | CPIC | No |
-| Annotation of CPIC Clinical Guideline for acebutolol, betaxolol, bisoprolol, carvedilol, nebivolol, propranolol and CYP2D6 | CPIC | No |
 | Annotation of CPIC Clinical Guideline for metoprolol and CYP2D6 | CPIC | No |
+| Annotation of CPIC Clinical Guideline for acebutolol, betaxolol, bisoprolol, carvedilol, nebivolol, propranolol and CYP2D6 | CPIC | No |
 | Annotation of CPIC Clinical Guideline for dolasetron, palonosetron, ramosetron and CYP2D6 | CPIC | No |
 
 ### Drug Labels (205)
@@ -1245,20 +1255,6 @@ PA166438022,Annotation of FDA Drug Label for primaquine and CYP2D6,CYP2D6,primaq
 PA166448744,Annotation of FDA Drug Label for milsaperidone and CYP2D6,CYP2D6,milsaperidone,FDA,
 """, 'tables/guidelines.csv': """\
 id,name,gene,drug,source,dosing_info
-PA166104992,Annotation of DPWG Clinical Guideline for zuclopenthixol and CYP2D6,CYP2D6,zuclopenthixol,DPWG,True
-PA166104994,Annotation of DPWG Clinical Guideline for doxepin and CYP2D6,CYP2D6,doxepin,DPWG,True
-PA166104995,Annotation of DPWG Clinical Guideline for metoprolol and CYP2D6,CYP2D6,metoprolol,DPWG,True
-PA166104996,Annotation of CPIC Clinical Guideline for codeine and CYP2D6,CYP2D6,codeine,CPIC,False
-PA166104998,Annotation of CPIC Clinical Guideline for nortriptyline and CYP2D6,CYP2D6,nortriptyline,CPIC,True
-PA166104999,"Annotation of CPIC Clinical Guideline for imipramine and CYP2C19, CYP2D6","CYP2C19, CYP2D6",imipramine,CPIC,True
-PA166105000,"Annotation of CPIC Clinical Guideline for doxepin and CYP2C19, CYP2D6","CYP2C19, CYP2D6",doxepin,CPIC,True
-PA166105001,"Annotation of CPIC Clinical Guideline for trimipramine and CYP2C19, CYP2D6","CYP2C19, CYP2D6",trimipramine,CPIC,True
-PA166105002,Annotation of CPIC Clinical Guideline for desipramine and CYP2D6,CYP2D6,desipramine,CPIC,True
-PA166105006,"Annotation of CPIC Clinical Guideline for amitriptyline and CYP2C19, CYP2D6","CYP2C19, CYP2D6",amitriptyline,CPIC,True
-PA166105007,"Annotation of CPIC Clinical Guideline for clomipramine and CYP2C19, CYP2D6","CYP2C19, CYP2D6",clomipramine,CPIC,True
-PA166122666,Annotation of CPNDS Clinical Guideline for codeine and CYP2D6,CYP2D6,codeine,CPNDS,False
-PA166127636,Annotation of CPIC Clinical Guideline for paroxetine and CYP2D6,CYP2D6,paroxetine,CPIC,True
-PA166127637,Annotation of CPIC Clinical Guideline for fluvoxamine and CYP2D6,CYP2D6,fluvoxamine,CPIC,True
 PA166104935,Annotation of DPWG Clinical Guideline for clozapine and CYP2D6,CYP2D6,clozapine,DPWG,False
 PA166104937,Annotation of DPWG Clinical Guideline for aripiprazole and CYP2D6,CYP2D6,aripiprazole,DPWG,True
 PA166104942,Annotation of DPWG Clinical Guideline for duloxetine and CYP2D6,CYP2D6,duloxetine,DPWG,False
@@ -1281,11 +1277,25 @@ PA166104981,Annotation of DPWG Clinical Guideline for flupenthixol and CYP2D6,CY
 PA166104982,Annotation of DPWG Clinical Guideline for amitriptyline and CYP2D6,CYP2D6,amitriptyline,DPWG,True
 PA166104988,Annotation of DPWG Clinical Guideline for haloperidol and CYP2D6,CYP2D6,haloperidol,DPWG,True
 PA166104989,Annotation of DPWG Clinical Guideline for atomoxetine and CYP2D6,CYP2D6,atomoxetine,DPWG,True
+PA166104992,Annotation of DPWG Clinical Guideline for zuclopenthixol and CYP2D6,CYP2D6,zuclopenthixol,DPWG,True
+PA166104994,Annotation of DPWG Clinical Guideline for doxepin and CYP2D6,CYP2D6,doxepin,DPWG,True
+PA166104995,Annotation of DPWG Clinical Guideline for metoprolol and CYP2D6,CYP2D6,metoprolol,DPWG,True
+PA166104996,Annotation of CPIC Clinical Guideline for codeine and CYP2D6,CYP2D6,codeine,CPIC,False
+PA166104998,Annotation of CPIC Clinical Guideline for nortriptyline and CYP2D6,CYP2D6,nortriptyline,CPIC,True
+PA166104999,"Annotation of CPIC Clinical Guideline for imipramine and CYP2C19, CYP2D6","CYP2C19, CYP2D6",imipramine,CPIC,True
+PA166105000,"Annotation of CPIC Clinical Guideline for doxepin and CYP2C19, CYP2D6","CYP2C19, CYP2D6",doxepin,CPIC,True
+PA166105001,"Annotation of CPIC Clinical Guideline for trimipramine and CYP2C19, CYP2D6","CYP2C19, CYP2D6",trimipramine,CPIC,True
+PA166105002,Annotation of CPIC Clinical Guideline for desipramine and CYP2D6,CYP2D6,desipramine,CPIC,True
+PA166105006,"Annotation of CPIC Clinical Guideline for amitriptyline and CYP2C19, CYP2D6","CYP2C19, CYP2D6",amitriptyline,CPIC,True
+PA166105007,"Annotation of CPIC Clinical Guideline for clomipramine and CYP2C19, CYP2D6","CYP2C19, CYP2D6",clomipramine,CPIC,True
+PA166122666,Annotation of CPNDS Clinical Guideline for codeine and CYP2D6,CYP2D6,codeine,CPNDS,False
+PA166127636,Annotation of CPIC Clinical Guideline for paroxetine and CYP2D6,CYP2D6,paroxetine,CPIC,True
+PA166127637,Annotation of CPIC Clinical Guideline for fluvoxamine and CYP2D6,CYP2D6,fluvoxamine,CPIC,True
+PA166161954,Annotation of CPIC Clinical Guideline for ondansetron and CYP2D6,CYP2D6,ondansetron,CPIC,False
+PA166161955,Annotation of CPIC Clinical Guideline for tropisetron and CYP2D6,CYP2D6,tropisetron,CPIC,False
 PA166176068,Annotation of CPIC Clinical Guideline for tamoxifen and CYP2D6,CYP2D6,tamoxifen,CPIC,True
 PA166181721,Annotation of CPNDS Clinical Guideline for tamoxifen and CYP2D6,CYP2D6,tamoxifen,CPNDS,True
 PA166181885,Annotation of CPIC Clinical Guideline for atomoxetine and CYP2D6,CYP2D6,atomoxetine,CPIC,True
-PA166161954,Annotation of CPIC Clinical Guideline for ondansetron and CYP2D6,CYP2D6,ondansetron,CPIC,False
-PA166161955,Annotation of CPIC Clinical Guideline for tropisetron and CYP2D6,CYP2D6,tropisetron,CPIC,False
 PA166182803,Annotation of DPWG Clinical Guideline for quinidine and CYP2D6,CYP2D6,quinidine,DPWG,False
 PA166182808,Annotation of DPWG Clinical Guideline for methylphenidate and CYP2D6,CYP2D6,methylphenidate,DPWG,False
 PA166182809,Annotation of DPWG Clinical Guideline for gefitinib and CYP2D6,CYP2D6,gefitinib,DPWG,True
@@ -1304,16 +1314,16 @@ PA166182852,Annotation of DPWG Clinical Guideline for fluoxetine and CYP2D6,CYP2
 PA166182854,Annotation of DPWG Clinical Guideline for quetiapine and CYP2D6,CYP2D6,quetiapine,DPWG,False
 PA166182855,Annotation of DPWG Clinical Guideline for sotalol and CYP2D6,CYP2D6,sotalol,DPWG,False
 PA166184527,Annotation of DPWG Clinical Guideline for brexpiprazole and CYP2D6,CYP2D6,brexpiprazole,DPWG,True
-PA166202801,Annotation of RNPGx Clinical Guideline for tamoxifen and CYP2D6,CYP2D6,tamoxifen,RNPGx,False
 PA166202701,"Annotation of RNPGx Clinical Guideline for antidepressants and CYP2C19, CYP2D6","CYP2C19, CYP2D6",antidepressants,RNPGx,True
-PA166228101,Annotation of CPIC Clinical Guideline for tramadol and CYP2D6,CYP2D6,tramadol,CPIC,False
+PA166202801,Annotation of RNPGx Clinical Guideline for tamoxifen and CYP2D6,CYP2D6,tamoxifen,RNPGx,False
 PA166228022,"Annotation of CPIC Clinical Guideline for methadone, oxycodone and COMT, CYP2D6, OPRM1","COMT, CYP2D6, OPRM1","methadone, oxycodone",CPIC,False
+PA166228101,Annotation of CPIC Clinical Guideline for tramadol and CYP2D6,CYP2D6,tramadol,CPIC,False
 PA166228121,Annotation of CPIC Clinical Guideline for hydrocodone and CYP2D6,CYP2D6,hydrocodone,CPIC,False
-PA166288541,Annotation of CPIC Clinical Guideline for fluoxetine and CYP2D6,CYP2D6,fluoxetine,CPIC,False
 PA166288201,Annotation of CPIC Clinical Guideline for venlafaxine and CYP2D6,CYP2D6,venlafaxine,CPIC,False
 PA166288221,Annotation of CPIC Clinical Guideline for vortioxetine and CYP2D6,CYP2D6,vortioxetine,CPIC,True
+PA166288541,Annotation of CPIC Clinical Guideline for fluoxetine and CYP2D6,CYP2D6,fluoxetine,CPIC,False
 PA166288561,Annotation of CPIC Clinical Guideline for duloxetine and CYP2D6,CYP2D6,duloxetine,CPIC,False
-PA166341341,"Annotation of CPIC Clinical Guideline for acebutolol, betaxolol, bisoprolol, carvedilol, nebivolol, propranolol and CYP2D6",CYP2D6,"acebutolol, betaxolol, bisoprolol, carvedilol, nebivolol, propranolol",CPIC,False
 PA166341321,Annotation of CPIC Clinical Guideline for metoprolol and CYP2D6,CYP2D6,metoprolol,CPIC,False
+PA166341341,"Annotation of CPIC Clinical Guideline for acebutolol, betaxolol, bisoprolol, carvedilol, nebivolol, propranolol and CYP2D6",CYP2D6,"acebutolol, betaxolol, bisoprolol, carvedilol, nebivolol, propranolol",CPIC,False
 PA166436281,"Annotation of CPIC Clinical Guideline for dolasetron, palonosetron, ramosetron and CYP2D6",CYP2D6,"dolasetron, palonosetron, ramosetron",CPIC,False
 """})
