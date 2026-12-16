@@ -262,6 +262,10 @@ class TestDemoCases(unittest.TestCase):
         self.assertEqual([t["step"] for t in r3["timeline"]], [1, 2, 3])
         self.assertEqual(r3["timeline"][1]["flagged"], ["ALC"])
         self.assertEqual(r3["timeline"][2]["pattern"], "T−B−NK+")
+        (d / "t3.yaml").write_text((d / "t3.yaml").read_text() + "referred_date: 2026-01-02\n", encoding="utf-8")
+        ref = nav.run(d / "t3.yaml", d / "t3.csv", None, d / "t3r", [], (), None, d / "t2" / "result.json")
+        self.assertIn("| 2026-01-02 | Referred to paediatric immunology |", (d / "t3r" / "report.md").read_text())
+        self.assertEqual(ref["patient"]["referred_date"], "2026-01-02")
         redo = self._step(d, "t2b", 2, scid, "ALC,0.9,10^9/L\n", prev="t3")  # step 2 edited after step 3
         self.assertEqual([t["step"] for t in redo["timeline"]], [1, 2])
         letter = (d / "t3" / "referral_letter.html").read_text()

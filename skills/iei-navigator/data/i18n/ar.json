@@ -444,7 +444,8 @@
   "What happened": "ما حدث",
   "Treatment so far": "العلاج حتى الآن",
   "In the treatment log": "في سجل العلاج",
-  "outside the range": "خارج المدى"
+  "outside the range": "خارج المدى",
+  "Referred to paediatric immunology": "أُحيل إلى طب المناعة للأطفال"
  },
  "templates": {
   "sep": "؛ ",

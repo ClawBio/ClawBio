@@ -444,7 +444,8 @@
   "What happened": "Ce qui s'est passé",
   "Treatment so far": "Traitements à ce jour",
   "In the treatment log": "Dans le journal des traitements",
-  "outside the range": "hors de l'intervalle"
+  "outside the range": "hors de l'intervalle",
+  "Referred to paediatric immunology": "Adressé en immunologie pédiatrique"
  },
  "templates": {
   "sep": " ; ",

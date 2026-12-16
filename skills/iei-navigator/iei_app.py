@@ -355,7 +355,9 @@ use two rows. A negative test: choose “negative” and leave the gene blank.</
         action, button = "/case", f"Save step {step} and see the report"
         extra = (f"<input type='hidden' name='case_step' value='{step}'>" + hidden_inputs(v, names)
                  + f"<label class='f stepdate'>Date of this step (visit or results)<input type='date' name='step_date' "
-                 f"value='{e(step_dates.get(str(step), today))}' max='{today}' required></label>")
+                 f"value='{e(step_dates.get(str(step), today))}' max='{today}' required></label>"
+                 f"<label class='f stepdate'>Referred to paediatric immunology on (if referred)<input type='date' "
+                 f"name='referred_date' value='{e(str(v.get('referred_date') or ''))}' max='{today}'></label>")
     body = f"""
 <header><h1>IEI Navigator</h1><small>Triage for suspected inborn errors of immunity in children · runs on this computer only</small>
 <div class='demos' style='margin-left:auto'><a class='btn ghost{' on' if step else ''}' href='/cases'>Step-by-step cases</a><small>Synthetic demo patients:</small>{demos}<a class='btn ghost' href='/'>Blank form</a></div></header>
@@ -469,6 +471,8 @@ def write_inputs(fields: Dict[str, List[str]], folder: Path) -> Tuple[Path, Opti
         lines.append(f"step: {get('case_step')}")
         if re.fullmatch(r"\d{4}-\d{2}-\d{2}", get("step_date")):
             lines.append(f"step_date: {get('step_date')}")
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", get("referred_date")):
+            lines.append(f"referred_date: {get('referred_date')}")
     known_t = nav.treatments()
     logged = [(t, d, st) for t, d, st in zip(fields.get("treatment", []), fields.get("treatment_date", []),
                                              fields.get("treatment_status", []))
@@ -506,7 +510,7 @@ def values_from_fields(fields: Dict[str, List[str]]) -> Dict[str, object]:
     gen = [(g, c, z) for g, c, z in zip(fields.get("gene", []), fields.get("classification", []), fields.get("zygosity", []))
            if g.strip() or c.strip() or z.strip()]
     v: Dict[str, object] = {k: get(k) for k in ("id", "age", "age_unit", "sex", "country", "consanguinity", "hiv",
-                                                "malnutrition", "hiv_test", "albumin", "urine_protein")}
+                                                "malnutrition", "hiv_test", "albumin", "urine_protein", "referred_date")}
     v.update({"features": fields.get("feature", []), "available": fields.get("available", []),
               "medicines": fields.get("medicines", []), "labs": labs, "genetic": gen,
               "treatments": [(t, d.strip(), st) for t, d, st in zip(fields.get("treatment", []), fields.get("treatment_date", []),
@@ -544,6 +548,105 @@ def save_case(runs: Path, values: Dict[str, object], step: int, run: str, urgenc
     p.write_text(json.dumps(old, indent=1, ensure_ascii=False), encoding="utf-8")
 
 
+DELAY_COLUMNS = ["study_code", "age_first_visit_months", "first_visit", "referral_advised", "days_to_referral_advice",
+                 "age_at_referral_advice_months", "referred", "days_advice_to_referral", "days_to_referral",
+                 "genetic_diagnosis", "days_to_genetic_diagnosis", "scid_picture", "last_step", "last_urgency"]
+SCID_AGE_MONTHS = 3.0  # MSD_SCID: transplant survival is highest when SCID is diagnosed by 3 months of age
+
+
+def _days(a: Optional[str], b: Optional[str]) -> Optional[int]:
+    if not a or not b:
+        return None
+    from datetime import date
+    return (date.fromisoformat(b) - date.fromisoformat(a)).days
+
+
+def case_delays(runs: Path) -> List[Dict[str, object]]:
+    """One row per saved case: the dates of the first visit, of the tool's first 'refer now', of the actual referral
+    and of a genetic diagnosis, and the days between them. Study codes and dates only, never a name."""
+    import json
+    rows = []
+    for p in sorted((runs / "cases").glob("*.json")):
+        c = json.loads(p.read_text(encoding="utf-8"))
+        v, visits = c.get("values", {}), c.get("visits", [])
+        if not visits:
+            continue
+        dates: Dict[str, str] = v.get("step_dates", {})
+        when = lambda x: dates.get(str(x["step"])) or x["date"]
+        first = min((when(x) for x in visits if x["step"] == 1), default=None) or min(when(x) for x in visits)
+        advised, diagnosed, scid = None, None, False
+        for x in visits:
+            res_path = runs / str(x["run"]) / "result.json"
+            res = json.loads(res_path.read_text(encoding="utf-8")) if res_path.exists() else {}
+            if x["urgency"] == "urgent" and (advised is None or when(x) < advised):
+                advised = when(x)
+            confirmed = (res.get("genetic_followup") or {}).get("outcome") == "confirmed"
+            if confirmed and (diagnosed is None or when(x) < diagnosed):
+                diagnosed = when(x)
+            scid = scid or any(s["category"] == "scid_cid" and s["level"] == "strong" for s in res.get("suspected", []))
+        try:
+            age = float(v.get("age") or 0) * (12 if v.get("age_unit") == "years" else 1)
+        except ValueError:
+            age = 0.0
+        to_advice = _days(first, advised)
+        referred = v.get("referred_date") or None
+        rows.append({"study_code": c["id"], "age_first_visit_months": round(age, 1), "first_visit": first,
+                     "referral_advised": advised, "days_to_referral_advice": to_advice,
+                     "age_at_referral_advice_months": round(age + to_advice / 30.44, 1) if to_advice is not None else None,
+                     "referred": referred, "days_advice_to_referral": _days(advised, referred),
+                     "days_to_referral": _days(first, referred), "genetic_diagnosis": diagnosed,
+                     "days_to_genetic_diagnosis": _days(first, diagnosed), "scid_picture": scid,
+                     "last_step": visits[-1]["step"], "last_urgency": visits[-1]["urgency"]})
+    return rows
+
+
+def delay_medians(rows: List[Dict[str, object]]) -> Dict[str, object]:
+    from statistics import median
+    out: Dict[str, object] = {"cases": len(rows)}
+    for k in ("days_to_referral_advice", "days_advice_to_referral", "days_to_referral", "days_to_genetic_diagnosis"):
+        vals = [r[k] for r in rows if r[k] is not None]
+        out[k] = {"n": len(vals), "median": median(vals) if vals else None}  # type: ignore[type-var]
+    scid = [r for r in rows if r["scid_picture"] and r["age_at_referral_advice_months"] is not None]
+    out["scid_advised"] = len(scid)
+    out["scid_advised_by_3_months"] = sum(r["age_at_referral_advice_months"] <= SCID_AGE_MONTHS for r in scid)  # type: ignore[operator]
+    return out
+
+
+def delays_csv(rows: List[Dict[str, object]]) -> str:
+    import csv
+    import io
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=DELAY_COLUMNS, lineterminator="\n")
+    w.writeheader()
+    w.writerows({k: ("" if r[k] is None else r[k]) for k in DELAY_COLUMNS} for r in rows)
+    return buf.getvalue()
+
+
+def summary_page(runs: Path) -> bytes:
+    e = html.escape
+    rows = case_delays(runs)
+    m = delay_medians(rows)
+    show = lambda x: "–" if x is None else str(x)
+    stats = "".join(
+        f"<tr><td>{e(label)}</td><td>{'–' if m[k]['median'] is None else format(m[k]['median'], 'g')}</td><td>{m[k]['n']}</td></tr>"  # type: ignore[index]
+        for k, label in [("days_to_referral_advice", "First visit to the tool advising referral (urgent)"),
+                         ("days_advice_to_referral", "Referral advised to referral made"),
+                         ("days_to_referral", "First visit to referral made"),
+                         ("days_to_genetic_diagnosis", "First visit to genetic diagnosis")])
+    cases = "".join(
+        "<tr>" + "".join(f"<td>{e(show(r[k]))}</td>" for k in ("study_code", "age_first_visit_months", "first_visit",
+                         "days_to_referral_advice", "age_at_referral_advice_months", "days_advice_to_referral",
+                         "days_to_genetic_diagnosis")) + f"<td>{'yes' if r['scid_picture'] else ''}</td></tr>" for r in rows)
+    body = f"""<header><h1>IEI Navigator</h1><small>Diagnostic delay · cases on this computer</small>
+<div class='demos' style='margin-left:auto'><a class='btn ghost' href='/cases'>All cases</a><a class='btn ghost' href='/summary.csv'>Download CSV</a></div></header><main>
+<div class='warn'>Research summary of the cases saved on this computer: study codes and dates only. Days are counted from the date given for each step.</div>
+<fieldset><legend>Medians, in days ({m['cases']} cases)</legend><table class='cases'><tr><th>Interval</th><th>Median days</th><th>Cases with both dates</th></tr>{stats}</table>
+<p class='note'>Infants with a SCID picture (closest match) where referral was advised: {m['scid_advised']}; advised by 3 months of age: {m['scid_advised_by_3_months']}. Transplant survival is highest when SCID is diagnosed by 3 months of age (MSD Manual, Severe Combined Immunodeficiency).</p></fieldset>
+<fieldset><legend>Each case</legend><table class='cases'><tr><th>Study code</th><th>Age at first visit (months)</th><th>First visit</th><th>Days to referral advice</th><th>Age at referral advice (months)</th><th>Days from advice to referral</th><th>Days to genetic diagnosis</th><th>SCID picture</th></tr>{cases}</table>
+<p class='note'>“Referral advised” is the first step the tool marked URGENT. “Referral made” is the date entered as referred. “Genetic diagnosis” is the first step 4 where the genetic result fits the picture.</p></fieldset></main>"""
+    return page("IEI Navigator delays", body)
+
+
 def cases_page(runs: Path, error: str = "") -> bytes:
     import json
     e = html.escape
@@ -564,7 +667,7 @@ def cases_page(runs: Path, error: str = "") -> bytes:
         (3, "Immune tests", "lymphocyte subsets. The lymphocyte pattern and the genes to check."),
         (4, "Genetics", "the genetic result and what to do after it.")])
     body = f"""<header><h1>IEI Navigator</h1><small>Step-by-step cases · saved on this computer only</small>
-<div class='demos' style='margin-left:auto'><a class='btn ghost' href='/'>One-page form</a></div></header><main>
+<div class='demos' style='margin-left:auto'><a class='btn ghost' href='/summary'>Diagnostic delay</a><a class='btn ghost' href='/'>One-page form</a></div></header><main>
 {f"<div class='err'>{e(error)}</div>" if error else ''}
 <div class='warn'>Research tool, not a medical device. Use a study code, never the child’s name. Nothing leaves this computer.</div>
 <fieldset><legend>Start or open a case</legend><form method='get' action='/case' class='find'>
@@ -605,6 +708,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(result_page(m.group(1), res, lang if lang in ("en", "fr", "ar") else "en", case))
         if u.path == "/cases":
             return self.send(cases_page(self.runs))
+        if u.path == "/summary":
+            return self.send(summary_page(self.runs))
+        if u.path == "/summary.csv":
+            return self.send(delays_csv(case_delays(self.runs)).encode("utf-8"), "text/csv; charset=utf-8")
         if u.path == "/case":
             cid = (q.get("id") or [""])[0].strip()
             if not CODE_RE.fullmatch(cid):
@@ -707,7 +814,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--output", type=Path, default=Path("iei_runs"), help="folder for the saved runs")
     ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--summary", action="store_true", help="print the diagnostic-delay table of the saved cases as CSV and stop")
     args = ap.parse_args(argv)
+    if args.summary:
+        sys.stdout.write(delays_csv(case_delays(args.output)))
+        return 0
     srv = make_server(args.port, args.output)
     url = f"http://127.0.0.1:{srv.server_address[1]}/"
     print(f"IEI Navigator form: {url}  (runs saved in {args.output.resolve()}; press Ctrl+C to stop)")

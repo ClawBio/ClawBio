@@ -304,7 +304,7 @@ Genes from the IUIS 2024 tables, one panel per category:
   "skill": "iei-navigator",
   "version": "0.1.0",
   "date": "2026-12-05",
-  "data_sha256": "edd2f6c1ee99db8e12d69a1d5e51dae2f40781e548a258c2973271383d95a5b9",
+  "data_sha256": "96118b4eeca58c7a9ba3314647ce97b2e881f6b21cfd6e6cfa80d834dc84e95c",
   "patient": {
     "id": "SYNTH-SCID-01",
     "age_months": 5.0,
@@ -327,7 +327,8 @@ Genes from the IUIS 2024 tables, one panel per category:
     "urine_protein": "unknown",
     "medicines": [],
     "step_date": "2026-12-05",
-    "treatments": []
+    "treatments": [],
+    "referred_date": null
   },
   "urgency": "urgent",
   "warning_signs": 2,

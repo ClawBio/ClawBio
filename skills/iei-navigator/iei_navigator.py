@@ -277,6 +277,7 @@ def load_patient(path: Path) -> Dict[str, Any]:
             raise ValueError("step must be 1, 2, 3 or 4")
     p["step_date"] = _iso_date(p["step_date"], "step_date") if p.get("step_date") else run_date()
     p["treatments"] = load_treatments(p.get("treatments"))
+    p["referred_date"] = _iso_date(p["referred_date"], "referred_date") if p.get("referred_date") else None
     avail = p.get("available")
     if avail is not None:
         if isinstance(avail, str):
@@ -1266,7 +1267,7 @@ def write_outputs(outdir: Path, patient, res, panel, candidates, inputs, argv, w
     result = {"skill": "iei-navigator", "version": VERSION, "date": run_date(), "data_sha256": data_fingerprint(),
               "patient": {k: patient.get(k) for k in ("id", "age_months", "sex", "country", "consanguinity", "hiv",
                                                     "malnutrition", "available", "step", "hiv_test", "albumin",
-                                                    "urine_protein", "medicines", "step_date", "treatments")},
+                                                    "urine_protein", "medicines", "step_date", "treatments", "referred_date")},
               **res, "gene_panel": [g["gene"] for g in panel],
               "gene_panel_categories": sorted({g["category"] for g in panel}), "candidates": candidates,
               "warnings": warnings, "sources": {s: sources.get(s, "") for s in used},
@@ -1852,6 +1853,8 @@ def timeline_rows(patient: Dict[str, Any], r: Dict[str, Any], T: "Translator") -
             bits.append(t["pattern"])
         rows.append((t["date"], 0, " · ".join(bits)))
     rows += [(t["date"], 1, treatment_text(t, T)) for t in patient.get("treatments", [])]
+    if patient.get("referred_date") and r.get("timeline"):
+        rows.append((patient["referred_date"], 2, T("Referred to paediatric immunology")))
     return [(d, text) for d, _, text in sorted(rows)]
 
 

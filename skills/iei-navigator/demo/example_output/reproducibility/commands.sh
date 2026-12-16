@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IEI Navigator 0.1.0 (rule set edd2f6c1ee99)
+# IEI Navigator 0.1.0 (rule set 96118b4eeca5)
 # Rerun with the same SOURCE_DATE_EPOCH for byte-identical outputs, then check them with:
 #   cd <output dir> && shasum -a 256 -c reproducibility/checksums.sha256
 export SOURCE_DATE_EPOCH=1796472000

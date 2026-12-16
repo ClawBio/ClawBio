@@ -121,6 +121,39 @@ class TestForm(unittest.TestCase):
         status, page = self.get("/cases")
         self.assertIn("CASE-T1", page)
 
+    def test_diagnostic_delay_summary(self):
+        base = [("age", "2"), ("age_unit", "months"), ("sex", "female"), ("consanguinity", "yes"), ("hiv", "unexposed"),
+                ("malnutrition", "unknown"), ("feature", "failure_to_thrive"), ("feature", "persistent_thrush"),
+                ("feature", "chronic_diarrhoea")]
+        self.post_to("/case", [("id", "DELAY-1"), ("case_step", "1"), ("step_date", "2026-01-01")] + base)
+        self.post_to("/case", [("id", "DELAY-1"), ("case_step", "2"), ("step_date", "2026-01-11"),
+                               ("referred_date", "2026-01-14"), ("lab_ALC", "0.5"), ("unit_ALC", "10^9/L")] + base)
+        self.post_to("/case", [("id", "DELAY-1"), ("case_step", "4"), ("step_date", "2026-02-20"),
+                               ("referred_date", "2026-01-14"), ("lab_ALC", "0.5"), ("unit_ALC", "10^9/L"),
+                               ("gene", "RAG1"), ("classification", "pathogenic"), ("zygosity", "homozygous")] + base)
+        self.post_to("/case", [("id", "DELAY-2"), ("case_step", "1"), ("step_date", "2026-01-05"), ("age", "30"),
+                               ("age_unit", "months"), ("feature", "recurrent_otitis")])
+        rows = {r["study_code"]: r for r in app.case_delays(self.runs)}
+        d1 = rows["DELAY-1"]
+        self.assertEqual((d1["first_visit"], d1["referral_advised"], d1["referred"]), ("2026-01-01", "2026-01-11", "2026-01-14"))
+        self.assertEqual((d1["days_to_referral_advice"], d1["days_advice_to_referral"], d1["days_to_referral"]), (10, 3, 13))
+        self.assertEqual((d1["genetic_diagnosis"], d1["days_to_genetic_diagnosis"]), ("2026-02-20", 50))
+        self.assertEqual(d1["age_at_referral_advice_months"], 2.3)
+        self.assertTrue(d1["scid_picture"])
+        self.assertIsNone(rows["DELAY-2"]["referral_advised"])
+        m = app.delay_medians([rows["DELAY-1"], rows["DELAY-2"]])  # other tests share this folder
+        self.assertEqual(m["days_to_referral_advice"], {"n": 1, "median": 10})
+        self.assertEqual((m["scid_advised"], m["scid_advised_by_3_months"]), (1, 1))
+        status, page = self.get("/summary")
+        self.assertEqual(status, 200)
+        self.assertIn("DELAY-1", page)
+        status, csv_text = self.get("/summary.csv")
+        self.assertTrue(csv_text.startswith("study_code,age_first_visit_months"))
+        self.assertIn("DELAY-1,2.0,2026-01-01,2026-01-11,10,2.3,2026-01-14,3,13,2026-02-20,50,True,4,urgent", csv_text)
+        r = json.loads(next((self.runs / v["run"] / "result.json") for v in
+                            json.loads((self.runs / "cases" / "DELAY-1.json").read_text())["visits"] if v["step"] == 2).read_text())
+        self.assertEqual(r["patient"]["referred_date"], "2026-01-14")
+
     def test_a_case_needs_a_safe_study_code(self):
         status, page = self.get("/case?id=Jane%20Doe")
         self.assertEqual(status, 400)
