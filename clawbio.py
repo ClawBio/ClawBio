@@ -11,10 +11,19 @@ Installed users get the same behaviour via the ``clawbio`` console command,
 which is wired to :func:`clawbio.cli.main`.
 """
 
-from clawbio.cli import list_skills, main, run_skill
+_CLI_EXPORTS = ("list_skills", "main", "run_skill")
+__all__ = list(_CLI_EXPORTS)
 
-__all__ = ["list_skills", "main", "run_skill"]
+
+def __getattr__(name: str):
+    if name in _CLI_EXPORTS:
+        from clawbio import cli
+
+        return getattr(cli, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 if __name__ == "__main__":
-    main()
+    from clawbio import cli
+
+    cli.main()

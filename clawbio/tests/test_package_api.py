@@ -38,3 +38,21 @@ def test_run_skill_unknown_skill_returns_structured_failure():
     assert result["success"] is False
     assert result["skill"] == "definitely-not-a-real-skill"
     assert "Unknown skill" in result["stderr"]
+
+
+def test_checkout_shim_defers_cli_discovery_until_access():
+    import subprocess
+    import sys
+
+    code = """
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("checkout_shim", "clawbio.py")
+shim = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(shim)
+import clawbio
+assert "clawbio.cli" not in sys.modules
+from clawbio import cli
+for name in ("list_skills", "run_skill", "main"):
+    assert getattr(shim, name) is getattr(cli, name)
+"""
+    subprocess.run([sys.executable, "-c", code], check=True)
