@@ -157,16 +157,6 @@ The SKILL.md is the primary artifact. The Python files are supporting code that 
 - Python code can be tested independently
 - Skills work with any compatible agent platform, not just OpenClaw
 
-## Integration with OpenBio
-
-The existing [OpenBio skill](https://github.com/openclaw/skills) provides API access to:
-- PDB (protein structures)
-- UniProt (protein sequences and annotations)
-- ChEMBL (bioactivity data)
-- Pathway databases
-
-ClawBio skills can call OpenBio for database lookups while keeping all computation local. For example, Struct Predictor might use OpenBio to fetch a reference structure from PDB, then run local AlphaFold for comparison.
-
 ## Extensibility
 
 New skills follow the template at `templates/SKILL-TEMPLATE.md`. The Bio Orchestrator routing table is designed to be extended: add a new entry mapping file types or keywords to your skill, and the orchestrator routes to it automatically.
