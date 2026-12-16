@@ -115,7 +115,7 @@ class TestDemoCases(unittest.TestCase):
         (d / "p.yaml").write_text("id: T\nage_months: 4\n" + extra + "features:\n  - failure_to_thrive\n"
                                   "  - persistent_thrush\n  - chronic_diarrhoea\n  - sibling_infant_death\n", encoding="utf-8")
         (d / "l.csv").write_text("test,value,unit\n" + labs, encoding="utf-8")
-        return nav.run(d / "p.yaml", d / "l.csv", None, d / "out", []), d / "out"
+        return nav.run(d / "p.yaml", d / "l.csv" if labs else None, None, d / "out", []), d / "out"
 
     def test_hiv_infection_caps_scid_keeps_alerts_and_drops_hiv_test_and_hla(self):
         r, out = self._ctx_case("hiv: infected\n")
@@ -139,6 +139,46 @@ class TestDemoCases(unittest.TestCase):
         self.assertIn("RYTTER2014", srcs)
         vacc = [t for t in r["next_tests"] if t["test"].startswith("Antibody response to vaccines")]
         self.assertTrue(vacc and "severe malnutrition" in vacc[0]["caveat"])
+
+    def test_step_one_orders_first_line_tests_and_hides_the_later_list(self):
+        r, out = self._ctx_case("step: 1\n", labs="")
+        ids = [o["id"] for o in r["first_line"]]
+        self.assertEqual(ids[:2], ["fl_fbc", "fl_ig"])
+        self.assertIn("fl_subsets", ids)  # infant with SCID signs
+        self.assertIn("fl_stool", ids)  # chronic diarrhoea
+        md = (out / "report.md").read_text()
+        self.assertIn("## Order now (first visit)", md)
+        self.assertNotIn("## Next tests", md)
+        r2, _ = self._ctx_case("step: 1\nhiv_test: negative\n", labs="ALC,4500,cells/uL\n")
+        self.assertNotIn("fl_hiv", [o["id"] for o in r2["first_line"]])
+        self.assertNotIn("fl_fbc", [o["id"] for o in r2["first_line"]])  # already done
+
+    def test_protein_loss_or_medicines_keep_low_igg_from_counting_as_antibody_deficiency(self):
+        d = Path(tempfile.mkdtemp())
+        base = ("age_months: 30\nfeatures:\n  - recurrent_otitis\n  - recurrent_pneumonia\n  - recurrent_sinusitis\n"
+                "  - antibiotics_no_effect\n")
+        (d / "l.csv").write_text("test,value,unit\nIgG,2.0,g/L\nIgA,0.3,g/L\nIgM,0.5,g/L\n", encoding="utf-8")
+        level = {}
+        for name, extra in (("plain", ""), ("protein", "albumin: low\n"), ("urine", "urine_protein: 3+\n"),
+                            ("trace", "urine_protein: trace\n"), ("meds", "medicines: [steroids]\n")):
+            (d / "p.yaml").write_text(extra + base, encoding="utf-8")
+            r = nav.run(d / "p.yaml", d / "l.csv", None, d / name, [])
+            level[name] = next(x["level"] for x in r["suspected"] if x["category"] == "antibody")
+            if name == "plain":
+                self.assertIn(nav.PROTEIN_LOSS_TEST, [t["test"] for t in r["next_tests"]])
+            if name == "protein":
+                self.assertIn("ESID2012", " ".join(n["source"] for n in r["notes"]))
+        self.assertEqual(level, {"plain": "strong", "protein": "possible", "urine": "possible", "trace": "strong",
+                                 "meds": "possible"})
+
+    def test_a_positive_hiv_test_counts_as_hiv_infection(self):
+        d = Path(tempfile.mkdtemp())
+        (d / "p.yaml").write_text("age_months: 4\nhiv_test: positive\n", encoding="utf-8")
+        self.assertEqual(nav.load_patient(d / "p.yaml")["hiv"], "infected")
+        for bad in ("albumin: high\n", "urine_protein: 4+\n", "medicines: [aspirin]\n", "step: 7\n"):
+            (d / "p.yaml").write_text("age_months: 4\n" + bad, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                nav.load_patient(d / "p.yaml")
 
     def test_context_values_are_checked(self):
         d = Path(tempfile.mkdtemp())

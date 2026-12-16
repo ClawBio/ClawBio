@@ -150,7 +150,7 @@ You are **IEI Navigator**, a specialised ClawBio agent for paediatric immunology
 
 | Format | Extension | Required Fields | Example |
 |--------|-----------|-----------------|---------|
-| Patient | `.yaml` | `age_months`; optional `id`, `sex`, `country`, `consanguinity`, `features` list; `hiv` (unknown, unexposed, exposed_uninfected, infected), `malnutrition` (unknown, none, moderate, severe), `available` list of what the clinic can do (fbc, hiv, biochem, ig, flow, micro, imaging, genetic) | `demo/synthetic_scid_infant.yaml` |
+| Patient | `.yaml` | `age_months`; optional `id`, `sex`, `country`, `consanguinity`, `features` list; `hiv` (unknown, unexposed, exposed_uninfected, infected), `malnutrition` (unknown, none, moderate, severe), `available` list of what the clinic can do (fbc, hiv, biochem, ig, flow, micro, imaging, genetic); step-by-step fields `step` (1-4), `hiv_test` (negative, positive), `albumin` (normal, low), `urine_protein` (negative, trace, 1+, 2+, 3+), `medicines` (steroids, immunosuppressants) | `demo/synthetic_scid_infant.yaml` |
 | Labs | `.csv` | `test,value,unit`. Tests: ALC, ANC, PLT (10^9/L or cells/µL), HB (g/L or g/dL), IgG, IgA, IgM (g/L or mg/dL) | `demo/synthetic_scid_infant_labs.csv` |
 | Genetic result | `.csv` | `gene,classification,zygosity`. Classification: pathogenic, likely pathogenic, uncertain significance, likely benign, benign, negative. Zygosity: homozygous, heterozygous, hemizygous, compound heterozygous | `demo/synthetic_scid_infant_result.csv` |
 | Variants | `.vcf`, `.vcf.gz` | GT; VEP CSQ with SYMBOL, Consequence, IMPACT, gnomADe_AF, CLIN_SIG (or INFO GENE, CLNSIG) | `demo/synthetic_scid_infant.vcf` |
@@ -177,6 +177,15 @@ python skills/iei-navigator/iei_app.py        # opens http://127.0.0.1:8765 in t
 ```
 
 A doctor never writes YAML. The form asks for age (months or years), sex, country and whether the parents are related, lists the 42 signs as checkboxes grouped like a history (warning signs marked), and takes the blood results in the unit the lab printed. Once the gene test is back, the doctor types the gene and picks the classification and zygosity from the lab report (two rows for compound heterozygous). One click gives the report, with English, French and Arabic tabs. Buttons load the five synthetic demo patients for a live demonstration. It listens on this computer only and logs nothing; each submission is saved as a normal run folder (`patient.yaml`, `labs.csv`, reports, checksums) under `iei_runs/`, so it can be rerun from the command line. A result implausible for its unit (for example 850 entered as x10^9/L instead of cells/µL) is refused with a warning, not scored.
+
+**Step-by-step cases** (`/cases`) follow the child the way the workup runs, after the ESID multi-stage protocol (de Vries 2012). A study code opens a case, saved as one JSON file per code under `iei_runs/cases/`. Each step shows only its own questions and keeps the earlier answers:
+
+1. **First visit**: the child, HIV exposure, nutrition, signs, medicines, tests the clinic can do. The report lists what to order now (`data/first_line.csv`: blood count with differential, IgG/IgA/IgM/IgE, HIV, albumin, urine protein; lymphocyte subsets in parallel for an infant with a SCID picture; stool tests for chronic diarrhoea) and any safety alert.
+2. **First results**: blood count, immunoglobulins, HIV test, albumin and urine dipstick as the lab reports them. A low IgG with low albumin, urine protein 2+ or more, or steroids or other immune-suppressing medicine keeps antibody deficiency at "possible" with a note to rule out the secondary cause; the next tests follow.
+3. **Immune tests**: lymphocyte subsets, lymphocyte pattern and genes to check.
+4. **Genetics**: the genetic result and what follows.
+
+An urgent result at any step shows "Urgent: refer now" with the referral letter straight away: the steps never delay a referral. The one-page form stays for quick use.
 
 ## CLI Reference
 
@@ -272,7 +281,7 @@ output_directory/
 ## Reproduce and Reuse
 
 ```bash
-python3 -m unittest discover -s skills/iei-navigator/tests          # 90 tests, under a second (standard library only)
+python3 -m unittest discover -s skills/iei-navigator/tests          # 95 tests, under a second (standard library only)
 uv run pytest skills/iei-navigator                                   # adds 6 Hypothesis properties and the demo snapshot
 SOURCE_DATE_EPOCH=1796472000 python3 skills/iei-navigator/iei_navigator.py --demo scid --output out/
 cd out && shasum -a 256 -c reproducibility/checksums.sha256          # every output: OK
@@ -338,7 +347,7 @@ The agent (LLM) collects features, runs the skill and explains the report. The s
 
 ## Clinician Review
 
-Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (330 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
+Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (340 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
 
 ## Maintenance
 

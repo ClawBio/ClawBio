@@ -103,6 +103,11 @@ button,.btn{font:inherit;font-weight:700;background:var(--accent);color:#fff;bor
 .demos{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .note{font-size:14px;color:var(--soft)}.warn{background:#FFF1E6;border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin-bottom:20px}
 .err{background:#FDECEA;border-left:4px solid #C62828;padding:10px 14px;border-radius:6px;margin-bottom:20px}
+nav.steps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}nav.steps .st{flex:1;min-width:150px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none}
+nav.steps .st.done{border-color:#2e7d32}nav.steps .st.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.summary{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:14px}
+.casebar{padding:12px 20px 4px;background:var(--paper)}.casebar nav.steps{margin-bottom:10px}.btn.ghost.dark{color:var(--ink);border-color:#B9B2A4}
+table.cases{border-collapse:collapse;width:100%}table.cases td,table.cases th{text-align:left;padding:8px;border-bottom:1px solid #EEE8DC}
 body.report{height:100vh;display:flex;flex-direction:column}body.report iframe{flex:1;width:100%;border:0;background:#fff}
 """
 
@@ -177,7 +182,68 @@ def match_unit(code: str, unit: str) -> str:
     raise ValueError(f"unknown test {code}")
 
 
-def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> bytes:
+HIV_OPTS = {"unknown": "Not known", "unexposed": "Not exposed (mother HIV-negative)",
+            "exposed_uninfected": "Exposed, child HIV-negative", "infected": "Child has HIV infection"}
+NUT_OPTS = {"unknown": "Not assessed", "none": "No malnutrition", "moderate": "Moderate acute malnutrition",
+            "severe": "Severe acute malnutrition"}
+FIRST_LABS = ["ALC", "ANC", "PLT", "HB", "IgG", "IgA", "IgM"]  # ESID step 1: blood count and immunoglobulins
+STEP_SECTIONS = {1: ["child", "signs", "medicines", "available"], 2: ["first_results"],
+                 3: ["immune_tests"], 4: ["genetic", "vcf"]}
+CODE_RE = re.compile(r"[A-Za-z0-9_-]{1,40}")
+
+
+def hidden_inputs(v: Dict[str, object], sections: List[str]) -> str:
+    """Carry the values of the sections not shown at this step, so every submit holds the whole case."""
+    e = html.escape
+    out: List[Tuple[str, str]] = []
+    labs: Dict[str, Tuple[str, str]] = v.get("labs", {})  # type: ignore[assignment]
+    if "child" not in sections:
+        out += [(k, str(v.get(k, ""))) for k in ("id", "age", "age_unit", "sex", "country", "consanguinity", "hiv", "malnutrition")]
+    if "signs" not in sections:
+        out += [("feature", f) for f in v.get("features", [])]  # type: ignore[union-attr]
+    if "medicines" not in sections:
+        out += [("medicines", m) for m in v.get("medicines", [])]  # type: ignore[union-attr]
+    if "available" not in sections:
+        out += [("available", a) for a in v.get("available", [])]  # type: ignore[union-attr]
+    if "first_results" not in sections:
+        out += [(k, str(v.get(k, "unknown"))) for k in ("hiv_test", "albumin", "urine_protein")]
+    for code, _, _ in LAB_FIELDS:
+        shown = ("first_results" in sections and code in FIRST_LABS) or ("immune_tests" in sections and code not in FIRST_LABS)
+        if not shown and code in labs:
+            out += [(f"lab_{code}", labs[code][0]), (f"unit_{code}", labs[code][1])]
+    if "genetic" not in sections:
+        for g, c, z in v.get("genetic", []):  # type: ignore[union-attr]
+            out += [("gene", g), ("classification", c), ("zygosity", z)]
+    return "".join(f"<input type='hidden' name='{e(k)}' value='{e(val)}'>" for k, val in out)
+
+
+def step_bar(case_id: str, current: int, visits: List[Dict[str, object]]) -> str:
+    e = html.escape
+    done = {int(x["step"]) for x in visits}  # type: ignore[arg-type]
+    items = "".join(
+        f"<a class='st{' on' if n == current else ''}{' done' if n in done else ''}' href='/case?id={e(case_id)}&step={n}'>"
+        f"<b>{n}</b> {e(name)}{' ✓' if n in done else ''}</a>" for n, name in nav.STEPS.items())
+    return f"<nav class='steps' aria-label='Steps'>{items}</nav>"
+
+
+def case_summary(v: Dict[str, object], step: int) -> str:
+    """What earlier steps recorded, shown above a later step."""
+    if step == 1:
+        return ""
+    e = html.escape
+    feats = {r["feature_id"]: r["label"] for r in nav.read_csv("features.csv")}
+    signs = [feats[f] for f in v.get("features", []) if f in feats]  # type: ignore[union-attr]
+    labs: Dict[str, Tuple[str, str]] = v.get("labs", {})  # type: ignore[assignment]
+    res = [f"{nav.LAB_LABEL.get(c, c)} {val} {u}" for c, (val, u) in labs.items()]
+    who = " · ".join(x for x in (f"{v.get('age', '')} {v.get('age_unit', '')}", str(v.get("sex") or ""),
+                                 str(v.get("country") or "")) if x.strip())
+    return (f"<div class='summary'><b>So far</b>: {e(who)}. <b>Signs</b>: {e('; '.join(signs) or 'none')}."
+            + (f" <b>Results</b>: {e('; '.join(res))}." if res else "") + "</div>")
+
+
+def form_page(values: Optional[Dict[str, object]] = None, error: str = "", step: Optional[int] = None,
+              visits: Optional[List[Dict[str, object]]] = None) -> bytes:
+    """The one-page form, or one step of a case (step 1 to 4) with the rest of the case carried in hidden fields."""
     v = values or {}
     e = html.escape
     feats = {r["feature_id"]: r for r in nav.read_csv("features.csv")}
@@ -190,13 +256,20 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
     def optl(labels, chosen):
         return "".join(f"<option value='{e(k)}'{' selected' if k == chosen else ''}>{e(t)}</option>" for k, t in labels.items())
 
-    hiv_opts = {"unknown": "Not known", "unexposed": "Not exposed (mother HIV-negative)",
-                "exposed_uninfected": "Exposed, child HIV-negative", "infected": "Child has HIV infection"}
-    nut_opts = {"unknown": "Not assessed", "none": "No malnutrition", "moderate": "Moderate acute malnutrition",
-                "severe": "Severe acute malnutrition"}
-    avail = set(v.get("available", []))  # type: ignore[arg-type]
-    avail_rows = "".join(f"<label class='sign'><input type='checkbox' name='available' value='{e(k)}'{' checked' if k in avail else ''}>"
-                         f"<span>{e(t)}</span></label>" for k, t in nav.RESOURCES.items())
+    def checks(name, labels, chosen):
+        return "".join(f"<label class='sign'><input type='checkbox' name='{name}' value='{e(k)}'{' checked' if k in chosen else ''}>"
+                       f"<span>{e(t)}</span></label>" for k, t in labels.items())
+
+    def lab_rows(codes):
+        return "".join(
+            ("<p class='subhead'>Lymphocyte subsets by flow cytometry (if done): absolute counts</p>"
+             if code == FIRST_SUBSET and step is None else "")
+            + f"<div class='labrow'><span>{e(label)}</span>"
+            f"<input type='number' step='any' min='0' name='lab_{code}' value='{e(labs.get(code, ('', ''))[0])}' "
+            f"aria-label='{e(label)} value'>"
+            f"<select name='unit_{code}' aria-label='{e(label)} unit'>{opt(units, labs.get(code, ('', units[0]))[1] or units[0])}</select></div>"
+            for code, label, units in LAB_FIELDS if code in codes)
+
     columns = {"left": "", "right": ""}
     for title, ids in GROUPS:
         rows = "".join(
@@ -207,13 +280,6 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
         # A group with ticked signs opens by itself, so a loaded demo shows its signs straight away.
         columns["left" if title in LEFT_GROUPS else "right"] += (f"<details class='grp'{' open' if n else ''}><summary>{e(title)} "
                         f"<span class='cnt'>{f'({n} ticked)' if n else ''}</span></summary>{rows}</details>")
-    lab_rows = "".join(
-        ("<p class='subhead'>Lymphocyte subsets by flow cytometry (if done): absolute counts</p>" if code == FIRST_SUBSET else "")
-        + f"<div class='labrow'><span>{e(label)}</span>"
-        f"<input type='number' step='any' min='0' name='lab_{code}' value='{e(labs.get(code, ('', ''))[0])}' "
-        f"aria-label='{e(label)} value'>"
-        f"<select name='unit_{code}' aria-label='{e(label)} unit'>{opt(units, labs.get(code, ('', units[0]))[1] or units[0])}</select></div>"
-        for code, label, units in LAB_FIELDS)
     gres: List[Tuple[str, str, str]] = list(v.get("genetic", []))  # type: ignore[arg-type]
     gres += [("", "", "")] * (2 - len(gres))
     gene_rows = "".join(
@@ -222,45 +288,71 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
         f"<select name='classification' aria-label='Classification {i}'>{opt(CLASS_OPTIONS, c)}</select>"
         f"<select name='zygosity' aria-label='Zygosity {i}'>{opt(ZYG_OPTIONS, z)}</select></div>"
         for i, (g, c, z) in enumerate(gres, 1))
-    demos = "".join(f"<a class='btn ghost{' on' if v.get('demo') == d else ''}' href='/?demo={d}'>{e(t)}</a>"
-                    for d, t in DEMO_LABELS.items())
-    vcf_demo = ("<p class='note'><input type='hidden' name='demo_vcf' value='" + e(str(v.get('demo'))) +
-                "'>The demo exome (synthetic) will be used.</p>") if v.get("demo_vcf") else ""
-    body = f"""
-<header><h1>IEI Navigator</h1><small>Triage for suspected inborn errors of immunity in children · runs on this computer only</small>
-<div class='demos' style='margin-left:auto'><small>Synthetic demo patients:</small>{demos}<a class='btn ghost' href='/'>Blank form</a></div></header>
-<main>
-{f"<div class='err'>{e(error)}</div>" if error else ''}
-<div class='warn'>Research tool, not a medical device. Use a study code, never the child’s name. Nothing leaves this computer.</div>
-<form method='post' action='/triage' enctype='multipart/form-data'>
-<fieldset><legend>The child</legend><div class='grid'>
-<label class='f'>Study code<input type='text' name='id' value='{e(str(v.get('id', '')))}' placeholder='e.g. CLINIC-0001'></label>
+    all_codes = [c for c, _, _ in LAB_FIELDS]
+    code_attr = " readonly" if step is not None and v.get("id") else ""
+    sections = {
+        "child": f"""<fieldset><legend>The child</legend><div class='grid'>
+<label class='f'>Study code{' (required)' if step else ''}<input type='text' name='id' value='{e(str(v.get('id', '')))}' placeholder='e.g. CLINIC-0001'{code_attr}{' required' if step else ''}></label>
 <label class='f'>Age (required)<span style='display:flex;gap:6px'><input type='number' step='any' min='0' required name='age' value='{e(str(v.get('age', '')))}' style='width:100%'>
 <select name='age_unit'>{opt(['months', 'years'], v.get('age_unit', 'months'))}</select></span></label>
 <label class='f'>Sex<select name='sex'>{opt(['', 'female', 'male'], v.get('sex', ''))}</select></label>
 <label class='f'>Country<input type='text' name='country' value='{e(str(v.get('country', '')))}'></label>
 <label class='f'>Parents related (consanguinity)<select name='consanguinity'>{opt(['unknown', 'yes', 'no'], v.get('consanguinity', 'unknown'))}</select></label>
-<label class='f'>HIV exposure<select name='hiv'>{optl(hiv_opts, v.get('hiv', 'unknown'))}</select></label>
-<label class='f'>Nutrition<select name='malnutrition' title='Severe: weight-for-height below -3 z, MUAC below 115 mm, or bilateral oedema (WHO 2013)'>{optl(nut_opts, v.get('malnutrition', 'unknown'))}</select></label>
-</div><p class='note'>Severe acute malnutrition (WHO 2013): weight-for-height below -3 z-score, MUAC below 115 mm, or bilateral oedema.</p></fieldset>
-<p class='note'>Tick every sign the child has or has had. Leave the rest blank. Click a group to open it.</p>
+<label class='f'>HIV exposure<select name='hiv'>{optl(HIV_OPTS, v.get('hiv', 'unknown'))}</select></label>
+<label class='f'>Nutrition<select name='malnutrition' title='Severe: weight-for-height below -3 z, MUAC below 115 mm, or bilateral oedema (WHO 2013)'>{optl(NUT_OPTS, v.get('malnutrition', 'unknown'))}</select></label>
+</div><p class='note'>Severe acute malnutrition (WHO 2013): weight-for-height below -3 z-score, MUAC below 115 mm, or bilateral oedema.</p></fieldset>""",
+        "signs": f"""<p class='note'>Tick every sign the child has or has had. Leave the rest blank. Click a group to open it.</p>
 <div class='find'><input type='search' id='signsearch' placeholder='Find a sign, e.g. BCG, thrush, eczema' aria-label='Find a sign'>
 <button type='button' class='mini' id='openall'>Open all groups</button><span class='note' id='nomatch' hidden>No sign matches.</span></div>
-<div class='cols'><div>{columns['left']}</div><div>{columns['right']}</div></div>
-<fieldset><legend>Blood results (leave blank if not done)</legend>{lab_rows}
-<p class='note'>Choose the unit your lab printed; the tool converts. Every result is compared with the range for the child’s age in the report.</p></fieldset>
-<fieldset><legend>Tests this clinic can do (optional)</legend><p class='note'>Tick what you can do here. The next-test list then marks each test as done here or sent to a reference lab. Leave all blank to skip.</p><div class='avail'>{avail_rows}</div></fieldset>
-<fieldset><legend>Genetic result, once it is back (optional)</legend>{gene_rows}
+<div class='cols'><div>{columns['left']}</div><div>{columns['right']}</div></div>""",
+        "medicines": f"""<fieldset><legend>Medicines the child takes (optional)</legend><div class='avail'>{checks('medicines', nav.MEDICINES, set(v.get('medicines', [])))}</div>
+<p class='note'>These can lower antibodies or white cells, so the report rules them out before an inborn error.</p></fieldset>""",
+        "first_results": f"""<fieldset><legend>First results: blood count, immunoglobulins, HIV, albumin, urine</legend>{lab_rows(FIRST_LABS)}
+<div class='grid' style='margin-top:12px'>
+<label class='f'>HIV test<select name='hiv_test'>{optl({'unknown': 'Not done yet', 'negative': 'Negative', 'positive': 'Positive'}, v.get('hiv_test', 'unknown'))}</select></label>
+<label class='f'>Albumin (CMP), against your lab's range<select name='albumin'>{optl({'unknown': 'Not done yet', 'normal': 'Normal', 'low': 'Low'}, v.get('albumin', 'unknown'))}</select></label>
+<label class='f'>Urine protein (dipstick)<select name='urine_protein'>{optl({'unknown': 'Not done yet', 'negative': 'Negative', 'trace': 'Trace', '1+': '1+', '2+': '2+', '3+': '3+'}, v.get('urine_protein', 'unknown'))}</select></label>
+</div><p class='note'>Choose the unit your lab printed; the tool converts. Leave blank what is not back yet.</p></fieldset>""",
+        "immune_tests": f"""<fieldset><legend>Immune tests: lymphocyte subsets by flow cytometry (absolute counts)</legend>{lab_rows([c for c in all_codes if c not in FIRST_LABS])}
+<p class='note'>Leave blank what is not back yet. Immunoglobulins are entered at step 2.</p></fieldset>""",
+        "labs_all": f"""<fieldset><legend>Blood results (leave blank if not done)</legend>{lab_rows(all_codes)}
+<p class='note'>Choose the unit your lab printed; the tool converts. Every result is compared with the range for the child’s age in the report.</p></fieldset>""",
+        "available": f"""<fieldset><legend>Tests this clinic can do (optional)</legend><p class='note'>Tick what you can do here. The test lists then mark each test as done here or sent to a reference lab. Leave all blank to skip.</p><div class='avail'>{checks('available', nav.RESOURCES, set(v.get('available', [])))}</div></fieldset>""",
+        "genetic": f"""<fieldset><legend>Genetic result, once it is back (optional)</legend>{gene_rows}
 <p class='note'>Copy the gene, classification and zygosity from the lab report. Two heterozygous variants in one gene:
-use two rows. A negative test: choose “negative” and leave the gene blank.</p></fieldset>
-<fieldset><legend>Exome or gene panel (optional)</legend>
-<input type='file' name='vcf' accept='.vcf,.gz'> <span class='note'>VEP-annotated VCF. Read on this computer only.</span>{vcf_demo}</fieldset>
-<button type='submit'>Get triage report</button>
+use two rows. A negative test: choose “negative” and leave the gene blank.</p></fieldset>""",
+        "vcf": f"""<fieldset><legend>Exome or gene panel (optional)</legend>
+<input type='file' name='vcf' accept='.vcf,.gz'> <span class='note'>VEP-annotated VCF. Read on this computer only.</span>"""
+               + (("<p class='note'><input type='hidden' name='demo_vcf' value='" + e(str(v.get('demo'))) +
+                   "'>The demo exome (synthetic) will be used.</p>") if v.get("demo_vcf") and step is None else "") + "</fieldset>",
+    }
+    demos = "".join(f"<a class='btn ghost{' on' if v.get('demo') == d and step is None else ''}' href='/?demo={d}'>{e(t)}</a>"
+                    for d, t in DEMO_LABELS.items())
+    if step is None:
+        order = ["child", "signs", "labs_all", "medicines", "available", "genetic", "vcf"]
+        shown = "".join(sections[k] for k in order)
+        top, action, extra, button = "", "/triage", "", "Get triage report"
+    else:
+        names = STEP_SECTIONS[step]
+        shown = "".join(sections[k] for k in names)
+        top = step_bar(str(v.get("id", "")), step, visits or []) + case_summary(v, step)
+        action, button = "/case", f"Save step {step} and see the report"
+        extra = f"<input type='hidden' name='case_step' value='{step}'>" + hidden_inputs(v, names)
+    body = f"""
+<header><h1>IEI Navigator</h1><small>Triage for suspected inborn errors of immunity in children · runs on this computer only</small>
+<div class='demos' style='margin-left:auto'><a class='btn ghost{' on' if step else ''}' href='/cases'>Step-by-step cases</a><small>Synthetic demo patients:</small>{demos}<a class='btn ghost' href='/'>Blank form</a></div></header>
+<main>
+{f"<div class='err'>{e(error)}</div>" if error else ''}
+<div class='warn'>Research tool, not a medical device. Use a study code, never the child’s name. Nothing leaves this computer.</div>
+{top}
+<form method='post' action='{action}' enctype='multipart/form-data'>{extra}
+{shown}
+<button type='submit'>{button}</button>
 </form></main>"""
-    return page("IEI Navigator", body + SIGN_SCRIPT)
+    return page("IEI Navigator", body + (SIGN_SCRIPT if "id='signsearch'" in shown else ""))
 
 
-def result_page(run: str, res: Dict[str, object], lang: str) -> bytes:
+def result_page(run: str, res: Dict[str, object], lang: str, case: Optional[Dict[str, object]] = None) -> bytes:
     e = html.escape
     names = {"en": "English", "fr": "Français", "ar": "العربية"}
     tabs = "".join(f"<a class='btn ghost{' on' if l == lang else ''}' href='/run/{e(run)}?lang={l}'>{n}</a>" for l, n in names.items())
@@ -270,8 +362,18 @@ def result_page(run: str, res: Dict[str, object], lang: str) -> bytes:
             f"<div class='demos' style='margin-left:auto'>{tabs}"
             f"<a class='btn ghost' href='/files/{e(run)}/{letter}' target='_blank' rel='noopener'>Referral letter</a>"
             f"<a class='btn ghost' href='/files/{e(run)}/result.json'>result.json</a>"
-            f"<a class='btn ghost' href='/'>New patient</a></div></header>"
-            f"<iframe src='/files/{e(run)}/{report}' title='Triage report'></iframe>")
+            f"<a class='btn ghost' href='{'/cases' if case else '/'}'>{'All cases' if case else 'New patient'}</a></div></header>")
+    if case:
+        step = int(res.get("patient", {}).get("step") or 1)  # type: ignore[union-attr]
+        cid = str(case["id"])
+        nxt = (f"<a class='btn' href='/case?id={e(cid)}&step={step + 1}'>Go to step {step + 1}: {e(nav.STEPS[step + 1])}</a>"
+               if step < 4 else "")
+        urgent = (f"<div class='err'><b>Urgent: refer now.</b> Do not wait for the next step. "
+                  f"<a href='/files/{e(run)}/{letter}' target='_blank' rel='noopener'>Open the referral letter</a></div>"
+                  if res["urgency"] == "urgent" else "")
+        body += (f"<div class='casebar'>{step_bar(cid, step, case.get('visits', []))}{urgent}"  # type: ignore[arg-type]
+                 f"<div class='find'><a class='btn ghost dark' href='/case?id={e(cid)}&step={step}'>Edit step {step}</a>{nxt}</div></div>")
+    body += f"<iframe src='/files/{e(run)}/{report}' title='Triage report'></iframe>"
     return page("IEI Navigator report", body).replace(b"<body>", b"<body class='report'>", 1)
 
 
@@ -336,6 +438,14 @@ def write_inputs(fields: Dict[str, List[str]], folder: Path) -> Tuple[Path, Opti
         lines.append(f"hiv: {get('hiv')}")
     if get("malnutrition") in nav.NUTRITION and get("malnutrition") != "unknown":
         lines.append(f"malnutrition: {get('malnutrition')}")
+    for key, allowed in (("hiv_test", nav.HIV_TEST), ("albumin", nav.ALBUMIN), ("urine_protein", nav.URINE_PROTEIN)):
+        if get(key) in allowed and get(key) != "unknown":
+            lines.append(f"{key}: {get(key)}")
+    meds = [m for m in fields.get("medicines", []) if m in nav.MEDICINES]
+    if meds:
+        lines.append(f"medicines: [{', '.join(meds)}]")
+    if get("case_step") in ("1", "2", "3", "4"):
+        lines.append(f"step: {get('case_step')}")
     avail_sel = [a for a in fields.get("available", []) if a in nav.RESOURCES]
     if avail_sel:
         lines.append(f"available: [{', '.join(avail_sel)}]")
@@ -357,6 +467,79 @@ def write_inputs(fields: Dict[str, List[str]], folder: Path) -> Tuple[Path, Opti
         labs = folder / "labs.csv"
         labs.write_text("test,value,unit\n" + "\n".join(rows) + "\n", encoding="utf-8")
     return patient, labs
+
+
+def values_from_fields(fields: Dict[str, List[str]]) -> Dict[str, object]:
+    """The form's fields as the values dict form_page reads, to save in the case file."""
+    get = lambda k: (fields.get(k) or [""])[0].strip()
+    labs = {code: (get(f"lab_{code}"), get(f"unit_{code}")) for code, _, _ in LAB_FIELDS if get(f"lab_{code}")}
+    gen = [(g, c, z) for g, c, z in zip(fields.get("gene", []), fields.get("classification", []), fields.get("zygosity", []))
+           if g.strip() or c.strip() or z.strip()]
+    v: Dict[str, object] = {k: get(k) for k in ("id", "age", "age_unit", "sex", "country", "consanguinity", "hiv",
+                                                "malnutrition", "hiv_test", "albumin", "urine_protein")}
+    v.update({"features": fields.get("feature", []), "available": fields.get("available", []),
+              "medicines": fields.get("medicines", []), "labs": labs, "genetic": gen})
+    return v
+
+
+def case_path(runs: Path, case_id: str) -> Path:
+    if not CODE_RE.fullmatch(case_id):
+        raise ValueError("Study code: use letters, digits, - or _ (up to 40), never the child's name.")
+    return runs / "cases" / f"{case_id}.json"
+
+
+def load_case(runs: Path, case_id: str) -> Optional[Dict[str, object]]:
+    import json
+    p = case_path(runs, case_id)
+    if not p.exists():
+        return None
+    c = json.loads(p.read_text(encoding="utf-8"))
+    c["values"]["labs"] = {k: tuple(x) for k, x in c["values"].get("labs", {}).items()}
+    c["values"]["genetic"] = [tuple(x) for x in c["values"].get("genetic", [])]
+    return c
+
+
+def save_case(runs: Path, values: Dict[str, object], step: int, run: str, urgency: str) -> None:
+    """One JSON file per study code: the latest values and one line per saved step (date, run folder, urgency)."""
+    import json
+    case_id = str(values["id"])
+    old = load_case(runs, case_id) or {"id": case_id, "visits": []}
+    old["values"] = values
+    old["visits"].append({"step": step, "date": datetime.now().strftime("%Y-%m-%d"), "run": run, "urgency": urgency})
+    p = case_path(runs, case_id)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(old, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def cases_page(runs: Path, error: str = "") -> bytes:
+    import json
+    e = html.escape
+    rows = []
+    for p in sorted((runs / "cases").glob("*.json"), key=lambda x: x.stat().st_mtime, reverse=True):
+        c = json.loads(p.read_text(encoding="utf-8"))
+        last = c["visits"][-1] if c["visits"] else {}
+        nxt = min(int(last.get("step", 0)) + 1, 4)
+        rows.append(f"<tr><td><a href='/case?id={e(c['id'])}&step={nxt}'>{e(c['id'])}</a></td>"
+                    f"<td>{e(str(last.get('step', '')))}: {e(nav.STEPS.get(int(last.get('step', 1)), ''))}</td>"
+                    f"<td>{e(str(last.get('urgency', '')).upper())}</td><td>{e(str(last.get('date', '')))}</td>"
+                    f"<td><a href='/run/{e(str(last.get('run', '')))}?case={e(c['id'])}'>last report</a></td></tr>")
+    table = ("<table class='cases'><tr><th>Study code</th><th>Last step</th><th>Urgency</th><th>Date</th><th></th></tr>"
+             + "".join(rows) + "</table>") if rows else "<p class='note'>No cases yet.</p>"
+    steps = "".join(f"<li><b>{n}. {e(t)}</b>: {e(d)}</li>" for n, t, d in [
+        (1, "First visit", "the child, signs, medicines. The tool lists the first tests to order (ESID step 1) and any safety alert."),
+        (2, "First results", "blood count, immunoglobulins, HIV, albumin, urine. Secondary causes are ruled out; next tests suggested."),
+        (3, "Immune tests", "lymphocyte subsets. The lymphocyte pattern and the genes to check."),
+        (4, "Genetics", "the genetic result and what to do after it.")])
+    body = f"""<header><h1>IEI Navigator</h1><small>Step-by-step cases · saved on this computer only</small>
+<div class='demos' style='margin-left:auto'><a class='btn ghost' href='/'>One-page form</a></div></header><main>
+{f"<div class='err'>{e(error)}</div>" if error else ''}
+<div class='warn'>Research tool, not a medical device. Use a study code, never the child’s name. Nothing leaves this computer.</div>
+<fieldset><legend>Start or open a case</legend><form method='get' action='/case' class='find'>
+<input type='text' name='id' required pattern='[A-Za-z0-9_\\-]{{1,40}}' placeholder='Study code, e.g. CLINIC-0001' aria-label='Study code'>
+<button type='submit'>Open</button></form><ol class='note'>{steps}</ol>
+<p class='note'>An urgent result at any step shows the referral letter at once: the steps never delay a referral.</p></fieldset>
+<fieldset><legend>Cases on this computer</legend>{table}</fieldset></main>"""
+    return page("IEI Navigator cases", body)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -384,7 +567,27 @@ class Handler(BaseHTTPRequestHandler):
             import json
             res = json.loads((self.runs / m.group(1) / "result.json").read_text(encoding="utf-8"))
             lang = (q.get("lang") or ["en"])[0]
-            return self.send(result_page(m.group(1), res, lang if lang in ("en", "fr", "ar") else "en"))
+            cid = (q.get("case") or [""])[0]
+            case = load_case(self.runs, cid) if CODE_RE.fullmatch(cid) else None
+            return self.send(result_page(m.group(1), res, lang if lang in ("en", "fr", "ar") else "en", case))
+        if u.path == "/cases":
+            return self.send(cases_page(self.runs))
+        if u.path == "/case":
+            cid = (q.get("id") or [""])[0].strip()
+            if not CODE_RE.fullmatch(cid):
+                return self.send(cases_page(self.runs, "Study code: use letters, digits, - or _ (up to 40), never the child's name."), code=400)
+            case = load_case(self.runs, cid)
+            visits = case["visits"] if case else []
+            last = max([int(x["step"]) for x in visits] or [0])  # type: ignore[arg-type]
+            try:
+                step = int((q.get("step") or [str(min(last + 1, 4))])[0])
+            except ValueError:
+                step = 1
+            step = step if step in nav.STEPS else 1
+            if not case:
+                step = 1
+            values = case["values"] if case else {"id": cid}
+            return self.send(form_page(values, step=step, visits=visits))  # type: ignore[arg-type]
         m = re.fullmatch(r"/files/([\w-]+)/((?:report|referral_letter)(?:\.(?:fr|ar))?\.html|result\.json)", u.path)
         if m and (self.runs / m.group(1) / m.group(2)).exists():
             ctype = "application/json" if m.group(2).endswith("json") else "text/html; charset=utf-8"
@@ -392,7 +595,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(b"Not found", "text/plain", 404)
 
     def do_POST(self):
-        if urlparse(self.path).path != "/triage":
+        path = urlparse(self.path).path
+        if path not in ("/triage", "/case"):
             return self.send(b"Not found", "text/plain", 404)
         n = int(self.headers.get("Content-Length") or 0)
         if n > 200 * 1024 * 1024:
@@ -405,6 +609,16 @@ class Handler(BaseHTTPRequestHandler):
             fields, upload = parse_qs(body.decode("utf-8"), keep_blank_values=True), None
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         folder = self.runs / stamp
+        step = None
+        if path == "/case":
+            values = values_from_fields(fields)
+            try:
+                case_path(self.runs, str(values["id"]))
+                step = int((fields.get("case_step") or ["1"])[0])
+                if step not in nav.STEPS:
+                    raise ValueError("unknown step")
+            except ValueError as exc:
+                return self.send(cases_page(self.runs, f"Could not save the case: {exc}"), code=400)
         folder.mkdir(parents=True, exist_ok=True)
         try:
             patient, labs = write_inputs(fields, folder)
@@ -416,14 +630,22 @@ class Handler(BaseHTTPRequestHandler):
                 vcf.write_bytes(upload[1])
             elif demo in nav.DEMOS and nav.DEMOS[demo][2]:
                 vcf = nav.DEMO / nav.DEMOS[demo][2]
-            nav.run(patient, labs, vcf, folder, ["iei_navigator.py", "--input", "patient.yaml"]
+            res = nav.run(patient, labs, vcf, folder, ["iei_navigator.py", "--input", "patient.yaml"]
                           + (["--labs", "labs.csv"] if labs else []) + (["--vcf", vcf.name] if vcf else [])
                           + (["--genetic-result", gres.name] if gres else [])
                           + ["--lang", "fr,ar", "--output", "."], ("fr", "ar"), gres)
         except Exception as exc:  # show the problem on the form instead of a stack trace
-            return self.send(form_page(None, f"Could not run the triage: {exc}"), code=400)
+            msg = f"Could not run the triage: {exc}"
+            if step is not None:
+                case = load_case(self.runs, str(values["id"]))
+                return self.send(form_page(values, msg, step=step, visits=case["visits"] if case else []), code=400)
+            return self.send(form_page(None, msg), code=400)
+        location = f"/run/{stamp}"
+        if step is not None:
+            save_case(self.runs, values, step, stamp, str(res["urgency"]))
+            location += f"?case={values['id']}"
         self.send_response(303)
-        self.send_header("Location", f"/run/{stamp}")
+        self.send_header("Location", location)
         self.end_headers()
         return None
 

@@ -54,6 +54,7 @@ Genes IUIS 2024 lists with this pattern: *RAG1, RAG2, DCLRE1C, PRKDC, NHEJ1, LIG
 |---|---|
 | $ | HIV test, to exclude acquired immunodeficiency (can be done here) |
 | $ | Repeat full blood count with differential (can be done here) |
+| $ | Albumin and urine protein, to rule out IgG loss through the kidneys or gut (can be done here) |
 | $$ | Antibody response to vaccines already given (tetanus, pneumococcal) (can be done here) |
 | $$ | Culture or PCR of the lesion to identify BCG or other mycobacteria (can be done here) |
 | $$$ | Naive T cells (CD45RA) and T-cell proliferation to mitogens at a reference lab |
@@ -93,6 +94,7 @@ Genes IUIS 2024 lists with this pattern: *RAG1, RAG2, DCLRE1C, PRKDC, NHEJ1, LIG
 ## Notes
 
 - Parents are related: autosomal recessive disorders are more likely, so homozygous variants are ranked higher in VCF mode. _([IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/))_
+- Infant with failure to thrive: do the immune tests in parallel with tests for other causes, not after them. Delay in diagnosing SCID greatly reduces survival after transplant. _([ESID2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3248092/))_
 - Moderate malnutrition: vaccine antibody responses were intact in most studies, so a poor response is not explained by moderate malnutrition. _([RYTTER2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/))_
 - Exclude HIV infection, malnutrition and acute viral illness as causes of a low lymphocyte count; repeat the count when the child is well. _([MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia))_
 
@@ -134,6 +136,7 @@ Genes from the IUIS 2024 tables, one panel per category:
 - **[CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm)**: MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm
 - **[CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html)**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
 - **[DVORAK2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/)**: Dvorak CC et al. The diagnosis of severe combined immunodeficiency: implementation of the PIDTC 2022 Definitions. J Allergy Clin Immunol 2023;151(2):547-555.e5. doi:10.1016/j.jaci.2022.10.021. https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/
+- **[ESID2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3248092/)**: de Vries E, ESID Clinical Working Party. Patient-centred screening for primary immunodeficiency, a multi-stage diagnostic protocol designed for non-immunologists: 2011 update. Clin Exp Immunol 2012;167(1):108-119. https://pmc.ncbi.nlm.nih.gov/articles/PMC3248092/
 - **[HAGUE1994](https://adc.bmj.com/content/70/4/260)**: Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260
 - **HEURISTIC**: This skill
 - **[HLH2004](https://pubmed.ncbi.nlm.nih.gov/16937360/)**: Henter JI et al. HLH-2004: diagnostic and therapeutic guidelines for hemophagocytic lymphohistiocytosis. Pediatr Blood Cancer 2007;48(2):124-131. https://pubmed.ncbi.nlm.nih.gov/16937360/
@@ -145,6 +148,7 @@ Genes from the IUIS 2024 tables, one panel per category:
 - **[MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia)**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
 - **[MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid)**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
 - **[PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/)**: Pai SY et al. Transplantation outcomes for severe combined immunodeficiency, 2000-2009. N Engl J Med 2014;371(5):434-446. doi:10.1056/NEJMoa1401177. https://pubmed.ncbi.nlm.nih.gov/25075835/
+- **[PATEL2019](https://doi.org/10.3389/fimmu.2019.00033)**: Patel SY, Carbone J, Jolles S. The expanding field of secondary antibody deficiency: causes, diagnosis, and management. Front Immunol 2019;10:33. https://doi.org/10.3389/fimmu.2019.00033
 - **[PCH_NEUTROPENIA](https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia)**: Perth Children's Hospital. Neutropenia: pre-referral guideline. https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia
 - **[PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584)**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
 - **[RYTTER2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/)**: Rytter MJH, Kolte L, Briend A, Friis H, Christensen VB. The immune system in children with malnutrition: a systematic review. PLoS One 2014;9(8):e105017. https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/

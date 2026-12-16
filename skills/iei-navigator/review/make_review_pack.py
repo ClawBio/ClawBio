@@ -24,6 +24,14 @@ DECISION_COLS = ["decision (accept / change / unsure)", "proposed value", "comme
 
 # Rules that live in code rather than in data files. Kept in step with iei_navigator.py by test_review_pack.
 CODE_RULES = [
+    ("antibody_cap_secondary", "Score cut-off", "Antibody deficiency cannot be the closest match when IgG is low and "
+     "albumin is low, urine protein is 2+ or more, or the child takes steroids or other immune-suppressing medicine: it "
+     "is capped at 'possible' with a note to rule out protein loss or the medicine", "albumin low or urine 2+",
+     "ESID2012;PATEL2019"),
+    ("protein_loss_test", "Next test", "Low IgG with albumin or urine protein not yet known adds 'Albumin and urine protein'",
+     "$", "ESID2012;PATEL2019"),
+    ("ftt_parallel", "Context note", "Infant under 12 months with failure to thrive: note to do immune tests in parallel "
+     "with tests for other causes", "note only", "ESID2012"),
     ("scid_cap_hiv", "Score cut-off", "SCID/CID cannot be the closest match when the child has HIV infection: it is capped "
      "at 'possible', safety alerts still apply, the HIV test is not listed again, and HLA typing is not suggested", "possible",
      "MSD_LYMPHOPENIA"),
@@ -134,6 +142,9 @@ def items() -> list:
         rows.append({"id": "where_" + re.sub(r"\W+", "_", test.lower())[:40].strip("_"), "section": "Where a test can be done",
                      "item": test, "current": "no lab needed" if res == "none" else res if res != "reference" else "reference lab",
                      "source": "HEURISTIC"})
+    for r in nav.read_csv("first_line.csv"):
+        rows.append({"id": r["order_id"], "section": "First-visit order (step 1)", "item": r["test"],
+                     "current": f"when: {r['when'].replace('_', ' ')}; lab: {r['resource']}", "source": r["source_id"]})
     for r in nav.read_csv("scid_phenotypes.csv"):
         extra = f"; same B-cell pattern, NK not stated: {r['nk_not_stated'].replace(';', ', ')}" if r["nk_not_stated"] else ""
         rows.append({"id": f"pattern_{r['b_cells']}_b_{r['nk_cells']}_nk", "section": "Lymphocyte pattern (low CD3 T cells)",

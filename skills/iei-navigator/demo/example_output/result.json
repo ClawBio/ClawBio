@@ -2,7 +2,7 @@
   "skill": "iei-navigator",
   "version": "0.1.0",
   "date": "2026-12-05",
-  "data_sha256": "791adfbb3387c5e9d3327dcb2bfb2ac33a0e64734085a10d557efa7e7b37790a",
+  "data_sha256": "dd7772671f2ec28a1a13f1540a7bbc0387f972da6dd7fa1d38b8ad4c74d40ce8",
   "patient": {
     "id": "SYNTH-SCID-01",
     "age_months": 5.0,
@@ -18,7 +18,12 @@
       "ig",
       "flow",
       "micro"
-    ]
+    ],
+    "step": null,
+    "hiv_test": "unknown",
+    "albumin": "unknown",
+    "urine_protein": "unknown",
+    "medicines": []
   },
   "urgency": "urgent",
   "warning_signs": 2,
@@ -209,12 +214,42 @@
       "source": "IUIS2024"
     },
     {
+      "note": "Infant with failure to thrive: do the immune tests in parallel with tests for other causes, not after them. Delay in diagnosing SCID greatly reduces survival after transplant.",
+      "source": "ESID2012"
+    },
+    {
       "note": "Moderate malnutrition: vaccine antibody responses were intact in most studies, so a poor response is not explained by moderate malnutrition.",
       "source": "RYTTER2014"
     },
     {
       "note": "Exclude HIV infection, malnutrition and acute viral illness as causes of a low lymphocyte count; repeat the count when the child is well.",
       "source": "MSD_LYMPHOPENIA"
+    }
+  ],
+  "first_line": [
+    {
+      "id": "fl_hiv",
+      "test": "HIV test",
+      "source": "ESID2012",
+      "where": "here"
+    },
+    {
+      "id": "fl_albumin",
+      "test": "Albumin and total protein (part of the CMP), to look for protein loss",
+      "source": "ESID2012;PATEL2019",
+      "where": "here"
+    },
+    {
+      "id": "fl_urine",
+      "test": "Urine dipstick for protein, to look for protein loss through the kidneys",
+      "source": "ESID2012;PATEL2019",
+      "where": "here"
+    },
+    {
+      "id": "fl_stool",
+      "test": "Stool microscopy and culture, including Giardia and Cryptosporidium",
+      "source": "ESID2012",
+      "where": "here"
     }
   ],
   "next_tests": [
@@ -228,6 +263,12 @@
       "cost": "$",
       "test": "Repeat full blood count with differential",
       "for": "scid_cid",
+      "where": "here"
+    },
+    {
+      "cost": "$",
+      "test": "Albumin and urine protein, to rule out IgG loss through the kidneys or gut",
+      "for": "antibody",
       "where": "here"
     },
     {
@@ -712,6 +753,7 @@
     "CDC_ROTA2010": "MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm",
     "CDC_T81": "CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
     "DVORAK2023": "Dvorak CC et al. The diagnosis of severe combined immunodeficiency: implementation of the PIDTC 2022 Definitions. J Allergy Clin Immunol 2023;151(2):547-555.e5. doi:10.1016/j.jaci.2022.10.021. https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/",
+    "ESID2012": "de Vries E, ESID Clinical Working Party. Patient-centred screening for primary immunodeficiency, a multi-stage diagnostic protocol designed for non-immunologists: 2011 update. Clin Exp Immunol 2012;167(1):108-119. https://pmc.ncbi.nlm.nih.gov/articles/PMC3248092/",
     "HAGUE1994": "Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260",
     "HEURISTIC": "This skill",
     "HLH2004": "Henter JI et al. HLH-2004: diagnostic and therapeutic guidelines for hemophagocytic lymphohistiocytosis. Pediatr Blood Cancer 2007;48(2):124-131. https://pubmed.ncbi.nlm.nih.gov/16937360/",
@@ -723,6 +765,7 @@
     "MSD_LYMPHOPENIA": "MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia",
     "MSD_SCID": "MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid",
     "PAI2014": "Pai SY et al. Transplantation outcomes for severe combined immunodeficiency, 2000-2009. N Engl J Med 2014;371(5):434-446. doi:10.1056/NEJMoa1401177. https://pubmed.ncbi.nlm.nih.gov/25075835/",
+    "PATEL2019": "Patel SY, Carbone J, Jolles S. The expanding field of secondary antibody deficiency: causes, diagnosis, and management. Front Immunol 2019;10:33. https://doi.org/10.3389/fimmu.2019.00033",
     "PCH_NEUTROPENIA": "Perth Children's Hospital. Neutropenia: pre-referral guideline. https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia",
     "PIZA2026": "Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584",
     "RYTTER2014": "Rytter MJH, Kolte L, Briend A, Friis H, Christensen VB. The immune system in children with malnutrition: a systematic review. PLoS One 2014;9(8):e105017. https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/",
@@ -740,6 +783,7 @@
     "CDC_ROTA2010": "https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm",
     "CDC_T81": "https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
     "DVORAK2023": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/",
+    "ESID2012": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3248092/",
     "HAGUE1994": "https://adc.bmj.com/content/70/4/260",
     "HLH2004": "https://pubmed.ncbi.nlm.nih.gov/16937360/",
     "IDUK_SCID": "https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf",
@@ -750,6 +794,7 @@
     "MSD_LYMPHOPENIA": "https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia",
     "MSD_SCID": "https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid",
     "PAI2014": "https://pubmed.ncbi.nlm.nih.gov/25075835/",
+    "PATEL2019": "https://doi.org/10.3389/fimmu.2019.00033",
     "PCH_NEUTROPENIA": "https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia",
     "PIZA2026": "https://doi.org/10.3389/fimmu.2026.1969584",
     "RYTTER2014": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/",

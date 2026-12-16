@@ -54,6 +54,7 @@
 |---|---|
 | $ | اختبار فيروس نقص المناعة البشري (HIV) لاستبعاد نقص المناعة المكتسب (يمكن إجراؤه هنا) |
 | $ | إعادة تعداد الدم الكامل مع التعداد التفريقي (يمكن إجراؤه هنا) |
+| $ | الألبومين وبروتين البول، لاستبعاد فقدان IgG عبر الكلى أو الأمعاء (يمكن إجراؤه هنا) |
 | $$ | استجابة الأجسام المضادة للقاحات المعطاة سابقًا (الكزاز، المكورات الرئوية) (يمكن إجراؤه هنا) |
 | $$ | زرع أو PCR من الآفة لتحديد BCG أو متفطرات أخرى (يمكن إجراؤه هنا) |
 | $$$ | الخلايا التائية الساذجة (CD45RA) وتكاثر الخلايا التائية استجابةً للمطفِّرات في مختبر مرجعي |
@@ -93,6 +94,7 @@
 ## ملاحظات
 
 - الوالدان أقارب: الاضطرابات الجسدية المتنحية أكثر احتمالًا، لذا تُرتَّب المتغيرات متماثلة اللواقح أعلى في وضع VCF. _([IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/))_
+- رضيع لا يكتسب الوزن: أجرِ فحوص المناعة بالتوازي مع فحوص الأسباب الأخرى، لا بعدها. التأخر في تشخيص نقص المناعة المشترك الشديد يقلل كثيرًا من البقاء بعد الزرع. _([ESID2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3248092/))_
 - سوء التغذية المتوسط: كانت استجابة الأجسام المضادة للقاحات سليمة في معظم الدراسات، لذلك لا يفسّر سوء التغذية المتوسط ضعف الاستجابة. _([RYTTER2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/))_
 - استبعد عدوى HIV وسوء التغذية والمرض الفيروسي الحاد كأسباب لانخفاض الخلايا اللمفاوية؛ وأعِد التعداد عندما يكون الطفل بصحة جيدة. _([MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia))_
 
@@ -134,6 +136,7 @@
 - **[CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm)**: MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm
 - **[CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html)**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
 - **[DVORAK2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/)**: Dvorak CC et al. The diagnosis of severe combined immunodeficiency: implementation of the PIDTC 2022 Definitions. J Allergy Clin Immunol 2023;151(2):547-555.e5. doi:10.1016/j.jaci.2022.10.021. https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/
+- **[ESID2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3248092/)**: de Vries E, ESID Clinical Working Party. Patient-centred screening for primary immunodeficiency, a multi-stage diagnostic protocol designed for non-immunologists: 2011 update. Clin Exp Immunol 2012;167(1):108-119. https://pmc.ncbi.nlm.nih.gov/articles/PMC3248092/
 - **[HAGUE1994](https://adc.bmj.com/content/70/4/260)**: Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260
 - **HEURISTIC**: This skill
 - **[HLH2004](https://pubmed.ncbi.nlm.nih.gov/16937360/)**: Henter JI et al. HLH-2004: diagnostic and therapeutic guidelines for hemophagocytic lymphohistiocytosis. Pediatr Blood Cancer 2007;48(2):124-131. https://pubmed.ncbi.nlm.nih.gov/16937360/
@@ -145,6 +148,7 @@
 - **[MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia)**: MSD Manual Professional, Lymphocytopenia. https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia
 - **[MSD_SCID](https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid)**: MSD Manual Professional, Severe Combined Immunodeficiency. https://www.merckmanuals.com/professional/immunology-allergic-disorders/immunodeficiency-disorders/severe-combined-immunodeficiency-scid
 - **[PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/)**: Pai SY et al. Transplantation outcomes for severe combined immunodeficiency, 2000-2009. N Engl J Med 2014;371(5):434-446. doi:10.1056/NEJMoa1401177. https://pubmed.ncbi.nlm.nih.gov/25075835/
+- **[PATEL2019](https://doi.org/10.3389/fimmu.2019.00033)**: Patel SY, Carbone J, Jolles S. The expanding field of secondary antibody deficiency: causes, diagnosis, and management. Front Immunol 2019;10:33. https://doi.org/10.3389/fimmu.2019.00033
 - **[PCH_NEUTROPENIA](https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia)**: Perth Children's Hospital. Neutropenia: pre-referral guideline. https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia
 - **[PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584)**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
 - **[RYTTER2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/)**: Rytter MJH, Kolte L, Briend A, Friis H, Christensen VB. The immune system in children with malnutrition: a systematic review. PLoS One 2014;9(8):e105017. https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/

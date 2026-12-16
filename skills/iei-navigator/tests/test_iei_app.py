@@ -1,5 +1,6 @@
 """Tests for the browser form (iei_app.py): it must give exactly the command-line result."""
 import json
+import re
 import sys
 import tempfile
 import threading
@@ -46,6 +47,71 @@ class TestForm(unittest.TestCase):
                 return r.status, r.geturl(), r.read().decode()
         except Exception as e:  # HTTPError for 400
             return e.code, "", e.read().decode()
+
+    def post_to(self, path, fields):
+        req = Request(self.base + path, data=urlencode(fields).encode(), method="POST")
+        try:
+            with urlopen(req) as r:
+                return r.status, r.geturl(), r.read().decode()
+        except Exception as e:  # HTTPError for 400
+            return e.code, "", e.read().decode()
+
+    def get(self, path):
+        try:
+            with urlopen(self.base + path) as r:
+                return r.status, r.read().decode()
+        except Exception as e:
+            return e.code, e.read().decode()
+
+    def hidden_fields(self, page):
+        """Every input the step page sends back: hidden fields and the shown fields' values."""
+        return re.findall(r"<input type='hidden' name='([^']+)' value='([^']*)'>", page)
+
+    def test_a_case_goes_step_by_step_and_keeps_earlier_answers(self):
+        status, page = self.get("/case?id=CASE-T1")
+        self.assertEqual(status, 200)
+        self.assertIn("name='case_step' value='1'", page)
+        self.assertIn("Signs".lower(), page.lower())
+        step1 = [("id", "CASE-T1"), ("age", "4"), ("age_unit", "months"), ("sex", "male"), ("country", "Kenya"),
+                 ("consanguinity", "unknown"), ("hiv", "unknown"), ("malnutrition", "unknown"), ("case_step", "1"),
+                 ("feature", "failure_to_thrive"), ("feature", "persistent_thrush"), ("available", "fbc")]
+        status, url, body = self.post_to("/case", step1)
+        self.assertEqual(status, 200)
+        self.assertIn("case=CASE-T1", url)
+        run1 = url.split("/run/")[1].split("?")[0]
+        r1 = json.loads((self.runs / run1 / "result.json").read_text())
+        self.assertIn("fl_subsets", [o["id"] for o in r1["first_line"]])  # infant with SCID signs: subsets in parallel
+        self.assertIn("Go to step 2", body)
+        # Step 2 carries step 1 in hidden fields and asks for the first results only
+        status, page = self.get("/case?id=CASE-T1&step=2")
+        hidden = self.hidden_fields(page)
+        self.assertIn(("feature", "failure_to_thrive"), hidden)
+        self.assertIn(("age", "4"), hidden)
+        self.assertIn("name='albumin'", page)
+        self.assertNotIn("type='checkbox' name='feature'", page)  # signs are not asked again
+        step2 = hidden + [("lab_ALC", "800"), ("unit_ALC", "cells/µL"), ("hiv_test", "negative"),
+                          ("albumin", "normal"), ("urine_protein", "negative")]
+        step2 = [(k, v) for k, v in step2 if k != "case_step"] + [("case_step", "2")]
+        status, url, body = self.post_to("/case", step2)
+        self.assertEqual(status, 200)
+        self.assertIn("Urgent: refer now", body)  # urgent at step 2: the letter is offered straight away
+        run2 = url.split("/run/")[1].split("?")[0]
+        r2 = json.loads((self.runs / run2 / "result.json").read_text())
+        self.assertEqual(r2["urgency"], "urgent")
+        self.assertEqual(r2["patient"]["step"], 2)
+        self.assertNotIn("HIV test, to exclude acquired immunodeficiency", [t["test"] for t in r2["next_tests"]])
+        case = json.loads((self.runs / "cases" / "CASE-T1.json").read_text())
+        self.assertEqual([v["step"] for v in case["visits"]], [1, 2])
+        self.assertEqual(case["values"]["features"], ["failure_to_thrive", "persistent_thrush"])
+        status, page = self.get("/cases")
+        self.assertIn("CASE-T1", page)
+
+    def test_a_case_needs_a_safe_study_code(self):
+        status, page = self.get("/case?id=Jane%20Doe")
+        self.assertEqual(status, 400)
+        status, _, page = self.post_to("/case", [("id", "../x"), ("age", "4"), ("case_step", "1")])
+        self.assertEqual(status, 400)
+        self.assertFalse((self.runs / "x.json").exists())
 
     def test_every_sign_is_on_the_form_once(self):
         ids = [i for _, g in app.GROUPS for i in g]
