@@ -74,7 +74,9 @@ class TestForm(unittest.TestCase):
         self.assertIn("Signs".lower(), page.lower())
         step1 = [("id", "CASE-T1"), ("age", "4"), ("age_unit", "months"), ("sex", "male"), ("country", "Kenya"),
                  ("consanguinity", "unknown"), ("hiv", "unknown"), ("malnutrition", "unknown"), ("case_step", "1"),
-                 ("feature", "failure_to_thrive"), ("feature", "persistent_thrush"), ("available", "fbc")]
+                 ("feature", "failure_to_thrive"), ("feature", "persistent_thrush"), ("available", "fbc"),
+                 ("step_date", "2026-01-05"), ("treatment", "antifungal"), ("treatment_date", "2026-01-05"),
+                 ("treatment_status", "started"), ("treatment", ""), ("treatment_date", ""), ("treatment_status", "started")]
         status, url, body = self.post_to("/case", step1)
         self.assertEqual(status, 200)
         self.assertIn("case=CASE-T1", url)
@@ -88,9 +90,13 @@ class TestForm(unittest.TestCase):
         self.assertIn(("feature", "failure_to_thrive"), hidden)
         self.assertIn(("age", "4"), hidden)
         self.assertIn("name='albumin'", page)
+        self.assertIn("<option value='antifungal' selected>", page)  # the treatment log is shown at every step
+        self.assertIn("name='step_date'", page)
         self.assertNotIn("type='checkbox' name='feature'", page)  # signs are not asked again
         step2 = hidden + [("lab_ALC", "800"), ("unit_ALC", "cells/µL"), ("hiv_test", "negative"),
-                          ("albumin", "normal"), ("urine_protein", "negative")]
+                          ("albumin", "normal"), ("urine_protein", "negative"), ("step_date", "2026-01-09"),
+                          ("treatment", "antifungal"), ("treatment_date", "2026-01-05"), ("treatment_status", "started"),
+                          ("treatment", "transfusion"), ("treatment_date", "2026-01-08"), ("treatment_status", "given")]
         step2 = [(k, v) for k, v in step2 if k != "case_step"] + [("case_step", "2")]
         status, url, body = self.post_to("/case", step2)
         self.assertEqual(status, 200)
@@ -103,10 +109,15 @@ class TestForm(unittest.TestCase):
         self.assertIn({"kind": "urgency", "from": r1["urgency"], "to": "urgent"}, r2["changes"])
         self.assertEqual(r2["gate"]["status"], "refer")
         self.assertTrue((self.runs / run2 / "previous_result.json").exists())
+        self.assertEqual([(t["step"], t["date"]) for t in r2["timeline"]], [(1, "2026-01-05"), (2, "2026-01-09")])
+        self.assertEqual([t["treatment"] for t in r2["patient"]["treatments"]], ["antifungal", "transfusion"])
+        self.assertIn("BSH2020", r2["sources"])  # transfusion in a child with low lymphocytes: irradiated blood
+        self.assertIn("Given: Blood transfusion", (self.runs / run2 / "referral_letter.html").read_text())
         self.assertNotIn("HIV test, to exclude acquired immunodeficiency", [t["test"] for t in r2["next_tests"]])
         case = json.loads((self.runs / "cases" / "CASE-T1.json").read_text())
         self.assertEqual([v["step"] for v in case["visits"]], [1, 2])
         self.assertEqual(case["values"]["features"], ["failure_to_thrive", "persistent_thrush"])
+        self.assertEqual(case["values"]["step_dates"], {"1": "2026-01-05", "2": "2026-01-09"})
         status, page = self.get("/cases")
         self.assertIn("CASE-T1", page)
 

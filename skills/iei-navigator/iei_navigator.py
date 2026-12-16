@@ -204,6 +204,42 @@ MEDICINES = {"steroids": "Long-term or high-dose steroids",
              "immunosuppressants": "Other immune-suppressing medicine (for example rituximab or chemotherapy)"}
 
 
+TREATMENT_STATUS = {"started": "Started", "stopped": "Stopped", "given": "Given"}
+
+
+def treatments() -> Dict[str, Dict[str, str]]:
+    """The treatments a case can log (data/treatments.csv): no doses, no free text."""
+    return {r["treatment_id"]: r for r in read_csv("treatments.csv")}
+
+
+def _iso_date(v: Any, what: str) -> str:
+    try:
+        d = date.fromisoformat(str(v).strip())
+    except ValueError:
+        raise ValueError(f"{what}: give the date as YYYY-MM-DD (got '{v}')")
+    if d.isoformat() > run_date():
+        raise ValueError(f"{what}: {d.isoformat()} is in the future")
+    return d.isoformat()
+
+
+def load_treatments(raw: Any) -> List[Dict[str, str]]:
+    """`treatments:` lines like `immunoglobulin 2026-12-10 started` (status: started, stopped or given)."""
+    if isinstance(raw, str):
+        raw = [x.strip() for x in raw.strip("[]").split(",") if x.strip()]
+    known = treatments()
+    out = []
+    for item in raw or []:
+        parts = str(item).split()
+        if len(parts) not in (2, 3) or parts[0] not in known:
+            raise ValueError(f"treatments: '{item}' should be '<treatment> <YYYY-MM-DD> [started|stopped|given]' "
+                             f"with a treatment from {', '.join(known)}")
+        status = parts[2] if len(parts) == 3 else "started"
+        if status not in TREATMENT_STATUS:
+            raise ValueError(f"treatments: status must be started, stopped or given (got '{status}')")
+        out.append({"treatment": parts[0], "date": _iso_date(parts[1], f"treatments: {parts[0]}"), "status": status})
+    return sorted(out, key=lambda t: t["date"])
+
+
 def load_patient(path: Path) -> Dict[str, Any]:
     p = parse_simple_yaml(path.read_text(encoding="utf-8"))
     if p.get("age_months") is None:
@@ -239,6 +275,8 @@ def load_patient(path: Path) -> Dict[str, Any]:
             p["step"] = 0
         if p["step"] not in STEPS:
             raise ValueError("step must be 1, 2, 3 or 4")
+    p["step_date"] = _iso_date(p["step_date"], "step_date") if p.get("step_date") else run_date()
+    p["treatments"] = load_treatments(p.get("treatments"))
     avail = p.get("available")
     if avail is not None:
         if isinstance(avail, str):
@@ -681,6 +719,38 @@ def context_notes(patient, lab_flags, suspected, labs) -> List[Dict[str, str]]:
     if any(f["analyte"] == "ALC" for f in lab_flags) and hiv != "infected":
         notes.append({"note": "Exclude HIV infection, malnutrition and acute viral illness as causes of a low "
                               "lymphocyte count; repeat the count when the child is well.", "source": "MSD_LYMPHOPENIA"})
+    notes += treatment_notes(patient, lab_flags, suspected, labs)
+    return notes
+
+
+IG_AFTER_INFUSION = ("Immunoglobulin replacement was started before this IgG result: the level mostly shows the "
+                     "infusion, so it cannot show whether the child makes antibodies, and vaccine responses cannot be "
+                     "judged. Use a result from a sample taken before the first infusion if there is one.")
+IG_NO_BASELINE = ("Immunoglobulin replacement was started and no IgG is recorded: if blood was taken before the first "
+                  "infusion, enter that result.")
+TRANSFUSION_T_CELL = ("A blood transfusion is logged for a child who may have a T-cell immunodeficiency: tell the "
+                      "immunologist and check whether it was irradiated, because non-irradiated blood can cause "
+                      "graft-versus-host disease. Give only irradiated cellular blood components until a T-cell "
+                      "immunodeficiency is excluded.")
+
+
+def ig_masked(patient, labs) -> bool:
+    """IgG entered at a step dated on or after the first immunoglobulin infusion."""
+    first = [t["date"] for t in patient.get("treatments", []) if t["treatment"] == "immunoglobulin" and t["status"] != "stopped"]
+    return "IgG" in labs and bool(first) and min(first) <= patient.get("step_date", run_date())
+
+
+def treatment_notes(patient, lab_flags, suspected, labs) -> List[Dict[str, str]]:
+    """What the treatment log changes in reading the results (AAAAI_IVIG, BSH2020)."""
+    logged = {t["treatment"] for t in patient.get("treatments", [])}
+    notes = []
+    if ig_masked(patient, labs):
+        notes.append({"note": IG_AFTER_INFUSION, "source": "AAAAI_IVIG"})
+    elif "immunoglobulin" in logged and "IgG" not in labs and (patient.get("step") or 0) >= 2:
+        notes.append({"note": IG_NO_BASELINE, "source": "AAAAI_IVIG"})
+    scid = any(s["category"] == "scid_cid" and s["level"] != "weak" for s in suspected)
+    if "transfusion" in logged and (scid or t_cell_evidence(suspected, lab_flags, labs)):
+        notes.append({"note": TRANSFUSION_T_CELL, "source": "BSH2020;MSD_SCID"})
     return notes
 
 
@@ -715,7 +785,19 @@ def interim_care(patient: Dict[str, Any], suspected: List[Dict[str, Any]], lab_f
         if ("all" in wanted or wanted & cats) and all(conditions.get(c, False) for c in r["condition"].split(";")):
             out.append({"id": r["care_id"], "care": r["text"], "category": r["category"],
                         "source": r["source_id"], "evidence": r["evidence"]})
+    known = treatments()
+    for item in out:  # what the treatment log already records for this measure
+        item["logged"] = [t for t in patient.get("treatments", []) if item["id"] in known[t["treatment"]]["care_ids"].split(";")]
     return out
+
+
+def treatment_text(t: Dict[str, str], T: "Translator") -> str:
+    return f"{T(TREATMENT_STATUS[t['status']])}: {T(treatments()[t['treatment']]['label'])}"
+
+
+def care_text(c: Dict[str, Any], T: "Translator") -> str:
+    logged = "; ".join(f"{treatment_text(t, T)} {t['date']}" for t in c.get("logged", []))
+    return T(c["care"]) + (f" [{T('In the treatment log')}: {logged}]" if logged else "")
 
 
 # ---------------------------------------------------------------- after the genetic result
@@ -1184,7 +1266,7 @@ def write_outputs(outdir: Path, patient, res, panel, candidates, inputs, argv, w
     result = {"skill": "iei-navigator", "version": VERSION, "date": run_date(), "data_sha256": data_fingerprint(),
               "patient": {k: patient.get(k) for k in ("id", "age_months", "sex", "country", "consanguinity", "hiv",
                                                     "malnutrition", "available", "step", "hiv_test", "albumin",
-                                                    "urine_protein", "medicines")},
+                                                    "urine_protein", "medicines", "step_date", "treatments")},
               **res, "gene_panel": [g["gene"] for g in panel],
               "gene_panel_categories": sorted({g["category"] for g in panel}), "candidates": candidates,
               "warnings": warnings, "sources": {s: sources.get(s, "") for s in used},
@@ -1293,7 +1375,7 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
     if context_labels(patient):
         L[-2:] = [L[-2] + "  ", f"**{T('Context')}**: {'; '.join(context_labels(patient, T))}", ""]
     if patient.get("step"):
-        L[-2:] = [L[-2] + "  ", f"**{T('Step')}**: {patient['step']}/4, {T(STEPS[patient['step']])}", ""]
+        L[-2:] = [L[-2] + "  ", f"**{T('Step')}**: {patient['step']}/4, {T(STEPS[patient['step']])} ({patient['step_date']})", ""]
     if r.get("gate"):
         g = r["gate"]
         L += [f"## {T('End of this step')}: {T(GATE_STATUS[g['status']])}", "", f"**{T(GATE_TEXT[g['key']])}** _({cite_md(g['source'], links)})_"]
@@ -1332,7 +1414,11 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
         L += [f"| {t['cost']} | {test_line(t, T)} |" for t in r["next_tests"]]
     if r.get("interim_care"):
         L += ["", f"## {T('While waiting for results')}", "", f"*{T(INTERIM_NOTE)}*", ""]
-        L += [f"- {T(c['care'])} _({cite_md(c['source'], links)}; {T(c['evidence'])})_" for c in r["interim_care"]]
+        L += [f"- {care_text(c, T)} _({cite_md(c['source'], links)}; {T(c['evidence'])})_" for c in r["interim_care"]]
+    tl = timeline_rows(patient, r, T)
+    if tl:
+        L += ["", f"## {T('Case timeline')}", "", f"| {T('Date')} | {T('What happened')} |", "|---|---|"]
+        L += [f"| {d} | {text} |" for d, text in tl]
     gf = r.get("genetic_followup")
     if gf:
         shown = ", ".join(f"{v['gene']} ({T(v['classification'])}, {T(v['zygosity'])})" for v in gf["variants"]) or T("no variant reported")
@@ -1378,11 +1464,14 @@ def roh_sentence(roh, T) -> str:
 def render_html(patient, r, T: Optional["Translator"] = None) -> str:
     T = T or Translator()
     e = html.escape
-    step_html = (f"<p class=\"ctx\"><b>{e(T('Step'))}</b>: {patient['step']}/4, {e(T(STEPS[patient['step']]))}</p>"
+    step_html = (f"<p class=\"ctx\"><b>{e(T('Step'))}</b>: {patient['step']}/4, {e(T(STEPS[patient['step']]))} (<bdi>{e(patient['step_date'])}</bdi>)</p>"
                  if patient.get("step") else "")
     first_html = (f"<h2>{e(T('Order now (first visit)'))}</h2><p><small>{e(T(FIRST_LINE_NOTE))}</small></p><ul>"
                   + "".join(f"<li>{e(first_line_text(o, T))} <small>({cite_html(o['source'], r.get('source_links', {}))})</small></li>"
                             for o in r.get("first_line", [])) + "</ul>") if patient.get("step") == 1 and r.get("first_line") else ""
+    tl = timeline_rows(patient, r, T)
+    timeline_html = (f"<h2>{e(T('Case timeline'))}</h2><table><tr><th>{e(T('Date'))}</th><th>{e(T('What happened'))}</th></tr>"
+                     + "".join(f"<tr><td><bdi>{e(d)}</bdi></td><td>{e(text)}</td></tr>" for d, text in tl) + "</table>") if tl else ""
     g = r.get("gate")
     gate_html = (f"<div class=\"gate {e(g['status'])}\"><h2>{e(T('End of this step'))}: {e(T(GATE_STATUS[g['status']]))}</h2>"
                  f"<p><b>{e(T(GATE_TEXT[g['key']]))}</b> <small>({cite_html(g['source'], r.get('source_links', {}))})</small></p>"
@@ -1422,7 +1511,7 @@ def render_html(patient, r, T: Optional["Translator"] = None) -> str:
                     + f" <small>({cite_html(lp['source'], links)})</small></p><p><small>{e(T(PATTERN_NOTE))}</small></p>") if lp else ""
     alerts = "".join(f"<li>{e(T(a['alert']))} <small>({cite_html(a['source'], links)})</small></li>" for a in r["alerts"])
     notes = "".join(f"<li>{e(T(n['note']))} <small>({cite_html(n['source'], links)})</small></li>" for n in r["notes"])
-    interim = "".join(f"<li>{e(T(c['care']))} <small>({cite_html(c['source'], links)}; {e(T(c['evidence']))})</small></li>"
+    interim = "".join(f"<li>{e(care_text(c, T))} <small>({cite_html(c['source'], links)}; {e(T(c['evidence']))})</small></li>"
                       for c in r.get("interim_care", []))
     warns = "".join(f"<li>{e(T(w))}</li>" for w in r["warnings"])
     gf = r.get("genetic_followup")
@@ -1471,6 +1560,7 @@ table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:
 <h2>{e(T('Suspected categories'))}</h2>{suspected_html}
 {tests_html}
 {f'<h2>{e(T("While waiting for results"))}</h2><p><small>{e(T(INTERIM_NOTE))}</small></p><ul class="care">{interim}</ul>' if interim else ''}
+{timeline_html}
 {gf_html}
 {f'<h2>{e(T("Notes"))}</h2><ul>{notes}</ul>' if notes else ''}
 {f'<h2>{e(T("Gene panel"))}</h2><p><small>{e(T("Genes from the IUIS 2024 tables, one panel per category:"))}</small></p>{panel_html}' if panel_html else ''}
@@ -1528,6 +1618,14 @@ def render_letter(patient, r, T: Optional["Translator"] = None) -> str:
     if gf:
         shown = ", ".join(f"{v['gene']} ({T(v['classification'])}, {T(v['zygosity'])})" for v in gf["variants"]) or T("no variant reported")
         sections.append(f"<h2>{e(T('Genetic result'))}</h2><p><bdi dir=\"ltr\">{e(shown)}</bdi>. {e(T(gf['verdict']))}</p>")
+    tl = timeline_rows(patient, r, T)
+    given = [t for t in patient.get("treatments", [])]
+    if tl:
+        sections.append(f"<h2>{e(T('Case timeline'))}</h2><ul class=\"tl\">"
+                        + "".join(f"<li><bdi>{e(d)}</bdi>: {e(text)}</li>" for d, text in tl) + "</ul>")
+    elif given:
+        sections.append(f"<h2>{e(T('Treatment so far'))}</h2><ul>"
+                        + "".join(f"<li><bdi>{e(t['date'])}</bdi>: {e(treatment_text(t, T))}</li>" for t in given) + "</ul>")
     if alerts:
         sections.append(f"<h2>{e(T('Safety measures advised (tick when done)'))}</h2><ul class=\"tick\">{alerts}</ul>")
     if tests:
@@ -1675,6 +1773,8 @@ GATE_TEXT = {
     "wait2": "Enter the blood count and immunoglobulins to decide whether immune tests are needed.",
     "check2": "Rule out the secondary cause first; repeat the immunoglobulins once it is treated or excluded.",
     "go2": "Immune tests are indicated: go to step 3.",
+    "check2_ig": "The IgG was measured after immunoglobulin replacement started, so it cannot be read: find a sample "
+                 "from before the first infusion, and discuss with the immunologist which tests still work.",
     "stop2": "No immune tests are needed now. Review again if infections continue or the family history is positive.",
     "wait3": "Enter the lymphocyte subsets to decide whether genetic testing is needed.",
     "go3": "Genetic testing is indicated: go to step 4 and plan it with the immunologist.",
@@ -1707,6 +1807,8 @@ def step_gate(patient: Dict[str, Any], res: Dict[str, Any]) -> Optional[Dict[str
             return {"status": "wait", "key": "wait2", "items": [], "source": "ESID2012"}
         if strong:
             return {"status": "go", "key": "go2", "items": other_tests, "source": "ESID2012"}
+        if ig_masked(patient, {x["test"]: x["value"] for x in res.get("lab_results", [])}):
+            return {"status": "check", "key": "check2_ig", "items": other_tests, "source": "AAAAI_IVIG"}
         if secondary_igg(patient, res["lab_flags"]) or patient.get("hiv") == "infected":
             return {"status": "check", "key": "check2", "items": other_tests, "source": "ESID2012;PATEL2019"}
         if flagged or any(s["level"] == "possible" for s in res["suspected"]):
@@ -1723,6 +1825,34 @@ def step_gate(patient: Dict[str, Any], res: Dict[str, Any]) -> Optional[Dict[str
         return {"status": "wait", "key": "wait4", "items": gene_tests, "source": "ESID2012"}
     return ({"status": "done", "key": "done4", "items": [], "source": "ACMG2015"} if gf["outcome"] == "confirmed"
             else {"status": "check", "key": "check4", "items": [], "source": "ACMG2015"})
+
+
+def timeline_entry(patient: Dict[str, Any], res: Dict[str, Any]) -> Dict[str, Any]:
+    main = [s for s in res["suspected"] if s["level"] != "weak"]
+    return {"step": patient["step"], "date": patient["step_date"], "urgency": res["urgency"],
+            "gate": (res.get("gate") or {}).get("status", ""),
+            "match": main[0]["name"] if main else "", "level": main[0]["level"] if main else "",
+            "flagged": [x["test"] for x in res.get("lab_results", []) if x["flag"]],
+            "pattern": (res.get("lymphocyte_pattern") or {}).get("pattern", ""),
+            "genetic": (res.get("genetic_followup") or {}).get("outcome", "")}
+
+
+def timeline_rows(patient: Dict[str, Any], r: Dict[str, Any], T: "Translator") -> List[Tuple[str, str]]:
+    """The case so far, by date: each step's verdict and every logged treatment."""
+    rows = []
+    for t in r.get("timeline") or []:
+        bits = [f"{T('Step')} {t['step']}, {T(STEPS[t['step']])}", T(t["urgency"].upper())]
+        if t["gate"]:
+            bits.append(T(GATE_STATUS[t["gate"]]))
+        if t["match"]:
+            bits.append(f"{T(LEVEL_LABEL[t['level']])}: {T(t['match'])}")
+        if t["flagged"]:
+            bits.append(f"{T('outside the range')}: {', '.join(T(LAB_LABEL.get(x, x)) for x in t['flagged'])}")
+        if t["pattern"]:
+            bits.append(t["pattern"])
+        rows.append((t["date"], 0, " · ".join(bits)))
+    rows += [(t["date"], 1, treatment_text(t, T)) for t in patient.get("treatments", [])]
+    return [(d, text) for d, _, text in sorted(rows)]
 
 
 def run(patient_path: Path, labs_path: Optional[Path], vcf_path: Optional[Path], outdir: Path, argv: List[str],
@@ -1745,10 +1875,15 @@ def run(patient_path: Path, labs_path: Optional[Path], vcf_path: Optional[Path],
         res["genetic_followup"] = genetic_followup(patient, res["suspected"], variants)
     res["gate"] = step_gate(patient, res)
     res["changes"], res["previous_step"] = None, None
+    prev: Dict[str, Any] = {}
     if previous_path:
         prev = json.loads(previous_path.read_text(encoding="utf-8"))
         res["changes"] = changes_since(prev, res)
         res["previous_step"] = (prev.get("patient") or {}).get("step")
+    res["timeline"] = None
+    if patient.get("step"):  # earlier steps from the previous result; a redone step replaces its later ones
+        before = [t for t in (prev.get("timeline") or []) if t["step"] < patient["step"]]
+        res["timeline"] = before + [timeline_entry(patient, res)]
     outdir.mkdir(parents=True, exist_ok=True)
     inputs = [p for p in (patient_path, labs_path, vcf_path, result_path, previous_path) if p]
     write_outputs(outdir, patient, res, panel, candidates, inputs, argv, warnings, langs)

@@ -24,6 +24,11 @@ DECISION_COLS = ["decision (accept / change / unsure)", "proposed value", "comme
 
 # Rules that live in code rather than in data files. Kept in step with iei_navigator.py by test_review_pack.
 CODE_RULES = [
+    ('ig_masked', 'Treatment log', "Immunoglobulin replacement started on or before the date of the step with an IgG result: note that the IgG mostly shows the infusion; at step 2 the gate is 'check first' (find a pre-infusion sample)", 'IVIG date <= step date', 'AAAAI_IVIG'),
+    ('ig_no_baseline', 'Treatment log', 'Immunoglobulin replacement logged, step 2 or later and no IgG: ask for the pre-infusion result', '-', 'AAAAI_IVIG'),
+    ('transfusion_t_cell', 'Treatment log', 'Blood transfusion logged for a child with a SCID/CID match (possible or closest) or T-cell evidence: tell the immunologist, check irradiation, irradiated components only until excluded', '-', 'BSH2020;MSD_SCID'),
+    ('care_logged', 'Treatment log', 'Interim-care measures show the matching treatment log entries (data/treatments.csv, care_ids)', '-', 'HEURISTIC'),
+    ('timeline', 'Case timeline', 'Each step adds its date, urgency, gate, closest match, results outside the range, lymphocyte pattern; treatments are listed by date; a redone step drops the later steps', '-', 'HEURISTIC'),
     ('gate_refer', 'Step gate', 'Any step before 4 with urgency URGENT: refer now, do not wait for the next step', 'urgent', 'PAI2014;ESID2012'),
     ('gate_wait1', 'Step gate', 'Step 1 always ends waiting for the first-line results', '-', 'ESID2012'),
     ('gate_step2', 'Step gate', 'Step 2: no lymphocyte count and no IgG: wait; a closest match: go to immune tests; low IgG with protein loss or medicines, or HIV infection: check the secondary cause first; any result outside the range or a possible match: go; otherwise immune tests not needed now', 'see rule', 'ESID2012;PATEL2019'),

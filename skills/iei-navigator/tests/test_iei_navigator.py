@@ -219,6 +219,55 @@ class TestDemoCases(unittest.TestCase):
         (d / "plain.yaml").write_text("age_months: 30\n", encoding="utf-8")
         self.assertIsNone(nav.run(d / "plain.yaml", None, None, d / "plain", [])["gate"])  # one-page mode: no gate
 
+    def test_treatment_log_is_checked_and_dated(self):
+        d = Path(tempfile.mkdtemp())
+        def case(name, body, labs=""):
+            (d / f"{name}.yaml").write_text(body, encoding="utf-8")
+            lp = None
+            if labs:
+                lp = d / f"{name}.csv"
+                lp.write_text("test,value,unit\n" + labs, encoding="utf-8")
+            return nav.run(d / f"{name}.yaml", lp, None, d / name, [])
+        for bad in ("  - aspirin 2026-01-01", "  - immunoglobulin 01/02/2026", "  - immunoglobulin 2999-01-01",
+                    "  - immunoglobulin 2026-01-01 doubled"):
+            (d / "bad.yaml").write_text("age_months: 30\ntreatments:\n" + bad + "\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                nav.load_patient(d / "bad.yaml")
+        ab = "age_months: 30\nstep: 2\nstep_date: 2026-03-10\nfeatures:\n  - recurrent_otitis\ntreatments:\n"
+        after = case("after", ab + "  - immunoglobulin 2026-03-01 started\n", "IgG,8,g/L\n")
+        self.assertEqual(after["gate"]["key"], "check2_ig")  # a normal IgG after IVIG says nothing
+        self.assertIn(nav.IG_AFTER_INFUSION, [n["note"] for n in after["notes"]])
+        before = case("before", ab + "  - immunoglobulin 2026-03-11 started\n", "IgG,8,g/L\n")
+        self.assertNotIn(nav.IG_AFTER_INFUSION, [n["note"] for n in before["notes"]])  # IgG taken the day before
+        none = case("none", ab + "  - immunoglobulin 2026-03-01 started\n")
+        self.assertIn(nav.IG_NO_BASELINE, [n["note"] for n in none["notes"]])
+        scid = case("scid", "age_months: 4\nstep: 2\nstep_date: 2026-03-10\nfeatures:\n  - failure_to_thrive\n"
+                    "  - persistent_thrush\ntreatments:\n  - transfusion 2026-03-02 given\n", "ALC,0.8,10^9/L\n")
+        self.assertIn(nav.TRANSFUSION_T_CELL, [n["note"] for n in scid["notes"]])
+        blood = next(c for c in scid["interim_care"] if c["id"] == "scid_blood")
+        self.assertEqual(blood["logged"][0]["treatment"], "transfusion")
+        md = (d / "scid" / "report.md").read_text()
+        self.assertIn("[In the treatment log: Given: Blood transfusion (red cells or platelets) 2026-03-02]", md)
+        self.assertIn("| 2026-03-02 | Given: Blood transfusion (red cells or platelets) |", md)
+        plain = case("plain", "age_months: 30\nfeatures:\n  - recurrent_otitis\n")
+        self.assertIsNone(plain["timeline"])
+        self.assertEqual(plain["patient"]["treatments"], [])
+
+    def test_timeline_keeps_earlier_steps_and_redoes_later_ones(self):
+        d = Path(tempfile.mkdtemp())
+        scid = [4, "failure_to_thrive", "persistent_thrush", "chronic_diarrhoea"]
+        self._step(d, "t1", 1, scid)
+        self._step(d, "t2", 2, scid, "ALC,0.8,10^9/L\n", prev="t1")
+        r3 = self._step(d, "t3", 3, scid, "ALC,0.8,10^9/L\nCD3,30,cells/uL\nCD19,10,cells/uL\nNK,700,cells/uL\n", prev="t2")
+        self.assertEqual([t["step"] for t in r3["timeline"]], [1, 2, 3])
+        self.assertEqual(r3["timeline"][1]["flagged"], ["ALC"])
+        self.assertEqual(r3["timeline"][2]["pattern"], "T−B−NK+")
+        redo = self._step(d, "t2b", 2, scid, "ALC,0.9,10^9/L\n", prev="t3")  # step 2 edited after step 3
+        self.assertEqual([t["step"] for t in redo["timeline"]], [1, 2])
+        letter = (d / "t3" / "referral_letter.html").read_text()
+        self.assertIn("Case timeline", letter)
+        self.assertIn("Step 3, Immune tests", letter)
+
     def test_changes_since_the_previous_step_are_listed(self):
         d = Path(tempfile.mkdtemp())
         scid = [4, "failure_to_thrive", "persistent_thrush", "chronic_diarrhoea"]

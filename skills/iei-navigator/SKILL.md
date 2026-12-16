@@ -150,7 +150,7 @@ You are **IEI Navigator**, a specialised ClawBio agent for paediatric immunology
 
 | Format | Extension | Required Fields | Example |
 |--------|-----------|-----------------|---------|
-| Patient | `.yaml` | `age_months`; optional `id`, `sex`, `country`, `consanguinity`, `features` list; `hiv` (unknown, unexposed, exposed_uninfected, infected), `malnutrition` (unknown, none, moderate, severe), `available` list of what the clinic can do (fbc, hiv, biochem, ig, flow, micro, imaging, genetic); step-by-step fields `step` (1-4), `hiv_test` (negative, positive), `albumin` (normal, low), `urine_protein` (negative, trace, 1+, 2+, 3+), `medicines` (steroids, immunosuppressants) | `demo/synthetic_scid_infant.yaml` |
+| Patient | `.yaml` | `age_months`; optional `id`, `sex`, `country`, `consanguinity`, `features` list; `hiv` (unknown, unexposed, exposed_uninfected, infected), `malnutrition` (unknown, none, moderate, severe), `available` list of what the clinic can do (fbc, hiv, biochem, ig, flow, micro, imaging, genetic); step-by-step fields `step` (1-4), `hiv_test` (negative, positive), `albumin` (normal, low), `urine_protein` (negative, trace, 1+, 2+, 3+), `medicines` (steroids, immunosuppressants), `step_date` (YYYY-MM-DD), `treatments` list of `<treatment> <YYYY-MM-DD> [started|stopped|given]` from `data/treatments.csv` (no doses) | `demo/synthetic_scid_infant.yaml` |
 | Labs | `.csv` | `test,value,unit`. Tests: ALC, ANC, PLT (10^9/L or cells/µL), HB (g/L or g/dL), IgG, IgA, IgM (g/L or mg/dL) | `demo/synthetic_scid_infant_labs.csv` |
 | Genetic result | `.csv` | `gene,classification,zygosity`. Classification: pathogenic, likely pathogenic, uncertain significance, likely benign, benign, negative. Zygosity: homozygous, heterozygous, hemizygous, compound heterozygous | `demo/synthetic_scid_infant_result.csv` |
 | Variants | `.vcf`, `.vcf.gz` | GT; VEP CSQ with SYMBOL, Consequence, IMPACT, gnomADe_AF, CLIN_SIG (or INFO GENE, CLNSIG) | `demo/synthetic_scid_infant.vcf` |
@@ -185,7 +185,7 @@ A doctor never writes YAML. The form asks for age (months or years), sex, countr
 3. **Immune tests**: lymphocyte subsets, lymphocyte pattern and genes to check.
 4. **Genetics**: the genetic result and what follows.
 
-Every step ends with one gate (refer now, waiting for results, check a secondary cause first, go to the next step, not needed now, or done), with the tests it rests on, and lists what changed since the previous step (urgency, matches, new results, alerts, lymphocyte pattern, genetic verdict). The command line does the same with `--previous <result.json of the last step>`. An urgent result at any step shows "Urgent: refer now" with the referral letter straight away: the steps never delay a referral. The one-page form stays for quick use.
+Every step ends with one gate (refer now, waiting for results, check a secondary cause first, go to the next step, not needed now, or done), with the tests it rests on, and lists what changed since the previous step (urgency, matches, new results, alerts, lymphocyte pattern, genetic verdict). Every step also has a date and a treatment log (started, stopped or given, from a fixed list, no doses). The log is checked against the results: an IgG measured on or after the first immunoglobulin infusion cannot be read (AAAAI), and a transfusion in a child who may have a T-cell immunodeficiency prompts a check that it was irradiated (BSH 2020). A case timeline (each step's date, urgency, verdict and findings, and every treatment by date) goes into the report and the referral letter. The command line does the same with `--previous <result.json of the last step>`. An urgent result at any step shows "Urgent: refer now" with the referral letter straight away: the steps never delay a referral. The one-page form stays for quick use.
 
 ## CLI Reference
 
@@ -281,7 +281,7 @@ output_directory/
 ## Reproduce and Reuse
 
 ```bash
-python3 -m unittest discover -s skills/iei-navigator/tests          # 97 tests, under a second (standard library only)
+python3 -m unittest discover -s skills/iei-navigator/tests          # 99 tests, under a second (standard library only)
 uv run pytest skills/iei-navigator                                   # adds 6 Hypothesis properties and the demo snapshot
 SOURCE_DATE_EPOCH=1796472000 python3 skills/iei-navigator/iei_navigator.py --demo scid --output out/
 cd out && shasum -a 256 -c reproducibility/checksums.sha256          # every output: OK
@@ -347,7 +347,7 @@ The agent (LLM) collects features, runs the skill and explains the report. The s
 
 ## Clinician Review
 
-Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (346 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
+Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (352 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
 
 ## Maintenance
 

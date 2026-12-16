@@ -2,7 +2,7 @@
   "skill": "iei-navigator",
   "version": "0.1.0",
   "date": "2026-12-05",
-  "data_sha256": "40eceb31275b871f96d8cd90578e20754f25583ce10a4a9fc1c339db482ef37b",
+  "data_sha256": "edd2f6c1ee99db8e12d69a1d5e51dae2f40781e548a258c2973271383d95a5b9",
   "patient": {
     "id": "SYNTH-SCID-01",
     "age_months": 5.0,
@@ -23,7 +23,9 @@
     "hiv_test": "unknown",
     "albumin": "unknown",
     "urine_protein": "unknown",
-    "medicines": []
+    "medicines": [],
+    "step_date": "2026-12-05",
+    "treatments": []
   },
   "urgency": "urgent",
   "warning_signs": 2,
@@ -314,63 +316,80 @@
       "care": "Before giving immunoglobulin or a blood transfusion, take blood for immunoglobulins, vaccine antibodies and lymphocyte tests: both treatments make these results hard to read for weeks to months.",
       "category": "scid_cid;syndromic_cid;antibody;phagocyte;msmd;innate;complement",
       "source": "AAAAI_IVIG",
-      "evidence": "practice principle"
+      "evidence": "practice principle",
+      "logged": []
     },
     {
       "id": "general_infections",
       "care": "Treat infections early: take cultures first, start antibiotics promptly, and expect to need longer courses than usual.",
       "category": "scid_cid;syndromic_cid;antibody;phagocyte;msmd;innate;complement",
       "source": "IEI_INFECTIONS_2025",
-      "evidence": "review"
+      "evidence": "review",
+      "logged": []
     },
     {
       "id": "general_family",
       "care": "Offer genetic counselling and check brothers and sisters, who may have the same condition before any symptoms.",
       "category": "all",
       "source": "HEURISTIC",
-      "evidence": "heuristic"
+      "evidence": "heuristic",
+      "logged": []
     },
     {
       "id": "scid_isolation",
       "care": "Protect from infection while tests are pending: a single room or care at home, strict hand hygiene, no contact with sick people.",
       "category": "scid_cid",
       "source": "SCID_SUPPORT",
-      "evidence": "review"
+      "evidence": "review",
+      "logged": []
     },
     {
       "id": "scid_pjp_ig",
       "care": "Start Pneumocystis prophylaxis (co-trimoxazole) and immunoglobulin replacement, after the samples above are taken.",
       "category": "scid_cid",
       "source": "SCID_SUPPORT",
-      "evidence": "review"
+      "evidence": "review",
+      "logged": []
     },
     {
       "id": "scid_antifungal",
       "care": "Many centres add antifungal prophylaxis (fluconazole).",
       "category": "scid_cid",
       "source": "SCID_SUPPORT",
-      "evidence": "review"
+      "evidence": "review",
+      "logged": []
     },
     {
       "id": "scid_bcg",
       "care": "BCG was given: discuss early treatment with two or more anti-mycobacterial drugs with the specialist, even if the child has no symptoms.",
       "category": "scid_cid",
       "source": "BCG_SCID_2022;IEI_INFECTIONS_2025",
-      "evidence": "case series"
+      "evidence": "case series",
+      "logged": []
     },
     {
       "id": "scid_cmv",
       "care": "Check the mother's CMV status. If it is positive or unknown, specialists advise formula feeds instead of breast milk until the child is assessed.",
       "category": "scid_cid",
       "source": "IEI_INFECTIONS_2025;IDUK_SCID",
-      "evidence": "review"
+      "evidence": "review",
+      "logged": []
+    },
+    {
+      "id": "scid_blood",
+      "care": "If a blood transfusion is needed, give only irradiated cellular blood components until a T-cell immunodeficiency is excluded.",
+      "category": "scid_cid",
+      "source": "BSH2020",
+      "evidence": "guideline",
+      "logged": []
     },
     {
       "id": "scid_hla",
       "care": "Ask the transplant centre about HLA typing of the child and family early, so a donor can be found quickly.",
       "category": "scid_cid",
       "source": "HEURISTIC",
-      "evidence": "heuristic"
+      "evidence": "heuristic",
+      "logged": []
     }
   ],
   "lab_results": [
@@ -610,6 +629,7 @@
   "gate": null,
   "changes": null,
   "previous_step": null,
+  "timeline": null,
   "gene_panel": [
     "IL2RG",
     "JAK3",
@@ -752,7 +772,7 @@
     "ACMG2015": "Richards S et al. Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. Genet Med 2015;17(5):405-424. https://pubmed.ncbi.nlm.nih.gov/25741868/",
     "AUTOMAP2021": "Quinodoz M et al. AutoMap is a high performance homozygosity mapping tool using next-generation sequencing data. Nat Commun 2021;12:518. https://pmc.ncbi.nlm.nih.gov/articles/PMC7822856/ ; code https://github.com/mquinodo/AutoMap",
     "BCG_SCID_2022": "BCG disease in SCID: three decades of experience in a pediatric transplant center. J Clin Immunol 2022. https://pmc.ncbi.nlm.nih.gov/articles/PMC8821078/",
-    "BSH2020": "Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015",
+    "BSH2020": "Foukaneli T, Kerr P, Bolton-Maggs PHB, et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020;191(5):704-724. https://doi.org/10.1111/bjh.17015",
     "CDC_ROTA2010": "MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm",
     "CDC_T81": "CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
     "DVORAK2023": "Dvorak CC et al. The diagnosis of severe combined immunodeficiency: implementation of the PIDTC 2022 Definitions. J Allergy Clin Immunol 2023;151(2):547-555.e5. doi:10.1016/j.jaci.2022.10.021. https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/",

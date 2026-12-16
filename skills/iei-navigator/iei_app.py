@@ -106,7 +106,7 @@ button,.btn{font:inherit;font-weight:700;background:var(--accent);color:#fff;bor
 nav.steps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}nav.steps .st{flex:1;min-width:150px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none}
 nav.steps .st.done{border-color:#2e7d32}nav.steps .st.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .summary{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:14px}
-.casebar{padding:12px 20px 4px;background:var(--paper)}.verdict{font-size:14px;max-width:560px}.verdict.go b{color:#2e7d32}.verdict.check b{color:#e65100}.verdict.wait b{color:#1565c0}.verdict.stop b,.verdict.done b{color:#607d8b}.casebar nav.steps{margin-bottom:10px}.btn.ghost.dark{color:var(--ink);border-color:#B9B2A4}
+.casebar{padding:12px 20px 4px;background:var(--paper)}.stepdate{max-width:280px;margin:0 0 12px}.verdict{font-size:14px;max-width:560px}.verdict.go b{color:#2e7d32}.verdict.check b{color:#e65100}.verdict.wait b{color:#1565c0}.verdict.stop b,.verdict.done b{color:#607d8b}.casebar nav.steps{margin-bottom:10px}.btn.ghost.dark{color:var(--ink);border-color:#B9B2A4}
 table.cases{border-collapse:collapse;width:100%}table.cases td,table.cases th{text-align:left;padding:8px;border-bottom:1px solid #EEE8DC}
 body.report{height:100vh;display:flex;flex-direction:column}body.report iframe{flex:1;width:100%;border:0;background:#fff}
 """
@@ -187,8 +187,8 @@ HIV_OPTS = {"unknown": "Not known", "unexposed": "Not exposed (mother HIV-negati
 NUT_OPTS = {"unknown": "Not assessed", "none": "No malnutrition", "moderate": "Moderate acute malnutrition",
             "severe": "Severe acute malnutrition"}
 FIRST_LABS = ["ALC", "ANC", "PLT", "HB", "IgG", "IgA", "IgM"]  # ESID step 1: blood count and immunoglobulins
-STEP_SECTIONS = {1: ["child", "signs", "medicines", "available"], 2: ["first_results"],
-                 3: ["immune_tests"], 4: ["genetic", "vcf"]}
+STEP_SECTIONS = {1: ["child", "signs", "medicines", "available", "treatment"], 2: ["first_results", "treatment"],
+                 3: ["immune_tests", "treatment"], 4: ["genetic", "vcf", "treatment"]}
 CODE_RE = re.compile(r"[A-Za-z0-9_-]{1,40}")
 
 
@@ -214,6 +214,9 @@ def hidden_inputs(v: Dict[str, object], sections: List[str]) -> str:
     if "genetic" not in sections:
         for g, c, z in v.get("genetic", []):  # type: ignore[union-attr]
             out += [("gene", g), ("classification", c), ("zygosity", z)]
+    if "treatment" not in sections:
+        for t, d, st in v.get("treatments", []):  # type: ignore[union-attr]
+            out += [("treatment", t), ("treatment_date", d), ("treatment_status", st)]
     return "".join(f"<input type='hidden' name='{e(k)}' value='{e(val)}'>" for k, val in out)
 
 
@@ -288,6 +291,17 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "", step:
         f"<select name='classification' aria-label='Classification {i}'>{opt(CLASS_OPTIONS, c)}</select>"
         f"<select name='zygosity' aria-label='Zygosity {i}'>{opt(ZYG_OPTIONS, z)}</select></div>"
         for i, (g, c, z) in enumerate(gres, 1))
+    tlist = {k: r["label"] for k, r in nav.treatments().items()}
+    today = datetime.now().strftime("%Y-%m-%d")
+    trows: List[Tuple[str, str, str]] = list(v.get("treatments", []))  # type: ignore[arg-type]
+    trows += [("", "", "started")] * 2
+    treat_rows = "".join(
+        f"<div class='labrow' style='grid-template-columns:minmax(200px,1fr) 160px 130px'>"
+        f"<select name='treatment' aria-label='Treatment {i}'>{optl({'': '', **tlist}, t)}</select>"
+        f"<input type='date' name='treatment_date' value='{e(d)}' max='{today}' aria-label='Date {i}'>"
+        f"<select name='treatment_status' aria-label='Status {i}'>{optl(nav.TREATMENT_STATUS, st or 'started')}</select></div>"
+        for i, (t, d, st) in enumerate(trows, 1))
+    step_dates: Dict[str, str] = v.get("step_dates", {})  # type: ignore[assignment]
     all_codes = [c for c, _, _ in LAB_FIELDS]
     code_attr = " readonly" if step is not None and v.get("id") else ""
     sections = {
@@ -318,6 +332,8 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "", step:
         "labs_all": f"""<fieldset><legend>Blood results (leave blank if not done)</legend>{lab_rows(all_codes)}
 <p class='note'>Choose the unit your lab printed; the tool converts. Every result is compared with the range for the child’s age in the report.</p></fieldset>""",
         "available": f"""<fieldset><legend>Tests this clinic can do (optional)</legend><p class='note'>Tick what you can do here. The test lists then mark each test as done here or sent to a reference lab. Leave all blank to skip.</p><div class='avail'>{checks('available', nav.RESOURCES, set(v.get('available', [])))}</div></fieldset>""",
+        "treatment": f"""<fieldset><legend>Treatment started, stopped or given (optional)</legend>{treat_rows}
+<p class='note'>The log goes into the timeline and the referral letter, and is checked against the results (for example an IgG measured after immunoglobulin replacement). No doses. To remove an entry, choose the empty treatment.</p></fieldset>""",
         "genetic": f"""<fieldset><legend>Genetic result, once it is back (optional)</legend>{gene_rows}
 <p class='note'>Copy the gene, classification and zygosity from the lab report. Two heterozygous variants in one gene:
 use two rows. A negative test: choose “negative” and leave the gene blank.</p></fieldset>""",
@@ -329,7 +345,7 @@ use two rows. A negative test: choose “negative” and leave the gene blank.</
     demos = "".join(f"<a class='btn ghost{' on' if v.get('demo') == d and step is None else ''}' href='/?demo={d}'>{e(t)}</a>"
                     for d, t in DEMO_LABELS.items())
     if step is None:
-        order = ["child", "signs", "labs_all", "medicines", "available", "genetic", "vcf"]
+        order = ["child", "signs", "labs_all", "medicines", "treatment", "available", "genetic", "vcf"]
         shown = "".join(sections[k] for k in order)
         top, action, extra, button = "", "/triage", "", "Get triage report"
     else:
@@ -337,7 +353,9 @@ use two rows. A negative test: choose “negative” and leave the gene blank.</
         shown = "".join(sections[k] for k in names)
         top = step_bar(str(v.get("id", "")), step, visits or []) + case_summary(v, step)
         action, button = "/case", f"Save step {step} and see the report"
-        extra = f"<input type='hidden' name='case_step' value='{step}'>" + hidden_inputs(v, names)
+        extra = (f"<input type='hidden' name='case_step' value='{step}'>" + hidden_inputs(v, names)
+                 + f"<label class='f stepdate'>Date of this step (visit or results)<input type='date' name='step_date' "
+                 f"value='{e(step_dates.get(str(step), today))}' max='{today}' required></label>")
     body = f"""
 <header><h1>IEI Navigator</h1><small>Triage for suspected inborn errors of immunity in children · runs on this computer only</small>
 <div class='demos' style='margin-left:auto'><a class='btn ghost{' on' if step else ''}' href='/cases'>Step-by-step cases</a><small>Synthetic demo patients:</small>{demos}<a class='btn ghost' href='/'>Blank form</a></div></header>
@@ -449,6 +467,15 @@ def write_inputs(fields: Dict[str, List[str]], folder: Path) -> Tuple[Path, Opti
         lines.append(f"medicines: [{', '.join(meds)}]")
     if get("case_step") in ("1", "2", "3", "4"):
         lines.append(f"step: {get('case_step')}")
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", get("step_date")):
+            lines.append(f"step_date: {get('step_date')}")
+    known_t = nav.treatments()
+    logged = [(t, d, st) for t, d, st in zip(fields.get("treatment", []), fields.get("treatment_date", []),
+                                             fields.get("treatment_status", []))
+              if t in known_t and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.strip()) and st in nav.TREATMENT_STATUS]
+    if logged:
+        lines.append("treatments:")
+        lines += [f"  - {t} {d.strip()} {st}" for t, d, st in logged]
     avail_sel = [a for a in fields.get("available", []) if a in nav.RESOURCES]
     if avail_sel:
         lines.append(f"available: [{', '.join(avail_sel)}]")
@@ -481,7 +508,9 @@ def values_from_fields(fields: Dict[str, List[str]]) -> Dict[str, object]:
     v: Dict[str, object] = {k: get(k) for k in ("id", "age", "age_unit", "sex", "country", "consanguinity", "hiv",
                                                 "malnutrition", "hiv_test", "albumin", "urine_protein")}
     v.update({"features": fields.get("feature", []), "available": fields.get("available", []),
-              "medicines": fields.get("medicines", []), "labs": labs, "genetic": gen})
+              "medicines": fields.get("medicines", []), "labs": labs, "genetic": gen,
+              "treatments": [(t, d.strip(), st) for t, d, st in zip(fields.get("treatment", []), fields.get("treatment_date", []),
+                                                                    fields.get("treatment_status", [])) if t.strip()]})
     return v
 
 
@@ -499,6 +528,7 @@ def load_case(runs: Path, case_id: str) -> Optional[Dict[str, object]]:
     c = json.loads(p.read_text(encoding="utf-8"))
     c["values"]["labs"] = {k: tuple(x) for k, x in c["values"].get("labs", {}).items()}
     c["values"]["genetic"] = [tuple(x) for x in c["values"].get("genetic", [])]
+    c["values"]["treatments"] = [tuple(x) for x in c["values"].get("treatments", [])]
     return c
 
 
@@ -620,6 +650,10 @@ class Handler(BaseHTTPRequestHandler):
                 step = int((fields.get("case_step") or ["1"])[0])
                 if step not in nav.STEPS:
                     raise ValueError("unknown step")
+                old_case = load_case(self.runs, str(values["id"])) or {}
+                dates = dict((old_case.get("values") or {}).get("step_dates", {}))  # type: ignore[union-attr]
+                dates[str(step)] = (fields.get("step_date") or [""])[0].strip()
+                values["step_dates"] = dates
             except ValueError as exc:
                 return self.send(cases_page(self.runs, f"Could not save the case: {exc}"), code=400)
         folder.mkdir(parents=True, exist_ok=True)
