@@ -67,7 +67,7 @@ DEMO_LABELS = {"scid": "Infant with SCID picture", "msmd": "Child with BCG disea
 
 STYLE = """
 :root{--ink:#10223A;--paper:#F7F5F0;--soft:#4A5568;--accent:#C2410C;--line:#D9D3C7;--card:#FFFDF8}
-*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--paper);color:var(--ink)}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--paper);color:var(--ink)}
 header{background:var(--ink);color:var(--paper);padding:18px 28px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 header h1{font-size:22px;margin:0}header small{color:#BFD0E0}
 main{max-width:1040px;margin:0 auto;padding:24px 20px 80px}
@@ -76,6 +76,11 @@ legend{font-weight:700;font-size:18px;padding:0 6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 18px}
 label.f{display:flex;flex-direction:column;font-size:14px;color:var(--soft);gap:4px}
 input[type=text],input[type=number],select{font:inherit;padding:8px 10px;border:1px solid #B9B2A4;border-radius:8px;background:#fff;color:var(--ink)}
+details.grp{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 20px;margin:0 0 14px}
+details.grp summary{font-weight:700;font-size:17px;padding:14px 0;cursor:pointer}details.grp[open] summary{border-bottom:1px solid #EEE8DC}
+.cnt{color:var(--accent);font-weight:600;font-size:15px}
+.find{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.find input{flex:1;min-width:240px}
+.mini{background:transparent;color:var(--ink);border:1px solid #B9B2A4;padding:8px 14px;font-weight:600}
 .sign{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid #EEE8DC}
 .sign input{margin-top:4px;width:18px;height:18px;flex:none}.sign:last-child{border-bottom:none}
 .ws{font-size:12px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 5px;margin-left:6px;white-space:nowrap}
@@ -89,6 +94,40 @@ button,.btn{font:inherit;font-weight:700;background:var(--accent);color:#fff;bor
 .err{background:#FDECEA;border-left:4px solid #C62828;padding:10px 14px;border-radius:6px;margin-bottom:20px}
 body.report{height:100vh;display:flex;flex-direction:column}body.report iframe{flex:1;width:100%;border:0;background:#fff}
 """
+
+
+# Runs in the page, offline: ticked counts per group, a search that filters signs, and open or close all groups.
+SIGN_SCRIPT = """<script>
+(function () {
+  var groups = Array.prototype.slice.call(document.querySelectorAll('details.grp'));
+  var search = document.getElementById('signsearch'), none = document.getElementById('nomatch');
+  var openAll = document.getElementById('openall');
+  function count(g) {
+    var n = g.querySelectorAll('input[type=checkbox]:checked').length;
+    g.querySelector('.cnt').textContent = n ? '(' + n + ' ticked)' : '';
+  }
+  groups.forEach(function (g) { g.addEventListener('change', function () { count(g); }); });
+  search.addEventListener('input', function () {
+    var q = search.value.trim().toLowerCase(), any = false;
+    groups.forEach(function (g) {
+      var shown = 0;
+      g.querySelectorAll('label.sign').forEach(function (l) {
+        var hit = !q || l.textContent.toLowerCase().indexOf(q) !== -1;
+        l.hidden = !hit; if (hit) { shown++; }
+      });
+      g.hidden = q !== '' && shown === 0;
+      if (q) { g.open = shown > 0; }
+      any = any || shown > 0;
+    });
+    none.hidden = !q || any;
+  });
+  openAll.addEventListener('click', function () {
+    var open = openAll.textContent.indexOf('Open') === 0;
+    groups.forEach(function (g) { g.open = open; });
+    openAll.textContent = open ? 'Close all groups' : 'Open all groups';
+  });
+})();
+</script>"""
 
 
 def page(title: str, body: str, head_extra: str = "") -> bytes:
@@ -141,7 +180,10 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
             f"<label class='sign'><input type='checkbox' name='feature' value='{e(i)}'{' checked' if i in ticked else ''}>"
             f"<span>{e(feats[i]['label'])}{'<span class=ws>Warning sign</span>' if feats[i]['warning_sign'] == 'yes' else ''}"
             f"</span></label>" for i in ids)
-        groups_html += f"<fieldset><legend>{e(title)}</legend>{rows}</fieldset>"
+        n = sum(i in ticked for i in ids)
+        # A group with ticked signs opens by itself, so a loaded demo shows its signs straight away.
+        groups_html += (f"<details class='grp'{' open' if n else ''}><summary>{e(title)} "
+                        f"<span class='cnt'>{f'({n} ticked)' if n else ''}</span></summary>{rows}</details>")
     lab_rows = "".join(
         f"<div class='labrow'><span>{e(label)}</span>"
         f"<input type='number' step='any' min='0' name='lab_{code}' value='{e(labs.get(code, ('', ''))[0])}' "
@@ -175,8 +217,10 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
 <label class='f'>Country<input type='text' name='country' value='{e(str(v.get('country', '')))}'></label>
 <label class='f'>Parents related (consanguinity)<select name='consanguinity'>{opt(['unknown', 'yes', 'no'], v.get('consanguinity', 'unknown'))}</select></label>
 </div></fieldset>
-<p class='note'>Tick every sign the child has or has had. Leave the rest blank.</p>
-<div class='cols'><div>{groups_html.split('</fieldset>', 1)[0]}</fieldset></div><div>{groups_html.split('</fieldset>', 1)[1]}</div></div>
+<p class='note'>Tick every sign the child has or has had. Leave the rest blank. Click a group to open it.</p>
+<div class='find'><input type='search' id='signsearch' placeholder='Find a sign, e.g. BCG, thrush, eczema' aria-label='Find a sign'>
+<button type='button' class='mini' id='openall'>Open all groups</button><span class='note' id='nomatch' hidden>No sign matches.</span></div>
+<div class='cols'><div>{groups_html.split('</details>', 1)[0]}</details></div><div>{groups_html.split('</details>', 1)[1]}</div></div>
 <fieldset><legend>Blood results (leave blank if not done)</legend>{lab_rows}
 <p class='note'>Choose the unit your lab printed; the tool converts. Immunoglobulins are compared with ranges for the child’s age.</p></fieldset>
 <fieldset><legend>Genetic result, once it is back (optional)</legend>{gene_rows}
@@ -186,7 +230,7 @@ use two rows. A negative test: choose “negative” and leave the gene blank.</
 <input type='file' name='vcf' accept='.vcf,.gz'> <span class='note'>VEP-annotated VCF. Read on this computer only.</span>{vcf_demo}</fieldset>
 <button type='submit'>Get triage report</button>
 </form></main>"""
-    return page("IEI Navigator", body)
+    return page("IEI Navigator", body + SIGN_SCRIPT)
 
 
 def result_page(run: str, res: Dict[str, object], lang: str) -> bytes:

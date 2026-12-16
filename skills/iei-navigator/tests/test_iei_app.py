@@ -108,3 +108,16 @@ class TestForm(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSignGroups(unittest.TestCase):
+    def test_groups_with_ticked_signs_open_with_a_count_and_the_rest_stay_closed(self):
+        page = app.form_page(app.demo_values("scid")).decode("utf-8")
+        self.assertIn("<details class='grp' open><summary>Infections <span class='cnt'>(2 ticked)</span>", page)
+        self.assertIn("<details class='grp'><summary>Birth, skin, hair and body <span class='cnt'></span>", page)
+        self.assertIn("id='signsearch'", page)
+        self.assertEqual(page.count("<details class='grp'"), len(app.GROUPS))
+
+    def test_blank_form_has_every_group_closed(self):
+        page = app.form_page().decode("utf-8")
+        self.assertNotIn("<details class='grp' open>", page)
