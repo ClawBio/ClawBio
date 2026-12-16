@@ -2,4 +2,5 @@ test,value,unit
 ALC,5.2,10^9/L
 ANC,3.0,10^9/L
 PLT,280,10^9/L
+HB,112,g/L
 IgG,8.0,g/L
