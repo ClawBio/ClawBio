@@ -68,13 +68,57 @@ class TestDemoCases(unittest.TestCase):
     def test_every_lab_value_has_its_age_reference_in_the_report(self):
         out, r = run_demo("scid")
         rows = {x["test"]: x for x in r["lab_results"]}
-        self.assertEqual(list(rows), ["ALC", "ANC", "PLT", "HB", "IgG", "IgA", "IgM"])
+        self.assertEqual(list(rows), ["ALC", "ANC", "PLT", "HB", "IgG", "IgA", "IgM", "CD3", "CD4", "CD8", "CD19", "NK"])
         self.assertEqual((rows["ALC"]["low"], rows["ALC"]["high"], rows["ALC"]["flag"]), (3.9, 9.0, "below 10th centile"))
         self.assertEqual((rows["IgG"]["low"], rows["IgG"]["flag"], rows["IgG"]["source"]), (1.97, "low", "PIZA2026"))
         self.assertEqual(rows["HB"]["source"], "HLH2004")  # 5 months: WHO sets no cut-off under 6 months
         md = (out / "report.md").read_text()
         self.assertIn("## Blood results", md)
         self.assertIn("3.9–9.0 (10th–90th centile)", md)
+
+    def test_subsets_show_in_cells_per_microlitre_and_give_the_scid_pattern(self):
+        out, r = run_demo("scid")
+        rows = {x["test"]: x for x in r["lab_results"]}
+        self.assertEqual((rows["CD3"]["value"], rows["CD3"]["unit"], rows["CD3"]["low"]), (30, "cells/µL", 2500))
+        self.assertIn("cd3_typical_scid", [f["rule"] for f in r["lab_flags"]])
+        self.assertEqual(r["lymphocyte_pattern"]["pattern"], "T−B−NK+")
+        self.assertIn("RAG1", r["lymphocyte_pattern"]["genes"])
+        tests = [t["test"] for t in r["next_tests"]]
+        self.assertNotIn("Lymphocyte subsets by flow cytometry: CD3, CD4, CD8, CD19, CD16/56", tests)
+        self.assertNotIn("B-cell count (CD19)", tests)
+        self.assertIn("## Lymphocyte pattern", (out / "report.md").read_text())
+
+    def test_each_b_and_nk_combination_maps_to_its_iuis_genes(self):
+        p = {"age_months": 4, "sex": "male", "features": []}
+        cases = [(0.01, 0.01, "T−B−NK−", "ADA"), (0.01, 0.5, "T−B−NK+", "RAG1"),
+                 (1.0, 0.01, "T−B+NK−", "IL2RG"), (1.0, 0.5, "T−B+NK+", "IL7R")]
+        for b, nk, pattern, gene in cases:
+            labs = {"CD3": 0.02, "CD19": b, "NK": nk}
+            got = nav.lymphocyte_pattern(p, labs, [{"analyte": "CD3"}])
+            self.assertEqual(got["pattern"], pattern)
+            self.assertIn(gene, got["genes"])
+        self.assertIsNone(nav.lymphocyte_pattern(p, {"CD3": 0.02, "CD19": 0.01}, [{"analyte": "CD3"}]))  # NK not measured
+        self.assertIsNone(nav.lymphocyte_pattern(p, {"CD3": 3.0, "CD19": 0.01, "NK": 0.01}, []))  # T cells not low
+
+    def test_low_cd3_lifts_the_cap_of_a_normal_lymphocyte_count(self):
+        d = Path(tempfile.mkdtemp())
+        (d / "p.yaml").write_text("id: T\nage_months: 4\nfeatures:\n  - failure_to_thrive\n  - persistent_thrush\n"
+                                  "  - chronic_diarrhoea\n  - sibling_infant_death\n", encoding="utf-8")
+        (d / "l.csv").write_text("test,value,unit\nALC,4500,cells/uL\nCD3,40,cells/uL\n", encoding="utf-8")
+        r = nav.run(d / "p.yaml", d / "l.csv", None, d / "out", [])
+        self.assertEqual(r["urgency"], "urgent")
+        self.assertIn("Refer now to paediatric immunology", " ".join(a["alert"] for a in r["alerts"]))
+        self.assertEqual(r["suspected"][0]["category"], "scid_cid")
+
+    def test_referral_letter_leaves_sender_blank_and_lists_abnormal_results(self):
+        out, r = run_demo("scid")
+        html_ = (out / "referral_letter.html").read_text()
+        self.assertIn("Referral to paediatric immunology", html_)
+        self.assertIn("From (clinician, hospital, phone)", html_)
+        self.assertIn('<span class="blank"></span>', html_)
+        self.assertIn("CD3 T cells", html_)
+        self.assertNotIn("Platelets", html_)  # normal results are left out
+        self.assertIn("T−B−NK+", html_)
 
     def test_haemoglobin_reference_follows_who_2024_by_age_and_sex(self):
         cases = [(12, None, 105), (36, None, 110), (96, None, 115), (156, None, 120), (190, "female", 120), (190, "male", 130)]

@@ -21,6 +21,19 @@
 | IgG | 1.2 g/L **low** | 1.97–10.13 (2.5th–97.5th centile) | [PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584) |
 | IgA | 0.05 g/L | ≤ 0.91 (97.5th centile) | [PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584) |
 | IgM | 0.1 g/L **low** | 0.27–1.95 (2.5th–97.5th centile) | [PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584) |
+| CD3 T cells | 30 cells/µL **below 10th centile** | 2500–5600 (10th–90th centile) | [SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext) |
+| CD4 T cells | 20 cells/µL **below 10th centile** | 1800–4000 (10th–90th centile) | [SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext) |
+| CD8 T cells | 10 cells/µL **below 10th centile** | 590–1600 (10th–90th centile) | [SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext) |
+| CD19 B cells | 10 cells/µL **below 10th centile** | 430–3000 (10th–90th centile) | [SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext) |
+| NK cells (CD16/56) | 760 cells/µL | 170–830 (10th–90th centile) | [SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext) |
+
+## Lymphocyte pattern
+
+**T−B−NK+**: T cells and B cells low (below the 10th centile for age), NK cells present.
+
+Genes IUIS 2024 lists with this pattern: *RAG1, RAG2, DCLRE1C, PRKDC, NHEJ1, LIG4*; same B-cell pattern, NK cells not stated: *AK2, RAC2, NUDCD3* _([IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/))_
+
+*A guide for reading the gene panel, not a diagnosis: maternal T cells can raise the T-cell count, and leaky SCID and Omenn syndrome can have T cells.*
 
 ## Suspected categories
 
@@ -28,7 +41,7 @@
 
 | Category | Pattern match | Why |
 |---|---|---|
-| Severe or combined T- and B-cell immunodeficiency (SCID/CID) | closest match | Sibling or close relative died in infancy of infection or unexplained illness; Persistent thrush in mouth or fungal infection on skin; Chronic or persistent diarrhoea in infancy; Failure of an infant to gain weight or grow normally; Complication at or after BCG (regional lymphadenitis or disseminated BCG); Lymphocyte count below 3.0 x10^9/L under 2 years (below the 10th centile of healthy infants at every age band) (measured 0.85 10^9/L) |
+| Severe or combined T- and B-cell immunodeficiency (SCID/CID) | closest match | Sibling or close relative died in infancy of infection or unexplained illness; Persistent thrush in mouth or fungal infection on skin; Chronic or persistent diarrhoea in infancy; Failure of an infant to gain weight or grow normally; Complication at or after BCG (regional lymphadenitis or disseminated BCG); Lymphocyte count below 3.0 x10^9/L under 2 years (below the 10th centile of healthy infants at every age band) (measured 0.85 10^9/L); CD3 T cells below 0.05 x10^9/L, 50 cells/µL (PIDTC 2022 count for typical SCID, unless maternal T cells are present) (measured 0.03 10^9/L) |
 | Predominantly antibody deficiency | possible match | Chronic or persistent diarrhoea in infancy; IgG 1.2 g/L is below the 2.5th percentile for age (1.97 g/L); IgM 0.1 g/L is below the 2.5th percentile for age (0.27 g/L) |
 | Mendelian susceptibility to mycobacterial disease (MSMD) | possible match | Sibling or close relative died in infancy of infection or unexplained illness; Failure of an infant to gain weight or grow normally; Complication at or after BCG (regional lymphadenitis or disseminated BCG) |
 | Combined immunodeficiency with syndromic features | weak match | Persistent thrush in mouth or fungal infection on skin; Failure of an infant to gain weight or grow normally |
@@ -40,9 +53,7 @@
 |---|---|
 | $ | HIV test, to exclude acquired immunodeficiency |
 | $ | Repeat full blood count with differential |
-| $$ | Lymphocyte subsets by flow cytometry: CD3, CD4, CD8, CD19, CD16/56 |
 | $$ | Antibody response to vaccines already given (tetanus, pneumococcal) |
-| $$ | B-cell count (CD19) |
 | $$ | Culture or PCR of the lesion to identify BCG or other mycobacteria |
 | $$$ | Naive T cells (CD45RA) and T-cell proliferation to mitogens at a reference lab |
 | $$$ | TREC count (T-cell receptor excision circles), the newborn screening test for SCID, where available |
@@ -120,6 +131,7 @@ Genes from the IUIS 2024 tables, one panel per category:
 - **[BSH2020](https://doi.org/10.1111/bjh.17015)**: Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015
 - **[CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm)**: MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm
 - **[CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html)**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
+- **[DVORAK2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/)**: Dvorak CC et al. The diagnosis of severe combined immunodeficiency: implementation of the PIDTC 2022 Definitions. J Allergy Clin Immunol 2023;151(2):547-555.e5. doi:10.1016/j.jaci.2022.10.021. https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/
 - **[HAGUE1994](https://adc.bmj.com/content/70/4/260)**: Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260
 - **HEURISTIC**: This skill
 - **[HLH2004](https://pubmed.ncbi.nlm.nih.gov/16937360/)**: Henter JI et al. HLH-2004: diagnostic and therapeutic guidelines for hemophagocytic lymphohistiocytosis. Pediatr Blood Cancer 2007;48(2):124-131. https://pubmed.ncbi.nlm.nih.gov/16937360/

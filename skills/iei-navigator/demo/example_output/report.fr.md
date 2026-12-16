@@ -21,6 +21,19 @@
 | IgG | 1,2 g/L **bas** | 1,97–10,13 (2,5e–97,5e centile) | [PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584) |
 | IgA | 0,05 g/L | ≤ 0,91 (97,5e centile) | [PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584) |
 | IgM | 0,1 g/L **bas** | 0,27–1,95 (2,5e–97,5e centile) | [PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584) |
+| Lymphocytes T CD3 | 30 cells/µL **sous le 10e centile** | 2500–5600 (10e–90e centile) | [SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext) |
+| Lymphocytes T CD4 | 20 cells/µL **sous le 10e centile** | 1800–4000 (10e–90e centile) | [SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext) |
+| Lymphocytes T CD8 | 10 cells/µL **sous le 10e centile** | 590–1600 (10e–90e centile) | [SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext) |
+| Lymphocytes B CD19 | 10 cells/µL **sous le 10e centile** | 430–3000 (10e–90e centile) | [SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext) |
+| Cellules NK (CD16/56) | 760 cells/µL | 170–830 (10e–90e centile) | [SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext) |
+
+## Profil lymphocytaire
+
+**T−B−NK+**: Lymphocytes T et B bas (sous le 10e centile pour l'âge), cellules NK présentes.
+
+Gènes que l'IUIS 2024 associe à ce profil: *RAG1, RAG2, DCLRE1C, PRKDC, NHEJ1, LIG4*; même profil B, cellules NK non précisées: *AK2, RAC2, NUDCD3* _([IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/))_
+
+*Une aide pour lire le panel de gènes, pas un diagnostic : des lymphocytes T maternels peuvent augmenter le nombre de lymphocytes T, et un DICS atypique (leaky) ou un syndrome d'Omenn peuvent avoir des lymphocytes T.*
 
 ## Catégories suspectées
 
@@ -28,7 +41,7 @@
 
 | Catégorie | Correspondance | Pourquoi |
 |---|---|---|
-| Déficit immunitaire combiné T et B, sévère ou non (DICS/DIC) | correspondance la plus proche | Frère, sœur ou proche décédé dans la petite enfance d'une infection ou d'une maladie inexpliquée ; Muguet buccal persistant ou infection fongique cutanée ; Diarrhée chronique ou persistante chez le nourrisson ; Nourrisson qui ne prend pas de poids ou ne grandit pas normalement ; Complication du BCG (adénite régionale ou BCGite disséminée) ; Lymphocytes inférieurs à 3,0 x10^9/L avant 2 ans (sous le 10e centile des nourrissons en bonne santé à chaque tranche d'âge) (mesuré : 0,85 10^9/L) |
+| Déficit immunitaire combiné T et B, sévère ou non (DICS/DIC) | correspondance la plus proche | Frère, sœur ou proche décédé dans la petite enfance d'une infection ou d'une maladie inexpliquée ; Muguet buccal persistant ou infection fongique cutanée ; Diarrhée chronique ou persistante chez le nourrisson ; Nourrisson qui ne prend pas de poids ou ne grandit pas normalement ; Complication du BCG (adénite régionale ou BCGite disséminée) ; Lymphocytes inférieurs à 3,0 x10^9/L avant 2 ans (sous le 10e centile des nourrissons en bonne santé à chaque tranche d'âge) (mesuré : 0,85 10^9/L) ; Lymphocytes T CD3 inférieurs à 0,05 x10^9/L, soit 50 cellules/µL (seuil PIDTC 2022 du DICS typique, sauf présence de lymphocytes T maternels) (mesuré : 0,03 10^9/L) |
 | Déficit prédominant de l'immunité humorale (anticorps) | correspondance possible | Diarrhée chronique ou persistante chez le nourrisson ; IgG à 1,2 g/L, sous le 2,5e percentile pour l'âge (1,97 g/L) ; IgM à 0,1 g/L, sous le 2,5e percentile pour l'âge (0,27 g/L) |
 | Susceptibilité mendélienne aux infections mycobactériennes (MSMD) | correspondance possible | Frère, sœur ou proche décédé dans la petite enfance d'une infection ou d'une maladie inexpliquée ; Nourrisson qui ne prend pas de poids ou ne grandit pas normalement ; Complication du BCG (adénite régionale ou BCGite disséminée) |
 | Déficit immunitaire combiné avec signes syndromiques | correspondance faible | Muguet buccal persistant ou infection fongique cutanée ; Nourrisson qui ne prend pas de poids ou ne grandit pas normalement |
@@ -40,9 +53,7 @@
 |---|---|
 | $ | Test VIH, pour exclure un déficit immunitaire acquis |
 | $ | Refaire une NFS avec formule leucocytaire |
-| $$ | Sous-populations lymphocytaires par cytométrie en flux : CD3, CD4, CD8, CD19, CD16/56 |
 | $$ | Réponse vaccinale aux vaccins déjà reçus (tétanos, pneumocoque) |
-| $$ | Numération des lymphocytes B (CD19) |
 | $$ | Culture ou PCR de la lésion pour identifier le BCG ou d'autres mycobactéries |
 | $$$ | Lymphocytes T naïfs (CD45RA) et prolifération T aux mitogènes dans un laboratoire de référence |
 | $$$ | Dosage des TREC (cercles d'excision du récepteur T), le test du dépistage néonatal du DICS, si disponible |
@@ -120,6 +131,7 @@ Régions d'homozygotie autosomiques : 1, 19,02 Mb au total (méthode AutoMap). D
 - **[BSH2020](https://doi.org/10.1111/bjh.17015)**: Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015
 - **[CDC_ROTA2010](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm)**: MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm
 - **[CDC_T81](https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html)**: CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html
+- **[DVORAK2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/)**: Dvorak CC et al. The diagnosis of severe combined immunodeficiency: implementation of the PIDTC 2022 Definitions. J Allergy Clin Immunol 2023;151(2):547-555.e5. doi:10.1016/j.jaci.2022.10.021. https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/
 - **[HAGUE1994](https://adc.bmj.com/content/70/4/260)**: Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260
 - **HEURISTIC**: This skill
 - **[HLH2004](https://pubmed.ncbi.nlm.nih.gov/16937360/)**: Henter JI et al. HLH-2004: diagnostic and therapeutic guidelines for hemophagocytic lymphohistiocytosis. Pediatr Blood Cancer 2007;48(2):124-131. https://pubmed.ncbi.nlm.nih.gov/16937360/

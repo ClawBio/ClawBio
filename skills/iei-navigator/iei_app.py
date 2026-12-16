@@ -59,7 +59,13 @@ LAB_FIELDS = [
     ("IgG", "IgG", ["g/L", "mg/dL"]),
     ("IgA", "IgA", ["g/L", "mg/dL"]),
     ("IgM", "IgM", ["g/L", "mg/dL"]),
+    ("CD3", "CD3 T cells", ["cells/µL", "10^9/L"]),
+    ("CD4", "CD4 T cells", ["cells/µL", "10^9/L"]),
+    ("CD8", "CD8 T cells", ["cells/µL", "10^9/L"]),
+    ("CD19", "CD19 B cells", ["cells/µL", "10^9/L"]),
+    ("NK", "NK cells (CD16/56)", ["cells/µL", "10^9/L"]),
 ]
+FIRST_SUBSET = "CD3"  # the form puts a sub-heading above the lymphocyte subsets
 
 CLASS_OPTIONS = ["", "pathogenic", "likely pathogenic", "uncertain significance", "likely benign", "benign", "negative"]
 ZYG_OPTIONS = ["", "homozygous", "heterozygous", "hemizygous", "compound heterozygous"]
@@ -87,7 +93,8 @@ details.grp summary{font-weight:700;font-size:17px;padding:14px 0;cursor:pointer
 .sign{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid #EEE8DC}
 .sign input{margin-top:4px;width:18px;height:18px;flex:none}.sign:last-child{border-bottom:none}
 .ws{font-size:12px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 5px;margin-left:6px;white-space:nowrap}
-.labrow{display:grid;grid-template-columns:150px 140px 130px;gap:10px;align-items:center;margin-bottom:8px}
+.subhead{font-weight:700;margin:18px 0 8px;padding-top:12px;border-top:1px solid #EEE8DC}
+.labrow{display:grid;grid-template-columns:170px 140px 130px;gap:10px;align-items:center;margin-bottom:8px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}@media(max-width:760px){.cols{grid-template-columns:1fr}}
 button,.btn{font:inherit;font-weight:700;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:12px 22px;cursor:pointer;text-decoration:none;display:inline-block}
 .btn.ghost{background:transparent;color:var(--paper);border:1px solid #BFD0E0;font-weight:600;padding:7px 12px}
@@ -188,7 +195,8 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
         columns["left" if title in LEFT_GROUPS else "right"] += (f"<details class='grp'{' open' if n else ''}><summary>{e(title)} "
                         f"<span class='cnt'>{f'({n} ticked)' if n else ''}</span></summary>{rows}</details>")
     lab_rows = "".join(
-        f"<div class='labrow'><span>{e(label)}</span>"
+        ("<p class='subhead'>Lymphocyte subsets by flow cytometry (if done): absolute counts</p>" if code == FIRST_SUBSET else "")
+        + f"<div class='labrow'><span>{e(label)}</span>"
         f"<input type='number' step='any' min='0' name='lab_{code}' value='{e(labs.get(code, ('', ''))[0])}' "
         f"aria-label='{e(label)} value'>"
         f"<select name='unit_{code}' aria-label='{e(label)} unit'>{opt(units, labs.get(code, ('', units[0]))[1] or units[0])}</select></div>"
@@ -225,7 +233,7 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
 <button type='button' class='mini' id='openall'>Open all groups</button><span class='note' id='nomatch' hidden>No sign matches.</span></div>
 <div class='cols'><div>{columns['left']}</div><div>{columns['right']}</div></div>
 <fieldset><legend>Blood results (leave blank if not done)</legend>{lab_rows}
-<p class='note'>Choose the unit your lab printed; the tool converts. Immunoglobulins are compared with ranges for the child’s age.</p></fieldset>
+<p class='note'>Choose the unit your lab printed; the tool converts. Every result is compared with the range for the child’s age in the report.</p></fieldset>
 <fieldset><legend>Genetic result, once it is back (optional)</legend>{gene_rows}
 <p class='note'>Copy the gene, classification and zygosity from the lab report. Two heterozygous variants in one gene:
 use two rows. A negative test: choose “negative” and leave the gene blank.</p></fieldset>
@@ -241,8 +249,11 @@ def result_page(run: str, res: Dict[str, object], lang: str) -> bytes:
     names = {"en": "English", "fr": "Français", "ar": "العربية"}
     tabs = "".join(f"<a class='btn ghost{' on' if l == lang else ''}' href='/run/{e(run)}?lang={l}'>{n}</a>" for l, n in names.items())
     report = "report.html" if lang == "en" else f"report.{lang}.html"
+    letter = "referral_letter.html" if lang == "en" else f"referral_letter.{lang}.html"
     body = (f"<header><h1>IEI Navigator</h1><small>Urgency: <b>{e(str(res['urgency']).upper())}</b></small>"
-            f"<div class='demos' style='margin-left:auto'>{tabs}<a class='btn ghost' href='/files/{e(run)}/result.json'>result.json</a>"
+            f"<div class='demos' style='margin-left:auto'>{tabs}"
+            f"<a class='btn ghost' href='/files/{e(run)}/{letter}' target='_blank' rel='noopener'>Referral letter</a>"
+            f"<a class='btn ghost' href='/files/{e(run)}/result.json'>result.json</a>"
             f"<a class='btn ghost' href='/'>New patient</a></div></header>"
             f"<iframe src='/files/{e(run)}/{report}' title='Triage report'></iframe>")
     return page("IEI Navigator report", body).replace(b"<body>", b"<body class='report'>", 1)
@@ -351,7 +362,7 @@ class Handler(BaseHTTPRequestHandler):
             res = json.loads((self.runs / m.group(1) / "result.json").read_text(encoding="utf-8"))
             lang = (q.get("lang") or ["en"])[0]
             return self.send(result_page(m.group(1), res, lang if lang in ("en", "fr", "ar") else "en"))
-        m = re.fullmatch(r"/files/([\w-]+)/(report(?:\.(?:fr|ar))?\.html|result\.json)", u.path)
+        m = re.fullmatch(r"/files/([\w-]+)/((?:report|referral_letter)(?:\.(?:fr|ar))?\.html|result\.json)", u.path)
         if m and (self.runs / m.group(1) / m.group(2)).exists():
             ctype = "application/json" if m.group(2).endswith("json") else "text/html; charset=utf-8"
             return self.send((self.runs / m.group(1) / m.group(2)).read_bytes(), ctype)

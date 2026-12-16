@@ -2,7 +2,7 @@
   "skill": "iei-navigator",
   "version": "0.1.0",
   "date": "2026-12-05",
-  "data_sha256": "60b9c4a754206320a403e8739569ba45a3b255eab2047ea9bf2e81885ebddbda",
+  "data_sha256": "b802fcdc3898226998d51e856104466484f5581496e9a724d4cbdf1a2de1440f",
   "patient": {
     "id": "SYNTH-SCID-01",
     "age_months": 5.0,
@@ -16,7 +16,7 @@
     {
       "category": "scid_cid",
       "name": "Severe or combined T- and B-cell immunodeficiency (SCID/CID)",
-      "score": 17,
+      "score": 23,
       "level": "strong",
       "reasons": [
         "Sibling or close relative died in infancy of infection or unexplained illness",
@@ -24,7 +24,8 @@
         "Chronic or persistent diarrhoea in infancy",
         "Failure of an infant to gain weight or grow normally",
         "Complication at or after BCG (regional lymphadenitis or disseminated BCG)",
-        "Lymphocyte count below 3.0 x10^9/L under 2 years (below the 10th centile of healthy infants at every age band) (measured 0.85 10^9/L)"
+        "Lymphocyte count below 3.0 x10^9/L under 2 years (below the 10th centile of healthy infants at every age band) (measured 0.85 10^9/L)",
+        "CD3 T cells below 0.05 x10^9/L, 50 cells/\u00b5L (PIDTC 2022 count for typical SCID, unless maternal T cells are present) (measured 0.03 10^9/L)"
       ],
       "capped": false
     },
@@ -84,6 +85,14 @@
       "source": "HAGUE1994;SHEARER2003;MSD_LYMPHOPENIA"
     },
     {
+      "rule": "cd3_typical_scid",
+      "analyte": "CD3",
+      "value": 0.03,
+      "label": "CD3 T cells below 0.05 x10^9/L, 50 cells/\u00b5L (PIDTC 2022 count for typical SCID, unless maternal T cells are present)",
+      "urgency": "urgent",
+      "source": "DVORAK2023"
+    },
+    {
       "rule": "igg_low",
       "analyte": "IgG",
       "value": 1.2,
@@ -133,6 +142,14 @@
       "label": "Lymphocyte count below 3.0 x10^9/L under 2 years (below the 10th centile of healthy infants at every age band)",
       "urgency": "high",
       "source": "HAGUE1994;SHEARER2003;MSD_LYMPHOPENIA"
+    },
+    {
+      "rule": "cd3_typical_scid",
+      "analyte": "CD3",
+      "value": 0.03,
+      "label": "CD3 T cells below 0.05 x10^9/L, 50 cells/\u00b5L (PIDTC 2022 count for typical SCID, unless maternal T cells are present)",
+      "urgency": "urgent",
+      "source": "DVORAK2023"
     },
     {
       "rule": "igg_low",
@@ -199,17 +216,7 @@
     },
     {
       "cost": "$$",
-      "test": "Lymphocyte subsets by flow cytometry: CD3, CD4, CD8, CD19, CD16/56",
-      "for": "scid_cid"
-    },
-    {
-      "cost": "$$",
       "test": "Antibody response to vaccines already given (tetanus, pneumococcal)",
-      "for": "antibody"
-    },
-    {
-      "cost": "$$",
-      "test": "B-cell count (CD19)",
       "for": "antibody"
     },
     {
@@ -373,8 +380,75 @@
       "basis": "2.5th\u201397.5th centile",
       "flag": "low",
       "source": "PIZA2026"
+    },
+    {
+      "test": "CD3",
+      "value": 30.0,
+      "unit": "cells/\u00b5L",
+      "low": 2500.0,
+      "high": 5600.0,
+      "basis": "10th\u201390th centile",
+      "flag": "below 10th centile",
+      "source": "SHEARER2003"
+    },
+    {
+      "test": "CD4",
+      "value": 20.0,
+      "unit": "cells/\u00b5L",
+      "low": 1800.0,
+      "high": 4000.0,
+      "basis": "10th\u201390th centile",
+      "flag": "below 10th centile",
+      "source": "SHEARER2003"
+    },
+    {
+      "test": "CD8",
+      "value": 10.0,
+      "unit": "cells/\u00b5L",
+      "low": 590.0,
+      "high": 1600.0,
+      "basis": "10th\u201390th centile",
+      "flag": "below 10th centile",
+      "source": "SHEARER2003"
+    },
+    {
+      "test": "CD19",
+      "value": 10.0,
+      "unit": "cells/\u00b5L",
+      "low": 430.0,
+      "high": 3000.0,
+      "basis": "10th\u201390th centile",
+      "flag": "below 10th centile",
+      "source": "SHEARER2003"
+    },
+    {
+      "test": "NK",
+      "value": 760.0,
+      "unit": "cells/\u00b5L",
+      "low": 170.0,
+      "high": 830.0,
+      "basis": "10th\u201390th centile",
+      "flag": "",
+      "source": "SHEARER2003"
     }
   ],
+  "lymphocyte_pattern": {
+    "pattern": "T\u2212B\u2212NK+",
+    "genes": [
+      "RAG1",
+      "RAG2",
+      "DCLRE1C",
+      "PRKDC",
+      "NHEJ1",
+      "LIG4"
+    ],
+    "nk_not_stated": [
+      "AK2",
+      "RAC2",
+      "NUDCD3"
+    ],
+    "source": "IUIS2024"
+  },
   "roh": {
     "regions": [
       {
@@ -615,6 +689,7 @@
     "BSH2020": "Foukaneli T et al. Guidelines on the use of irradiated blood components. Br J Haematol 2020. doi:10.1111/bjh.17015",
     "CDC_ROTA2010": "MMWR 2010;59(22):687-688. https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm",
     "CDC_T81": "CDC General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
+    "DVORAK2023": "Dvorak CC et al. The diagnosis of severe combined immunodeficiency: implementation of the PIDTC 2022 Definitions. J Allergy Clin Immunol 2023;151(2):547-555.e5. doi:10.1016/j.jaci.2022.10.021. https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/",
     "HAGUE1994": "Hague RA et al. Early diagnosis of severe combined immunodeficiency syndrome. Arch Dis Child 1994;70:260-263. https://adc.bmj.com/content/70/4/260",
     "HEURISTIC": "This skill",
     "HLH2004": "Henter JI et al. HLH-2004: diagnostic and therapeutic guidelines for hemophagocytic lymphohistiocytosis. Pediatr Blood Cancer 2007;48(2):124-131. https://pubmed.ncbi.nlm.nih.gov/16937360/",
@@ -641,6 +716,7 @@
     "BSH2020": "https://doi.org/10.1111/bjh.17015",
     "CDC_ROTA2010": "https://www.cdc.gov/mmwr/preview/mmwrhtml/mm5922a3.htm",
     "CDC_T81": "https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
+    "DVORAK2023": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9905305/",
     "HAGUE1994": "https://adc.bmj.com/content/70/4/260",
     "HLH2004": "https://pubmed.ncbi.nlm.nih.gov/16937360/",
     "IDUK_SCID": "https://www.immunodeficiencyuk.org/wp-content/uploads/2024/09/SCID_Edition2_digi.pdf",

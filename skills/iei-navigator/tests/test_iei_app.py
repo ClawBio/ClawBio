@@ -118,6 +118,12 @@ class TestSignGroups(unittest.TestCase):
         self.assertIn("id='signsearch'", page)
         self.assertEqual(page.count("<details class='grp'"), len(app.GROUPS))
 
+    def test_lymphocyte_subsets_have_fields_and_load_from_the_demo(self):
+        page = app.form_page(app.demo_values("scid")).decode("utf-8")
+        self.assertIn("Lymphocyte subsets by flow cytometry", page)
+        for code, value in (("CD3", "30"), ("CD19", "10"), ("NK", "760")):
+            self.assertIn(f"name='lab_{code}' value='{value}'", page)
+
     def test_fever_group_sits_under_infections_in_the_left_column(self):
         page = app.form_page().decode("utf-8")
         left = page.split("<div class='cols'><div>", 1)[1].split("</div><div>", 1)[0]

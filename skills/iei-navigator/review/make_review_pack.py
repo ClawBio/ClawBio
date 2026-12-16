@@ -116,7 +116,13 @@ def items() -> list:
         rows.append({"id": f"ref_{r['analyte']}_{r['age_min_months']}_{r['age_max_months']}{('_' + r['sex']) if r['sex'] else ''}",
                      "section": "Reference range (shown in the report)",
                      "item": f"{nav.LAB_LABEL[r['analyte']]} at {r['age_min_months']}-{r['age_max_months']} months{sex}: "
-                     f"{r['basis']}", "current": f"{rng} {nav.LAB_UNIT[r['analyte']]}", "source": r["source_id"]})
+                     f"{r['basis']}", "current": f"{rng} x10^9/L" if nav.LAB_UNIT[r['analyte']] == "cells/µL" else f"{rng} {nav.LAB_UNIT[r['analyte']]}",
+                     "source": r["source_id"]})
+    for r in nav.read_csv("scid_phenotypes.csv"):
+        extra = f"; same B-cell pattern, NK not stated: {r['nk_not_stated'].replace(';', ', ')}" if r["nk_not_stated"] else ""
+        rows.append({"id": f"pattern_{r['b_cells']}_b_{r['nk_cells']}_nk", "section": "Lymphocyte pattern (low CD3 T cells)",
+                     "item": f"{r['pattern']}: B cells {r['b_cells']}, NK cells {r['nk_cells']} (low = below 10th centile)",
+                     "current": f"genes: {r['genes'].replace(';', ', ')}{extra}", "source": r["source_id"]})
     for r in nav.read_csv("ig_reference.csv"):
         rows.append({"id": f"{r['analyte']}_{r['age_min_months']}_{r['age_max_months']}", "section": "Immunoglobulin cut-off",
                      "item": f"{r['analyte']} low at {r['age_min_months']}-{r['age_max_months']} months (n={r['n']})",

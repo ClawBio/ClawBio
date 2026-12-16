@@ -197,7 +197,11 @@ UNIT_TO_E9L = {"10^9/l": 1.0, "x10^9/l": 1.0, "10e9/l": 1.0, "cells/ul": 0.001, 
 UNIT_TO_GL = {"g/l": 1.0, "mg/dl": 0.01}
 # Upper limits of a plausible result after conversion. A value above them almost always means the wrong unit
 # (for example 850 cells/µL entered as 850 x10^9/L), so it is refused rather than scored.
-PLAUSIBLE_MAX = {"ALC": 300.0, "ANC": 300.0, "WBC": 500.0, "PLT": 3000.0, "HB": 250.0, "IgG": 60.0, "IgA": 20.0, "IgM": 30.0}
+PLAUSIBLE_MAX = {"ALC": 300.0, "ANC": 300.0, "WBC": 500.0, "PLT": 3000.0, "HB": 250.0, "IgG": 60.0, "IgA": 20.0, "IgM": 30.0,
+                 "CD3": 100.0, "CD4": 100.0, "CD8": 100.0, "CD19": 100.0, "NK": 100.0}
+# Lymphocyte subsets by flow cytometry (absolute counts); CD16/56 is entered as NK.
+SUBSETS = {"CD3": "CD3", "CD4": "CD4", "CD8": "CD8", "CD19": "CD19", "NK": "NK", "CD16/56": "NK", "CD16/CD56": "NK",
+           "CD56": "NK"}
 
 
 def load_labs(path: Optional[Path]) -> Tuple[Dict[str, float], List[str]]:
@@ -219,6 +223,9 @@ def load_labs(path: Optional[Path]) -> Tuple[Dict[str, float], List[str]]:
                 continue
             if test in ("ALC", "ANC", "PLT", "WBC"):
                 factor = UNIT_TO_E9L.get(unit)
+            elif test in SUBSETS:
+                factor = UNIT_TO_E9L.get(unit)
+                test = SUBSETS[test]
             elif test in ("HB", "HGB"):
                 factor = {"g/l": 1.0, "g/dl": 10.0}.get(unit)
                 test = "HB"
@@ -295,7 +302,7 @@ def triage(patient: Dict[str, Any], labs: Dict[str, float]) -> Dict[str, Any]:
             continue
         if v < float(r["below"]):
             # neutropenia rules are graded: only the most severe one fires
-            if r["analyte"] == "ANC" and any(fl["analyte"] == "ANC" for fl in lab_flags):
+            if r["analyte"] in ("ANC", "CD3") and any(fl["analyte"] == r["analyte"] for fl in lab_flags):
                 continue
             scores[r["category"]] += int(r["weight"])
             reasons[r["category"]].append(f"{r['flag_label']} (measured {v:g} {r['unit']})")
@@ -361,7 +368,8 @@ def triage(patient: Dict[str, Any], labs: Dict[str, float]) -> Dict[str, Any]:
 
     # A measured lymphocyte count that is normal for age makes classic SCID less likely: signs alone cannot make
     # SCID/CID the closest match then. It stays "possible" (Omenn syndrome, MHC class II deficiency) so subsets are asked for.
-    alc_normal = "ALC" in labs and not any(f["analyte"] == "ALC" for f in lab_flags)
+    alc_normal = ("ALC" in labs and not any(f["analyte"] == "ALC" for f in lab_flags)
+                  and not any(f["analyte"] == "CD3" for f in lab_flags))  # low T cells despite a normal total count
     suspected = []
     for c, s in scores.items():
         if s <= 0:
@@ -389,13 +397,38 @@ def triage(patient: Dict[str, Any], labs: Dict[str, float]) -> Dict[str, Any]:
         "next_tests": next_tests(suspected, labs, patient, lab_flags),
         "interim_care": interim_care(patient, suspected, lab_flags, labs),
         "lab_results": lab_results(patient, labs),
+        "lymphocyte_pattern": lymphocyte_pattern(patient, labs, lab_flags),
     }
 
 
-LAB_ORDER = ["ALC", "ANC", "PLT", "HB", "IgG", "IgA", "IgM"]
+LAB_ORDER = ["ALC", "ANC", "PLT", "HB", "IgG", "IgA", "IgM", "CD3", "CD4", "CD8", "CD19", "NK"]
 LAB_LABEL = {"ALC": "Lymphocytes", "ANC": "Neutrophils", "PLT": "Platelets", "HB": "Haemoglobin",
-             "IgG": "IgG", "IgA": "IgA", "IgM": "IgM"}
-LAB_UNIT = {"ALC": "x10^9/L", "ANC": "x10^9/L", "PLT": "x10^9/L", "HB": "g/L", "IgG": "g/L", "IgA": "g/L", "IgM": "g/L"}
+             "IgG": "IgG", "IgA": "IgA", "IgM": "IgM", "CD3": "CD3 T cells", "CD4": "CD4 T cells", "CD8": "CD8 T cells",
+             "CD19": "CD19 B cells", "NK": "NK cells (CD16/56)"}
+LAB_UNIT = {"ALC": "x10^9/L", "ANC": "x10^9/L", "PLT": "x10^9/L", "HB": "g/L", "IgG": "g/L", "IgA": "g/L", "IgM": "g/L",
+            "CD3": "cells/µL", "CD4": "cells/µL", "CD8": "cells/µL", "CD19": "cells/µL", "NK": "cells/µL"}
+DISPLAY_FACTOR = {"cells/µL": 1000}  # subsets are scored in 10^9/L but read by clinicians in cells/µL
+PATTERN_SENTENCES = {
+    "T−B+NK−": "T cells low, B cells present, NK cells low (below the 10th centile for age).",
+    "T−B+NK+": "T cells low, B cells and NK cells present.",
+    "T−B−NK+": "T cells and B cells low (below the 10th centile for age), NK cells present.",
+    "T−B−NK−": "T cells, B cells and NK cells all low (below the 10th centile for age).",
+}
+PATTERN_NOTE = ("A guide for reading the gene panel, not a diagnosis: maternal T cells can raise the T-cell count, and "
+                "leaky SCID and Omenn syndrome can have T cells.")
+
+
+def lymphocyte_pattern(patient, labs, lab_flags) -> Optional[Dict[str, object]]:
+    """With low CD3 T cells and measured B and NK cells: the SCID pattern (T-B+NK-, ...) and the genes IUIS 2024
+    lists for it (data/scid_phenotypes.csv). B and NK count as low below the 10th centile for age."""
+    if not any(f["analyte"] == "CD3" for f in lab_flags) or "CD19" not in labs or "NK" not in labs:
+        return None
+    flags = {x["test"]: x["flag"] for x in lab_results(patient, {k: labs[k] for k in ("CD19", "NK")})}
+    b = "low" if flags.get("CD19") == "below 10th centile" else "normal"
+    nk = "low" if flags.get("NK") == "below 10th centile" else "normal"
+    row = next(r for r in read_csv("scid_phenotypes.csv") if r["b_cells"] == b and r["nk_cells"] == nk)
+    return {"pattern": row["pattern"], "genes": row["genes"].split(";"),
+            "nk_not_stated": [g for g in row["nk_not_stated"].split(";") if g], "source": row["source_id"]}
 
 
 def lab_results(patient, labs) -> List[Dict[str, object]]:
@@ -413,8 +446,10 @@ def lab_results(patient, labs) -> List[Dict[str, object]]:
         ref = next((r for r in refs if r["analyte"] == test
                     and float(r["age_min_months"]) <= age < float(r["age_max_months"]) + 1
                     and r["sex"] in ("", sex)), None)
-        low = float(ref["low"]) if ref and ref["low"] else None
-        high = float(ref["high"]) if ref and ref["high"] else None
+        k = DISPLAY_FACTOR.get(LAB_UNIT.get(test, ""), 1)
+        v = round(v * k, 4)
+        low = round(float(ref["low"]) * k, 4) if ref and ref["low"] else None
+        high = round(float(ref["high"]) * k, 4) if ref and ref["high"] else None
         flag = "low" if low is not None and v < low else "high" if high is not None and v > high else ""
         if flag and ref and ref["basis"].startswith("10th"):
             flag = {"low": "below 10th centile", "high": "above 90th centile"}[flag]
@@ -429,14 +464,14 @@ def lab_num(v: float, T: "Translator", unit: str = "") -> str:
     return text.replace(".", T.templates.get("decimal", "."))
 
 
-def ref_text(x: Dict[str, object], T: "Translator") -> str:
+def ref_text(x: Dict[str, object], T: "Translator", inline: bool = False) -> str:
     """The reference column: '3.9-9.0 (10th-90th centile)', '>= 1.0 (lower limit)', or why there is none."""
     num = lambda v: lab_num(v, T, x["unit"])
     if x["low"] is None and x["high"] is None:
         return T("No reference for this age")
     rng = (f"{num(x['low'])}–{num(x['high'])}" if x["low"] is not None and x["high"] is not None
            else f"≥ {num(x['low'])}" if x["low"] is not None else f"≤ {num(x['high'])}")
-    return f"{rng} ({T(x['basis'])})"
+    return f"{rng}; {T(x['basis'])}" if inline else f"{rng} ({T(x['basis'])})"
 
 
 LEVEL_LABEL = {"strong": "closest match", "possible": "possible match", "weak": "weak match"}
@@ -478,7 +513,7 @@ def safety_alerts(patient: Dict[str, Any], suspected: List[Dict[str, Any]], lab_
         alerts.append({"alert": "If a transfusion is needed, use irradiated cellular blood components while tests are "
                                 "under way; follow local policy on CMV-safe components.",
                        "source": "BSH2020"})
-    if t_cell and (any(f["rule"] == "alc_infant" for f in lab_flags)
+    if t_cell and (any(f["rule"] in ("alc_infant", "cd3_typical_scid") for f in lab_flags)
                    or (cats.get("scid_cid") == "strong" and patient["age_months"] < 12)):
         alerts.append({"alert": "Refer now to paediatric immunology. Survival after transplant for SCID was 94% when the "
                                 "transplant was done at 3.5 months of age or younger.",
@@ -539,7 +574,8 @@ INTERIM_NOTE = "For the treating specialist to confirm. No doses are given: foll
 def t_cell_evidence(suspected, lab_flags, labs) -> bool:
     """Low lymphocytes, or a strong SCID/CID picture with no lymphocyte count: the gate for T-cell measures."""
     cats = {s["category"]: s["level"] for s in suspected}
-    return any(f["analyte"] == "ALC" for f in lab_flags) or (cats.get("scid_cid") == "strong" and "ALC" not in labs)
+    return (any(f["analyte"] in ("ALC", "CD3") for f in lab_flags)
+            or (cats.get("scid_cid") == "strong" and "ALC" not in labs))
 
 
 def interim_care(patient: Dict[str, Any], suspected: List[Dict[str, Any]], lab_flags=(), labs=None) -> List[Dict[str, str]]:
@@ -686,6 +722,10 @@ def next_tests(suspected, labs: Dict[str, float], patient=None, lab_flags=()) ->
     seen, out = set(), []
     if all(k in labs for k in ("IgG", "IgA", "IgM")):
         seen.add("IgG, IgA, IgM against age-specific ranges")  # already done
+    if "CD3" in labs:
+        seen.add("Lymphocyte subsets by flow cytometry: CD3, CD4, CD8, CD19, CD16/56")  # already done
+    if "CD19" in labs:
+        seen.add("B-cell count (CD19)")
     for s, cheap_only in [(x, False) for x in main] + [(x, True) for x in extra]:
         for cost, test in NEXT_TESTS.get(s["category"], []):
             if cheap_only and len(cost) > 2:
@@ -957,8 +997,10 @@ def write_outputs(outdir: Path, patient, res, panel, candidates, inputs, argv, w
         written.append(p)
     p = outdir / "report.md"; p.write_text(render_markdown(patient, result), encoding="utf-8"); written.append(p)
     p = outdir / "report.html"; p.write_text(render_html(patient, result), encoding="utf-8"); written.append(p)
+    p = outdir / "referral_letter.html"; p.write_text(render_letter(patient, result), encoding="utf-8"); written.append(p)
     for lang in langs:
         T = Translator(lang)
+        p = outdir / f"referral_letter.{lang}.html"; p.write_text(render_letter(patient, result, T), encoding="utf-8"); written.append(p)
         p = outdir / f"report.{lang}.md"; p.write_text(render_markdown(patient, result, T), encoding="utf-8"); written.append(p)
         p = outdir / f"report.{lang}.html"; p.write_text(render_html(patient, result, T), encoding="utf-8"); written.append(p)
         if T.missing:
@@ -1042,6 +1084,12 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
               + (f" **{T(x['flag'])}**" if x["flag"] else "") + f" | {ref_text(x, T)} | "
               + (cite_md(x["source"], links) if x["source"] else "") + " |" for x in r["lab_results"]]
         L += [""]
+    lp = r.get("lymphocyte_pattern")
+    if lp:
+        L += [f"## {T('Lymphocyte pattern')}", "", f"**{lp['pattern']}**: {T(PATTERN_SENTENCES[lp['pattern']])}", "",
+              f"{T('Genes IUIS 2024 lists with this pattern')}: *{', '.join(lp['genes'])}*"
+              + (f"; {T('same B-cell pattern, NK cells not stated')}: *{', '.join(lp['nk_not_stated'])}*" if lp["nk_not_stated"] else "")
+              + f" _({cite_md(lp['source'], links)})_", "", f"*{T(PATTERN_NOTE)}*", ""]
     L += [f"## {T('Suspected categories')}", ""]
     if any(s["level"] != "weak" for s in r["suspected"]):
         L += [f"*{T(MATCH_NOTE)}*", "", f"| {T('Category')} | {T('Pattern match')} | {T('Why')} |", "|---|---|---|"]
@@ -1119,6 +1167,12 @@ def render_html(patient, r, T: Optional["Translator"] = None) -> str:
                        for x in r.get("lab_results", []))
     lab_html = (f"<h2>{e(T('Blood results'))}</h2><div class=\"wrap\"><table><tr><th>{e(T('Test'))}</th><th>{e(T('Result'))}</th>"
                 f"<th>{e(T('Reference for age'))}</th><th>{e(T('Source'))}</th></tr>{lab_rows}</table></div>") if lab_rows else ""
+    lp = r.get("lymphocyte_pattern")
+    pattern_html = (f"<h2>{e(T('Lymphocyte pattern'))}</h2><p><b dir=\"ltr\">{e(lp['pattern'])}</b>: {e(T(PATTERN_SENTENCES[lp['pattern']]))}</p>"
+                    f"<p>{e(T('Genes IUIS 2024 lists with this pattern'))}: <i dir=\"ltr\">{e(', '.join(lp['genes']))}</i>"
+                    + (f"; {e(T('same B-cell pattern, NK cells not stated'))}: <i dir=\"ltr\">{e(', '.join(lp['nk_not_stated']))}</i>"
+                       if lp["nk_not_stated"] else "")
+                    + f" <small>({cite_html(lp['source'], links)})</small></p><p><small>{e(T(PATTERN_NOTE))}</small></p>") if lp else ""
     alerts = "".join(f"<li>{e(T(a['alert']))} <small>({cite_html(a['source'], links)})</small></li>" for a in r["alerts"])
     notes = "".join(f"<li>{e(T(n['note']))} <small>({cite_html(n['source'], links)})</small></li>" for n in r["notes"])
     interim = "".join(f"<li>{e(T(c['care']))} <small>({cite_html(c['source'], links)}; {e(T(c['evidence']))})</small></li>"
@@ -1163,6 +1217,7 @@ table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:
 <p><span class="u">{e(T('Urgency'))}: {e(T(r['urgency'].upper()))}</span></p>
 {f'<h2>{e(T("Safety alerts"))}</h2><ul class="alert">{alerts}</ul>' if alerts else ''}
 {lab_html}
+{pattern_html}
 <h2>{e(T('Suspected categories'))}</h2>{suspected_html}
 <h2>{e(T('Next tests, cheapest first'))}</h2><ul>{tests}</ul>
 {f'<h2>{e(T("While waiting for results"))}</h2><p><small>{e(T(INTERIM_NOTE))}</small></p><ul class="care">{interim}</ul>' if interim else ''}
@@ -1174,6 +1229,73 @@ table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:
 {f'<h2>{e(T("Warnings"))}</h2><ul>{warns}</ul>' if warns else ''}
 {f'<h2>{e(T("Sources"))}</h2><ul class="sources">{srcs}</ul>' if srcs else ''}
 <footer>{e(T(DISCLAIMER))}{trans_note}</footer></body></html>"""
+
+
+LETTER_NOTE = ("Prepared with IEI Navigator, a research tool that is not a medical device. The full triage report, with "
+               "every source, goes with this letter.")
+
+
+def render_letter(patient, r, T: Optional["Translator"] = None) -> str:
+    """A one-page referral letter to paediatric immunology, to print and sign. Who sends it and to whom are left
+    blank: the tool never fills in a clinician, a hospital or a phone number."""
+    T = T or Translator()
+    e = html.escape
+    rtl = T.lang == "ar"
+    labels = {f["feature_id"]: f["label"] for f in read_csv("features.csv")}
+    cons = {True: "yes", False: "no"}.get(patient.get("consanguinity"), "unknown")
+    main = [s for s in r["suspected"] if s["level"] != "weak"]
+    reason = (f"{e(T('Suspected inborn error of immunity. Closest pattern match'))}: <b>{e(T(main[0]['name']))}</b>"
+              f" <small>({e(T('pattern match, not a diagnosis'))})</small>" if main else e(T(NO_MATCH)))
+    signs = "".join(f"<li>{e(T(labels[f]))}</li>" for f in patient["features"] if f in labels)
+    abnormal = "".join(
+        f"<li>{e(T(LAB_LABEL.get(x['test'], x['test'])))}: <bdi dir=\"ltr\">{e(T.num(x['value']))} {e(x['unit'])}</bdi> "
+        f"<b>{e(T(x['flag']))}</b> <small>({e(T('reference'))} {e(ref_text(x, T, inline=True))})</small></li>"
+        for x in r.get("lab_results", []) if x["flag"])
+    lp = r.get("lymphocyte_pattern")
+    gf = r.get("genetic_followup")
+    alerts = "".join(f"<li>☐ {e(T(a['alert']))}</li>" for a in r["alerts"])
+    tests = "".join(f"<li>{e(T(t['test']))}</li>" for t in r["next_tests"])
+    blank = "<span class=\"blank\"></span>"
+    sections = [
+        f"<p class=\"u {e(r['urgency'])}\">{e(T('Urgency'))}: {e(T(r['urgency'].upper()))}</p>",
+        f"<table class=\"who\"><tr><th>{e(T('To'))}</th><td>{blank}</td></tr>"
+        f"<tr><th>{e(T('From (clinician, hospital, phone)'))}</th><td>{blank}</td></tr>"
+        f"<tr><th>{e(T('Date'))}</th><td><bdi>{e(r['date'])}</bdi></td></tr></table>",
+        f"<h2>{e(T('Patient'))}</h2><p>{e(T('Study code'))}: <bdi>{e(str(patient.get('id', '')))}</bdi> · "
+        f"{e(T.age(patient['age_months']))} · {e(T(str(patient.get('sex') or 'sex not given')))} · "
+        f"<bdi>{e(str(patient.get('country') or ''))}</bdi> · {e(T('Parents related'))}: {e(T(cons))}</p>",
+        f"<h2>{e(T('Reason for referral'))}</h2><p>{reason}</p>",
+    ]
+    if signs:
+        sections.append(f"<h2>{e(T('Signs'))}</h2><ul class=\"two\">{signs}</ul>")
+    sections.append(f"<h2>{e(T('Blood results outside the range for age'))}</h2>"
+                    + (f"<ul>{abnormal}</ul>" if abnormal else f"<p>{e(T('None, or no blood results given.'))}</p>"))
+    if lp:
+        sections.append(f"<h2>{e(T('Lymphocyte pattern'))}</h2><p><b dir=\"ltr\">{e(lp['pattern'])}</b>. "
+                        f"{e(T('Genes IUIS 2024 lists with this pattern'))}: <i dir=\"ltr\">{e(', '.join(lp['genes']))}</i></p>")
+    if gf:
+        shown = ", ".join(f"{v['gene']} ({T(v['classification'])}, {T(v['zygosity'])})" for v in gf["variants"]) or T("no variant reported")
+        sections.append(f"<h2>{e(T('Genetic result'))}</h2><p><bdi dir=\"ltr\">{e(shown)}</bdi>. {e(T(gf['verdict']))}</p>")
+    if alerts:
+        sections.append(f"<h2>{e(T('Safety measures advised (tick when done)'))}</h2><ul class=\"tick\">{alerts}</ul>")
+    if tests:
+        sections.append(f"<h2>{e(T('Tests requested or still to do'))}</h2><ul class=\"two\">{tests}</ul>")
+    sections.append(f"<table class=\"who sign\"><tr><th>{e(T('Name and signature'))}</th><td>{blank}</td></tr></table>")
+    return f"""<!DOCTYPE html><html lang="{T.lang}"{' dir="rtl"' if rtl else ''}><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(T('Referral to paediatric immunology'))}</title><style>
+@page{{size:A4;margin:14mm}}body{{font:13px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;color:#10223A;max-width:780px;margin:24px auto;padding:0 18px}}
+h1{{font-size:21px;margin:0 0 6px}}h2{{font-size:14px;margin:14px 0 4px;color:#1F5FA8;text-transform:uppercase;letter-spacing:.03em}}
+p,ul{{margin:4px 0}}ul{{padding-inline-start:20px}}ul.tick{{list-style:none;padding-inline-start:4px}}ul.two{{columns:2;column-gap:28px}}
+.u{{display:inline-block;color:#fff;font-weight:700;padding:3px 10px;border-radius:5px;background:#1565c0}}.u.urgent{{background:#c62828}}.u.high{{background:#e65100}}.u.none{{background:#2e7d32}}
+table.who{{border-collapse:collapse;width:100%;margin-top:8px}}.who th{{text-align:start;font-weight:600;width:38%;padding:6px 0;vertical-align:bottom}}
+.blank{{display:block;border-bottom:1px solid #10223A;height:20px}}.sign{{margin-top:22px}}small{{color:#4a5b72}}footer{{margin-top:16px;font-size:11px;color:#4a5b72}}
+.noprint{{margin:0 0 14px}}.noprint button{{font:inherit;font-weight:700;background:#C2410C;color:#fff;border:0;border-radius:6px;padding:8px 16px;cursor:pointer}}
+@media print{{.noprint{{display:none}}body{{margin:0;max-width:none;font-size:11.5px;line-height:1.35}}h1{{font-size:18px}}h2{{font-size:12px;margin:9px 0 2px}}.who th{{padding:3px 0}}.blank{{height:16px}}.sign{{margin-top:14px}}}}
+</style></head><body>
+<div class="noprint"><button onclick="window.print()">{e(T('Print or save as PDF'))}</button></div>
+<h1>{e(T('Referral to paediatric immunology'))}</h1>
+{''.join(sections)}
+<footer>{e(T(LETTER_NOTE))}</footer></body></html>"""
 
 
 def run_date() -> str:
