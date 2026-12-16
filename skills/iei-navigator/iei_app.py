@@ -93,6 +93,7 @@ details.grp summary{font-weight:700;font-size:17px;padding:14px 0;cursor:pointer
 .sign{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid #EEE8DC}
 .sign input{margin-top:4px;width:18px;height:18px;flex:none}.sign:last-child{border-bottom:none}
 .ws{font-size:12px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.avail{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}
 .subhead{font-weight:700;margin:18px 0 8px;padding-top:12px;border-top:1px solid #EEE8DC}
 .labrow{display:grid;grid-template-columns:170px 140px 130px;gap:10px;align-items:center;margin-bottom:8px}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}@media(max-width:760px){.cols{grid-template-columns:1fr}}
@@ -159,6 +160,8 @@ def demo_values(name: str) -> Dict[str, object]:
     return {"demo": name, "id": p.get("id", ""), "age": p.get("age_months", ""), "age_unit": "months",
             "sex": p.get("sex", ""), "country": p.get("country", ""),
             "consanguinity": "yes" if cons is True else "no" if cons is False else "unknown",
+            "hiv": str(p.get("hiv") or "unknown"), "malnutrition": str(p.get("malnutrition") or "unknown"),
+            "available": nav.load_patient(nav.DEMO / y).get("available") or [],
             "features": [str(f) for f in (p.get("features") or [])], "labs": labs, "demo_vcf": bool(v)}
 
 
@@ -184,6 +187,16 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
     def opt(options, chosen):
         return "".join(f"<option{' selected' if o == chosen else ''}>{e(o)}</option>" for o in options)
 
+    def optl(labels, chosen):
+        return "".join(f"<option value='{e(k)}'{' selected' if k == chosen else ''}>{e(t)}</option>" for k, t in labels.items())
+
+    hiv_opts = {"unknown": "Not known", "unexposed": "Not exposed (mother HIV-negative)",
+                "exposed_uninfected": "Exposed, child HIV-negative", "infected": "Child has HIV infection"}
+    nut_opts = {"unknown": "Not assessed", "none": "No malnutrition", "moderate": "Moderate acute malnutrition",
+                "severe": "Severe acute malnutrition"}
+    avail = set(v.get("available", []))  # type: ignore[arg-type]
+    avail_rows = "".join(f"<label class='sign'><input type='checkbox' name='available' value='{e(k)}'{' checked' if k in avail else ''}>"
+                         f"<span>{e(t)}</span></label>" for k, t in nav.RESOURCES.items())
     columns = {"left": "", "right": ""}
     for title, ids in GROUPS:
         rows = "".join(
@@ -227,13 +240,16 @@ def form_page(values: Optional[Dict[str, object]] = None, error: str = "") -> by
 <label class='f'>Sex<select name='sex'>{opt(['', 'female', 'male'], v.get('sex', ''))}</select></label>
 <label class='f'>Country<input type='text' name='country' value='{e(str(v.get('country', '')))}'></label>
 <label class='f'>Parents related (consanguinity)<select name='consanguinity'>{opt(['unknown', 'yes', 'no'], v.get('consanguinity', 'unknown'))}</select></label>
-</div></fieldset>
+<label class='f'>HIV exposure<select name='hiv'>{optl(hiv_opts, v.get('hiv', 'unknown'))}</select></label>
+<label class='f'>Nutrition<select name='malnutrition' title='Severe: weight-for-height below -3 z, MUAC below 115 mm, or bilateral oedema (WHO 2013)'>{optl(nut_opts, v.get('malnutrition', 'unknown'))}</select></label>
+</div><p class='note'>Severe acute malnutrition (WHO 2013): weight-for-height below -3 z-score, MUAC below 115 mm, or bilateral oedema.</p></fieldset>
 <p class='note'>Tick every sign the child has or has had. Leave the rest blank. Click a group to open it.</p>
 <div class='find'><input type='search' id='signsearch' placeholder='Find a sign, e.g. BCG, thrush, eczema' aria-label='Find a sign'>
 <button type='button' class='mini' id='openall'>Open all groups</button><span class='note' id='nomatch' hidden>No sign matches.</span></div>
 <div class='cols'><div>{columns['left']}</div><div>{columns['right']}</div></div>
 <fieldset><legend>Blood results (leave blank if not done)</legend>{lab_rows}
 <p class='note'>Choose the unit your lab printed; the tool converts. Every result is compared with the range for the child’s age in the report.</p></fieldset>
+<fieldset><legend>Tests this clinic can do (optional)</legend><p class='note'>Tick what you can do here. The next-test list then marks each test as done here or sent to a reference lab. Leave all blank to skip.</p><div class='avail'>{avail_rows}</div></fieldset>
 <fieldset><legend>Genetic result, once it is back (optional)</legend>{gene_rows}
 <p class='note'>Copy the gene, classification and zygosity from the lab report. Two heterozygous variants in one gene:
 use two rows. A negative test: choose “negative” and leave the gene blank.</p></fieldset>
@@ -316,6 +332,13 @@ def write_inputs(fields: Dict[str, List[str]], folder: Path) -> Tuple[Path, Opti
     if clean(get("country")):
         lines.append(f"country: {clean(get('country'))}")
     lines.append(f"consanguinity: {get('consanguinity') if get('consanguinity') in ('yes', 'no') else 'unknown'}")
+    if get("hiv") in nav.HIV_STATUS and get("hiv") != "unknown":
+        lines.append(f"hiv: {get('hiv')}")
+    if get("malnutrition") in nav.NUTRITION and get("malnutrition") != "unknown":
+        lines.append(f"malnutrition: {get('malnutrition')}")
+    avail_sel = [a for a in fields.get("available", []) if a in nav.RESOURCES]
+    if avail_sel:
+        lines.append(f"available: [{', '.join(avail_sel)}]")
     lines.append("features:")
     lines += [f"  - {f}" for f in feats]
     patient = folder / "patient.yaml"

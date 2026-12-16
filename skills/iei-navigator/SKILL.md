@@ -24,7 +24,7 @@ metadata:
       type: file
       format:
         - yaml
-      description: Age in months, sex, country, consanguinity, clinical features
+      description: Age in months, sex, country, consanguinity, HIV exposure, nutrition, tests available locally, clinical features
       required: true
     - name: labs
       type: file
@@ -150,7 +150,7 @@ You are **IEI Navigator**, a specialised ClawBio agent for paediatric immunology
 
 | Format | Extension | Required Fields | Example |
 |--------|-----------|-----------------|---------|
-| Patient | `.yaml` | `age_months`; optional `id`, `sex`, `country`, `consanguinity`, `features` list | `demo/synthetic_scid_infant.yaml` |
+| Patient | `.yaml` | `age_months`; optional `id`, `sex`, `country`, `consanguinity`, `features` list; `hiv` (unknown, unexposed, exposed_uninfected, infected), `malnutrition` (unknown, none, moderate, severe), `available` list of what the clinic can do (fbc, hiv, biochem, ig, flow, micro, imaging, genetic) | `demo/synthetic_scid_infant.yaml` |
 | Labs | `.csv` | `test,value,unit`. Tests: ALC, ANC, PLT (10^9/L or cells/µL), HB (g/L or g/dL), IgG, IgA, IgM (g/L or mg/dL) | `demo/synthetic_scid_infant_labs.csv` |
 | Genetic result | `.csv` | `gene,classification,zygosity`. Classification: pathogenic, likely pathogenic, uncertain significance, likely benign, benign, negative. Zygosity: homozygous, heterozygous, hemizygous, compound heterozygous | `demo/synthetic_scid_infant_result.csv` |
 | Variants | `.vcf`, `.vcf.gz` | GT; VEP CSQ with SYMBOL, Consequence, IMPACT, gnomADe_AF, CLIN_SIG (or INFO GENE, CLNSIG) | `demo/synthetic_scid_infant.vcf` |
@@ -160,7 +160,7 @@ Feature IDs are the `feature_id` column of `data/features.csv`. Unknown IDs are 
 ## Workflow
 
 1. **Validate**: read the patient file (age required), convert lab units to 10^9/L and g/L, list unknown features
-2. **Score**: add `data/features.csv` weights per category; apply `data/lab_rules.csv` for the patient's age band; compare IgG/IgA/IgM with the 2.5th percentile in `data/ig_reference.csv`; show every lab value next to its reference for age (`data/lab_reference.csv` and `data/ig_reference.csv`; display only, scoring uses the cut-offs above); with low CD3 T cells and measured CD19 and NK cells, name the lymphocyte pattern (T−B−NK+ and so on) and the genes IUIS 2024 lists for it (`data/scid_phenotypes.csv`)
+2. **Score**: add `data/features.csv` weights per category; apply `data/lab_rules.csv` for the patient's age band; compare IgG/IgA/IgM with the 2.5th percentile in `data/ig_reference.csv`; show every lab value next to its reference for age (`data/lab_reference.csv` and `data/ig_reference.csv`; display only, scoring uses the cut-offs above); with low CD3 T cells and measured CD19 and NK cells, name the lymphocyte pattern (T−B−NK+ and so on) and the genes IUIS 2024 lists for it (`data/scid_phenotypes.csv`); read HIV exposure and nutrition as context: HIV infection keeps SCID/CID at 'possible' (HIV can explain low T cells), HIV-exposed uninfected and malnutrition add sourced notes without changing scores; when the clinic lists what it can do, mark each next test as done here or sent to a reference lab
 3. **Grade urgency**: urgent for infant lymphocytopenia with a SCID presenting sign, neutrophils below 0.5 x10^9/L, or an HLH picture; high for two or more warning signs, BCG or mycobacterial disease, HSV encephalitis, invasive pyogenic or fungal infection, meningococcal disease, pancytopenia, cytopenia in two lines, or a high-grade lab flag
 4. **Alert**: T-cell alerts only with low lymphocytes, or a strong SCID picture with no lymphocyte count; all live vaccines withheld for LAD or Chediak-Higashi clues; live bacterial vaccines for CGD/MSMD; OPV for antibody deficiency; vaccines to give for complement deficiency and asplenia; same-day referral for HLH
 6. **Plan care while waiting**: pick rows of `data/interim_care.csv` for the focus categories; SCID rows need T-cell evidence, the BCG row needs BCG given, and HLH, asplenia and FMF rows need that sign
@@ -272,7 +272,7 @@ output_directory/
 ## Reproduce and Reuse
 
 ```bash
-python3 -m unittest discover -s skills/iei-navigator/tests          # 85 tests, under a second (standard library only)
+python3 -m unittest discover -s skills/iei-navigator/tests          # 90 tests, under a second (standard library only)
 uv run pytest skills/iei-navigator                                   # adds 6 Hypothesis properties and the demo snapshot
 SOURCE_DATE_EPOCH=1796472000 python3 skills/iei-navigator/iei_navigator.py --demo scid --output out/
 cd out && shasum -a 256 -c reproducibility/checksums.sha256          # every output: OK
@@ -338,7 +338,7 @@ The agent (LLM) collects features, runs the skill and explains the report. The s
 
 ## Clinician Review
 
-Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (283 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
+Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (330 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
 
 ## Maintenance
 

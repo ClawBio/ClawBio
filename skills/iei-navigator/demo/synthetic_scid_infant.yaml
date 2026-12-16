@@ -5,6 +5,9 @@ sex: female
 country: Nigeria
 consanguinity: yes
 bcg_given: yes
+hiv: unexposed
+malnutrition: moderate
+available: [fbc, hiv, biochem, ig, flow, micro]
 features:
   - sibling_infant_death
   - persistent_thrush

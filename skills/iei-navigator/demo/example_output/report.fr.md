@@ -2,7 +2,8 @@
 
 **Patient**: SYNTH-SCID-01, 5 mois, féminin, Nigeria  
 **Date**: 2026-12-05  
-**Urgence**: **URGENT**
+**Urgence**: **URGENT**  
+**Contexte**: Non exposé au VIH (mère séronégative); Malnutrition aiguë modérée
 
 ## Alertes de sécurité
 
@@ -51,14 +52,14 @@ Gènes que l'IUIS 2024 associe à ce profil: *RAG1, RAG2, DCLRE1C, PRKDC, NHEJ1,
 
 | Coût | Examen |
 |---|---|
-| $ | Test VIH, pour exclure un déficit immunitaire acquis |
-| $ | Refaire une NFS avec formule leucocytaire |
-| $$ | Réponse vaccinale aux vaccins déjà reçus (tétanos, pneumocoque) |
-| $$ | Culture ou PCR de la lésion pour identifier le BCG ou d'autres mycobactéries |
+| $ | Test VIH, pour exclure un déficit immunitaire acquis (faisable ici) |
+| $ | Refaire une NFS avec formule leucocytaire (faisable ici) |
+| $$ | Réponse vaccinale aux vaccins déjà reçus (tétanos, pneumocoque) (faisable ici) |
+| $$ | Culture ou PCR de la lésion pour identifier le BCG ou d'autres mycobactéries (faisable ici) |
 | $$$ | Lymphocytes T naïfs (CD45RA) et prolifération T aux mitogènes dans un laboratoire de référence |
-| $$$ | Dosage des TREC (cercles d'excision du récepteur T), le test du dépistage néonatal du DICS, si disponible |
-| $$$ | Lymphocytes T maternels dans le sang de l'enfant (greffe materno-fœtale), qui peuvent faire paraître normal le nombre de lymphocytes T |
-| $$$$ | Panel de gènes ciblé DICS/DIC (voir gene_panel.tsv) |
+| $$$ | Dosage des TREC (cercles d'excision du récepteur T), le test du dépistage néonatal du DICS, si disponible (à envoyer à un laboratoire de référence) |
+| $$$ | Lymphocytes T maternels dans le sang de l'enfant (greffe materno-fœtale), qui peuvent faire paraître normal le nombre de lymphocytes T (à envoyer à un laboratoire de référence) |
+| $$$$ | Panel de gènes ciblé DICS/DIC (voir gene_panel.tsv) (à envoyer à un laboratoire de référence) |
 
 ## En attendant les résultats
 
@@ -92,6 +93,7 @@ Gènes que l'IUIS 2024 associe à ce profil: *RAG1, RAG2, DCLRE1C, PRKDC, NHEJ1,
 ## Remarques
 
 - Les parents sont apparentés : les maladies autosomiques récessives sont plus probables, donc les variants homozygotes sont mieux classés en mode VCF. _([IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/))_
+- Malnutrition modérée : les réponses vaccinales en anticorps étaient conservées dans la plupart des études ; une mauvaise réponse ne s'explique donc pas par une malnutrition modérée. _([RYTTER2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/))_
 - Exclure une infection VIH, une malnutrition et une virose aiguë comme causes de lymphopénie ; refaire le compte quand l'enfant est en bonne santé. _([MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia))_
 
 ## Panel de gènes
@@ -145,6 +147,7 @@ Régions d'homozygotie autosomiques : 1, 19,02 Mb au total (méthode AutoMap). D
 - **[PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/)**: Pai SY et al. Transplantation outcomes for severe combined immunodeficiency, 2000-2009. N Engl J Med 2014;371(5):434-446. doi:10.1056/NEJMoa1401177. https://pubmed.ncbi.nlm.nih.gov/25075835/
 - **[PCH_NEUTROPENIA](https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia)**: Perth Children's Hospital. Neutropenia: pre-referral guideline. https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia
 - **[PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584)**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
+- **[RYTTER2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/)**: Rytter MJH, Kolte L, Briend A, Friis H, Christensen VB. The immune system in children with malnutrition: a systematic review. PLoS One 2014;9(8):e105017. https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/
 - **[SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481)**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
 - **[SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext)**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext
 - **[WHO_BCG2018](https://iris.who.int/handle/10665/260307)**: WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96. https://iris.who.int/handle/10665/260307

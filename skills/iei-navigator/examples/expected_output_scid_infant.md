@@ -2,7 +2,8 @@
 
 **Patient**: SYNTH-SCID-01, 5 months, female, Nigeria  
 **Date**: 2026-12-05  
-**Urgency**: **URGENT**
+**Urgency**: **URGENT**  
+**Context**: HIV-unexposed (mother HIV-negative); Moderate acute malnutrition
 
 ## Safety alerts
 
@@ -51,14 +52,14 @@ Genes IUIS 2024 lists with this pattern: *RAG1, RAG2, DCLRE1C, PRKDC, NHEJ1, LIG
 
 | Cost | Test |
 |---|---|
-| $ | HIV test, to exclude acquired immunodeficiency |
-| $ | Repeat full blood count with differential |
-| $$ | Antibody response to vaccines already given (tetanus, pneumococcal) |
-| $$ | Culture or PCR of the lesion to identify BCG or other mycobacteria |
+| $ | HIV test, to exclude acquired immunodeficiency (can be done here) |
+| $ | Repeat full blood count with differential (can be done here) |
+| $$ | Antibody response to vaccines already given (tetanus, pneumococcal) (can be done here) |
+| $$ | Culture or PCR of the lesion to identify BCG or other mycobacteria (can be done here) |
 | $$$ | Naive T cells (CD45RA) and T-cell proliferation to mitogens at a reference lab |
-| $$$ | TREC count (T-cell receptor excision circles), the newborn screening test for SCID, where available |
-| $$$ | Maternal T cells in the child's blood (maternal engraftment), which can make the T-cell count look normal |
-| $$$$ | Targeted SCID/CID gene panel (see gene_panel.tsv) |
+| $$$ | TREC count (T-cell receptor excision circles), the newborn screening test for SCID, where available (send to a reference lab) |
+| $$$ | Maternal T cells in the child's blood (maternal engraftment), which can make the T-cell count look normal (send to a reference lab) |
+| $$$$ | Targeted SCID/CID gene panel (see gene_panel.tsv) (send to a reference lab) |
 
 ## While waiting for results
 
@@ -92,6 +93,7 @@ Genes IUIS 2024 lists with this pattern: *RAG1, RAG2, DCLRE1C, PRKDC, NHEJ1, LIG
 ## Notes
 
 - Parents are related: autosomal recessive disorders are more likely, so homozygous variants are ranked higher in VCF mode. _([IUIS2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/))_
+- Moderate malnutrition: vaccine antibody responses were intact in most studies, so a poor response is not explained by moderate malnutrition. _([RYTTER2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/))_
 - Exclude HIV infection, malnutrition and acute viral illness as causes of a low lymphocyte count; repeat the count when the child is well. _([MSD_LYMPHOPENIA](https://www.msdmanuals.com/professional/hematology-and-oncology/leukopenias/lymphocytopenia))_
 
 ## Gene panel
@@ -145,6 +147,7 @@ Genes from the IUIS 2024 tables, one panel per category:
 - **[PAI2014](https://pubmed.ncbi.nlm.nih.gov/25075835/)**: Pai SY et al. Transplantation outcomes for severe combined immunodeficiency, 2000-2009. N Engl J Med 2014;371(5):434-446. doi:10.1056/NEJMoa1401177. https://pubmed.ncbi.nlm.nih.gov/25075835/
 - **[PCH_NEUTROPENIA](https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia)**: Perth Children's Hospital. Neutropenia: pre-referral guideline. https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia
 - **[PIZA2026](https://doi.org/10.3389/fimmu.2026.1969584)**: Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584
+- **[RYTTER2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/)**: Rytter MJH, Kolte L, Briend A, Friis H, Christensen VB. The immune system in children with malnutrition: a systematic review. PLoS One 2014;9(8):e105017. https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/
 - **[SCID_SUPPORT](https://doi.org/10.3389/fped.2019.00481)**: Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)
 - **[SHEARER2003](https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext)**: Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext
 - **[WHO_BCG2018](https://iris.who.int/handle/10665/260307)**: WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96. https://iris.who.int/handle/10665/260307

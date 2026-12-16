@@ -180,6 +180,21 @@ def _scalar(v: str) -> Any:
             return v
 
 
+# HIV exposure and nutrition: context the clinician gives, so findings are not misread (see context_notes).
+HIV_STATUS = {"unknown": "HIV status not known", "unexposed": "HIV-unexposed (mother HIV-negative)",
+              "exposed_uninfected": "HIV-exposed, uninfected (mother HIV-positive, child HIV-negative)",
+              "infected": "Child has HIV infection"}
+NUTRITION = {"unknown": "Nutrition not assessed", "none": "No malnutrition", "moderate": "Moderate acute malnutrition",
+             "severe": "Severe acute malnutrition (WHO: weight-for-height below -3 z, MUAC below 115 mm, or "
+                       "bilateral oedema)"}
+# What the clinic can do itself. Each next test needs one of these; tests without one go to a reference lab.
+RESOURCES = {"fbc": "Full blood count and blood film", "hiv": "HIV test",
+             "biochem": "Biochemistry and inflammation markers (CRP, ferritin, calcium, C3, C4)",
+             "ig": "Immunoglobulins (IgG, IgA, IgM, IgE) and vaccine antibodies",
+             "flow": "Flow cytometry (lymphocyte subsets, CD18)", "micro": "Culture and PCR for infections",
+             "imaging": "Ultrasound and echocardiogram", "genetic": "Gene panel, sequencing or targeted gene test"}
+
+
 def load_patient(path: Path) -> Dict[str, Any]:
     p = parse_simple_yaml(path.read_text(encoding="utf-8"))
     if p.get("age_months") is None:
@@ -189,6 +204,19 @@ def load_patient(path: Path) -> Dict[str, Any]:
     if isinstance(feats, str):  # "features: []" or a single inline value
         feats = [f.strip() for f in feats.strip("[]").split(",") if f.strip()]
     p["features"] = [str(f) for f in feats]
+    for key, allowed in (("hiv", HIV_STATUS), ("malnutrition", NUTRITION)):
+        v = str(p.get(key) or "unknown").strip().lower()
+        if v not in allowed:
+            raise ValueError(f"{key} must be one of {', '.join(allowed)} (got '{v}')")
+        p[key] = v
+    avail = p.get("available")
+    if avail is not None:
+        if isinstance(avail, str):
+            avail = [a.strip() for a in avail.strip("[]").split(",") if a.strip()]
+        bad = [a for a in avail if a not in RESOURCES]
+        if bad:
+            raise ValueError(f"available: unknown resource {', '.join(map(str, bad))} (use {', '.join(RESOURCES)})")
+        p["available"] = [str(a) for a in avail]
     return p
 
 
@@ -376,6 +404,10 @@ def triage(patient: Dict[str, Any], labs: Dict[str, float]) -> Dict[str, Any]:
             continue
         level = "strong" if s >= 6 else "possible" if s >= 3 else "weak"
         capped = c == "scid_cid" and level == "strong" and alc_normal
+        if c == "scid_cid" and level == "strong" and patient.get("hiv") == "infected":
+            level = "possible"
+            reasons[c].append(HIV_CAP_REASON)
+            fired.append({"rule": "scid_capped_hiv", "label": HIV_CAP_REASON, "source": "MSD_LYMPHOPENIA"})
         if capped:
             level = "possible"
             reasons[c].append(SCID_CAP_REASON)
@@ -490,6 +522,8 @@ def panels_by_category(r) -> List[Tuple[str, List[str]]]:
     return [(s["name"], sorted(set(cats.get(s["category"], [])))) for s in shown]
 
 
+HIV_CAP_REASON = ("Child has HIV infection, which can itself cause low T cells and these infections: SCID/CID stays "
+                  "a possible match, not the closest")
 SCID_CAP_REASON = ("Lymphocyte count normal for age: classic SCID less likely, so this stays a possible match "
                    "(Omenn syndrome and MHC class II deficiency can have normal counts)")
 
@@ -562,7 +596,25 @@ def context_notes(patient, lab_flags, suspected, labs) -> List[Dict[str, str]]:
         notes.append({"note": "Mild or moderate low neutrophils in a well child can be a Duffy-null associated "
                               "neutrophil count. This depends on genotype, not ancestry; repeat the count before "
                               "labelling it neutropenia.", "source": "DANC2023"})
-    if any(f["analyte"] == "ALC" for f in lab_flags):
+    hiv, nut = patient.get("hiv", "unknown"), patient.get("malnutrition", "unknown")
+    if hiv == "infected":
+        notes.append({"note": "Child has HIV infection: low lymphocyte and CD4 counts and many of these infections can be "
+                              "caused by HIV itself. An inborn error is not excluded; consider it if the picture does not "
+                              "fit HIV or persists once HIV is controlled.", "source": "MSD_LYMPHOPENIA"})
+    elif hiv == "exposed_uninfected":
+        notes.append({"note": "HIV-exposed, uninfected: these babies have more severe infections in the first year than "
+                              "unexposed babies, and in many settings receive less maternal antibody across the placenta, "
+                              "which can lower IgG in the first months. The lymphocyte ranges in this report come from "
+                              "HIV-unexposed children.", "source": "ABURAYA2016;SHEARER2003"})
+    if nut == "severe":
+        notes.append({"note": "Severe acute malnutrition shrinks the thymus and weakens the Mantoux skin test and vaccine "
+                              "antibody responses, but in most studies lymphocyte counts, IgG and IgM were not low. Do not "
+                              "put a low lymphocyte count or low IgG down to malnutrition alone; read vaccine responses "
+                              "after nutritional recovery.", "source": "RYTTER2014;WHO_SAM2013"})
+    elif nut == "moderate":
+        notes.append({"note": "Moderate malnutrition: vaccine antibody responses were intact in most studies, so a poor "
+                              "response is not explained by moderate malnutrition.", "source": "RYTTER2014"})
+    if any(f["analyte"] == "ALC" for f in lab_flags) and hiv != "infected":
         notes.append({"note": "Exclude HIV infection, malnutrition and acute viral illness as causes of a low "
                               "lymphocyte count; repeat the count when the child is well.", "source": "MSD_LYMPHOPENIA"})
     return notes
@@ -591,6 +643,7 @@ def interim_care(patient: Dict[str, Any], suspected: List[Dict[str, Any]], lab_f
         "hlh": "hlh_features" in feats,
         "asplenia": "asplenia" in feats,
         "periodic_fever": "periodic_fever" in feats,
+        "no_hiv": patient.get("hiv") != "infected",
     }
     out = []
     for r in read_csv("interim_care.csv"):
@@ -703,6 +756,44 @@ def focus(suspected) -> List[Dict[str, Any]]:
 
 
 # A test listed here is shown only when its trigger is present (patient, lab flags, labs).
+TEST_RESOURCE = {
+    "Repeat full blood count with differential": "fbc", "HIV test, to exclude acquired immunodeficiency": "hiv",
+    "IgG, IgA, IgM against age-specific ranges": "ig", "IgE level": "ig",
+    "Antibody response to vaccines already given (tetanus, pneumococcal)": "ig",
+    "Lymphocyte subsets by flow cytometry: CD3, CD4, CD8, CD19, CD16/56": "flow", "B-cell count (CD19)": "flow",
+    "CD18 expression by flow cytometry if cord separation was delayed": "flow",
+    "Platelet count and platelet size on the blood film": "fbc", "Repeat neutrophil count two or three times over weeks": "fbc",
+    "Blood film for Howell-Jolly bodies if asplenia is suspected": "fbc", "Full blood count, reticulocytes and blood film": "fbc",
+    "Full blood count, ferritin, fasting triglycerides and fibrinogen (HLH-2004 criteria)": "biochem",
+    "Serum calcium; echocardiogram if heart murmur": "biochem", "CRP or ESR during an attack and again when well": "biochem",
+    "C3 and C4": "biochem", "Culture or PCR of the lesion to identify BCG or other mycobacteria": "micro",
+    "Culture and species identification from any deep fungal infection": "micro",
+    "Abdominal ultrasound for spleen size and position": "imaging", "Fever diary over several attacks": "none",
+    "22q11.2 deletion test (FISH or MLPA)": "genetic", "MEFV gene test if attacks fit familial Mediterranean fever": "genetic",
+}  # gene panels ("see gene_panel.tsv") are "genetic"; anything else needs a reference lab
+SEVERE_MALNUTRITION_TESTS = {"Antibody response to vaccines already given (tetanus, pneumococcal)"}
+
+
+WHERE_LABEL = {"here": "can be done here", "send": "send to a reference lab"}
+
+
+def context_labels(patient) -> List[str]:
+    """HIV and nutrition context the clinician gave (unknown is left out)."""
+    return [d[patient[k]] for k, d in (("hiv", HIV_STATUS), ("malnutrition", NUTRITION))
+            if patient.get(k, "unknown") != "unknown"]
+
+
+def test_line(t: Dict[str, str], T: "Translator") -> str:
+    """The test, then its caveat and where it can be done, as plain text."""
+    extra = [T(t["caveat"])] if t.get("caveat") else []
+    extra += [T(WHERE_LABEL[t["where"]])] if t.get("where") and "reference lab" not in t["test"] else []
+    return T(t["test"]) + (f" ({'; '.join(extra)})" if extra else "")
+
+
+def test_resource(test: str) -> str:
+    return TEST_RESOURCE.get(test) or ("genetic" if "gene panel" in test else "reference")
+
+
 TEST_TRIGGERS = {
     "Repeat neutrophil count two or three times over weeks":
         lambda p, flags, labs: "ANC" not in labs or any(f["analyte"] == "ANC" for f in flags),
@@ -726,6 +817,8 @@ def next_tests(suspected, labs: Dict[str, float], patient=None, lab_flags=()) ->
         seen.add("Lymphocyte subsets by flow cytometry: CD3, CD4, CD8, CD19, CD16/56")  # already done
     if "CD19" in labs:
         seen.add("B-cell count (CD19)")
+    if patient.get("hiv") in ("infected",):
+        seen.add("HIV test, to exclude acquired immunodeficiency")  # already known
     for s, cheap_only in [(x, False) for x in main] + [(x, True) for x in extra]:
         for cost, test in NEXT_TESTS.get(s["category"], []):
             if cheap_only and len(cost) > 2:
@@ -735,7 +828,14 @@ def next_tests(suspected, labs: Dict[str, float], patient=None, lab_flags=()) ->
                 continue
             if test not in seen:
                 seen.add(test)
-                out.append({"cost": cost, "test": test, "for": s["category"]})
+                item = {"cost": cost, "test": test, "for": s["category"]}
+                avail = patient.get("available")
+                if avail is not None:
+                    res = test_resource(test)
+                    item["where"] = "here" if res == "none" or res in avail else "send"
+                if patient.get("malnutrition") == "severe" and test in SEVERE_MALNUTRITION_TESTS:
+                    item["caveat"] = "hard to read during severe malnutrition; repeat after recovery"
+                out.append(item)
     return sorted(out, key=lambda t: (len(t["cost"]), not t["test"].startswith("HIV test")))
 
 
@@ -969,7 +1069,8 @@ def write_outputs(outdir: Path, patient, res, panel, candidates, inputs, argv, w
         used.add("AUTOMAP2021")
     used = sorted(used)
     result = {"skill": "iei-navigator", "version": VERSION, "date": run_date(), "data_sha256": data_fingerprint(),
-              "patient": {k: patient.get(k) for k in ("id", "age_months", "sex", "country", "consanguinity")},
+              "patient": {k: patient.get(k) for k in ("id", "age_months", "sex", "country", "consanguinity", "hiv",
+                                                    "malnutrition", "available")},
               **res, "gene_panel": [g["gene"] for g in panel],
               "gene_panel_categories": sorted({g["category"] for g in panel}), "candidates": candidates,
               "warnings": warnings, "sources": {s: sources.get(s, "") for s in used},
@@ -1075,6 +1176,8 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
          f"**{T('Patient')}**: {patient.get('id', '')}, {T.age(patient['age_months'])}, "
          f"{T(str(patient.get('sex', '')))}, {patient.get('country', '')}  ",
          f"**{T('Date')}**: {r['date']}  ", f"**{T('Urgency')}**: **{T(r['urgency'].upper())}**", ""]
+    if context_labels(patient):
+        L[-2:] = [L[-2] + "  ", f"**{T('Context')}**: {'; '.join(T(c) for c in context_labels(patient))}", ""]
     if r["alerts"]:
         L += [f"## {T('Safety alerts')}", ""] + [f"- {T(a['alert'])} _({cite_md(a['source'], links)})_" for a in r["alerts"]] + [""]
     if r.get("lab_results"):
@@ -1098,7 +1201,7 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
     else:
         L += [f"**{T(NO_MATCH)}**"]
     L += ["", f"## {T('Next tests, cheapest first')}", "", f"| {T('Cost')} | {T('Test')} |", "|---|---|"]
-    L += [f"| {t['cost']} | {T(t['test'])} |" for t in r["next_tests"]]
+    L += [f"| {t['cost']} | {test_line(t, T)} |" for t in r["next_tests"]]
     if r.get("interim_care"):
         L += ["", f"## {T('While waiting for results')}", "", f"*{T(INTERIM_NOTE)}*", ""]
         L += [f"- {T(c['care'])} _({cite_md(c['source'], links)}; {T(c['evidence'])})_" for c in r["interim_care"]]
@@ -1147,6 +1250,8 @@ def roh_sentence(roh, T) -> str:
 def render_html(patient, r, T: Optional["Translator"] = None) -> str:
     T = T or Translator()
     e = html.escape
+    ctx_html = (f"<p class=\"ctx\"><b>{e(T('Context'))}</b>: {e('; '.join(T(c) for c in context_labels(patient)))}</p>"
+                if context_labels(patient) else "")
     sep = T.templates.get("sep", "; ")
     rtl = T.lang == "ar"
     colour = {"urgent": "#c62828", "high": "#e65100", "routine": "#1565c0", "none": "#2e7d32"}[r["urgency"]]
@@ -1158,7 +1263,7 @@ def render_html(patient, r, T: Optional["Translator"] = None) -> str:
                       else f"<p class=\"nomatch\"><b>{e(T(NO_MATCH))}</b></p>")
     panel_html = "".join(f"<p><b>{e(T(name))}</b> ({len(genes)}): <bdi dir=\"ltr\">{e(', '.join(genes))}</bdi></p>"
                          for name, genes in panels_by_category(r))
-    tests = "".join(f"<li><b>{e(t['cost'])}</b> {e(T(t['test']))}</li>" for t in r["next_tests"])
+    tests = "".join(f"<li class=\"{e(t.get('where', ''))}\"><b>{e(t['cost'])}</b> {e(test_line(t, T))}</li>" for t in r["next_tests"])
     links = r.get("source_links", {})
     lab_rows = "".join(f"<tr><td>{e(T(LAB_LABEL.get(x['test'], x['test'])))}</td>"
                        f"<td><bdi dir=\"ltr\">{e(T.num(x['value']))} {e(x['unit'])}</bdi>"
@@ -1213,7 +1318,7 @@ table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:
 .verdict{{font-weight:700}}.verdict.confirmed{{color:#1F6F5C}}.verdict.vus,.verdict.negative,.verdict.one_hit{{color:#8a5a00}}.nomatch{{background:#fff6e5;border-inline-start:4px solid #e65100;padding:8px 14px}}small{{color:#4a5b72}}a{{color:#1F5FA8}}.sources{{font-size:13px;color:#4a5b72}}footer{{margin-top:32px;font-size:13px;color:#4a5b72}}.flag{{color:#c62828}}
 </style></head><body>
 <h1>{e(T('IEI Navigator triage report'))}</h1>
-<p><bdi>{e(str(patient.get('id', '')))}</bdi> · <bdi>{e(T.age(patient['age_months']))}</bdi> · {e(T(str(patient.get('sex', ''))))} · <bdi>{e(str(patient.get('country', '')))}</bdi> · <bdi>{e(r['date'])}</bdi></p>
+<p><bdi>{e(str(patient.get('id', '')))}</bdi> · <bdi>{e(T.age(patient['age_months']))}</bdi> · {e(T(str(patient.get('sex', ''))))} · <bdi>{e(str(patient.get('country', '')))}</bdi> · <bdi>{e(r['date'])}</bdi></p>{ctx_html}
 <p><span class="u">{e(T('Urgency'))}: {e(T(r['urgency'].upper()))}</span></p>
 {f'<h2>{e(T("Safety alerts"))}</h2><ul class="alert">{alerts}</ul>' if alerts else ''}
 {lab_html}
@@ -1254,7 +1359,7 @@ def render_letter(patient, r, T: Optional["Translator"] = None) -> str:
     lp = r.get("lymphocyte_pattern")
     gf = r.get("genetic_followup")
     alerts = "".join(f"<li>☐ {e(T(a['alert']))}</li>" for a in r["alerts"])
-    tests = "".join(f"<li>{e(T(t['test']))}</li>" for t in r["next_tests"])
+    tests = "".join(f"<li>{e(test_line(t, T))}</li>" for t in r["next_tests"])
     blank = "<span class=\"blank\"></span>"
     sections = [
         f"<p class=\"u {e(r['urgency'])}\">{e(T('Urgency'))}: {e(T(r['urgency'].upper()))}</p>",
@@ -1263,7 +1368,8 @@ def render_letter(patient, r, T: Optional["Translator"] = None) -> str:
         f"<tr><th>{e(T('Date'))}</th><td><bdi>{e(r['date'])}</bdi></td></tr></table>",
         f"<h2>{e(T('Patient'))}</h2><p>{e(T('Study code'))}: <bdi>{e(str(patient.get('id', '')))}</bdi> · "
         f"{e(T.age(patient['age_months']))} · {e(T(str(patient.get('sex') or 'sex not given')))} · "
-        f"<bdi>{e(str(patient.get('country') or ''))}</bdi> · {e(T('Parents related'))}: {e(T(cons))}</p>",
+        f"<bdi>{e(str(patient.get('country') or ''))}</bdi> · {e(T('Parents related'))}: {e(T(cons))}"
+        + "".join(f" · {e(T(c))}" for c in context_labels(patient)) + "</p>",
         f"<h2>{e(T('Reason for referral'))}</h2><p>{reason}</p>",
     ]
     if signs:

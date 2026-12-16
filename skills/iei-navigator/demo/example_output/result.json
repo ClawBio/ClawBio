@@ -2,13 +2,23 @@
   "skill": "iei-navigator",
   "version": "0.1.0",
   "date": "2026-12-05",
-  "data_sha256": "b802fcdc3898226998d51e856104466484f5581496e9a724d4cbdf1a2de1440f",
+  "data_sha256": "791adfbb3387c5e9d3327dcb2bfb2ac33a0e64734085a10d557efa7e7b37790a",
   "patient": {
     "id": "SYNTH-SCID-01",
     "age_months": 5.0,
     "sex": "female",
     "country": "Nigeria",
-    "consanguinity": true
+    "consanguinity": true,
+    "hiv": "unexposed",
+    "malnutrition": "moderate",
+    "available": [
+      "fbc",
+      "hiv",
+      "biochem",
+      "ig",
+      "flow",
+      "micro"
+    ]
   },
   "urgency": "urgent",
   "warning_signs": 2,
@@ -199,6 +209,10 @@
       "source": "IUIS2024"
     },
     {
+      "note": "Moderate malnutrition: vaccine antibody responses were intact in most studies, so a poor response is not explained by moderate malnutrition.",
+      "source": "RYTTER2014"
+    },
+    {
       "note": "Exclude HIV infection, malnutrition and acute viral illness as causes of a low lymphocyte count; repeat the count when the child is well.",
       "source": "MSD_LYMPHOPENIA"
     }
@@ -207,42 +221,50 @@
     {
       "cost": "$",
       "test": "HIV test, to exclude acquired immunodeficiency",
-      "for": "scid_cid"
+      "for": "scid_cid",
+      "where": "here"
     },
     {
       "cost": "$",
       "test": "Repeat full blood count with differential",
-      "for": "scid_cid"
+      "for": "scid_cid",
+      "where": "here"
     },
     {
       "cost": "$$",
       "test": "Antibody response to vaccines already given (tetanus, pneumococcal)",
-      "for": "antibody"
+      "for": "antibody",
+      "where": "here"
     },
     {
       "cost": "$$",
       "test": "Culture or PCR of the lesion to identify BCG or other mycobacteria",
-      "for": "msmd"
+      "for": "msmd",
+      "where": "here"
     },
     {
       "cost": "$$$",
       "test": "Naive T cells (CD45RA) and T-cell proliferation to mitogens at a reference lab",
-      "for": "scid_cid"
+      "for": "scid_cid",
+      "where": "send"
     },
     {
       "cost": "$$$",
       "test": "TREC count (T-cell receptor excision circles), the newborn screening test for SCID, where available",
-      "for": "scid_cid"
+      "for": "scid_cid",
+      "where": "send"
     },
     {
       "cost": "$$$",
       "test": "Maternal T cells in the child's blood (maternal engraftment), which can make the T-cell count look normal",
-      "for": "scid_cid"
+      "for": "scid_cid",
+      "where": "send"
     },
     {
       "cost": "$$$$",
       "test": "Targeted SCID/CID gene panel (see gene_panel.tsv)",
-      "for": "scid_cid"
+      "for": "scid_cid",
+      "where": "send"
     }
   ],
   "interim_care": [
@@ -703,6 +725,7 @@
     "PAI2014": "Pai SY et al. Transplantation outcomes for severe combined immunodeficiency, 2000-2009. N Engl J Med 2014;371(5):434-446. doi:10.1056/NEJMoa1401177. https://pubmed.ncbi.nlm.nih.gov/25075835/",
     "PCH_NEUTROPENIA": "Perth Children's Hospital. Neutropenia: pre-referral guideline. https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia",
     "PIZA2026": "Piza CFST, Aranda CS, Machado LMO, Mendanha C, Rizzo MCFV, Guimaraes RRL, Gouveia-Pereira MP, Nobre FA, Ain ACDM, Condino-Neto A. Age-specific reference intervals for serum IgG, IgA, and IgM in healthy Brazilian children and adolescents. Front Immunol 2026;17:1969584. doi:10.3389/fimmu.2026.1969584",
+    "RYTTER2014": "Rytter MJH, Kolte L, Briend A, Friis H, Christensen VB. The immune system in children with malnutrition: a systematic review. PLoS One 2014;9(8):e105017. https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/",
     "SCID_SUPPORT": "Front Pediatr 2019;7:481 (doi:10.3389/fped.2019.00481); Dorsey MJ et al. Infections in infants with SCID: isolation, infection screening, and prophylaxis in PIDTC centers. J Clin Immunol 2021 (PMID 33006109)",
     "SHEARER2003": "Shearer WT, Rosenblatt HM, Gelman RS, et al. Lymphocyte subsets in healthy children from birth through 18 years of age: the Pediatric AIDS Clinical Trials Group P1009 study. J Allergy Clin Immunol 2003;112(5):973-980. https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext",
     "WHO_BCG2018": "WHO. BCG vaccines: WHO position paper, February 2018. Wkly Epidemiol Rec 2018;93(8):73-96. https://iris.who.int/handle/10665/260307"
@@ -729,6 +752,7 @@
     "PAI2014": "https://pubmed.ncbi.nlm.nih.gov/25075835/",
     "PCH_NEUTROPENIA": "https://www.pch.health.wa.gov.au/For-health-professionals/Referrals-to-PCH/Prereferral-guidelines/Neutropenia",
     "PIZA2026": "https://doi.org/10.3389/fimmu.2026.1969584",
+    "RYTTER2014": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4143239/",
     "SCID_SUPPORT": "https://doi.org/10.3389/fped.2019.00481",
     "SHEARER2003": "https://www.jacionline.org/article/S0091-6749(03)02030-X/fulltext",
     "WHO_BCG2018": "https://iris.who.int/handle/10665/260307"

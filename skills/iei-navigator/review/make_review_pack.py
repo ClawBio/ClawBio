@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import html
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -23,6 +24,16 @@ DECISION_COLS = ["decision (accept / change / unsure)", "proposed value", "comme
 
 # Rules that live in code rather than in data files. Kept in step with iei_navigator.py by test_review_pack.
 CODE_RULES = [
+    ("scid_cap_hiv", "Score cut-off", "SCID/CID cannot be the closest match when the child has HIV infection: it is capped "
+     "at 'possible', safety alerts still apply, the HIV test is not listed again, and HLA typing is not suggested", "possible",
+     "MSD_LYMPHOPENIA"),
+    ("context_heu", "Context note", "HIV-exposed, uninfected: note on more severe infections in the first year and less "
+     "maternal antibody, and that lymphocyte ranges come from HIV-unexposed children", "note only", "ABURAYA2016;SHEARER2003"),
+    ("context_sam", "Context note", "Severe acute malnutrition: note that lymphocyte counts, IgG and IgM are usually not low, "
+     "and the vaccine antibody test is marked hard to read until recovery; scores are not changed", "note only",
+     "RYTTER2014;WHO_SAM2013"),
+    ("context_mam", "Context note", "Moderate malnutrition: note that vaccine antibody responses are usually intact",
+     "note only", "RYTTER2014"),
     ("score_strong", "Score cut-off", "A category is 'strong' (shown as 'closest match') at a total score of 6 or more", "6", "HEURISTIC"),
     ("score_possible", "Score cut-off", "A category is 'possible' at 3 to 5, 'weak' at 1 to 2", "3", "HEURISTIC"),
     ("scid_cap", "Score cut-off", "SCID/CID cannot be the closest match when a measured lymphocyte count is normal for age: "
@@ -118,6 +129,11 @@ def items() -> list:
                      "item": f"{nav.LAB_LABEL[r['analyte']]} at {r['age_min_months']}-{r['age_max_months']} months{sex}: "
                      f"{r['basis']}", "current": f"{rng} x10^9/L" if nav.LAB_UNIT[r['analyte']] == "cells/µL" else f"{rng} {nav.LAB_UNIT[r['analyte']]}",
                      "source": r["source_id"]})
+    for test in sorted({t for ts in nav.NEXT_TESTS.values() for _, t in ts}):
+        res = nav.test_resource(test)
+        rows.append({"id": "where_" + re.sub(r"\W+", "_", test.lower())[:40].strip("_"), "section": "Where a test can be done",
+                     "item": test, "current": "no lab needed" if res == "none" else res if res != "reference" else "reference lab",
+                     "source": "HEURISTIC"})
     for r in nav.read_csv("scid_phenotypes.csv"):
         extra = f"; same B-cell pattern, NK not stated: {r['nk_not_stated'].replace(';', ', ')}" if r["nk_not_stated"] else ""
         rows.append({"id": f"pattern_{r['b_cells']}_b_{r['nk_cells']}_nk", "section": "Lymphocyte pattern (low CD3 T cells)",

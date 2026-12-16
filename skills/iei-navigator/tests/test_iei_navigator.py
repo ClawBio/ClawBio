@@ -110,6 +110,52 @@ class TestDemoCases(unittest.TestCase):
         self.assertIn("Refer now to paediatric immunology", " ".join(a["alert"] for a in r["alerts"]))
         self.assertEqual(r["suspected"][0]["category"], "scid_cid")
 
+    def _ctx_case(self, extra, labs="ALC,1200,cells/uL\nIgG,1.5,g/L\n"):
+        d = Path(tempfile.mkdtemp())
+        (d / "p.yaml").write_text("id: T\nage_months: 4\n" + extra + "features:\n  - failure_to_thrive\n"
+                                  "  - persistent_thrush\n  - chronic_diarrhoea\n  - sibling_infant_death\n", encoding="utf-8")
+        (d / "l.csv").write_text("test,value,unit\n" + labs, encoding="utf-8")
+        return nav.run(d / "p.yaml", d / "l.csv", None, d / "out", []), d / "out"
+
+    def test_hiv_infection_caps_scid_keeps_alerts_and_drops_hiv_test_and_hla(self):
+        r, out = self._ctx_case("hiv: infected\n")
+        scid = next(x for x in r["suspected"] if x["category"] == "scid_cid")
+        self.assertEqual(scid["level"], "possible")
+        self.assertIn("Give no live vaccines", " ".join(a["alert"] for a in r["alerts"]))
+        tests = [t["test"] for t in r["next_tests"]]
+        self.assertNotIn("HIV test, to exclude acquired immunodeficiency", tests)
+        self.assertNotIn("scid_hla", [c["id"] for c in r["interim_care"]])
+        self.assertIn("Child has HIV infection", (out / "report.md").read_text())
+        base, _ = self._ctx_case("")
+        self.assertEqual(next(x for x in base["suspected"] if x["category"] == "scid_cid")["level"], "strong")
+
+    def test_heu_and_malnutrition_add_sourced_notes_without_changing_scores(self):
+        base, _ = self._ctx_case("")
+        r, _ = self._ctx_case("hiv: exposed_uninfected\nmalnutrition: severe\n")
+        self.assertEqual([(x["category"], x["score"], x["level"]) for x in r["suspected"]],
+                         [(x["category"], x["score"], x["level"]) for x in base["suspected"]])
+        srcs = " ".join(n["source"] for n in r["notes"])
+        self.assertIn("ABURAYA2016", srcs)
+        self.assertIn("RYTTER2014", srcs)
+        vacc = [t for t in r["next_tests"] if t["test"].startswith("Antibody response to vaccines")]
+        self.assertTrue(vacc and "severe malnutrition" in vacc[0]["caveat"])
+
+    def test_context_values_are_checked(self):
+        d = Path(tempfile.mkdtemp())
+        for bad in ("hiv: maybe\n", "malnutrition: mild\n", "available: [fbc, mri]\n"):
+            (d / "p.yaml").write_text("age_months: 4\n" + bad, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                nav.load_patient(d / "p.yaml")
+
+    def test_available_tests_mark_where_each_test_is_done(self):
+        out, r = run_demo("scid")
+        where = {t["test"]: t.get("where") for t in r["next_tests"]}
+        self.assertEqual(where["HIV test, to exclude acquired immunodeficiency"], "here")
+        self.assertEqual(where["Targeted SCID/CID gene panel (see gene_panel.tsv)"], "send")
+        self.assertIn("(send to a reference lab)", (out / "referral_letter.html").read_text())
+        r2, _ = self._ctx_case("")
+        self.assertTrue(all("where" not in t for t in r2["next_tests"]))  # not given: no marks
+
     def test_referral_letter_leaves_sender_blank_and_lists_abnormal_results(self):
         out, r = run_demo("scid")
         html_ = (out / "referral_letter.html").read_text()

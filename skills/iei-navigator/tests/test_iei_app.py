@@ -17,6 +17,8 @@ import iei_navigator as nav  # noqa: E402
 def form_fields(values):
     f = [("id", values["id"]), ("age", str(values["age"])), ("age_unit", values["age_unit"]),
          ("sex", values["sex"]), ("country", values["country"]), ("consanguinity", values["consanguinity"])]
+    f += [("hiv", values.get("hiv", "unknown")), ("malnutrition", values.get("malnutrition", "unknown"))]
+    f += [("available", x) for x in values.get("available", [])]
     f += [("feature", x) for x in values["features"]]
     for code, (val, unit) in values["labs"].items():
         f += [(f"lab_{code}", val), (f"unit_{code}", unit)]
@@ -123,6 +125,13 @@ class TestSignGroups(unittest.TestCase):
         self.assertIn("Lymphocyte subsets by flow cytometry", page)
         for code, value in (("CD3", "30"), ("CD19", "10"), ("NK", "760")):
             self.assertIn(f"name='lab_{code}' value='{value}'", page)
+
+    def test_context_and_available_tests_load_from_the_demo(self):
+        page = app.form_page(app.demo_values("scid")).decode("utf-8")
+        self.assertIn("<option value='unexposed' selected>", page)
+        self.assertIn("<option value='moderate' selected>", page)
+        self.assertIn("name='available' value='flow' checked", page)
+        self.assertIn("name='available' value='genetic'>", page)
 
     def test_fever_group_sits_under_infections_in_the_left_column(self):
         page = app.form_page().decode("utf-8")
