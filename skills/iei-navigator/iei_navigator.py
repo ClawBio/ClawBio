@@ -1176,6 +1176,7 @@ def write_outputs(outdir: Path, patient, res, panel, candidates, inputs, argv, w
     gf = res.get("genetic_followup")
     used = {s for item in res["rules_fired"] + res["alerts"] + res["notes"] + res["interim_care"]
             + res.get("lab_results", []) + res.get("first_line", []) + (gf["actions"] if gf else [])
+            + ([res["gate"]] if res.get("gate") else [])
             for s in item["source"].split(";") if s}
     if res.get("roh") is not None:
         used.add("AUTOMAP2021")
@@ -1293,6 +1294,14 @@ def render_markdown(patient, r, T: Optional["Translator"] = None) -> str:
         L[-2:] = [L[-2] + "  ", f"**{T('Context')}**: {'; '.join(context_labels(patient, T))}", ""]
     if patient.get("step"):
         L[-2:] = [L[-2] + "  ", f"**{T('Step')}**: {patient['step']}/4, {T(STEPS[patient['step']])}", ""]
+    if r.get("gate"):
+        g = r["gate"]
+        L += [f"## {T('End of this step')}: {T(GATE_STATUS[g['status']])}", "", f"**{T(GATE_TEXT[g['key']])}** _({cite_md(g['source'], links)})_"]
+        L += [f"- {T(i)}" for i in g["items"]] + [""]
+    if r.get("changes") is not None:
+        L += [f"## {T('What changed since step')} {r['previous_step']}", ""]
+        L += [f"- {change_text(c, T)}" for c in r["changes"]] or [f"- {T('Nothing new in urgency, matches, results or alerts.')}"]
+        L += [""]
     if r["alerts"]:
         L += [f"## {T('Safety alerts')}", ""] + [f"- {T(a['alert'])} _({cite_md(a['source'], links)})_" for a in r["alerts"]] + [""]
     if patient.get("step") == 1 and r.get("first_line"):
@@ -1374,6 +1383,14 @@ def render_html(patient, r, T: Optional["Translator"] = None) -> str:
     first_html = (f"<h2>{e(T('Order now (first visit)'))}</h2><p><small>{e(T(FIRST_LINE_NOTE))}</small></p><ul>"
                   + "".join(f"<li>{e(first_line_text(o, T))} <small>({cite_html(o['source'], r.get('source_links', {}))})</small></li>"
                             for o in r.get("first_line", [])) + "</ul>") if patient.get("step") == 1 and r.get("first_line") else ""
+    g = r.get("gate")
+    gate_html = (f"<div class=\"gate {e(g['status'])}\"><h2>{e(T('End of this step'))}: {e(T(GATE_STATUS[g['status']]))}</h2>"
+                 f"<p><b>{e(T(GATE_TEXT[g['key']]))}</b> <small>({cite_html(g['source'], r.get('source_links', {}))})</small></p>"
+                 + (f"<ul>{''.join(f'<li>{e(T(i))}</li>' for i in g['items'])}</ul>" if g["items"] else "") + "</div>") if g else ""
+    ch = r.get("changes")
+    changes_html = (f"<h2>{e(T('What changed since step'))} {e(str(r.get('previous_step')))}</h2><ul class=\"changes\">"
+                    + ("".join(f"<li>{e(change_text(c, T))}</li>" for c in ch)
+                       or f"<li>{e(T('Nothing new in urgency, matches, results or alerts.'))}</li>") + "</ul>") if ch is not None else ""
     ctx_html = step_html + (f"<p class=\"ctx\"><b>{e(T('Context'))}</b>: {e('; '.join(context_labels(patient, T)))}</p>"
                 if context_labels(patient) else "")
     sep = T.templates.get("sep", "; ")
@@ -1438,6 +1455,7 @@ body{{font:16px/1.6 {font};max-width:880px;margin:0 auto;padding:24px 16px;color
 h1{{font-size:28px;margin:0 0 4px}}h2{{font-size:19px;margin-top:28px}}
 .u{{display:inline-block;background:{colour};color:#fff;padding:6px 14px;border-radius:6px;font-weight:700}}
 .alert{{background:#fff1e6;border-inline-start:4px solid #ff7a1a;padding:8px 14px;padding-inline-start:28px}}
+.gate{{border:1px solid #d9d3c7;border-inline-start:6px solid #1565c0;border-radius:8px;padding:4px 16px 8px;margin:14px 0}}.gate h2{{margin-top:8px}}.gate.refer{{border-inline-start-color:#c62828;background:#fdecea}}.gate.go{{border-inline-start-color:#2e7d32}}.gate.check{{border-inline-start-color:#e65100;background:#fff8f0}}.gate.stop,.gate.done{{border-inline-start-color:#607d8b}}.gate.wait{{border-inline-start-color:#1565c0}}
 table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:1px solid #d5e3ee;padding:6px;text-align:start;vertical-align:top}}
 .wrap{{overflow-x:auto}}.care{{background:#eef6f3;border-inline-start:4px solid #1F6F5C;padding:8px 14px;padding-inline-start:28px}}.after{{background:#eef2fb;border-inline-start:4px solid #3949ab;padding:8px 14px;padding-inline-start:28px}}
 .verdict{{font-weight:700}}.verdict.confirmed{{color:#1F6F5C}}.verdict.vus,.verdict.negative,.verdict.one_hit{{color:#8a5a00}}.nomatch{{background:#fff6e5;border-inline-start:4px solid #e65100;padding:8px 14px}}small{{color:#4a5b72}}a{{color:#1F5FA8}}.sources{{font-size:13px;color:#4a5b72}}footer{{margin-top:32px;font-size:13px;color:#4a5b72}}.flag{{color:#c62828}}
@@ -1445,6 +1463,7 @@ table{{border-collapse:collapse;width:100%;font-size:14px}}td,th{{border-bottom:
 <h1>{e(T('IEI Navigator triage report'))}</h1>
 <p><bdi>{e(str(patient.get('id', '')))}</bdi> · <bdi>{e(T.age(patient['age_months']))}</bdi> · {e(T(str(patient.get('sex', ''))))} · <bdi>{e(str(patient.get('country', '')))}</bdi> · <bdi>{e(r['date'])}</bdi></p>{ctx_html}
 <p><span class="u">{e(T('Urgency'))}: {e(T(r['urgency'].upper()))}</span></p>
+{gate_html}{changes_html}
 {f'<h2>{e(T("Safety alerts"))}</h2><ul class="alert">{alerts}</ul>' if alerts else ''}
 {first_html}
 {lab_html}
@@ -1599,8 +1618,115 @@ def write_repro(outdir: Path, inputs: List[Path], argv: List[str], written: List
 
 
 # ---------------------------------------------------------------- CLI
+LEVEL_OR_NONE = {**LEVEL_LABEL, "none": "not suggested"}
+
+
+def changes_since(prev: Dict[str, Any], res: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """What moved between the previous step's result.json and this one: urgency, matches, results, alerts."""
+    out: List[Dict[str, Any]] = []
+    if prev.get("urgency") != res["urgency"]:
+        out.append({"kind": "urgency", "from": prev.get("urgency", "none"), "to": res["urgency"]})
+    before = {s["category"]: s["level"] for s in prev.get("suspected", [])}
+    now = {s["category"]: s["level"] for s in res["suspected"]}
+    for c in CATEGORIES:
+        a, b = before.get(c, "none"), now.get(c, "none")
+        if a != b and {"strong", "possible"} & {a, b}:
+            out.append({"kind": "category", "name": CATEGORIES[c], "from": a, "to": b})
+    old = {x["test"]: x for x in prev.get("lab_results", [])}
+    fresh = [x for x in res.get("lab_results", []) if x["test"] not in old or old[x["test"]]["value"] != x["value"]]
+    out += [{"kind": "result", "test": x["test"], "value": x["value"], "unit": x["unit"], "flag": x["flag"]} for x in fresh if x["flag"]]
+    normal = [x["test"] for x in fresh if not x["flag"]]
+    if normal:
+        out.append({"kind": "normal", "tests": normal})
+    seen = {a["alert"] for a in prev.get("alerts", [])}
+    out += [{"kind": "alert", "text": a["alert"]} for a in res["alerts"] if a["alert"] not in seen]
+    if res.get("lymphocyte_pattern") and not prev.get("lymphocyte_pattern"):
+        out.append({"kind": "pattern", "pattern": res["lymphocyte_pattern"]["pattern"]})
+    gf = res.get("genetic_followup")
+    if gf and gf["verdict"] != (prev.get("genetic_followup") or {}).get("verdict"):
+        out.append({"kind": "genetic", "text": gf["verdict"]})
+    seen = {n["note"] for n in prev.get("notes", [])}
+    out += [{"kind": "note", "text": n["note"]} for n in res["notes"] if n["note"] not in seen]
+    return out
+
+
+def change_text(c: Dict[str, Any], T: "Translator") -> str:
+    k = c["kind"]
+    if k == "urgency":
+        return f"{T('Urgency')}: {T(c['from'].upper())} → {T(c['to'].upper())}"
+    if k == "category":
+        return f"{T(c['name'])}: {T(LEVEL_OR_NONE[c['from']])} → {T(LEVEL_OR_NONE[c['to']])}"
+    if k == "result":
+        return (f"{T('New result outside the range for age')}: {T(LAB_LABEL.get(c['test'], c['test']))} "
+                f"{T.num(c['value'])} {c['unit']} ({T(c['flag'])})")
+    if k == "normal":
+        return f"{T('New results within the range for age')}: {', '.join(T(LAB_LABEL.get(t, t)) for t in c['tests'])}"
+    if k == "pattern":
+        return f"{T('Lymphocyte pattern')}: {c['pattern']}"
+    label = {"alert": "New safety alert", "genetic": "Genetic result", "note": "New note"}[k]
+    return f"{T(label)}: {T(c['text'])}"
+
+
+# The verdict at the end of each step (ESID 2012 multi-stage protocol; the rules are this tool's, listed for review).
+GATE_TEXT = {
+    "refer": "Refer now to paediatric immunology. Do not wait for the next step: send the referral letter and do the "
+             "remaining tests with the immunologist.",
+    "wait1": "Go to step 2 when these first results are back.",
+    "wait2": "Enter the blood count and immunoglobulins to decide whether immune tests are needed.",
+    "check2": "Rule out the secondary cause first; repeat the immunoglobulins once it is treated or excluded.",
+    "go2": "Immune tests are indicated: go to step 3.",
+    "stop2": "No immune tests are needed now. Review again if infections continue or the family history is positive.",
+    "wait3": "Enter the lymphocyte subsets to decide whether genetic testing is needed.",
+    "go3": "Genetic testing is indicated: go to step 4 and plan it with the immunologist.",
+    "stop3": "These results do not point to genetic testing. Discuss with the immunologist if problems continue.",
+    "wait4": "Enter the genetic result when it is back.",
+    "done4": "Genetic diagnosis made: follow the actions after the genetic result.",
+    "check4": "The genetic result does not settle the diagnosis: review it with the immunologist and the laboratory.",
+}
+GATE_STATUS = {"refer": "Refer now", "wait": "Waiting for results", "check": "Check first", "go": "Go to the next step",
+               "stop": "Not needed now", "done": "Done"}
+
+
+def step_gate(patient: Dict[str, Any], res: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """One verdict for the end of the step: refer, wait, check, go, stop or done, with what it rests on."""
+    step = patient.get("step")
+    if not step:
+        return None
+    gene_tests = [t["test"] for t in res["next_tests"] if len(t["cost"]) == 4]
+    other_tests = [t["test"] for t in res["next_tests"] if len(t["cost"]) < 4]
+    strong = [s for s in res["suspected"] if s["level"] == "strong"]
+    flagged = [x for x in res.get("lab_results", []) if x["flag"]]
+    shown = {x["test"] for x in res.get("lab_results", [])}
+    if res["urgency"] == "urgent" and step < 4:
+        items = [o["test"] for o in res.get("first_line", [])] if step == 1 else other_tests + gene_tests
+        return {"status": "refer", "key": "refer", "items": items, "source": "PAI2014;ESID2012"}
+    if step == 1:
+        return {"status": "wait", "key": "wait1", "items": [o["test"] for o in res.get("first_line", [])], "source": "ESID2012"}
+    if step == 2:
+        if not ({"ALC", "IgG"} & shown):
+            return {"status": "wait", "key": "wait2", "items": [], "source": "ESID2012"}
+        if strong:
+            return {"status": "go", "key": "go2", "items": other_tests, "source": "ESID2012"}
+        if secondary_igg(patient, res["lab_flags"]) or patient.get("hiv") == "infected":
+            return {"status": "check", "key": "check2", "items": other_tests, "source": "ESID2012;PATEL2019"}
+        if flagged or any(s["level"] == "possible" for s in res["suspected"]):
+            return {"status": "go", "key": "go2", "items": other_tests, "source": "ESID2012"}
+        return {"status": "stop", "key": "stop2", "items": [], "source": "ESID2012"}
+    if step == 3:
+        if "CD3" not in shown:
+            return {"status": "wait", "key": "wait3", "items": [], "source": "ESID2012"}
+        if res.get("lymphocyte_pattern") or strong:
+            return {"status": "go", "key": "go3", "items": gene_tests, "source": "ESID2012;IUIS2024"}
+        return {"status": "stop", "key": "stop3", "items": [], "source": "ESID2012"}
+    gf = res.get("genetic_followup")
+    if not gf:
+        return {"status": "wait", "key": "wait4", "items": gene_tests, "source": "ESID2012"}
+    return ({"status": "done", "key": "done4", "items": [], "source": "ACMG2015"} if gf["outcome"] == "confirmed"
+            else {"status": "check", "key": "check4", "items": [], "source": "ACMG2015"})
+
+
 def run(patient_path: Path, labs_path: Optional[Path], vcf_path: Optional[Path], outdir: Path, argv: List[str],
-        langs: Tuple[str, ...] = (), result_path: Optional[Path] = None) -> Dict[str, Any]:
+        langs: Tuple[str, ...] = (), result_path: Optional[Path] = None, previous_path: Optional[Path] = None) -> Dict[str, Any]:
     patient = load_patient(patient_path)
     labs, warnings = load_labs(labs_path)
     res = triage(patient, labs)
@@ -1617,8 +1743,14 @@ def run(patient_path: Path, labs_path: Optional[Path], vcf_path: Optional[Path],
         variants, gw = load_genetic_result(result_path)
         warnings += gw
         res["genetic_followup"] = genetic_followup(patient, res["suspected"], variants)
+    res["gate"] = step_gate(patient, res)
+    res["changes"], res["previous_step"] = None, None
+    if previous_path:
+        prev = json.loads(previous_path.read_text(encoding="utf-8"))
+        res["changes"] = changes_since(prev, res)
+        res["previous_step"] = (prev.get("patient") or {}).get("step")
     outdir.mkdir(parents=True, exist_ok=True)
-    inputs = [p for p in (patient_path, labs_path, vcf_path, result_path) if p]
+    inputs = [p for p in (patient_path, labs_path, vcf_path, result_path, previous_path) if p]
     write_outputs(outdir, patient, res, panel, candidates, inputs, argv, warnings, langs)
     return json.loads((outdir / "result.json").read_text(encoding="utf-8"))
 
@@ -1632,6 +1764,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--demo", nargs="?", const="scid", choices=sorted(DEMOS), help="run a synthetic demo case")
     ap.add_argument("--genetic-result", type=Path, help="genetic report as CSV: gene,classification,zygosity")
     ap.add_argument("--lang", default="", help="extra report languages, comma-separated: fr, ar")
+    ap.add_argument("--previous", type=Path, help="result.json of the case's previous step, to list what changed")
     args = ap.parse_args(argv)
     if args.demo:
         y, l, v = DEMOS[args.demo]
@@ -1649,7 +1782,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 1
     try:
         res = run(args.input, args.labs, args.vcf, args.output, [str(Path(__file__).name)] + (argv if argv is not None else sys.argv[1:]), langs,
-              args.genetic_result)
+              args.genetic_result, args.previous)
     except ValueError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1

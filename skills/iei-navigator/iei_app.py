@@ -106,7 +106,7 @@ button,.btn{font:inherit;font-weight:700;background:var(--accent);color:#fff;bor
 nav.steps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}nav.steps .st{flex:1;min-width:150px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-decoration:none}
 nav.steps .st.done{border-color:#2e7d32}nav.steps .st.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .summary{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:14px}
-.casebar{padding:12px 20px 4px;background:var(--paper)}.casebar nav.steps{margin-bottom:10px}.btn.ghost.dark{color:var(--ink);border-color:#B9B2A4}
+.casebar{padding:12px 20px 4px;background:var(--paper)}.verdict{font-size:14px;max-width:560px}.verdict.go b{color:#2e7d32}.verdict.check b{color:#e65100}.verdict.wait b{color:#1565c0}.verdict.stop b,.verdict.done b{color:#607d8b}.casebar nav.steps{margin-bottom:10px}.btn.ghost.dark{color:var(--ink);border-color:#B9B2A4}
 table.cases{border-collapse:collapse;width:100%}table.cases td,table.cases th{text-align:left;padding:8px;border-bottom:1px solid #EEE8DC}
 body.report{height:100vh;display:flex;flex-direction:column}body.report iframe{flex:1;width:100%;border:0;background:#fff}
 """
@@ -371,8 +371,11 @@ def result_page(run: str, res: Dict[str, object], lang: str, case: Optional[Dict
         urgent = (f"<div class='err'><b>Urgent: refer now.</b> Do not wait for the next step. "
                   f"<a href='/files/{e(run)}/{letter}' target='_blank' rel='noopener'>Open the referral letter</a></div>"
                   if res["urgency"] == "urgent" else "")
+        g = res.get("gate") or {}
+        verdict = (f"<span class='verdict {e(str(g.get('status', '')))}'><b>{e(nav.GATE_STATUS[g['status']])}</b>: "  # type: ignore[index]
+                   f"{e(nav.GATE_TEXT[g['key']])}</span>" if g and g.get("status") != "refer" else "")  # type: ignore[index]
         body += (f"<div class='casebar'>{step_bar(cid, step, case.get('visits', []))}{urgent}"  # type: ignore[arg-type]
-                 f"<div class='find'><a class='btn ghost dark' href='/case?id={e(cid)}&step={step}'>Edit step {step}</a>{nxt}</div></div>")
+                 f"<div class='find'><a class='btn ghost dark' href='/case?id={e(cid)}&step={step}'>Edit step {step}</a>{nxt}{verdict}</div></div>")
     body += f"<iframe src='/files/{e(run)}/{report}' title='Triage report'></iframe>"
     return page("IEI Navigator report", body).replace(b"<body>", b"<body class='report'>", 1)
 
@@ -630,10 +633,19 @@ class Handler(BaseHTTPRequestHandler):
                 vcf.write_bytes(upload[1])
             elif demo in nav.DEMOS and nav.DEMOS[demo][2]:
                 vcf = nav.DEMO / nav.DEMOS[demo][2]
+            prev = None
+            if step is not None:  # compare with the case's last saved step
+                old = load_case(self.runs, str(values["id"]))
+                last = (old or {}).get("visits") or []
+                src = self.runs / str(last[-1]["run"]) / "result.json" if last else None  # type: ignore[index]
+                if src and src.exists():
+                    prev = folder / "previous_result.json"
+                    prev.write_bytes(src.read_bytes())
             res = nav.run(patient, labs, vcf, folder, ["iei_navigator.py", "--input", "patient.yaml"]
                           + (["--labs", "labs.csv"] if labs else []) + (["--vcf", vcf.name] if vcf else [])
                           + (["--genetic-result", gres.name] if gres else [])
-                          + ["--lang", "fr,ar", "--output", "."], ("fr", "ar"), gres)
+                          + (["--previous", prev.name] if prev else [])
+                          + ["--lang", "fr,ar", "--output", "."], ("fr", "ar"), gres, prev)
         except Exception as exc:  # show the problem on the form instead of a stack trace
             msg = f"Could not run the triage: {exc}"
             if step is not None:

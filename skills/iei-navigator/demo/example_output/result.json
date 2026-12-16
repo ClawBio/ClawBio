@@ -2,7 +2,7 @@
   "skill": "iei-navigator",
   "version": "0.1.0",
   "date": "2026-12-05",
-  "data_sha256": "dd7772671f2ec28a1a13f1540a7bbc0387f972da6dd7fa1d38b8ad4c74d40ce8",
+  "data_sha256": "40eceb31275b871f96d8cd90578e20754f25583ce10a4a9fc1c339db482ef37b",
   "patient": {
     "id": "SYNTH-SCID-01",
     "age_months": 5.0,
@@ -607,6 +607,9 @@
       }
     ]
   },
+  "gate": null,
+  "changes": null,
+  "previous_step": null,
   "gene_panel": [
     "IL2RG",
     "JAK3",

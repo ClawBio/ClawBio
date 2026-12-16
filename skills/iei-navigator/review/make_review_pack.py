@@ -24,6 +24,12 @@ DECISION_COLS = ["decision (accept / change / unsure)", "proposed value", "comme
 
 # Rules that live in code rather than in data files. Kept in step with iei_navigator.py by test_review_pack.
 CODE_RULES = [
+    ('gate_refer', 'Step gate', 'Any step before 4 with urgency URGENT: refer now, do not wait for the next step', 'urgent', 'PAI2014;ESID2012'),
+    ('gate_wait1', 'Step gate', 'Step 1 always ends waiting for the first-line results', '-', 'ESID2012'),
+    ('gate_step2', 'Step gate', 'Step 2: no lymphocyte count and no IgG: wait; a closest match: go to immune tests; low IgG with protein loss or medicines, or HIV infection: check the secondary cause first; any result outside the range or a possible match: go; otherwise immune tests not needed now', 'see rule', 'ESID2012;PATEL2019'),
+    ('gate_step3', 'Step gate', 'Step 3: no CD3 count: wait; a lymphocyte pattern or a closest match: genetic testing indicated; otherwise not indicated by these results', 'see rule', 'ESID2012;IUIS2024'),
+    ('gate_step4', 'Step gate', 'Step 4: no genetic result: wait; a result that fits (confirmed): done; any other: review with the immunologist and laboratory', 'confirmed', 'ACMG2015'),
+    ('changes', 'Step changes', "Each step lists what changed since the case's previous step: urgency, matches moving to or from possible or closest, new results, new alerts, a new lymphocyte pattern, a new genetic verdict, new notes", '-', 'HEURISTIC'),
     ("antibody_cap_secondary", "Score cut-off", "Antibody deficiency cannot be the closest match when IgG is low and "
      "albumin is low, urine protein is 2+ or more, or the child takes steroids or other immune-suppressing medicine: it "
      "is capped at 'possible' with a note to rule out protein loss or the medicine", "albumin low or urine 2+",

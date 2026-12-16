@@ -180,6 +180,65 @@ class TestDemoCases(unittest.TestCase):
             with self.assertRaises(ValueError):
                 nav.load_patient(d / "p.yaml")
 
+    def _step(self, d, name, step, feats, labs="", prev=None, gene=None):
+        (d / f"{name}.yaml").write_text(f"age_months: {feats[0]}\nstep: {step}\nhiv_test: negative\nfeatures:\n"
+                                        + "".join(f"  - {f}\n" for f in feats[1:]), encoding="utf-8")
+        lp = None
+        if labs:
+            lp = d / f"{name}.csv"
+            lp.write_text("test,value,unit\n" + labs, encoding="utf-8")
+        gp = None
+        if gene:
+            gp = d / f"{name}_g.csv"
+            gp.write_text("gene,classification,zygosity\n" + gene + "\n", encoding="utf-8")
+        return nav.run(d / f"{name}.yaml", lp, None, d / name, [], (), gp, d / prev / "result.json" if prev else None)
+
+    def test_each_step_ends_with_one_gate(self):
+        d = Path(tempfile.mkdtemp())
+        ab = [30, "recurrent_otitis", "recurrent_pneumonia", "recurrent_sinusitis", "antibiotics_no_effect"]
+        scid = [4, "failure_to_thrive", "persistent_thrush", "chronic_diarrhoea"]
+        key = lambda r: r["gate"]["key"]
+        self.assertEqual(key(self._step(d, "s1", 1, scid)), "wait1")
+        self.assertEqual(key(self._step(d, "w2", 2, ab)), "wait2")
+        self.assertEqual(key(self._step(d, "g2", 2, ab, "ALC,3.0,10^9/L\nIgG,2.0,g/L\nIgA,0.3,g/L\nIgM,0.5,g/L\n")), "go2")
+        self.assertEqual(key(self._step(d, "n2", 2, [30, "recurrent_otitis"], "ALC,3.0,10^9/L\nIgG,8,g/L\n")), "stop2")
+        self.assertEqual(key(self._step(d, "u2", 2, scid, "ALC,0.8,10^9/L\n")), "refer")
+        self.assertEqual(key(self._step(d, "w3", 3, ab, "IgG,2.0,g/L\n")), "wait3")
+        self.assertEqual(key(self._step(d, "g3", 3, [30, "recurrent_otitis", "recurrent_pneumonia"],
+                                        "ALC,2.0,10^9/L\nCD3,800,cells/uL\nCD19,500,cells/uL\nNK,300,cells/uL\n")), "go3")
+        self.assertEqual(key(self._step(d, "s3", 3, [30, "recurrent_otitis"],
+                                        "ALC,3.0,10^9/L\nCD3,1800,cells/uL\nCD19,600,cells/uL\nNK,300,cells/uL\n")), "stop3")
+        sub = "ALC,0.8,10^9/L\nCD3,30,cells/uL\nCD19,10,cells/uL\nNK,700,cells/uL\n"
+        self.assertEqual(key(self._step(d, "w4", 4, scid, sub)), "wait4")
+        self.assertEqual(key(self._step(d, "d4", 4, scid, sub, gene="RAG1,pathogenic,homozygous")), "done4")
+        self.assertEqual(key(self._step(d, "c4", 4, scid, sub, gene="RAG1,uncertain significance,heterozygous")), "check4")
+        self._step(d, "b2", 2, ab, "ALC,3.0,10^9/L\nIgG,2.0,g/L\nIgA,0.3,g/L\nIgM,0.5,g/L\n")
+        (d / "b2.yaml").write_text("albumin: low\n" + (d / "b2.yaml").read_text(), encoding="utf-8")
+        r = nav.run(d / "b2.yaml", d / "b2.csv", None, d / "b2", [])
+        self.assertEqual(r["gate"]["key"], "check2")  # low IgG with low albumin: rule out protein loss first
+        (d / "plain.yaml").write_text("age_months: 30\n", encoding="utf-8")
+        self.assertIsNone(nav.run(d / "plain.yaml", None, None, d / "plain", [])["gate"])  # one-page mode: no gate
+
+    def test_changes_since_the_previous_step_are_listed(self):
+        d = Path(tempfile.mkdtemp())
+        scid = [4, "failure_to_thrive", "persistent_thrush", "chronic_diarrhoea"]
+        self.assertIsNone(self._step(d, "s1", 1, scid)["changes"])
+        r2 = self._step(d, "s2", 2, scid, "ALC,0.8,10^9/L\nPLT,300,10^9/L\n", prev="s1")
+        kinds = {c["kind"] for c in r2["changes"]}
+        self.assertTrue({"urgency", "result", "normal"} <= kinds, kinds)
+        self.assertNotIn("alert", kinds)  # the safety alerts were already given at step 1
+        self.assertIn({"kind": "urgency", "from": "high", "to": "urgent"}, r2["changes"])
+        self.assertEqual(r2["previous_step"], 1)
+        r3 = self._step(d, "s3", 3, scid, "ALC,0.8,10^9/L\nPLT,300,10^9/L\nCD3,30,cells/uL\nCD19,10,cells/uL\nNK,700,cells/uL\n", prev="s2")
+        self.assertIn({"kind": "pattern", "pattern": "T−B−NK+"}, r3["changes"])
+        same = self._step(d, "s3b", 3, scid, "ALC,0.8,10^9/L\nPLT,300,10^9/L\nCD3,30,cells/uL\nCD19,10,cells/uL\nNK,700,cells/uL\n", prev="s3")
+        self.assertEqual(same["changes"], [])
+        self.assertIn("Nothing new in urgency", (d / "s3b" / "report.md").read_text())
+        md = (d / "s2" / "report.md").read_text()
+        self.assertIn("## What changed since step 1", md)
+        self.assertIn("Urgency: HIGH → URGENT", md)
+        self.assertIn("## End of this step: Refer now", md)
+
     def test_context_values_are_checked(self):
         d = Path(tempfile.mkdtemp())
         for bad in ("hiv: maybe\n", "malnutrition: mild\n", "available: [fbc, mri]\n"):

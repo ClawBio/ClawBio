@@ -99,6 +99,10 @@ class TestForm(unittest.TestCase):
         r2 = json.loads((self.runs / run2 / "result.json").read_text())
         self.assertEqual(r2["urgency"], "urgent")
         self.assertEqual(r2["patient"]["step"], 2)
+        self.assertEqual(r2["previous_step"], 1)  # compared with step 1
+        self.assertIn({"kind": "urgency", "from": r1["urgency"], "to": "urgent"}, r2["changes"])
+        self.assertEqual(r2["gate"]["status"], "refer")
+        self.assertTrue((self.runs / run2 / "previous_result.json").exists())
         self.assertNotIn("HIV test, to exclude acquired immunodeficiency", [t["test"] for t in r2["next_tests"]])
         case = json.loads((self.runs / "cases" / "CASE-T1.json").read_text())
         self.assertEqual([v["step"] for v in case["visits"]], [1, 2])

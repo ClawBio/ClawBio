@@ -185,7 +185,7 @@ A doctor never writes YAML. The form asks for age (months or years), sex, countr
 3. **Immune tests**: lymphocyte subsets, lymphocyte pattern and genes to check.
 4. **Genetics**: the genetic result and what follows.
 
-An urgent result at any step shows "Urgent: refer now" with the referral letter straight away: the steps never delay a referral. The one-page form stays for quick use.
+Every step ends with one gate (refer now, waiting for results, check a secondary cause first, go to the next step, not needed now, or done), with the tests it rests on, and lists what changed since the previous step (urgency, matches, new results, alerts, lymphocyte pattern, genetic verdict). The command line does the same with `--previous <result.json of the last step>`. An urgent result at any step shows "Urgent: refer now" with the referral letter straight away: the steps never delay a referral. The one-page form stays for quick use.
 
 ## CLI Reference
 
@@ -281,7 +281,7 @@ output_directory/
 ## Reproduce and Reuse
 
 ```bash
-python3 -m unittest discover -s skills/iei-navigator/tests          # 95 tests, under a second (standard library only)
+python3 -m unittest discover -s skills/iei-navigator/tests          # 97 tests, under a second (standard library only)
 uv run pytest skills/iei-navigator                                   # adds 6 Hypothesis properties and the demo snapshot
 SOURCE_DATE_EPOCH=1796472000 python3 skills/iei-navigator/iei_navigator.py --demo scid --output out/
 cd out && shasum -a 256 -c reproducibility/checksums.sha256          # every output: OK
@@ -347,7 +347,7 @@ The agent (LLM) collects features, runs the skill and explains the report. The s
 
 ## Clinician Review
 
-Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (340 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
+Every cut-off is in `review/clinician_review.html` and `review/review_items.csv` (346 items, each with its source and accept/change boxes), with the translations side by side in `review/translation_review.csv`. Regenerate with `python review/make_review_pack.py` after any change. **Status: not yet reviewed.** A paediatric immunologist must sign it before the defaults are called clinically endorsed.
 
 ## Maintenance
 
