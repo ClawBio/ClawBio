@@ -60,7 +60,7 @@ metadata:
         - ndjson
       description: Result table (NDJSON fallback for nested columns)
   dependencies:
-    python: ">=3.11,<3.15"
+    python: ">=3.12,<3.15"
     packages:
       - polars-bio
       - matplotlib
@@ -234,6 +234,28 @@ Global flags: `--one-based` (output 1-based closed coords; default is **0-based
 half-open**, BED-native), `--genome <chrom-sizes>` (bound `complement` gaps),
 `--output` (required). The coordinate flag sets the *output representation* only —
 it does not change how inputs are parsed, and interval results are identical either way.
+
+## Replay
+
+Use a fresh output directory. Copy only `reproducibility/commands.sh` into
+the same layout there, set `CLAWBIO_ROOT` to the checkout, and run the copy
+with Bash using the dependencies in `reproducibility/environment.yml`.
+The recipe uses the detected Polars Bio version when available. Use a
+separate environment if other tools require incompatible PyArrow versions.
+
+Keep source files, references and indexes unchanged. Files outside the
+checkout must remain available at their recorded paths.
+Treat scripts and reports as private because they can contain paths, URLs
+and SQL text. From the output directory run
+`sha256sum -c reproducibility/checksums.sha256` to verify generated files.
+Schema-only runs have no data table. Nested columns may produce
+`result.ndjson` instead of `result.csv`.
+
+Run the skill suite in isolation from the repository's optional dependencies:
+
+```bash
+uv run --no-project --isolated --python 3.12 --with polars-bio,matplotlib,pyyaml,pytest python -m pytest skills/polars-bio/tests
+```
 
 ## Example Output
 

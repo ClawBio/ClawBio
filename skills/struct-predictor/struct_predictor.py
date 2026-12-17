@@ -18,7 +18,9 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import json
+import shlex
 import sys
 import tempfile
 from pathlib import Path
@@ -33,7 +35,10 @@ if str(_SKILL_DIR) not in sys.path:
 from struct_predictor_core.io import validate_and_prepare, write_openfold3_query
 from struct_predictor_core.predict import run_boltz, run_openfold3
 from struct_predictor_core.confidence import extract_confidence
-from struct_predictor_core.report import generate_report
+from struct_predictor_core.report import ENGINES, generate_report
+from clawbio.common.reproducibility import (
+    ReproCommand, ReproPath, write_checksums, write_environment_yml, write_portable_commands_sh,
+)
 
 # ---------------------------------------------------------------------------
 # Demo data — Trp-cage miniprotein (PDB: 1L2Y)
@@ -90,7 +95,12 @@ def run_struct_prediction(
         else:
             print(f"  Input: {input_path}")
             prepared = validate_and_prepare(Path(input_path), work_dir / "boltz_input")
-            input_label = str(input_path)
+            # Keep file-mode provenance stable when replay starts in a different directory.
+            source = Path(input_path)
+            source = source.parent.resolve() / source.name
+            if source.is_relative_to(_PROJECT_ROOT):
+                source = source.relative_to(_PROJECT_ROOT)
+            input_label = str(source)
 
         print(f"  Chains: {len(prepared['sequences'])}, type: {prepared['input_type']}")
 
@@ -112,8 +122,6 @@ def run_struct_prediction(
     cif_path = predict_result["cif_path"]
     conf_json_path = predict_result["confidence_json_path"]
 
-    cmd = _build_cmd(input_label=input_label, output_dir=output_dir, demo=demo, backend=backend)
-
     # Step 3: Extract confidence
     print("  Extracting pLDDT and PAE...")
     conf = extract_confidence(cif_path, conf_json_path)
@@ -133,12 +141,12 @@ def run_struct_prediction(
         pae=pae,
         chain_boundaries=chain_boundaries,
         cif_path=cif_path,
-        cmd=cmd,
         input_label=input_label,
         demo=demo,
         backend=backend,
     )
 
+    _write_bundle(output_dir, input_label, demo, backend)
     result = json.loads((output_dir / "result.json").read_text())
     print(f"\n  Report: {output_dir / 'report.md'}")
     print(f"  Full output: {output_dir}/")
@@ -150,15 +158,29 @@ def run_struct_prediction(
     return result
 
 
-def _build_cmd(input_label: str, output_dir: Path, demo: bool, backend: str) -> str:
-    parts = ["python skills/struct-predictor/struct_predictor.py"]
+def _write_bundle(output_dir: Path, input_label: str, demo: bool, backend: str) -> None:
     if demo:
-        parts.append("--demo")
+        args = ["--demo"]
     else:
-        parts.append(f"--input {input_label}")
-    parts.append(f"--output {output_dir}")
-    parts.append(f"--backend {backend}")
-    return " \\\n  ".join(parts)
+        source = Path(input_label)
+        quoted = shlex.quote(source.as_posix())
+        args = ["--input", quoted if source.is_absolute() else '"$CLAWBIO_ROOT"/' + quoted]
+    args.extend(["--backend", backend, "--output", ReproPath(output_dir, "output_dir")])
+    command = ReproCommand(Path(__file__).resolve().relative_to(_PROJECT_ROOT), args)
+    write_portable_commands_sh(output_dir, command)
+
+    package = ENGINES[backend]["package"]
+    try:
+        package = f"{package}=={importlib.metadata.version(package)}"
+    except importlib.metadata.PackageNotFoundError:
+        pass  # The backend executable may come from a separate environment.
+    write_environment_yml(
+        output_dir, "clawbio-struct-predictor", pip_deps=[package],
+        conda_deps=["numpy", "matplotlib", "pyyaml"],
+    )
+    manifest = output_dir / "reproducibility" / "checksums.sha256"
+    files = sorted(p for p in output_dir.rglob("*") if p != manifest and p.is_file() and not p.is_symlink())
+    write_checksums(files, output_dir, anchor=output_dir)
 
 
 # ---------------------------------------------------------------------------

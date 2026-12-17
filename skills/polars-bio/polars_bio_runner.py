@@ -4,7 +4,7 @@ polars_bio_runner.py: Genomic interval operations, multi-format I/O, DataFusion
 SQL, and pileup on Polars DataFrames via polars-bio.
 
 Wraps polars-bio (https://github.com/biodatageeks/polars-bio).
-Requires: uv pip install polars-bio   (Python 3.11-3.14)
+Requires: uv pip install polars-bio   (Python 3.12-3.14)
 
 Citation: Wiewiorka M, Khamutou P, Zbysinski M, Gambin T. polars-bio - fast,
 scalable, and out-of-core operations on large genomic interval datasets.
@@ -32,9 +32,23 @@ __license__ = "Apache-2.0"
 import argparse
 import json
 import os
+import shlex
 import sys
+from tempfile import TemporaryDirectory
 from datetime import datetime, timezone
 from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from clawbio.common.reproducibility import (
+    ReproCommand,
+    ReproPath,
+    write_checksums,
+    write_environment_yml,
+    write_portable_commands_sh,
+)
 
 # No hardcoded polars-bio version anywhere: the version that actually ran is
 # detected at runtime via polars_bio.__version__ (see _detect_pb_version) and
@@ -76,7 +90,7 @@ def _dependency_error():
     sys.stderr.write(
         "ERROR: polars-bio is not installed.\n"
         "Install it with:  uv pip install polars-bio\n"
-        "Requires Python 3.11-3.14.\n"
+        "Requires Python 3.12-3.14.\n"
     )
     sys.exit(2)
 
@@ -204,15 +218,58 @@ def write_figure(subcommand, df, out_dir: Path):
     return "figure.png"
 
 
-def write_reproducibility(args, out_dir: Path) -> None:
-    repro = out_dir / "reproducibility"
-    repro.mkdir(parents=True, exist_ok=True)
-    argv = " ".join(sys.argv[1:])
-    (repro / "commands.sh").write_text(
-        "#!/usr/bin/env bash\n"
-        f"# polars-bio runner v{__version__}, polars-bio {_detect_pb_version()}\n"
-        f"python polars_bio_runner.py {argv}\n"
-    )
+PATH_OPTIONS = ("a", "b", "input", "reference", "genome")
+
+
+def _local_path(value: str) -> Path:
+    path = Path(value).absolute()
+    # Resolve parent traversal before deciding whether the input follows the checkout.
+    # Keep the final filename because readers infer formats from its suffix.
+    return path.parent.resolve() / path.name
+
+
+def _input_arg(value: str) -> str:
+    """Quote literal paths separately from the checkout variable."""
+    if "://" in value:
+        return shlex.quote(value)
+    path = _local_path(value)
+    if path.is_relative_to(PROJECT_ROOT):
+        return '"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(PROJECT_ROOT).as_posix())
+    return shlex.quote(path.as_posix())
+
+
+def write_reproducibility(args, out_dir: Path, outputs=()) -> None:
+    parts = ["--demo"] if args.demo else [args.subcommand]
+    for key, value in vars(args).items():
+        if key in ("subcommand", "demo", "output") or value is None or value is False:
+            continue
+        if args.demo and key in ("a", "b"):
+            continue
+        flag = "--" + key.replace("_", "-")
+        if value is True:
+            parts.append(flag)
+        else:
+            literal = _input_arg(value) if key in PATH_OPTIONS else shlex.quote(str(value))
+            parts.append(f"{flag}={literal}")
+    parts.extend(["--output", ReproPath(out_dir, "output_dir")])
+    command = ReproCommand(Path(__file__).resolve().relative_to(PROJECT_ROOT), parts)
+    script = write_portable_commands_sh(out_dir, command)
+    version = _detect_pb_version()
+    package = "polars-bio" if version == "unknown" else f"polars-bio=={version}"
+    environment = write_environment_yml(out_dir, "clawbio-polars-bio", [package, "matplotlib", "pyyaml"])
+    write_checksums([*outputs, script, environment], out_dir, anchor=out_dir)
+
+
+def _write_outputs(args, out_dir, result, df):
+    write_result_json(result, out_dir)
+    write_report(result, out_dir)
+    outputs = [out_dir / "result.json", out_dir / "report.md"]
+    if result["figure"]:
+        outputs.append(out_dir / result["figure"])
+    if df is not None:
+        outputs.append(out_dir / _write_result_table(df, out_dir))
+    write_reproducibility(args, out_dir, outputs)
+    return 0
 
 
 def main() -> None:
@@ -293,12 +350,16 @@ def _schema_of(df):
 
 def _write_result_table(df, out_dir: Path) -> str:
     """Write the result table, falling back to NDJSON for nested columns."""
-    try:
-        df.write_csv(out_dir / "result.csv")
-        return "result.csv"
-    except Exception:
-        df.write_ndjson(out_dir / "result.ndjson")
-        return "result.ndjson"
+    # Do not publish a partial CSV if Polars encounters a nested column.
+    with TemporaryDirectory(dir=out_dir) as scratch:
+        table = Path(scratch) / "result.csv"
+        try:
+            df.write_csv(table)
+        except Exception:
+            table = Path(scratch) / "result.ndjson"
+            df.write_ndjson(table)
+        table.replace(out_dir / table.name)
+        return table.name
 
 
 _COMPLEMENT_UNBOUNDED = (
@@ -317,11 +378,7 @@ def _run_interval_and_write(pb, op, args, out_dir, inputs, params):
     figure = write_figure(op, df, out_dir)
     result = build_result(op, params, inputs, df.height, _schema_of(df), figure,
                           caveats=caveats)
-    write_result_json(result, out_dir)
-    write_report(result, out_dir)
-    write_reproducibility(args, out_dir)
-    _write_result_table(df, out_dir)
-    return 0
+    return _write_outputs(args, out_dir, result, df)
 
 
 _SCAN = {
@@ -415,6 +472,12 @@ def _dispatch(args) -> int:
     if args.demo:
         args.subcommand, args.a, args.b = "overlap", str(DEMO_A), str(DEMO_B)
 
+    # Keep relative file arguments meaningful when replay starts in another cwd.
+    for key in PATH_OPTIONS:
+        value = getattr(args, key)
+        if value and "://" not in value:
+            setattr(args, key, str(_local_path(value)))
+
     op = args.subcommand
     if op in INTERVAL_OPS:
         if not args.a:
@@ -437,12 +500,7 @@ def _dispatch(args) -> int:
         rows = df.height if df is not None else None
         params = {"format": args.format, "describe": bool(args.describe)}
         result = build_result("io", params, [args.input], rows, schema, None)
-        write_result_json(result, out_dir)
-        write_report(result, out_dir)
-        write_reproducibility(args, out_dir)
-        if df is not None:
-            _write_result_table(df, out_dir)
-        return 0
+        return _write_outputs(args, out_dir, result, df)
 
     if op == "sql":
         if not args.input or not args.query:
@@ -451,11 +509,7 @@ def _dispatch(args) -> int:
         df = run_sql(pb, args)
         params = {"query": args.query}
         result = build_result("sql", params, [args.input], df.height, _schema_of(df), None)
-        write_result_json(result, out_dir)
-        write_report(result, out_dir)
-        write_reproducibility(args, out_dir)
-        _write_result_table(df, out_dir)
-        return 0
+        return _write_outputs(args, out_dir, result, df)
 
     if op == "pileup":
         if not args.input:
@@ -469,11 +523,7 @@ def _dispatch(args) -> int:
         figure = write_figure("coverage", df, out_dir)
         params = {"min_mapping_quality": args.min_mapping_quality}
         result = build_result("pileup", params, [args.input], df.height, _schema_of(df), figure)
-        write_result_json(result, out_dir)
-        write_report(result, out_dir)
-        write_reproducibility(args, out_dir)
-        _write_result_table(df, out_dir)
-        return 0
+        return _write_outputs(args, out_dir, result, df)
 
     sys.stderr.write(f"ERROR: subcommand '{op}' not recognized.\n")
     return 1

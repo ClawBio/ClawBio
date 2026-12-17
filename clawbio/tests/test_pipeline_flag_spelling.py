@@ -96,15 +96,18 @@ def test_sarek_hyphen_spelling_still_works(monkeypatch, tmp_path):
     assert _value_after(cmd, "--skip-tools") == "baserecalibrator"
 
 
-def test_unknown_underscore_flag_still_dropped(monkeypatch, tmp_path):
+def test_unknown_underscore_flag_still_refused(monkeypatch, tmp_path):
     """Canonicalisation must not blanket-accept unknown flags — an invented
-    ``--totally_made_up`` is still filtered out."""
-    cmd = _forwarded_cmd(
-        monkeypatch, tmp_path, "sarek-pipeline",
-        ["--totally_made_up", "value"],
+    ``--totally_made_up`` refuses the run, so the pipeline never starts."""
+    started = []
+    monkeypatch.setattr(cli.subprocess, "run", lambda cmd, *a, **k: started.append(cmd))
+    result = cli.run_skill(
+        "sarek-pipeline", demo=True, output_dir=str(tmp_path / "out"),
+        extra_args=["--totally_made_up", "value"],
     )
-    assert "--totally-made-up" not in cmd
-    assert "--totally_made_up" not in cmd
+    assert not started
+    assert result["success"] is False
+    assert "--totally_made_up" in result["stderr"]
 
 
 @pytest.mark.parametrize("skill", PIPELINES)
@@ -132,10 +135,11 @@ def test_every_pipeline_accepts_native_underscore_spelling(monkeypatch, tmp_path
 def test_non_pipeline_skill_not_canonicalised(monkeypatch, tmp_path):
     """Scope guard: the canonicalisation is limited to nf-core pipeline skills, so
     a non-pipeline skill keeps its exact-match filter (clinpgx's ``--no-cache`` is
-    not reachable via ``--no_cache``)."""
-    cmd = _forwarded_cmd(
-        monkeypatch, tmp_path, "clinpgx",
-        ["--no_cache", "x"],
+    not reachable via ``--no_cache``: the run is refused)."""
+    started = []
+    monkeypatch.setattr(cli.subprocess, "run", lambda cmd, *a, **k: started.append(cmd))
+    result = cli.run_skill(
+        "clinpgx", demo=True, output_dir=str(tmp_path / "out"), extra_args=["--no_cache", "x"],
     )
-    assert "--no-cache" not in cmd
-    assert "--no_cache" not in cmd
+    assert not started
+    assert "--no_cache" in result["stderr"]

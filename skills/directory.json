@@ -100,7 +100,13 @@
         "hmmix",
         "introgressed segments"
       ],
-      "tags": []
+      "tags": [
+        "genomics",
+        "population-genetics",
+        "ancestry",
+        "vcf",
+        "introgression"
+      ]
     },
     {
       "name": "arrayexpress-fetch",
@@ -218,7 +224,12 @@
       "description": "Meta-agent that routes bioinformatics requests to specialised sub-skills. Handles file type detection, analysis planning, report generation, and reproducibility export.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "bioinformatics",
+        "genomics",
+        "workflows",
+        "reproducibility"
+      ]
     },
     {
       "name": "bioconductor-bridge",
@@ -628,6 +639,37 @@
       ]
     },
     {
+      "name": "coloc-abf-region-run",
+      "slug": "coloc-abf-region-run",
+      "license": "MIT",
+      "description": "Colocalise two traits over one genomic region with coloc.abf. Computes the five\nposterior probabilities (PP.H0 to PP.H4) from each trait's regional beta and\nstandard error using Wakefield approximate Bayes factors and the\nGiambartolomei single-causal-variant combine, and reports whether the\nconclusion survives the p12 prior. Answers whether two association signals\nshare a causal variant or merely sit in the same locus: a molecular QTL of any\nkind (expression, protein, chromatin accessibility, splicing, methylation and\nothers) against a GWAS, two QTLs, or two GWAS. A clean-room Python implementation: nothing is imported from the GPL R\ncoloc package.\n",
+      "version": "0.1.1",
+      "trigger_keywords": [
+        "colocalisation",
+        "colocalization",
+        "coloc",
+        "coloc.abf",
+        "PP.H4",
+        "posterior probability of colocalisation",
+        "do these two signals share a causal variant",
+        "same causal variant",
+        "eQTL GWAS colocalisation",
+        "shared causal variant",
+        "H3 versus H4"
+      ],
+      "tags": [
+        "colocalisation",
+        "colocalization",
+        "coloc",
+        "coloc-abf",
+        "bayesian",
+        "gwas",
+        "eqtl",
+        "statistical-genetics",
+        "drug-target-validation"
+      ]
+    },
+    {
       "name": "crispr-screen-triage",
       "slug": "crispr-screen-triage",
       "license": "MIT",
@@ -652,7 +694,12 @@
       "description": "Extract numerical data from scientific figure images using Claude vision + OpenCV calibration. Supports 26+ plot types including bar charts, scatter plots, forest plots, Kaplan-Meier curves, box plots, and more.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "data-extraction",
+        "figure-digitization",
+        "meta-analysis",
+        "bioinformatics"
+      ]
     },
     {
       "name": "de-summary",
@@ -888,7 +935,12 @@
       "description": "Compute HEIM diversity and equity metrics from VCF or ancestry data. Generates heterozygosity, FST, PCA plots, and a composite HEIM Equity Score with markdown reports.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "genomics",
+        "population-genetics",
+        "ancestry",
+        "vcf"
+      ]
     },
     {
       "name": "fastreer",
@@ -927,15 +979,12 @@
       "name": "fine-mapping",
       "slug": "fine-mapping",
       "license": "MIT",
-      "description": "Statistical fine-mapping of GWAS loci using SuSiE, SuSiE-inf, and Approximate Bayes Factors to identify credible sets and posterior inclusion probabilities (PIPs) for causal variant discovery. SuSiE-inf adds an infinitesimal polygenic component for improved calibration at well-powered loci.",
-      "version": "0.3.0",
+      "description": "Statistical fine-mapping of GWAS loci using SuSiE and Approximate Bayes Factors to identify credible sets and posterior inclusion probabilities (PIPs) for causal variant discovery.",
+      "version": "0.4.0",
       "trigger_keywords": [
         "fine-mapping",
         "finemapping",
         "susie",
-        "susie-inf",
-        "susieinf",
-        "infinitesimal fine-mapping",
         "credible set",
         "posterior inclusion probability",
         "PIP",
@@ -1011,6 +1060,26 @@
         "genomics",
         "proteomics",
         "metagenomics"
+      ]
+    },
+    {
+      "name": "genome-build-check",
+      "slug": "genome-build-check",
+      "license": "MIT",
+      "description": "Tell whether a human VCF is on GRCh37 or GRCh38 from its contig lengths, positions and header text, show the evidence, and refuse to guess when it is missing or contradictory.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "genome build",
+        "GRCh37 or GRCh38",
+        "hg19 or hg38",
+        "which reference build is this VCF"
+      ],
+      "tags": [
+        "vcf",
+        "genome-build",
+        "grch37",
+        "grch38",
+        "qc"
       ]
     },
     {
@@ -1292,7 +1361,13 @@
       "description": "Federated variant lookup across 8 genomic databases — GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ), GTEx, and more.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "genomics",
+        "gwas",
+        "gwas-catalog",
+        "phewas",
+        "summary-statistics"
+      ]
     },
     {
       "name": "gwas-pipeline",
@@ -1328,7 +1403,12 @@
       "description": "Calculate polygenic risk scores from DTC genetic data using the PGS Catalog",
       "version": "0.2.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "gwas",
+        "polygenic-risk-scores",
+        "genomics",
+        "bioinformatics"
+      ]
     },
     {
       "name": "gwas-sumstats-harmonize",
@@ -1887,10 +1967,15 @@
       "name": "pathway-enricher",
       "slug": "pathway-enricher",
       "license": "MIT",
-      "description": "Gene-set pathway enrichment analysis using Enrichr — queries KEGG, GO (BP/MF/CC), Reactome, WikiPathways, MSigDB, and Disease Ontology. Produces ranked pathway tables, interactive bubble charts, and a reproducible Markdown report.",
+      "description": "Gene-set pathway enrichment analysis using Enrichr — queries KEGG, GO (BP/MF/CC), Reactome and WikiPathways. Produces ranked pathway tables, bubble charts, and a reproducible Markdown report.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "pathway-enrichment",
+        "bioinformatics",
+        "transcriptomics",
+        "genomics"
+      ]
     },
     {
       "name": "pharmgx-reporter",
@@ -1934,7 +2019,12 @@
         "evolutionary tree",
         "molecular phylogeny"
       ],
-      "tags": []
+      "tags": [
+        "phylogenetics",
+        "bioinformatics",
+        "genomics",
+        "workflows"
+      ]
     },
     {
       "name": "polars-bio",
@@ -2048,7 +2138,12 @@
       "trigger_keywords": [
         "Differential expression analysis of proteomics data from MaxQuant or DIA-NN output"
       ],
-      "tags": []
+      "tags": [
+        "proteomics",
+        "differential-expression",
+        "bioinformatics",
+        "quality-control"
+      ]
     },
     {
       "name": "protocols-io",
@@ -2285,6 +2380,30 @@
       ]
     },
     {
+      "name": "scrna-embedding-audit",
+      "slug": "scrna-embedding-audit",
+      "license": "MIT",
+      "description": "Score one or more single-cell embeddings stored in an h5ad (obsm) against cell-type labels and batch with scIB-style metrics, compute a PCA baseline from the same cells' raw counts in the same run, and state per metric whether each embedding scored higher, lower or not separably from that baseline.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "audit cell embedding",
+        "score embedding against PCA baseline",
+        "compare embeddings scIB metrics",
+        "batch integration metrics for obsm",
+        "is my scVI embedding better than PCA",
+        "evaluate foundation model embedding",
+        "iLISI cLISI silhouette for an h5ad"
+      ],
+      "tags": [
+        "single-cell",
+        "embedding",
+        "batch-integration",
+        "benchmark",
+        "scib",
+        "foundation-model"
+      ]
+    },
+    {
       "name": "scrna-orchestrator",
       "slug": "scrna-orchestrator",
       "license": "MIT",
@@ -2451,7 +2570,12 @@
       "description": "Protein structure prediction with Boltz-2 (default) or OpenFold3. Accepts YAML inputs (single protein or multi-chain complex), runs the chosen backend offline, extracts per-residue pLDDT and PAE confidence, and writes a markdown report with figures.",
       "version": "0.3.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "bioinformatics",
+        "genomics",
+        "protein-properties",
+        "foundation-model"
+      ]
     },
     {
       "name": "target-validation-scorer",
@@ -2508,7 +2632,12 @@
       "description": "Semantic search across UK Biobank's 12,000+ data fields and publications — find the right variables for your research question.",
       "version": "0.1.0",
       "trigger_keywords": [],
-      "tags": []
+      "tags": [
+        "biobank",
+        "genomics",
+        "data-retrieval",
+        "literature"
+      ]
     },
     {
       "name": "ukb-ppp-region-fetch",

@@ -23,7 +23,7 @@ from clawbio.common.checksums import sha256_file
 
 pytestmark = pytest.mark.skipif(
     importlib.util.find_spec("pyarrow") is None,
-    reason="needs pyarrow (uv sync --extra drug-repurposing-screen)",
+    reason="needs pyarrow (uv sync --extra pyarrow)",
 )
 
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from clawbio.common import demo_runner
+
 import hashlib
 import json
 import subprocess
@@ -549,14 +551,16 @@ def test_runner_demo_executes_bigquery_skill(tmp_path: Path):
     assert (output_dir / "result.json").exists()
 
 
-def test_runner_security_filter_allows_bigquery_flags_and_ignores_unknown(tmp_path: Path):
+def test_runner_security_filter_allows_bigquery_flags_and_refuses_unknown(tmp_path: Path):
     output_dir = tmp_path / "runner_filtered"
-    result = clawbio_runner.run_skill(
-        skill_name="bigquery",
-        demo=True,
-        output_dir=str(output_dir),
-        extra_args=["--location", "EU", "--max-rows", "2", "--paper", "demo-paper", "--note", "keep", "--bogus", "nope"],
+    allowed = ["--location", "EU", "--max-rows", "2", "--paper", "demo-paper", "--note", "keep"]
+    refused = clawbio_runner.run_skill(
+        skill_name="bigquery", demo=True, output_dir=str(output_dir), extra_args=[*allowed, "--bogus", "nope"],
     )
+    assert refused["success"] is False and "--bogus" in refused["stderr"]
+    assert not (output_dir / "result.json").exists()
+
+    result = clawbio_runner.run_skill(skill_name="bigquery", demo=True, output_dir=str(output_dir), extra_args=allowed)
     assert result["success"] is True
     payload = json.loads((output_dir / "result.json").read_text(encoding="utf-8"))
     assert payload["summary"]["location"] == "EU"
@@ -613,3 +617,10 @@ def test_cli_subprocess_demo_round_trip(tmp_path: Path):
     )
     assert proc.returncode == 0, proc.stderr
     assert (output_dir / "report.md").exists()
+
+
+def test_demo_outputs_do_not_record_the_checkout_path(tmp_path):
+    """Reports are shared; an absolute path leaks the user's name and folder layout."""
+    outputs = demo_runner.demo_outputs("bigquery-public", tmp_path)
+    leaks = [name for name, text in outputs.items() if str(demo_runner.PROJECT_ROOT) in text]
+    assert leaks == []

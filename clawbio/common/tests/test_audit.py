@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 import pytest
+from hypothesis import given, strategies as st
 
 from clawbio.common import audit
 from clawbio.common.audit import write, skill_run, tool_call
@@ -506,3 +507,50 @@ def test_a_traceparent_gives_a_root_or_the_named_parent(tmp_path, monkeypatch, v
         assert (record["trace_id"], record["parent_span_id"]) == parent
     else:
         assert "parent_span_id" not in record
+
+
+def test_skill_run_records_each_flag_as_a_parameter(tmp_path):
+    """Phoenix showed a run's input and output but not the flags that shaped it
+    (scrna --leiden-resolution 0.8 looked the same as the default). One attribute
+    per flag, so a trace viewer can filter on it."""
+    log = tmp_path / "audit.jsonl"
+    args = ["--leiden-resolution", "0.8", "--max-mt-pct=15", "--no-figures"]
+    with skill_run("scrna", "0.1.0", args=args, log_path=log):
+        pass
+    record = json.loads(log.read_text().strip())
+    assert record["clawbio.parameter.leiden_resolution"] == "0.8"
+    assert record["clawbio.parameter.max_mt_pct"] == "15"
+    assert record["clawbio.parameter.no_figures"] == "true"
+
+
+def test_hide_inputs_redacts_parameter_values(tmp_path, monkeypatch):
+    """A flag value can be a path or a sample ID, so it is an input like the file."""
+    monkeypatch.setenv("OPENINFERENCE_HIDE_INPUTS", "true")
+    log = tmp_path / "audit.jsonl"
+    with skill_run("equity", "0.1.0", args=["--pop-map", "/home/ana/pops.csv"], log_path=log):
+        pass
+    record = json.loads(log.read_text().strip())
+    assert record["clawbio.parameter.pop_map"] == "__REDACTED__"
+
+
+_FLAG = st.from_regex(r"--[a-z][a-z0-9-]{0,12}", fullmatch=True)
+_VALUE = st.from_regex(r"[A-Za-z0-9./_]{1,10}|-[0-9]{1,3}", fullmatch=True)
+
+
+@given(st.dictionaries(_FLAG, st.one_of(st.none(), _VALUE), max_size=6))
+def test_every_flag_given_comes_back_with_its_value(flags):
+    """Parsing property: no flag is dropped and no value moves to another flag,
+    whether the value follows as its own token, after `=`, or is absent."""
+    args: list[str] = []
+    for i, (flag, value) in enumerate(flags.items()):
+        if value is None:
+            args.append(flag)
+        elif i % 2:
+            args.append(f"{flag}={value}")
+        else:
+            args += [flag, value]
+    expected = {
+        f"clawbio.parameter.{flag[2:].replace('-', '_')}": "true" if value is None else value
+        for flag, value in flags.items()
+    }
+    assert audit.parameter_attributes(args) == expected

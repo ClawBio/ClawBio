@@ -14,6 +14,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
+from clawbio.common.numeric import finite_float  # noqa: E402
 from clawbio.common.reproducibility import (  # noqa: E402
     ReproCommand,
     ReproPath,
@@ -41,10 +42,9 @@ def load_counts(path: Path) -> list[dict[str, str | float]]:
         for raw in reader:
             row: dict[str, str | float] = {"guide_id": raw["guide_id"], "gene": raw["gene"]}
             for column in sorted(REQUIRED_COLUMNS - {"guide_id", "gene"}):
-                try:
-                    row[column] = float(raw[column])
-                except (TypeError, ValueError) as exc:
-                    raise ValueError(f"Column {column} must be numeric") from exc
+                row[column] = finite_float(
+                    raw[column], column, minimum=0.0 if column in {"control_count", "treatment_count"} else None
+                )
             rows.append(row)
     if not rows:
         raise ValueError("Input contains no guides")
@@ -57,6 +57,12 @@ def _median(values: list[float]) -> float:
     if len(ordered) % 2:
         return ordered[middle]
     return (ordered[middle - 1] + ordered[middle]) / 2.0
+
+
+def _priority(score: float, median_log2fc: float) -> str:
+    if score >= 1.35 and median_log2fc <= -1.0:
+        return "high"
+    return "medium" if score >= 0.75 else "watch"
 
 
 def triage_genes(rows: list[dict[str, str | float]]) -> dict:
@@ -78,7 +84,7 @@ def triage_genes(rows: list[dict[str, str | float]]) -> dict:
         druggability = sum(float(guide["druggability"]) for guide in gene_guides) / len(gene_guides)
         depletion = max(0.0, -median_log2fc)
         score = (0.55 * depletion) + (0.25 * druggability) + (0.20 * essentiality)
-        priority = "high" if score >= 1.35 and median_log2fc <= -1.0 else "medium" if score >= 0.75 else "watch"
+        priority = _priority(score, median_log2fc)
         genes.append(
             {
                 "gene": gene,
@@ -131,7 +137,6 @@ def write_repro_bundle(input_path: Path, output_dir: Path, demo: bool) -> None:
         output_dir,
         env_name="clawbio-crispr-screen-triage",
         pip_deps=[],
-        python_version="3.11",
     )
     write_portable_commands_sh(
         output_dir,
@@ -188,7 +193,7 @@ def write_outputs(result: dict, input_path: Path, output_dir: Path, demo: bool) 
     rows = [
         "# CRISPR Screen Triage Report",
         "",
-        f"**Input**: `{input_path}`",
+        f"**Input**: `{input_path.name}`",
         f"**Mode**: {'Synthetic demo data' if demo else 'User-provided local data'}",
         f"**Guides scored**: {result['summary']['guide_count']}",
         f"**Genes scored**: {result['summary']['gene_count']}",

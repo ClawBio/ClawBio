@@ -56,6 +56,16 @@ FALLBACK_CLOCK_UNITS = {
     "dunedinpace": "biological years per chronological year",
 }
 SYNTHETIC_DEMO_SHA256 = "c6fe0fa1574ec9cd002128f53eaf0b67fce6374e1dc32821a3c24ecd3246ffca"
+# --geo-id unpickles what PyAging fetches from the `main` branch of the Hugging Face
+# repo lucascamillomd/pyaging-data, and unpickling runs code. Only these bytes load.
+# LFS SHA-256s as published there at commit bc0b5e32 (read 2026-12-01).
+GEO_PICKLE_SHA256 = {
+    "GSE130735": "fb32a219a0ae8caa574b82f9533d81b515ec46dda33ca2aa704eafc635a6ef97",
+    "GSE139307": "9f8487b5b3060439ba26132b71f5ab14efe5881fb1b4fe6bafac6a46edf58a00",
+    "GSE193140": "72d23661efe46186bc62bafe8b75f58495d78a40809c89f1a831e5f65f5f8c79",
+    "GSE223748": "b9e11acb7f518b1a2ca1a57441e2d5dbe5649d08e0940dac923199f97b825f78",
+    "GSE65765": "5f73073014c5c30d2b3ed73f0c85f9b112f718f3a3ffb5f287e66cee24940bd0",
+}
 PROBE_NAME = re.compile(r"^(?:cg|ch|rs|nv)(?=[0-9.])[0-9A-Za-z.\-]*(?:_|$)", re.IGNORECASE)
 
 
@@ -637,6 +647,13 @@ def run_analysis(
 
     if geo_id:
         resolved_input = _resolve_geo_pickle(geo_id, verbose=verbose, output_dir=output_dir)
+        expected = GEO_PICKLE_SHA256.get(geo_id)
+        if expected is None or _sha256(resolved_input) != expected:
+            raise ValueError(
+                f"Refusing to unpickle {resolved_input.name}: its SHA-256 is not the one pinned for "
+                f"{geo_id} in GEO_PICKLE_SHA256. PyAging may have republished the file; check it "
+                "before updating the pin."
+            )
     else:
         resolved_input = input_path
         if resolved_input is None or not resolved_input.exists():

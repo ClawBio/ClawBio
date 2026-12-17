@@ -13,6 +13,8 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+from hypothesis import HealthCheck, example, given, settings
+from hypothesis import strategies as st
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL_DIR))
@@ -125,7 +127,7 @@ def test_write_reproducibility_bundle(tmp_path):
     assert "--input" in cmd
     env_yml = (repro / "environment.yml").read_text()
     assert "clawbio-multiqc-reporter" in env_yml
-    assert "python=3.11" in env_yml
+    assert "python=3.12" in env_yml
 
 
 def test_write_reproducibility_bundle_demo(tmp_path):
@@ -137,6 +139,111 @@ def test_write_reproducibility_bundle_demo(tmp_path):
     cmd = (out / "reproducibility" / "commands.sh").read_text()
     assert "--demo" in cmd
     assert "--input" not in cmd
+
+
+@pytest.fixture
+def windows_locale(monkeypatch):
+    """Make Path.read_text/write_text default to cp1252, as they do on a Windows locale.
+
+    Calls that pass an explicit ``encoding`` are unaffected, so a test using this
+    fixture fails exactly when the skill relies on the platform default encoding.
+    """
+    real_read, real_write = Path.read_text, Path.write_text
+
+    def read_text(self, encoding=None, errors=None, **kw):
+        return real_read(self, encoding=encoding or "cp1252", errors=errors, **kw)
+
+    def write_text(self, data, encoding=None, errors=None, **kw):
+        return real_write(self, data, encoding=encoding or "cp1252", errors=errors, **kw)
+
+    monkeypatch.setattr(Path, "read_text", read_text)
+    monkeypatch.setattr(Path, "write_text", write_text)
+
+
+def test_report_md_is_utf8_on_windows_locale(tmp_path, windows_locale):
+    """report.md must be UTF-8 whatever the locale: clawbio/cli.py reads it as UTF-8.
+
+    Reproduced live on Windows 11 (2026-12-07): the em dash in report.md was written
+    as cp1252 byte 0x97 and `clawbio run multiqc-reporter` died with
+    "'utf-8' codec can't decode byte 0x97".
+    """
+    multiqc_reporter.write_report(
+        output_dir=tmp_path,
+        input_dirs=[tmp_path / "input"],
+        samples={"S1": {"percent_gc": 41}, "S2": {"total_sequences": 10}},  # S1 lacks a metric -> "—"
+    )
+    text = (tmp_path / "report.md").read_bytes().decode("utf-8")  # raises if not UTF-8
+    assert "—" in text
+
+
+def test_multiqc_json_read_as_utf8_on_windows_locale(tmp_path, windows_locale):
+    """multiqc_data.json is UTF-8; a sample name with 'č' (bytes C4 8D) must survive."""
+    (tmp_path / "multiqc_data").mkdir()
+    payload = {"report_general_stats_data": {"fastqc": {"Dvořák_č": {"percent_gc": 41}}}}
+    (tmp_path / "multiqc_data" / "multiqc_data.json").write_bytes(
+        json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    )
+    assert list(multiqc_reporter.parse_general_stats(tmp_path)) == ["Dvořák_č"]
+
+
+_sample_names = st.text(
+    alphabet=st.characters(blacklist_categories=("Cs",)), min_size=1, max_size=20
+)
+
+
+@settings(deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(names=st.lists(_sample_names, min_size=1, max_size=5, unique=True))
+@example(names=["Dvořák_č"])
+@example(names=["0\n"])          # found by Hypothesis: newline broke the table row
+@example(names=["a|b", "c"])     # a pipe would split a cell
+def test_sample_names_round_trip_any_locale(tmp_path, windows_locale, names):
+    """Property: under a cp1252 default locale, every sample name in multiqc_data.json
+    comes back unchanged, and report.md is valid UTF-8 with exactly one table row per
+    sample, each naming its sample (markdown-escaped)."""
+    (tmp_path / "multiqc_data").mkdir(exist_ok=True)
+    payload = {"report_general_stats_data": {"tool": {n: {"m": 1} for n in names}}}
+    (tmp_path / "multiqc_data" / "multiqc_data.json").write_bytes(
+        json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    )
+    samples = multiqc_reporter.parse_general_stats(tmp_path)
+    assert set(samples) == set(names)
+    multiqc_reporter.write_report(tmp_path, [tmp_path / "in"], samples)
+    text = (tmp_path / "report.md").read_bytes().decode("utf-8")
+    assert "\r" not in text
+    table = text.split("## Per-Sample QC")[1].split("## Outputs")[0]
+    rows = [ln for ln in table.splitlines() if ln.startswith("| ")][1:]  # drop header
+    assert len(rows) == len(names)
+    for n in names:
+        assert f"| {multiqc_reporter.md_cell(n)} |" in text
+
+
+def test_report_has_no_absolute_input_path_outside_cwd(tmp_path, monkeypatch):
+    """AGENTS.md 'Paths in outputs': report.md must not carry an input's absolute path.
+
+    Reproduced live: report.md listed the full Windows path of the input folder.
+    Outside the working directory only the directory name is recorded.
+    """
+    inp = tmp_path / "private" / "qc_in"
+    inp.mkdir(parents=True)
+    out = tmp_path / "out"
+    out.mkdir()
+    monkeypatch.chdir(out)
+    multiqc_reporter.write_report(out, [inp.resolve()], {})
+    text = (out / "report.md").read_text(encoding="utf-8")
+    assert "qc_in" in text
+    assert str(tmp_path) not in text
+    assert "private" not in text
+
+
+def test_report_input_path_relative_to_cwd(tmp_path, monkeypatch):
+    """An input under the working directory is recorded relative to it."""
+    inp = tmp_path / "runs" / "qc_in"
+    inp.mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    multiqc_reporter.write_report(tmp_path, [inp.resolve()], {})
+    text = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert "runs/qc_in" in text
+    assert str(tmp_path) not in text
 
 
 def test_cli_command_for_repro_demo(tmp_path):

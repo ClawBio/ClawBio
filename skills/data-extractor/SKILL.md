@@ -5,6 +5,11 @@ description: Extract numerical data from scientific figure images using Claude v
 license: MIT
 metadata:
   version: 0.1.0
+  tags:
+  - data-extraction
+  - figure-digitization
+  - meta-analysis
+  - bioinformatics
   openclaw:
     requires:
       bins:

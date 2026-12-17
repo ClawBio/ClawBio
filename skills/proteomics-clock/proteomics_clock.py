@@ -13,6 +13,8 @@ import hashlib
 import io
 import json
 import os
+import shlex
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -22,6 +24,20 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import requests
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from clawbio.common.report import Dataset, skill_version, write_result_json
+from clawbio.common.reproducibility import (
+    ReproCommand,
+    ReproPath,
+    write_checksums,
+    write_environment_yml,
+    write_portable_commands_sh,
+)
+from clawbio.common.textio import write_text_lf  # noqa: E402
 
 
 DISCLAIMER = (
@@ -170,23 +186,28 @@ def assess_input_npx_scale(df: pd.DataFrame) -> list[str]:
 
 
 def _download_text(url: str, cache_name: str) -> str:
+    """Return the file at url as UTF-8 text, caching the exact bytes served.
+
+    Bytes, not text mode: on Windows, text mode wrote the organAging files' CRLF
+    line endings as CR CR LF, which read back as a blank line after every row.
+    """
     cached = _cache_dir() / cache_name
     checksum_file = _checksum_path(cached)
     if cached.exists():
         if checksum_file.exists():
-            expected = checksum_file.read_text().strip()
+            expected = checksum_file.read_text(encoding="utf-8").strip()
             actual = _sha256(cached)
             if expected and expected != actual:
                 raise RuntimeError(
                     f"Checksum mismatch for cached download {cached.name}: "
                     f"expected {expected}, got {actual}"
                 )
-        return cached.read_text()
+        return cached.read_bytes().decode("utf-8")
     resp = requests.get(url, timeout=30)
     resp.raise_for_status()
-    cached.write_text(resp.text)
-    checksum_file.write_text(_sha256(cached) + "\n")
-    return resp.text
+    cached.write_bytes(resp.content)
+    write_text_lf(checksum_file, hashlib.sha256(resp.content).hexdigest() + "\n")
+    return resp.content.decode("utf-8")
 
 
 def download_organ_proteins() -> dict[str, list[str]]:
@@ -195,7 +216,8 @@ def download_organ_proteins() -> dict[str, list[str]]:
 
 
 def download_coefficients(
-    organs: list[str], generation: str, fold: int = 1
+    organs: list[str], generation: str, fold: int = 1, *,
+    digests: dict[str, str] | None = None,
 ) -> dict[str, dict[str, float]]:
     """Download and parse coefficients for the given organs and generation.
 
@@ -216,9 +238,12 @@ def download_coefficients(
             except requests.HTTPError:
                 continue
 
+            if digests is not None:
+                digests[cache_name] = hashlib.sha256(text.encode("utf-8")).hexdigest()
             reader = csv.reader(io.StringIO(text))
             header = next(reader)
-            rows = list(reader)
+            # A blank line is not a fold row; counting one would shift every fold after it.
+            rows = [row for row in reader if row]
 
             if fold < 1:
                 raise ValueError("fold must be a positive 1-based index")
@@ -237,6 +262,14 @@ def download_coefficients(
                     coefs[col_name] = float(val)
                 except ValueError:
                     continue
+
+            # Without a protein weight every prediction for this organ would be NaN, with no warning.
+            if not any(name != "Intercept" for name in coefs):
+                raise ValueError(
+                    f"{organ} {gen} fold {fold} has no numeric protein coefficients in "
+                    f"{cache_name}. Delete that file from the proteomics-clock cache to "
+                    "download it again."
+                )
 
             result[key] = coefs
 
@@ -358,35 +391,52 @@ def plot_organ_heatmap(predictions: pd.DataFrame, sample_ids: pd.Series, outpath
 # ---------------------------------------------------------------------------
 
 
-def write_reproducibility(output_dir: Path, input_desc: str, command_args: list[str]) -> None:
-    repro_dir = output_dir / "reproducibility"
-    repro_dir.mkdir(parents=True, exist_ok=True)
+def _clean_replay(output_dir: Path) -> bool:
+    """Allow only the saved script in an otherwise fresh output directory."""
+    replay_dir = os.environ.get("PROTEOMICS_CLOCK_REPLAY_DIR")
+    repro = output_dir / "reproducibility"
+    script = repro / "commands.sh"
+    return (
+        replay_dir is not None and Path(replay_dir).resolve() == output_dir.resolve()
+        and list(output_dir.iterdir()) == [repro]
+        and repro.is_dir() and not repro.is_symlink()
+        and list(repro.iterdir()) == [script]
+        and script.is_file() and not script.is_symlink() and script.stat().st_nlink == 1
+    )
 
-    command_text = "python skills/proteomics-clock/proteomics_clock.py " + " ".join(command_args) + "\n"
-    (repro_dir / "commands.sh").write_text(command_text)
 
-    env_text = """name: clawbio-proteomics-clock
-channels:
-  - conda-forge
-dependencies:
-  - python>=3.11
-  - pandas
-  - numpy
-  - matplotlib
-  - seaborn
-  - requests
-"""
-    (repro_dir / "environment.yml").write_text(env_text)
-
-    checksums = []
-    input_path = Path(input_desc)
-    if input_path.exists():
-        checksums.append(f"{_sha256(input_path)}  {input_path.name}")
-    for subdir in ["tables", "figures"]:
-        for path in sorted((output_dir / subdir).glob("*")):
-            if path.is_file():
-                checksums.append(f"{_sha256(path)}  {subdir}/{path.name}")
-    (repro_dir / "checksums.sha256").write_text("\n".join(checksums) + "\n")
+def write_reproducibility(
+    output_dir: Path, input_path: Path, *, demo: bool, organs: list[str], generation: str,
+    fold: int, convert_mortality_to_years: bool, age_column: str | None, verbose: bool,
+) -> None:
+    if demo:
+        args = ["--demo"]
+    elif input_path.is_relative_to(_PROJECT_ROOT):
+        relative = input_path.relative_to(_PROJECT_ROOT).as_posix()
+        args = ["--input", '"$CLAWBIO_ROOT"/' + shlex.quote(relative)]
+    else:
+        args = ["--input", shlex.quote(input_path.as_posix())]
+    args.extend([
+        "--output", ReproPath(output_dir, "output_dir"),
+        "--organs=" + shlex.quote(",".join(organs)),
+        "--generation", generation, "--fold", str(fold),
+        "--age-column=" + shlex.quote(age_column or ""),
+    ])
+    if not convert_mortality_to_years:
+        args.append("--no-convert-mortality")
+    if verbose:
+        args.append("--verbose")
+    command = ReproCommand(
+        Path(__file__).resolve().relative_to(_PROJECT_ROOT), args,
+        preflight=['export PROTEOMICS_CLOCK_REPLAY_DIR="$OUTPUT_DIR"'],
+    )
+    write_portable_commands_sh(output_dir, command)
+    write_environment_yml(
+        output_dir, "clawbio-proteomics-clock", pip_deps=[],
+        conda_deps=["pandas", "numpy", "matplotlib>=3.9", "seaborn>=0.13", "requests", "pyyaml"],
+    )
+    files = sorted(path for path in output_dir.rglob("*") if path.is_file())
+    write_checksums(files, output_dir, anchor=output_dir)
 
 
 def write_report(
@@ -436,6 +486,10 @@ def write_report(
         else "\n".join([f"- {warning}" for warning in input_warnings])
     )
 
+    gen2_units = (
+        "converted to years via Gompertz transform"
+        if metadata_json["convert_mortality_to_years"] else "reported in log-hazard units"
+    )
     report = f"""# ClawBio Proteomics Clock Report
 
 **Date**: {now}
@@ -452,7 +506,7 @@ Predictions are computed as weighted sums of Olink NPX protein values
 using elastic net coefficients trained on UK Biobank data.
 
 - **Gen1 (chronological)**: predicted age = intercept + sum(NPX_i * coef_i)
-- **Gen2 (mortality-based)**: predicted log-hazard = sum(NPX_i * coef_i), converted to years via Gompertz transform
+- **Gen2 (mortality-based)**: predicted log-hazard = sum(NPX_i * coef_i), {gen2_units}
 
 ## Outputs
 
@@ -490,7 +544,7 @@ using elastic net coefficients trained on UK Biobank data.
 
 {DISCLAIMER}
 """
-    (output_dir / "report.md").write_text(report)
+    write_text_lf(output_dir / "report.md", report)
 
 
 # ---------------------------------------------------------------------------
@@ -507,8 +561,9 @@ def run_analysis(
     age_column: str | None,
     verbose: bool,
     input_path: Path | None = None,
+    demo: bool = False,
 ) -> dict:
-    if output_dir.exists() and any(output_dir.iterdir()):
+    if output_dir.exists() and any(output_dir.iterdir()) and not _clean_replay(output_dir):
         raise FileExistsError(
             f"Output directory '{output_dir}' is not empty. "
             "Choose a new --output path to avoid overwriting."
@@ -517,6 +572,7 @@ def run_analysis(
     if input_path is None or not input_path.exists():
         raise FileNotFoundError(f"Input file not found: {input_path}")
 
+    source = input_path.parent.resolve() / input_path.name
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "tables").mkdir(exist_ok=True)
     (output_dir / "figures").mkdir(exist_ok=True)
@@ -530,7 +586,8 @@ def run_analysis(
 
     if verbose:
         print(f"Downloading coefficients for {len(organs)} organs, generation={generation}, fold={fold}")
-    coefficients = download_coefficients(organs, generation, fold)
+    digests = {}
+    coefficients = download_coefficients(organs, generation, fold, digests=digests)
     if not coefficients:
         raise RuntimeError("No coefficients could be downloaded. Check network and organ names.")
 
@@ -595,7 +652,7 @@ def run_analysis(
         "convert_mortality_to_years": convert_mortality_to_years,
         "input_sanity_warnings": input_warnings,
     }
-    (output_dir / "tables" / "clock_metadata.json").write_text(json.dumps(metadata, indent=2))
+    write_text_lf(output_dir / "tables" / "clock_metadata.json", json.dumps(metadata, indent=2))
 
     # Figures — use gen1 preferentially, fall back to gen2
     plot_preds = gen1_preds if gen1_preds is not None else gen2_preds
@@ -609,7 +666,7 @@ def run_analysis(
     # Report
     write_report(
         output_dir=output_dir,
-        input_desc=str(input_path),
+        input_desc=source.name if demo else str(source),
         organs=organs,
         generation=generation,
         fold=fold,
@@ -625,12 +682,21 @@ def run_analysis(
         if preds is not None:
             clocks_found.extend([c for c in preds.columns if c != "sample_id"])
 
-    return {
-        "output_dir": str(output_dir),
-        "input": str(input_path),
-        "n_samples": int(df.shape[0]),
-        "clocks_found": clocks_found,
-    }
+    summary = {"n_samples": int(df.shape[0]), "clocks_found": clocks_found}
+    write_result_json(
+        output_dir=output_dir,
+        skill="proteomics-clock",
+        version=skill_version(__file__),
+        summary=summary,
+        data={**metadata, "age_column": age_column or None, "coefficient_sha256": digests},
+        input_checksum=_sha256(input_path),
+        datasets=[Dataset("https://github.com", "ludgergoeminne/organAging", ORGANAGING_COMMIT)],
+    )
+    write_reproducibility(
+        output_dir, source, demo=demo, organs=organs, generation=generation, fold=fold,
+        convert_mortality_to_years=convert_mortality_to_years, age_column=age_column, verbose=verbose,
+    )
+    return {"output_dir": str(output_dir), "input": str(input_path), **summary}
 
 
 # ---------------------------------------------------------------------------
@@ -698,27 +764,7 @@ def main() -> None:
         age_column=args.age_column,
         verbose=args.verbose,
         input_path=input_path,
-    )
-
-    # Reproducibility
-    command_args = []
-    if args.demo:
-        command_args.append("--demo")
-    else:
-        command_args.extend(["--input", str(input_path)])
-    command_args.extend(["--output", str(args.output)])
-    command_args.extend(["--organs", ",".join(organs)])
-    command_args.extend(["--generation", args.generation])
-    command_args.extend(["--fold", str(args.fold)])
-    if args.no_convert_mortality:
-        command_args.append("--no-convert-mortality")
-    if args.verbose:
-        command_args.append("--verbose")
-
-    write_reproducibility(
-        output_dir=Path(args.output),
-        input_desc=result["input"],
-        command_args=command_args,
+        demo=args.demo,
     )
 
     print(json.dumps(result, indent=2))

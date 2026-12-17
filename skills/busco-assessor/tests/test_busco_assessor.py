@@ -5,12 +5,18 @@ Run: pytest skills/busco-assessor/tests/ -v
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from inline_snapshot import snapshot
+from dirty_equals import IsPositiveInt
+from clawbio.common import demo_runner
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL_DIR))
@@ -320,7 +326,6 @@ class TestWriteReproducibility:
         args = _make_args(demo=True, output=str(tmp_path))
         write_reproducibility_bundle(
             tmp_path,
-            cmd=["busco", "-i", "demo.fna", "-m", "genome"],
             args=args,
             input_path=None,
             is_demo=True,
@@ -333,7 +338,6 @@ class TestWriteReproducibility:
         args = _make_args(demo=True, output=str(tmp_path))
         write_reproducibility_bundle(
             tmp_path,
-            cmd=["busco", "-i", "demo.fna", "-m", "genome"],
             args=args,
             input_path=None,
             is_demo=True,
@@ -346,7 +350,6 @@ class TestWriteReproducibility:
         args = _make_args(demo=True, output=str(tmp_path))
         write_reproducibility_bundle(
             tmp_path,
-            cmd=["busco", "-i", "demo.fna", "-m", "genome"],
             args=args,
             input_path=None,
             is_demo=True,
@@ -681,6 +684,24 @@ class TestRunDemoLive:
         assert (tmp_path / "reproducibility" / "commands.sh").exists()
         assert (tmp_path / "reproducibility" / "environment.yml").exists()
 
+    def test_live_replay_rejects_changed_score_source_or_lineage(self, tmp_path, monkeypatch):
+        args = _make_args(demo_live=True, output=str(tmp_path))
+        monkeypatch.setattr("busco_assessor.download_and_decompress", self._setup_mock_download(tmp_path))
+        monkeypatch.setattr("busco_assessor.ncbi_taxonomy_lookup", lambda _: [])
+        monkeypatch.setattr("busco_assessor.check_busco", lambda: False)
+        run_demo_live(args)
+        script = (tmp_path / "reproducibility/commands.sh").read_text()
+        context = script.split("export CLAWBIO_BUSCO_REPLAY=")[1].splitlines()[0]
+        assert context.startswith("synthetic:")
+        monkeypatch.setenv("CLAWBIO_BUSCO_REPLAY", context)
+        monkeypatch.setattr("busco_assessor.check_busco", lambda: True)
+        with pytest.raises(RuntimeError, match="Live demo replay requires"):
+            run_demo_live(args)
+        monkeypatch.setattr("busco_assessor.check_busco", lambda: False)
+        monkeypatch.setattr("busco_assessor.infer_lineage", lambda _: ("--lineage", "other"))
+        with pytest.raises(RuntimeError, match="Live demo replay requires"):
+            run_demo_live(args)
+
     def test_run_demo_live_report_contains_mito_note(self, tmp_path):
         args = _make_args(demo=False, output=str(tmp_path))
         fake_dl = self._setup_mock_download(tmp_path)
@@ -722,3 +743,182 @@ class TestRunDemoLive:
             run_demo_live(args)
         data = json.loads((tmp_path / "result.json").read_text())
         assert "lineage" in data
+
+
+# ── Demo output snapshot ──────────────────────────────────────────────────────
+# Fails when a code change alters any demo number. If the change is intended,
+# run `pytest skills/busco-assessor/tests --inline-snapshot=fix`; it rewrites the
+# snapshot() values below, and the PR diff shows which numbers moved.
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    outputs = demo_runner.demo_outputs("busco-assessor", tmp_path)
+    outputs["result.json"] = json.loads(outputs["result.json"])
+    # CPU count follows the host; the scientific results remain exact.
+    assert outputs == snapshot({'busco_run/full_table.tsv': """\
+# Busco id	Status	Sequence	Score	Length
+1098at2	Complete	seq1	742.3	312
+1099at2	Complete	seq1	698.1	287
+1100at2	Complete	seq2	812.5	445
+1101at2	Duplicated	seq3	756.2	318
+1102at2	Complete	seq1	623.9	201
+1103at2	Fragmented	seq2	341.2	98
+1104at2	Missing	N/A	0.0	0
+1105at2	Complete	seq4	887.4	521
+1106at2	Complete	seq5	701.3	334
+1107at2	Missing	N/A	0.0	0
+""", 'busco_run/short_summary.json': """\
+{
+  "one_line_summary": "C:95.2%[S:93.1%,D:2.1%],F:2.3%,M:2.5%,n:124",
+  "dataset": "bacteria_odb12",
+  "mode": "genome",
+  "Complete": 118,
+  "Single copy": 115,
+  "Multi copy": 3,
+  "Fragmented": 3,
+  "Missing": 3,
+  "n_markers": 124
+}\
+""", 'busco_run/short_summary.txt': """\
+# BUSCO version is: 6.0.0
+# The lineage dataset is: bacteria_odb12 (Creation date: 2021-09-02, number of species: 3857, number of BUSCOs: 124)
+# Summarized benchmarking in ALL lineages: <OUTPUT_DIR>/busco_run
+# BUSCO was run in mode: genome
+# Gene predictor used: prodigal
+
+        --------------------------------------------------
+        |Results from dataset bacteria_odb12               |
+        --------------------------------------------------
+        |C:95.2%[S:93.1%,D:2.1%],F:2.3%,M:2.5%,n:124      |
+        |118    Complete BUSCOs (C)                       |
+        |115    Complete and single-copy BUSCOs (S)       |
+        |3      Complete and duplicated BUSCOs (D)        |
+        |3      Fragmented BUSCOs (F)                     |
+        |3      Missing BUSCOs (M)                        |
+        |124    Total BUSCO groups searched               |
+        --------------------------------------------------
+""", 'demo_assembly.fna': """\
+>seq1 demo synthetic sequence
+ATGCGATCGATCGATCGTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTA
+>seq2 demo synthetic sequence
+GCTAGCTAGCTAGCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCG
+>seq3 demo synthetic sequence
+CGATCGATCGATCGATCGATCGATCGTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCT
+>seq4 demo synthetic sequence
+TAGCTAGCTAGCTAGCTAGCTAGCTAGCTAGCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGAT
+>seq5 demo synthetic sequence
+ATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATCGATC
+""", 'report.md': """\
+# BUSCO Assessor Report
+
+**Mode**: genome (demo)
+**Lineage**: bacteria_odb12
+**Input**: <OUTPUT_DIR>/demo_assembly.fna
+
+## Completeness Summary
+
+| Metric | Count | Percentage |
+|--------|-------|-----------|
+| Complete (C) | 118 | 95.2% |
+| \xa0\xa0Single-copy (S) | 115 | 93.1% |
+| \xa0\xa0Duplicated (D) | 3 | 2.1% |
+| Fragmented (F) | 3 | 2.3% |
+| Missing (M) | 3 | 2.5% |
+| Total searched (n) | 124 | — |
+
+**Score string**: `C:95.2%[S:93.1%,D:2.1%],F:2.3%,M:2.5%,n:124`
+
+## Interpretation
+
+High completeness (95.2% C) indicates a near-complete assembly for this lineage.
+Duplication rate of 2.1% is within expected range.
+
+## Top Gene Results (first 10)
+
+| BUSCO ID | Status | Sequence | Score | Length |
+|----------|--------|----------|-------|--------|
+| 1098at2 | Complete | seq1 | 742.3 | 312 |
+| 1099at2 | Complete | seq1 | 698.1 | 287 |
+| 1100at2 | Complete | seq2 | 812.5 | 445 |
+| 1101at2 | Duplicated | seq3 | 756.2 | 318 |
+| 1102at2 | Complete | seq1 | 623.9 | 201 |
+| 1103at2 | Fragmented | seq2 | 341.2 | 98 |
+| 1104at2 | Missing | N/A | 0.0 | 0 |
+| 1105at2 | Complete | seq4 | 887.4 | 521 |
+| 1106at2 | Complete | seq5 | 701.3 | 334 |
+| 1107at2 | Missing | N/A | 0.0 | 0 |
+
+---
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
+""", 'result.json': {'C': 95.2,
+ 'S': 93.1,
+ 'D': 2.1,
+ 'F': 2.3,
+ 'M': 2.5,
+ 'n': 124,
+ 'score_string': 'C:95.2%[S:93.1%,D:2.1%],F:2.3%,M:2.5%,n:124',
+ 'lineage': 'bacteria_odb12',
+ 'mode': 'genome',
+ 'completed_at': '<TIMESTAMP>',
+ 'run_parameters': {'input': '<OUTPUT_DIR>/demo_assembly.fna',
+                    'output': '<OUTPUT_DIR>',
+                    'demo': True,
+                    'demo_live': False,
+                    'mode': 'genome',
+                    'augustus': False,
+                    'lineage': None,
+                    'auto_lineage': False,
+                    'auto_lineage_euk': False,
+                    'auto_lineage_prok': False,
+                    'cpu': IsPositiveInt,
+                    'download_path': None,
+                    'organism': None}}})
+
+def test_demo_replay(tmp_path):
+    output = tmp_path / "demo output"
+    run_demo(_make_args(demo=True, output=str(output), cpu=2))
+    expected = json.loads((output / "result.json").read_text())
+    (output / "report.md").unlink()
+    (output / "result.json").unlink()
+    env = dict(os.environ, CLAWBIO_ROOT=str(SKILL_DIR.parents[1]), PYTHON=sys.executable)
+    replay = subprocess.run(["bash", str(output / "reproducibility/commands.sh")],
+                            cwd=tmp_path, env=env, capture_output=True, text=True, timeout=180)
+    assert replay.returncode == 0, replay.stderr
+    observed = json.loads((output / "result.json").read_text())
+    for result in (expected, observed):
+        result.pop("completed_at", None)
+    assert observed == expected
+    assert (output / "report.md").stat().st_size > 0
+    manifest = output / "reproducibility/checksums.sha256"
+    assert set(manifest.read_text().splitlines()) == {
+        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(output).as_posix()}"
+        for path in output.rglob("*") if path.is_file() and path != manifest
+    }
+
+
+@pytest.mark.parametrize("live", [True, False])
+def test_replay_preserves_input_mode_and_options(tmp_path, live, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "local data").mkdir()
+    fasta = tmp_path / "my assembly.fna"
+    args = _make_args(demo_live=live, lineage="bacteria_odb12" if live else "local data", cpu=3,
+                      download_path=str(tmp_path / "datasets here"))
+    write_reproducibility_bundle(tmp_path, args=args, input_path=fasta, is_demo=live)
+    # Print one argument per line instead of downloading data or starting BUSCO.
+    shim = tmp_path / "show args"
+    shim.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+    shim.chmod(0o700)
+    env = dict(os.environ, CLAWBIO_ROOT=str(SKILL_DIR.parents[1]), PYTHON=str(shim))
+    result = subprocess.run(["bash", str(tmp_path / "reproducibility/commands.sh")],
+                            cwd=tmp_path, env=env, capture_output=True, text=True, check=True)
+    argv = result.stdout.splitlines()
+    assert ("--demo-live" in argv) == live
+    assert "--demo" not in argv
+    assert ("--input" in argv) != live
+    if not live:
+        assert argv[argv.index("--input") + 1] == str(fasta.resolve())
+    expected = args.lineage if live else str((tmp_path / "local data").resolve())
+    assert argv[argv.index("--lineage") + 1] == expected
+    assert argv[argv.index("--download-path") + 1] == str((tmp_path / "datasets here").resolve())
+    assert argv[argv.index("--cpu") + 1] == "3"

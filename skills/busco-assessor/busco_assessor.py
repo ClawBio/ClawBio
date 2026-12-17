@@ -13,7 +13,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import gzip
-import hashlib
+import shlex
 import json
 import os
 import re
@@ -26,6 +26,14 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from clawbio.common.reproducibility import (
+    ReproCommand, ReproPath, write_checksums, write_environment_yml, write_portable_commands_sh,
+)
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -400,6 +408,8 @@ def write_result_json(
     args_dict: dict[str, Any],
 ) -> Path:
     data = {**scores, "run_parameters": args_dict}
+    if args_dict.get("demo"):
+        data["completed_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     path = output_dir / "result.json"
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
     return path
@@ -423,7 +433,7 @@ def write_report(
     lines: list[str] = [
         "# BUSCO Assessor Report",
         "",
-        f"**Date**: {timestamp}",
+        *([] if getattr(args, "demo", False) else [f"**Date**: {timestamp}"]),
         f"**Mode**: {mode_used}{demo_tag}",
         f"**Lineage**: {lineage_used}",
         f"**Input**: {getattr(args, 'input', 'demo_assembly.fna') or 'demo_assembly.fna'}",
@@ -499,53 +509,42 @@ def write_report(
 
 def write_reproducibility_bundle(
     output_dir: Path,
-    cmd: list[str],
     args: argparse.Namespace,
     input_path: Path | None,
     is_demo: bool,
+    live_context: str | None = None,
 ) -> None:
-    repro_dir = output_dir / "reproducibility"
-    repro_dir.mkdir(parents=True, exist_ok=True)
+    options = ["--mode", args.mode, "--cpu", str(args.cpu)]
+    if is_demo:
+        options.append("--demo-live" if args.demo_live else "--demo")
+    elif input_path is not None:
+        options.extend(["--input", str(input_path.resolve())])
+    else:
+        raise ValueError("BUSCO replay requires a FASTA file or a demo mode.")
+    for name in ("lineage", "organism", "download_path"):
+        value = getattr(args, name)
+        if value:
+            if name == "download_path" or (name == "lineage" and Path(value).is_dir()):
+                value = str(Path(value).resolve())
+            options.extend(["--" + name.replace("_", "-"), value])
+    for name in ("augustus", "auto_lineage", "auto_lineage_euk", "auto_lineage_prok"):
+        if getattr(args, name):
+            options.append("--" + name.replace("_", "-"))
 
-    # commands.sh
-    demo_flag = " --demo" if is_demo else ""
-    input_flag = f" --input {input_path}" if input_path else ""
-    mode_val = getattr(args, "mode", "genome")
-    output_val = getattr(args, "output", str(output_dir))
-    (repro_dir / "commands.sh").write_text(
-        "#!/usr/bin/env bash\n"
-        "# Reproduce this BUSCO assessment:\n"
-        f"python skills/busco-assessor/busco_assessor.py"
-        f"{input_flag} --mode {mode_val} --output {output_val}{demo_flag}\n"
-        "\n"
-        "# Raw BUSCO command (real runs only):\n"
-        f"# {' '.join(str(x) for x in cmd)}\n",
-        encoding="utf-8",
+    command = ReproCommand(
+        Path(__file__).resolve().relative_to(_PROJECT_ROOT),
+        [*map(shlex.quote, options), "--output", ReproPath(output_dir, "output_dir")],
     )
-
-    # environment.yml
-    (repro_dir / "environment.yml").write_text(
-        "name: busco_env\n"
-        "channels:\n"
-        "  - conda-forge\n"
-        "  - bioconda\n"
-        "dependencies:\n"
-        "  - python>=3.10\n"
-        "  - busco=6.0.0\n"
-        "  - sepp=4.5.5\n",
-        encoding="utf-8",
+    if live_context:
+        command.preflight.append(f"export CLAWBIO_BUSCO_REPLAY={shlex.quote(live_context)}")
+    write_portable_commands_sh(output_dir, command, repo_root=_PROJECT_ROOT)
+    write_environment_yml(
+        output_dir, "busco_env", [], conda_deps=["busco=6.0.0", "sepp=4.5.5", "pyyaml"],
+        channels=["conda-forge", "bioconda", "nodefaults"],
     )
-
-    # checksums.sha256
-    checksums: list[str] = []
-    for f in sorted(output_dir.rglob("*")):
-        if f.is_file() and "reproducibility" not in str(f):
-            digest = hashlib.sha256(f.read_bytes()).hexdigest()
-            rel = f.relative_to(output_dir)
-            checksums.append(f"{digest}  {rel}")
-    (repro_dir / "checksums.sha256").write_text(
-        "\n".join(checksums) + "\n", encoding="utf-8"
-    )
+    manifest = output_dir / "reproducibility/checksums.sha256"
+    files = [path for path in sorted(output_dir.rglob("*")) if path.is_file() and path != manifest]
+    write_checksums(files, output_dir, anchor=output_dir)
 
 
 # ---------------------------------------------------------------------------
@@ -649,7 +648,7 @@ def make_demo_busco_outputs(
 
 
 def run_demo(args: argparse.Namespace) -> None:
-    output_dir = Path(args.output)
+    output_dir = Path(args.output).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
     busco_run_dir = output_dir / "busco_run"
@@ -661,6 +660,7 @@ def run_demo(args: argparse.Namespace) -> None:
 
     # Patch args for report generation
     args_for_report = argparse.Namespace(**vars(args))
+    args_for_report.output = str(output_dir)
     args_for_report.input = str(output_dir / "demo_assembly.fna")
     args_for_report.mode = DEMO_MODE
 
@@ -668,7 +668,6 @@ def run_demo(args: argparse.Namespace) -> None:
     write_report(output_dir, scores, full_table, is_demo=True, args=args_for_report)
     write_reproducibility_bundle(
         output_dir,
-        cmd=["busco", "-i", "demo_assembly.fna", "-m", DEMO_MODE, "-l", DEMO_LINEAGE],
         args=args_for_report,
         input_path=None,
         is_demo=True,
@@ -722,7 +721,6 @@ def run_pipeline(args: argparse.Namespace) -> None:
     write_report(output_dir, scores, full_table, is_demo=False, args=args)
     write_reproducibility_bundle(
         output_dir,
-        cmd=cmd,
         args=args,
         input_path=Path(args.input),
         is_demo=False,
@@ -884,7 +882,13 @@ def run_demo_live(args: argparse.Namespace) -> None:
     busco_run_dir = output_dir / "busco_run"
 
     # ── Step 3: Run BUSCO (if installed) or generate synthetic output ────
-    if check_busco():
+    installed = check_busco()
+    score_source = "busco" if installed else "synthetic"
+    live_context = f"{score_source}:{lineage_flag}:{lineage_value or ''}"
+    expected = os.environ.get("CLAWBIO_BUSCO_REPLAY")
+    if expected and expected != live_context:
+        raise RuntimeError(f"Live demo replay requires {expected}, found {live_context}.")
+    if installed:
         print(f"\n[3/5] Running BUSCO (real data)...")
         args_for_run = argparse.Namespace(**vars(args))
         args_for_run.input = str(fasta_path)
@@ -900,7 +904,6 @@ def run_demo_live(args: argparse.Namespace) -> None:
             parse_full_table(busco_run_dir / "full_table.tsv")
             if (busco_run_dir / "full_table.tsv").exists() else []
         )
-        cmd_for_repro = cmd
     else:
         print(
             "\n[3/5] BUSCO binary not found - generating realistic synthetic output.\n"
@@ -912,19 +915,16 @@ def run_demo_live(args: argparse.Namespace) -> None:
         make_demo_busco_outputs(busco_run_dir, live_scores, DEMO_LIVE_FULL_TABLE_ROWS)
         scores = live_scores
         full_table = parse_full_table(busco_run_dir / "full_table.tsv")
-        cmd_for_repro = [
-            "busco", "-i", str(fasta_path), "-m", "genome",
-            *([ "-l", lineage_value] if lineage_value else [lineage_flag]),
-            "-c", str(getattr(args, "cpu", DEFAULT_CPU)),
-        ]
-
     # ── Step 4: Write outputs ─────────────────────────────────────────────
     print("\n[4/5] Writing report and result.json...")
     args_for_report = argparse.Namespace(**vars(args))
+    args_for_report.demo_live = True
+    args_for_report.score_source = score_source
     args_for_report.input = str(fasta_path)
     args_for_report.mode = "genome"
 
     mito_note = (
+        f"**Score source**: {score_source}\n\n"
         "**Note — Mitochondrial genome only**: "
         "This demo uses the *S. cerevisiae* mitochondrial chromosome (~85 kb). "
         f"BUSCO completeness is expected to be very low (~2%) against "
@@ -942,10 +942,10 @@ def run_demo_live(args: argparse.Namespace) -> None:
     print("\n[5/5] Writing reproducibility bundle...")
     write_reproducibility_bundle(
         output_dir,
-        cmd=cmd_for_repro,
         args=args_for_report,
         input_path=fasta_path,
         is_demo=True,
+        live_context=live_context,
     )
     print(f"\nLive demo report: {output_dir / 'report.md'}")
 

@@ -4,7 +4,7 @@
 **Tool**: ClawBio NutriGx Advisor v0.2.0  
 **Input**: `synthetic_patient.csv`  
 
-> **Disclaimer**: This report is for research and educational purposes only. It does not constitute medical advice. Consult a registered dietitian or clinical geneticist before making significant dietary changes or starting supplements.
+> **Disclaimer**: ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions. Consult a registered dietitian or clinical geneticist before making significant dietary changes or starting supplements.
 
 ## Executive Summary
 

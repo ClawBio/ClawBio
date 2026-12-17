@@ -52,6 +52,9 @@ from ukb_ppp_region_fetch import (  # noqa: E402
     main,
 )
 
+from inline_snapshot import snapshot
+from clawbio.common import demo_runner
+
 
 # ----------------------- File-name regex -----------------------
 
@@ -752,3 +755,54 @@ def test_pat_required_message_is_loud_and_actionable():
     # Clarifies the bundled-slice escape hatch and the no-UKB-application fact.
     assert "bundled" in PAT_REQUIRED_MESSAGE.lower()
     assert "NO UK Biobank Application" in PAT_REQUIRED_MESSAGE
+
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    assert demo_runner.demo_outputs("ukb-ppp-region-fetch", tmp_path) == snapshot({'manifest.yaml': """\
+skill: ukb-ppp-region-fetch
+version: 0.1.2
+protein_label: SORT1
+ancestry: EUR
+region:
+  chromosome: '1'
+  start_bp: 108774968
+  end_bp: 109774968
+n_variants: 5205
+release:
+  study_label: UKB-PPP
+  release_label: UKB-PPP r1 2023 (Sun 2023)
+  protein_hgnc: SORT1
+  protein_uniprot: Q99523
+  protein_label: SORT1 (Q99523, OID20213)
+  olink_reagent_id: OID20213
+  olink_panel: Cardiometabolic
+  ancestry: EUR
+  ancestry_label: European (discovery)
+  n_samples: 33628
+  n_samples_min: 33628
+  n_samples_label: 33,628
+  cohort_n: 34557
+  cohort_n_source: 'Sun BB et al. Plasma proteomic associations with genetics and
+    health in the UK Biobank. Nature. 2023;622(7982):329-338. doi:10.1038/s41586-023-06592-6.
+    PMID 37794186 (Results: discovery cohort and non-European pQTL mapping).'
+  synapse_id: syn51469328
+  source_url: https://www.synapse.org/Synapse:syn51469328
+  fetched_at_utc: '<TIMESTAMP>'
+attribution: UK Biobank Pharma Proteomics Project (Sun et al. 2023 Nature; PMID 37794186);
+  accessed via Synapse syn51364943.
+outputs:
+  variants_tsv: variants.tsv
+""", 'report.md': """\
+# ukb-ppp-region-fetch report
+
+- **Protein:** SORT1 (Q99523, OID20213)
+- **Olink panel:** Cardiometabolic
+- **Ancestry:** European (discovery) (EUR)
+- **Sample size (per-variant N in the summary statistics):** 33,628
+- **Published cohort size:** 34,557 (European (discovery); Sun et al. 2023). This is the cohort as published, not the N of this slice's rows.
+- **Region:** chr1:108,774,968-109,774,968
+- **Variants returned:** 5205
+- **Source:** https://www.synapse.org/Synapse:syn51469328
+- **Output TSV:** variants.tsv
+"""})

@@ -4355,9 +4355,8 @@ def write_result_envelope(output_dir: Path, src_label: str, input_path: Optional
     data["artifacts"] = artifacts
     checksum = (hashlib.sha256(input_path.read_bytes()).hexdigest()
                 if input_path and input_path.is_file() else "")
-    datasets = {"input": input_path.name if input_path else src_label}
     path = write_result_json(output_dir, "dnasp", __version__, summary, data,
-                             input_checksum=checksum, datasets=datasets, status="ok", ok=True)
+                             input_checksum=checksum, status="ok", ok=True)
     envelope = json.loads(path.read_text(encoding="utf-8"))
     pi = "n.a." if g.Pi is None else f"{g.Pi:.5f}"
     tajima = "n.a." if g.TajimaD is None else f"{g.TajimaD:.4f}"
@@ -5200,7 +5199,7 @@ def write_multi_result_envelope(output_dir: Path, vcf_path: Path, sub_dirs: dict
     data = {"runs": runs, "artifacts": sorted(set(artifacts))}
     checksum = hashlib.sha256(vcf_path.read_bytes()).hexdigest() if vcf_path.is_file() else ""
     path = write_result_json(output_dir, "dnasp", __version__, summary, data,
-                             input_checksum=checksum, datasets={"input": vcf_path.name},
+                             input_checksum=checksum,
                              status="ok", ok=True)
     envelope = json.loads(path.read_text(encoding="utf-8"))
     envelope["chat_summary_lines"] = chat

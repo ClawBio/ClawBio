@@ -255,7 +255,7 @@ def test_result_json_envelope_and_runner_promotion(tmp_path):
     payload = result['skill_result_json']
     assert payload['skill'] == 'dnasp' and payload['version'] == d.__version__
     assert payload['ok'] is True and payload['status'] == 'ok'
-    assert payload['input_checksum'].startswith('sha256:') and payload['datasets'] == {'input': 'Ex_n1.fas'}
+    assert payload['input_checksum'].startswith('sha256:') and payload['datasets'] == []
     assert (payload['summary']['n'], payload['summary']['L_net'], payload['summary']['S']) == (4, 46, 10)
     assert payload['summary']['analyses_completed'] == ['ld', 'polymorphism']
     summary_json = json.loads((out / 'summary.json').read_text(encoding='utf-8'))

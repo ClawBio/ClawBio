@@ -23,6 +23,7 @@ import math
 import shlex
 import sys
 import time
+from urllib.parse import urlsplit
 from collections import Counter
 from pathlib import Path
 
@@ -33,6 +34,7 @@ for _p in (SKILL_DIR, _PROJECT_ROOT):
         sys.path.insert(0, str(_p))
 
 from clawbio.common.report import (  # noqa: E402
+    Dataset,
     generate_report_footer,
     generate_report_header,
     write_result_json,
@@ -95,6 +97,11 @@ INDEX_SIZE_NOTE = (
 INDEX_SIZE_DEFAULT = "4.53 GB"
 INDEX_SIZE_ALL = "20.0 GB"
 
+
+def _lineage_dataset(spec) -> Dataset:
+    """The served dataset as result.json records it: the host its files come from, its release."""
+    url = urlsplit(spec.family_spec["data_base_url"])
+    return Dataset(f"{url.scheme}://{url.netloc}", spec.dataset_id, spec.release)
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
@@ -545,7 +552,7 @@ def run(args: argparse.Namespace, argv: list[str]) -> int:
             "uncataloged": [r.outcome_id for r in result.uncatalogued]}
     produced.append(write_result_json(
         out, SKILL_NAME, VERSION, summary, data,
-        datasets={d: get_dataset(d).release for d in result.dataset_ids},
+        datasets=[_lineage_dataset(get_dataset(d)) for d in result.dataset_ids],
         status="ok" if answered else "error", ok=answered))
 
     cmd = shlex.join(["python", SCRIPT_REL, *argv])

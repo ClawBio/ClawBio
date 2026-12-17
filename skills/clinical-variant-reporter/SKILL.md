@@ -16,6 +16,14 @@ metadata:
   - secondary-findings
   - exome
   - genome
+  runtime:
+    alias: acmg
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --genes
+    - --assembly
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

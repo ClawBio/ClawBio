@@ -20,31 +20,12 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import importlib.util
 import io
 import socket
-import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-SKILLS = ["arrayexpress-fetch", "biostudies-fetch", "ena-fetch",
-          "geo-fetch", "pride-fetch"]
-
-
-def _load_entry_point(skill: str):
-    """Import a skill's entry point by path, as the skill's own tests do."""
-    module_name = skill.replace("-", "_")
-    path = ROOT / "skills" / skill / f"{module_name}.py"
-    skill_dir = str(path.parent)
-    if skill_dir not in sys.path:
-        sys.path.insert(0, skill_dir)
-    spec = importlib.util.spec_from_file_location(module_name, path)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[module_name] = module
-    spec.loader.exec_module(module)
-    return module
+from clawbio.common.tests.archive_skills import SKILLS, load_entry_point
 
 
 class _NetworkBlocked(BaseException):
@@ -96,7 +77,7 @@ def test_every_advertised_command_is_implemented(skill, parse_only, no_network):
     *unknown* one fails with "invalid choice". `parse_only` stops a command that
     parses before it runs; `no_network` proves that nothing reached the network.
     """
-    app = _load_entry_point(skill)
+    app = load_entry_point(skill)
     local = set(getattr(app, "LOCAL_COMMANDS", ()))
 
     unreachable = []
@@ -125,7 +106,7 @@ def test_every_advertised_command_is_implemented(skill, parse_only, no_network):
 def test_locally_handled_commands_are_advertised(skill):
     """The converse: LOCAL_COMMANDS must not name something COMMANDS omits,
     which would be a branch no user can reach."""
-    app = _load_entry_point(skill)
+    app = load_entry_point(skill)
     local = set(getattr(app, "LOCAL_COMMANDS", ()))
     orphaned = sorted(local - set(app.COMMANDS))
     assert not orphaned, f"{skill}: LOCAL_COMMANDS names {orphaned}, absent from COMMANDS"
@@ -142,7 +123,7 @@ def test_search_still_defaults_to_twenty_hits(skill, tmp_path):
     Supplying 20 at each search call site keeps the behaviour and makes it
     deliberate.
     """
-    app = _load_entry_point(skill)
+    app = load_entry_point(skill)
     if "search" not in app.COMMANDS:
         pytest.skip(f"{skill} has no search command")
 
@@ -162,7 +143,7 @@ def test_every_runner_allowlisted_flag_exists_on_the_skill(skill):
     argparse, so the allowlist would be advertising something that cannot work."""
     import clawbio.cli as cli
 
-    app = _load_entry_point(skill)
+    app = load_entry_point(skill)
     known = set(app._build_parser()._option_string_actions)
     entry = cli.SKILLS[skill]
     allowed = set(entry.get("allowed_extra_flags", ())) | set(
@@ -214,7 +195,7 @@ def test_boolean_flags_never_swallow_the_next_token(skill, monkeypatch, tmp_path
 
     import clawbio.cli as cli
 
-    app = _load_entry_point(skill)
+    app = load_entry_point(skill)
     parser = app._build_parser()
     boolean = sorted(
         opt for action in parser._actions if action.nargs == 0
@@ -227,6 +208,8 @@ def test_boolean_flags_never_swallow_the_next_token(skill, monkeypatch, tmp_path
         seen.append(cmd), subprocess.CompletedProcess(cmd, 0, "", ""))[1])
     for flag in boolean:
         seen.clear()
-        cli.run_skill(skill_name=skill, output_dir=str(tmp_path),
-                      extra_args=[flag, "stray-token"])
-        assert "stray-token" not in seen[0], f"{skill}: {flag} swallowed the next token"
+        result = cli.run_skill(skill_name=skill, output_dir=str(tmp_path),
+                               extra_args=[flag, "stray-token"])
+        # Not swallowed as the flag's value, so it is a stray value and the run is refused.
+        assert not seen, f"{skill}: {flag} swallowed the next token"
+        assert not result["success"]

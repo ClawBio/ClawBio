@@ -43,8 +43,10 @@ def _load_sibling(name):
 pubmed_api = _load_sibling("pubmed_api")
 abstract_summary = _load_sibling("abstract_summary")
 from clawbio.common.html_report import HtmlReportBuilder, write_html_report
-from clawbio.common.report import DISCLAIMER, write_result_json
-from clawbio.common.reproducibility import write_commands_sh, write_environment_yml, write_checksums
+from clawbio.common.report import DISCLAIMER, Dataset, write_result_json
+from clawbio.common.reproducibility import (
+    ReproCommand, ReproPath, write_checksums, write_environment_yml, write_portable_commands_sh,
+)
 from clawbio.providers import create_provider, validate_model_params
 
 # ---------------------------------------------------------------------------
@@ -200,12 +202,12 @@ def _write_outputs(output_dir: Path, query: str, papers: list[dict], config: dic
         data={"query": query, "retrieved_at": retrieved_at,
               "search": {"term": f"{query} AND english[la]", "sort": "date", "max_results": max_results},
               "summary_config": config, "papers": papers, "warnings": warnings},
-        datasets={"literature": "PubMed"},
+        datasets=[Dataset("https://eutils.ncbi.nlm.nih.gov", "pubmed", retrieved_at[:10])],
     )
     # Record effective settings rather than relying on model/endpoint env vars
     # or a query file that may no longer be present when replayed.
-    command = ["python", Path(__file__).resolve().as_posix(),
-               "--query", query, "--output", output_dir.as_posix(),
+    # write_portable_commands_sh does not quote plain strings, so quote them here.
+    command = ["--query", query, "--output", ReproPath(output_dir, anchor="output_dir"),
                "--max-results", str(max_results), "--summary-method", config["method"]]
     if config["method"] == "llm":
         command.extend(["--provider", config["provider"], "--model", config["model"],
@@ -213,7 +215,11 @@ def _write_outputs(output_dir: Path, query: str, papers: list[dict], config: dic
                         "--model-params", json.dumps(config["model_params"])])
         if config["max_output_tokens"] is not None:
             command.extend(["--summary-max-tokens", str(config["max_output_tokens"])])
-    command_path = write_commands_sh(output_dir, shlex.join(command))
+    command_path = write_portable_commands_sh(output_dir, ReproCommand(
+        script_path=Path("skills/pubmed-summariser/pubmed_summariser.py"),
+        args=[arg if isinstance(arg, ReproPath) else shlex.quote(arg) for arg in command],
+        comment="Replays this PubMed search; PubMed results may have changed since.",
+    ))
     deps = [f"requests=={version('requests')}"]
     if config["method"] == "llm":
         deps.append(f"openai=={version('openai')}")

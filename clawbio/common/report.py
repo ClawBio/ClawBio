@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -103,6 +104,44 @@ def skill_version(path: str | Path) -> str:
     return read_skill_manifest(path).version
 
 
+@dataclass(frozen=True, order=True)
+class Dataset:
+    """Data a run read beyond its own --input, as an OpenLineage dataset.
+
+    namespace: where the data comes from, as scheme and host
+    (``https://api.cpicpgx.org``), even when the skill bundles a copy; ``clawbio``
+    for a file with no upstream, whose name is then its repo-relative path.
+    version: the source's release where it has one; otherwise the ISO date the
+    data was queried (live) or last checked against upstream (bundled copy).
+    """
+
+    namespace: str
+    name: str
+    version: str
+
+    def __post_init__(self) -> None:
+        for field in ("namespace", "name", "version"):
+            if not getattr(self, field).strip():
+                raise ValueError(f"Dataset {field} is empty")
+        if Path(self.name).is_absolute():
+            # result.json is shared; an absolute path carries the user's name and layout.
+            raise ValueError(f"Dataset name must be a relative path, not {self.name!r}")
+
+
+def normalise_datasets(datasets: list[Dataset]) -> list[Dataset]:
+    """Sorted and without repeats, so result.json does not depend on append order."""
+    return sorted(set(datasets))
+
+
+def _written_datasets(datasets: list[Dataset] | dict[str, str] | None) -> list | dict:
+    # shortcut: a legacy {name: version} dict is written as given, for the four skills
+    # not yet on Dataset; remove once dnasp, snp-phewas, pubmed-summariser and
+    # just-prs-mcp pass Dataset entries.
+    if isinstance(datasets, dict):
+        return datasets
+    return [asdict(d) for d in normalise_datasets(datasets or [])]
+
+
 def write_result_json(
     output_dir: str | Path,
     skill: str,
@@ -110,7 +149,7 @@ def write_result_json(
     summary: dict[str, Any],
     data: dict[str, Any],
     input_checksum: str = "",
-    datasets: dict[str, str] | None = None,
+    datasets: list[Dataset] | dict[str, str] | None = None,
     status: str | None = None,
     ok: bool | None = None,
 ) -> Path:
@@ -123,6 +162,7 @@ def write_result_json(
         summary: High-level summary dict (skill-specific).
         data: Full result data dict (skill-specific).
         input_checksum: SHA-256 hex digest of the input file.
+        datasets: What the run read beyond its --input (see Dataset).
         status: Optional run status (e.g. "ok"/"error"). When provided it is
             written as a top-level key. Opt-in and backward-compatible: callers
             that omit it get the historical envelope unchanged.
@@ -147,12 +187,12 @@ def write_result_json(
             "version": version,
             "completed_at": datetime.now(timezone.utc).isoformat(),
             "input_checksum": f"sha256:{input_checksum}" if input_checksum else "",
-            "datasets": datasets or {},
+            "datasets": _written_datasets(datasets),
             "summary": summary,
             "data": data,
         }
     )
 
     result_path = output_dir / "result.json"
-    result_path.write_text(json.dumps(envelope, indent=2, default=str))
+    result_path.write_text(json.dumps(envelope, indent=2, default=str), encoding="utf-8", newline="\n")
     return result_path

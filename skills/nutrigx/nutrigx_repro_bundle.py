@@ -7,6 +7,7 @@ checksums.sha256, provenance.json
 """
 
 import json
+import shlex
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,9 +18,11 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from clawbio.common.checksums import sha256_file  # noqa: E402
 from clawbio.common.reproducibility import (  # noqa: E402
+    ReproCommand,
+    ReproPath,
     write_checksums,
-    write_commands_sh,
     write_environment_yml,
+    write_portable_commands_sh,
 )
 from clawbio.common.textio import write_text_lf  # noqa: E402
 
@@ -42,52 +45,51 @@ def create_reproducibility_bundle(input_file: str, output_dir: str, panel_path: 
     SAFE_ARG_KEYS = ("format", "no_figures")
     safe_args = {k: args[k] for k in SAFE_ARG_KEYS if k in args}
     safe_args["custom_panel"] = bool(args.get("panel"))
-    cmd_args = " ".join(
-        f"--{k.replace('_', '-')}" if isinstance(v, bool) else f"--{k.replace('_', '-')} {v}"
-        for k, v in safe_args.items()
-        if v and k != "custom_panel"
-    )
+
+    preflight = [
+        'INPUT_FILE="${INPUT_FILE:?set INPUT_FILE to your genetic data file}"',
+    ]
+    cmd_args: list[str | ReproPath] = [
+        "--input",
+        '"$INPUT_FILE"',
+        "--output",
+        ReproPath(output_dir, anchor="output_dir"),
+    ]
     # A custom panel changes every score, so a replay must use it too. Its path
     # is not recorded either, but the script refuses to run without one.
     if safe_args["custom_panel"]:
-        panel_line = 'PANEL_FILE="${PANEL_FILE:?set PANEL_FILE to the custom SNP panel used}"\n'
-        panel_arg = '--panel "$PANEL_FILE" '
-    else:
-        panel_line = ""
-        panel_arg = ""
-    write_commands_sh(
+        preflight.append(
+            'PANEL_FILE="${PANEL_FILE:?set PANEL_FILE to the custom SNP panel used}"'
+        )
+        cmd_args.extend(["--panel", '"$PANEL_FILE"'])
+    for k in SAFE_ARG_KEYS:
+        v = safe_args.get(k)
+        if not v:
+            continue
+        flag = f"--{k.replace('_', '-')}"
+        if isinstance(v, bool):
+            cmd_args.append(flag)
+        else:
+            cmd_args.extend([flag, shlex.quote(str(v))])
+
+    commands_path = write_portable_commands_sh(
         output_dir,
-        f"# NutriGx Advisor — Reproducibility Script\n"
-        f"# Generated: {timestamp}\n"
-        f"# ClawBio NutriGx Advisor v{VERSION}\n"
-        f"set -euo pipefail\n"
-        f"\n"
-        f"# 1. Create conda environment\n"
-        f"conda env create -f environment.yml\n"
-        f"conda activate nutrigx\n"
-        f"\n"
-        f"# 2. Run analysis. Set INPUT_FILE (and PANEL_FILE if a custom panel was\n"
-        f"#    used) before running; the paths are not recorded, for privacy.\n"
-        f'INPUT_FILE="${{INPUT_FILE:?set INPUT_FILE to your genetic data file}}"\n'
-        f"{panel_line}"
-        f'python nutrigx.py --input "$INPUT_FILE" {panel_arg}{cmd_args}\n'
-        f"\n"
-        f"# 3. Verify output checksums (labels are relative to the output directory)\n"
-        f'( cd "$(dirname "$0")/.." && sha256sum -c reproducibility/checksums.sha256 )',
+        ReproCommand(
+            script_path=Path("skills/nutrigx/nutrigx.py"),
+            args=cmd_args,
+            comment=f"NutriGx Advisor v{VERSION} — Reproducibility Script (Generated: {timestamp})",
+            preflight=preflight,
+        ),
+        repo_root=_PROJECT_ROOT,
     )
 
-    write_environment_yml(
+    # pip_deps stays empty: nutrigx imports clawbio.common via sys.path from the checkout.
+    environment_path = write_environment_yml(
         output_dir,
         env_name="nutrigx",
-        python_version="3.11",
         conda_deps=["numpy>=1.26", "pandas>=2.2", "matplotlib>=3.8", "seaborn>=0.13"],
-        pip_deps=["clawbio==0.1.0"],
+        pip_deps=[],
     )
-
-    # Manifest covers outputs only, labelled relative to output_dir so that
-    # `cd <output_dir> && sha256sum -c reproducibility/checksums.sha256` passes.
-    # Inputs are attested below in provenance.json instead.
-    write_checksums([report_path], output_dir, anchor=output_dir)
 
     provenance = {
         "tool": "ClawBio NutriGx Advisor",
@@ -98,7 +100,23 @@ def create_reproducibility_bundle(input_file: str, output_dir: str, panel_path: 
         "panel_sha256": sha256_file(panel_path),
         "args": safe_args,
     }
+    provenance_path = output_dir / "reproducibility" / "provenance.json"
     write_text_lf(
-        output_dir / "reproducibility" / "provenance.json",
+        provenance_path,
         json.dumps(provenance, indent=2) + "\n",
     )
+
+    # Manifest covers outputs only, labelled relative to output_dir so that
+    # `cd <output_dir> && sha256sum -c reproducibility/checksums.sha256` passes.
+    # Written last so it covers result.json, figures, and reproducibility files.
+    checksum_targets = [
+        report_path,
+        output_dir / "result.json",
+    ]
+    if not safe_args.get("no_figures"):
+        checksum_targets.extend([
+            output_dir / "nutrigx_radar.png",
+            output_dir / "nutrigx_heatmap.png",
+        ])
+    checksum_targets.extend([commands_path, environment_path, provenance_path])
+    write_checksums(checksum_targets, output_dir, anchor=output_dir)

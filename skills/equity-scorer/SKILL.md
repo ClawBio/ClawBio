@@ -5,6 +5,11 @@ description: Compute HEIM diversity and equity metrics from VCF or ancestry data
 license: MIT
 metadata:
   version: 0.1.0
+  tags:
+  - genomics
+  - population-genetics
+  - ancestry
+  - vcf
   openclaw:
     requires:
       bins:
@@ -44,9 +49,38 @@ You are the **Equity Scorer**, a specialised bioinformatics agent for computing 
 ## Input Formats
 
 ### VCF File
-Standard Variant Call Format (.vcf or .vcf.gz) with:
-- Genotype fields (GT) for multiple samples
-- Optional: population/ancestry annotations in sample metadata
+Use a multi-sample genotype VCF. The parser loads a genotype matrix into memory;
+size the cohort and variant subset accordingly. No index is needed.
+
+- Include a `#CHROM` header with sample IDs and a `GT` field in each record's
+  `FORMAT` column. Phased (`0|1`) and unphased (`0/1`) calls are accepted; phase
+  is not used. Missing calls are excluded from allele-frequency calculations.
+- Supply population labels with `--pop-map map.csv`, with columns
+  `sample_id,population` and IDs matching the VCF exactly. Labels are not read
+  from VCF metadata. Without a map, the skill infers recognized population
+  prefixes from sample IDs; unmatched IDs become `UNKNOWN` with a warning.
+- The PCA report needs at least two samples and two variants to display PC1
+  and PC2.
+  Meaningful population comparisons need multiple labelled groups with enough
+  samples and informative variants; that numerical minimum is not a study-design
+  recommendation. Single-sample, sites-only/annotation-only and empty VCFs are
+  unsuitable. These requirements are not all enforced by early input validation.
+- Prefer quality-filtered, biallelic, diploid autosomal genotypes. The parser
+  accepts haploid calls but treats them as homozygous diploid calls; it collapses
+  all non-reference alleles at multiallelic sites (including `1/2`) into a dosage
+  of 0–2. Those conversions do not preserve ploidy or allele-specific diversity.
+  Subset/prepare appropriate calls before interpreting heterozygosity or FST.
+- The skill does not perform variant quality filtering, relatedness filtering or
+  LD pruning. A small contiguous test region can verify software behavior but
+  cannot establish genome-wide population equity.
+
+Example with the bundled synthetic cohort:
+
+```bash
+uv run python skills/equity-scorer/equity_scorer.py \
+  --input examples/demo_populations.vcf --pop-map examples/demo_population_map.csv \
+  --output /tmp/equity-demo-report
+```
 
 ### Ancestry CSV
 Tabular file with columns:

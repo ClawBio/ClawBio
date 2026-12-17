@@ -75,7 +75,7 @@ def parse_general_stats(output_dir: Path) -> dict[str, dict[str, object]]:
     stats_file = output_dir / "multiqc_data" / "multiqc_data.json"
     if not stats_file.exists():
         return {}
-    raw: dict = json.loads(stats_file.read_text())
+    raw: dict = json.loads(stats_file.read_text(encoding="utf-8"))
     samples: dict[str, dict[str, object]] = {}
     for _tool, tool_samples in raw.get("report_general_stats_data", {}).items():
         if not isinstance(tool_samples, dict):
@@ -86,13 +86,32 @@ def parse_general_stats(output_dir: Path) -> dict[str, dict[str, object]]:
     return samples
 
 
+def md_cell(value: object) -> str:
+    """Render a value as a single markdown table cell: no line breaks, pipes escaped."""
+    return " ".join(str(value).splitlines()).replace("|", "\\|")
+
+
+def display_input_path(path: Path) -> str:
+    """How report.md names an input directory, without leaking its absolute path.
+
+    Relative to the working directory when the input is inside it, otherwise just
+    the directory name (AGENTS.md: reports must not contain an input's absolute path).
+    """
+    if not path.is_absolute():
+        return path.as_posix()
+    try:
+        return path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return path.name
+
+
 def write_report(
     output_dir: Path,
     input_dirs: list[Path],
     samples: dict[str, dict[str, object]],
 ) -> None:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    input_str = ", ".join(str(d) for d in input_dirs)
+    input_str = ", ".join(display_input_path(d) for d in input_dirs)
 
     lines: list[str] = [
         "# MultiQC Report",
@@ -106,11 +125,11 @@ def write_report(
 
     if samples:
         all_metrics = sorted({k for s in samples.values() for k in s})
-        lines.append("| Sample | " + " | ".join(all_metrics) + " |")
+        lines.append("| Sample | " + " | ".join(md_cell(m) for m in all_metrics) + " |")
         lines.append("|--------|" + "|".join(["-----"] * len(all_metrics)) + "|")
         for sample in sorted(samples):
-            vals = [str(samples[sample].get(m, "—")) for m in all_metrics]
-            lines.append(f"| {sample} | " + " | ".join(vals) + " |")
+            vals = [md_cell(samples[sample].get(m, "—")) for m in all_metrics]
+            lines.append(f"| {md_cell(sample)} | " + " | ".join(vals) + " |")
     else:
         lines.append(
             "_No general stats data found in `multiqc_data/multiqc_data.json`. "
@@ -135,7 +154,8 @@ def write_report(
         f"*{DISCLAIMER}*",
     ]
 
-    (output_dir / "report.md").write_text("\n".join(lines) + "\n")
+    # UTF-8 and "\n" on every platform: clawbio/cli.py reads report.md as UTF-8.
+    (output_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def make_demo_fastqc_files(dest: Path) -> None:
@@ -181,7 +201,7 @@ def make_demo_fastqc_files(dest: Path) -> None:
             f">>Adapter Content\tpass\n"
             f">>END_MODULE\n"
         )
-        (sample_dir / "fastqc_data.txt").write_text(content)
+        (sample_dir / "fastqc_data.txt").write_text(content, encoding="utf-8")
 
 
 def _multiqc_pip_spec() -> str:
@@ -238,7 +258,7 @@ def repro_command_for_bundle(output_dir: Path, *, demo: bool, input_dirs: list[P
 
 
 def write_reproducibility_bundle(output_dir: Path, *, demo: bool, input_dirs: list[Path]) -> None:
-    write_environment_yml(output_dir, "clawbio-multiqc-reporter", pip_deps=[_multiqc_pip_spec()], python_version="3.11")
+    write_environment_yml(output_dir, "clawbio-multiqc-reporter", pip_deps=[_multiqc_pip_spec()])
     write_portable_commands_sh(
         output_dir,
         repro_command_for_bundle(output_dir, demo=demo, input_dirs=input_dirs),

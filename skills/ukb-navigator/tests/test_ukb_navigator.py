@@ -15,6 +15,9 @@ from ukb_navigator import (
     query_schema,
 )
 
+from inline_snapshot import snapshot
+from clawbio.common import demo_runner
+
 
 # ---------------------------------------------------------------------------
 # DEMO_RESULTS validation
@@ -168,3 +171,99 @@ class TestFieldLookup:
         # (we test the delegation logic, not the DB)
         # This test verifies the function exists and is callable
         assert callable(field_lookup)
+
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    assert demo_runner.demo_outputs("ukb-navigator", tmp_path) == snapshot({'matched_fields.csv': """\
+rank,similarity,source,text
+1,0.912,ukb_schema,"Field ID: 4080 | Field: Systolic blood pressure, automated reading | Category: Blood pressure | Units: mmHg | Participants: 475,014 | Instances: 4 | Description: Automated reading of systolic blood pressure measured during assessment visit."
+2,0.897,ukb_schema,"Field ID: 4079 | Field: Diastolic blood pressure, automated reading | Category: Blood pressure | Units: mmHg | Participants: 475,014 | Instances: 4 | Description: Automated reading of diastolic blood pressure measured during assessment visit."
+3,0.881,ukb_schema,"Field ID: 93 | Field: Systolic blood pressure, manual reading | Category: Blood pressure | Units: mmHg | Participants: 475,014 | Instances: 2 | Description: Manual reading of systolic blood pressure with sphygmomanometer."
+4,0.869,ukb_schema,"Field ID: 94 | Field: Diastolic blood pressure, manual reading | Category: Blood pressure | Units: mmHg | Participants: 475,014 | Instances: 2 | Description: Manual reading of diastolic blood pressure with sphygmomanometer."
+5,0.743,ukb_schema,"Field ID: 6150 | Field: Vascular/heart problems diagnosed by doctor | Category: Medical conditions | Description: Self-reported vascular or heart problems diagnosed by a doctor, including hypertension."
+6,0.721,ukb_schema,"Field ID: 6153 | Field: Medication for cholesterol, blood pressure or diabetes | Category: Medications | Description: Self-reported medication for cholesterol, blood pressure, diabetes, or hormone replacement therapy."
+7,0.698,ukb_schema,"Field ID: 20002 | Field: Non-cancer illness code, self-reported | Category: Medical conditions | Description: Self-reported non-cancer illnesses (including code 1065 = hypertension)."
+8,0.682,ukb_schema,Field ID: 41270 | Field: Diagnoses - ICD10 (hospital inpatient) | Category: Hospital episodes | Description: ICD-10 diagnosis codes from Hospital Episode Statistics. Includes I10-I15 for hypertensive diseases.
+""", 'report.md': """\
+# UKB Navigator Report
+
+**Query**: blood pressure and hypertension
+**Date**: <TIMESTAMP>
+**Results**: 8 matches
+**Mode**: Demo (pre-cached results)
+
+---
+
+## [1] Similarity: 0.912 (ukb_schema)
+
+Field ID: 4080
+Field: Systolic blood pressure, automated reading
+Category: Blood pressure
+Units: mmHg
+Participants: 475,014
+Instances: 4
+Description: Automated reading of systolic blood pressure measured during assessment visit.
+
+## [2] Similarity: 0.897 (ukb_schema)
+
+Field ID: 4079
+Field: Diastolic blood pressure, automated reading
+Category: Blood pressure
+Units: mmHg
+Participants: 475,014
+Instances: 4
+Description: Automated reading of diastolic blood pressure measured during assessment visit.
+
+## [3] Similarity: 0.881 (ukb_schema)
+
+Field ID: 93
+Field: Systolic blood pressure, manual reading
+Category: Blood pressure
+Units: mmHg
+Participants: 475,014
+Instances: 2
+Description: Manual reading of systolic blood pressure with sphygmomanometer.
+
+## [4] Similarity: 0.869 (ukb_schema)
+
+Field ID: 94
+Field: Diastolic blood pressure, manual reading
+Category: Blood pressure
+Units: mmHg
+Participants: 475,014
+Instances: 2
+Description: Manual reading of diastolic blood pressure with sphygmomanometer.
+
+## [5] Similarity: 0.743 (ukb_schema)
+
+Field ID: 6150
+Field: Vascular/heart problems diagnosed by doctor
+Category: Medical conditions
+Description: Self-reported vascular or heart problems diagnosed by a doctor, including hypertension.
+
+## [6] Similarity: 0.721 (ukb_schema)
+
+Field ID: 6153
+Field: Medication for cholesterol, blood pressure or diabetes
+Category: Medications
+Description: Self-reported medication for cholesterol, blood pressure, diabetes, or hormone replacement therapy.
+
+## [7] Similarity: 0.698 (ukb_schema)
+
+Field ID: 20002
+Field: Non-cancer illness code, self-reported
+Category: Medical conditions
+Description: Self-reported non-cancer illnesses (including code 1065 = hypertension).
+
+## [8] Similarity: 0.682 (ukb_schema)
+
+Field ID: 41270
+Field: Diagnoses - ICD10 (hospital inpatient)
+Category: Hospital episodes
+Description: ICD-10 diagnosis codes from Hospital Episode Statistics. Includes I10-I15 for hypertensive diseases.
+
+---
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*\
+"""})

@@ -32,9 +32,27 @@ metadata:
     - html
     description: Interactive MultiQC HTML report
   dependencies:
-    python: '>=3.11'
+    python: '>=3.12'
   endpoints:
     cli: python skills/bioqc-mcp/bioqc_mcp.py --input {input_dir} --output {output_dir}
+  runtime:
+    alias: bioqc
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --input
+    - --output
+    - --threads
+    - --mode
+    - --chart-type
+    - --chart-data
+    - --title
+    - --x-label
+    - --y-label
+    - --style
+    - --width
+    - --height
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

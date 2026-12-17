@@ -134,15 +134,7 @@ def main():
         input_file=str(input_path)
     )
 
-    print("[NutriGx] Creating reproducibility bundle ...")
-    create_reproducibility_bundle(
-        input_file=str(input_path),
-        output_dir=str(output_dir),
-        panel_path=str(panel_path),
-        args=vars(args)
-    )
-
-    # Write structured result.json for programmatic consumption
+    # Write structured result.json before the reproducibility bundle so checksums cover it.
     print("[NutriGx] Writing result.json ...")
     elevated_domains = [d for d, v in risk_scores.items() if v["category"] == "Elevated"]
     moderate_domains = [d for d, v in risk_scores.items() if v["category"] == "Moderate"]
@@ -167,6 +159,14 @@ def main():
             "snp_calls": snp_calls,
         },
         input_checksum=sha256_hex(str(input_path)),
+    )
+
+    print("[NutriGx] Creating reproducibility bundle ...")
+    create_reproducibility_bundle(
+        input_file=str(input_path),
+        output_dir=str(output_dir),
+        panel_path=str(panel_path),
+        args=vars(args)
     )
 
     print(f"\n[NutriGx] Done. Report: {report_path}")

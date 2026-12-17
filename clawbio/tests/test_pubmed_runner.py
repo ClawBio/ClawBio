@@ -15,12 +15,16 @@ def test_pubmed_runner_forwards_summary_options(tmp_path, monkeypatch):
                "--model", "test-model", "--model-params", '{"reasoning_effort":"none"}',
                "--llm-timeout", "120", "--summary-max-tokens", "200",
                "--base-url", "http://localhost:11434/v1", "--max-results", "2"]
-    result = cli.run_skill("pubmed-summariser", output_dir=str(tmp_path),
-                          extra_args=[*options, "--arbitrary", "blocked"])
+    result = cli.run_skill("pubmed-summariser", output_dir=str(tmp_path), extra_args=options)
     assert result["success"]
     command = process.call_args.args[0]
     assert command[-len(options):] == options
-    assert "--arbitrary" not in command
+
+    process.reset_mock()
+    refused = cli.run_skill("pubmed-summariser", output_dir=str(tmp_path),
+                            extra_args=[*options, "--arbitrary", "blocked"])
+    assert not refused["success"] and "--arbitrary" in refused["stderr"]
+    process.assert_not_called()
 
 
 def test_pubmed_report_preview_with_legacy_windows_output(tmp_path, monkeypatch):

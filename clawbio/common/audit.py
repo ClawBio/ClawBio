@@ -124,9 +124,13 @@ def skill_run(
     input_file: str = "",
     output_dir: str = "",
     log_path: Path | str | None = None,
+    sandbox: bool = False,
+    args: Sequence[str] = (),
 ):
     """Span for a skill invocation: a root, or a child of the caller's span
     from TRACEPARENT. Yields the span_id (16-char hex).
+
+    ``sandbox`` records whether the skill ran under srt (``clawbio.sandbox.enabled``).
 
     PII warning: ``input_file``, ``output_dir``, and any future kwargs are written
     to ``~/.clawbio/audit.jsonl``, and, when ``CLAWBIO_OTLP_ENDPOINT`` is set, are
@@ -208,6 +212,7 @@ def skill_run(
             span.set_attribute("gen_ai.agent.version", version)
             # Phoenix classifies on this key alone; without it: "unknown".
             span.set_attribute("openinference.span.kind", "CHAIN")
+            span.set_attribute("clawbio.sandbox.enabled", sandbox)
             # Each omitted when empty. The checksum keeps a clawbio.* namespace
             # because no convention has an equivalent; the file and the output
             # dir are the viewers' Input and Output, one key each, so the
@@ -219,6 +224,9 @@ def skill_run(
             ):
                 if value:
                     span.set_attribute(key, value)
+            for key, value in parameter_attributes(args).items():
+                # A value can be a path or a sample ID: an input, like the file.
+                span.set_attribute(key, _hide(value, "OPENINFERENCE_HIDE_INPUTS"))
             try:
                 yield f"{span.context.span_id:016x}"
                 span.set_status(StatusCode.OK)
@@ -230,6 +238,26 @@ def skill_run(
     finally:
         _TRACER.reset(token)
         provider.shutdown()  # flush; a short run exits before the next batch tick
+
+
+def parameter_attributes(args: Sequence[str]) -> dict[str, str]:
+    """`--leiden-resolution 0.8 --no-figures` -> one clawbio.parameter.* key per flag."""
+    attrs: dict[str, str] = {}
+    i = 0
+    while i < len(args):
+        token = args[i]
+        i += 1
+        if not token.startswith("--"):
+            continue
+        name, eq, value = token[2:].partition("=")
+        if not eq:
+            if i < len(args) and not args[i].startswith("--"):
+                value = args[i]
+                i += 1
+            else:
+                value = "true"
+        attrs[f"clawbio.parameter.{name.replace('-', '_')}"] = value
+    return attrs
 
 
 @contextmanager

@@ -94,6 +94,8 @@ One skill, one task. This skill maps spots by marker dominance and does not perf
 |--------|-----------|-----------------|---------|
 | CSV | `.csv` | spot_id, x, y, total_counts, EPCAM, PTPRC, COL1A1, MKI67 | `demo_marker_counts.csv` |
 
+Coordinates and count values must be finite. Total counts and marker counts must be nonnegative; fractional counts remain accepted. Signed coordinates are allowed. Invalid numeric input exits with code 2 before report generation.
+
 ## Workflow
 
 1. **Validate**: Confirm required coordinate and marker columns.
@@ -160,7 +162,7 @@ output_directory/
 
 ## Dependencies
 
-- Python 3.11+ and the standard library only.
+- Python 3.12+ and the standard library only.
 
 ## Gotchas
 

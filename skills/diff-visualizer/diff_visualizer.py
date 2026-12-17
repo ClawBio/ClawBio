@@ -8,9 +8,10 @@ import base64
 import hashlib
 import json
 import math
+import os
+import shlex
 import sys
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +28,13 @@ import pandas as pd
 
 from clawbio.common.checksums import sha256_file
 from clawbio.common.html_report import HtmlReportBuilder, write_html_report
+from clawbio.common.reproducibility import (
+    ReproCommand,
+    ReproPath,
+    write_checksums,
+    write_environment_yml,
+    write_portable_commands_sh,
+)
 from clawbio.common.report import DISCLAIMER, generate_report_footer, generate_report_header, write_result_json
 
 
@@ -1688,6 +1696,7 @@ def render_markdown_report(
     header = generate_report_header(
         title="ClawBio Differential Visualisation Report",
         skill_name="diffviz",
+        skill_version=VERSION,
         input_files=bundle.input_files,
         extra_metadata=metadata,
     )
@@ -2082,21 +2091,23 @@ def build_result_json(
     )
 
 
-def build_repro_command(args: argparse.Namespace) -> str:
-    parts = ["python", "skills/diff-visualizer/diff_visualizer.py"]
-    if args.demo:
-        parts.append("--demo")
-    else:
-        parts.extend(["--input", args.input])
-    parts.extend(["--output", args.output])
+def _replay_input(value: str) -> str:
+    path = Path(value).expanduser().resolve()
+    # Quote literal path components separately from the checkout variable.
+    if path.is_relative_to(PROJECT_ROOT):
+        return '"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(PROJECT_ROOT).as_posix())
+    return shlex.quote(path.as_posix())
+
+
+def write_reproducibility(args: argparse.Namespace, output_dir: Path) -> None:
+    parts = ["--demo"] if args.demo else ["--input", _replay_input(args.input)]
+    parts.extend(["--output", ReproPath(output_dir, "output_dir")])
     if args.mode != "auto":
         parts.extend(["--mode", args.mode])
-    if args.counts:
-        parts.extend(["--counts", args.counts])
-    if args.metadata:
-        parts.extend(["--metadata", args.metadata])
-    if args.adata:
-        parts.extend(["--adata", args.adata])
+    for option in ("counts", "metadata", "adata"):
+        value = getattr(args, option)
+        if value:
+            parts.extend([f"--{option}", _replay_input(value)])
     if args.top_genes != 25:
         parts.extend(["--top-genes", str(args.top_genes)])
     if args.label_top != 10:
@@ -2107,54 +2118,38 @@ def build_repro_command(args: argparse.Namespace) -> str:
         parts.extend(["--lfc-threshold", str(args.lfc_threshold)])
     if args.min_basemean != 10.0:
         parts.extend(["--min-basemean", str(args.min_basemean)])
-    return " ".join(parts)
+    command = ReproCommand(
+        Path(__file__).resolve().relative_to(PROJECT_ROOT),
+        parts,
+        preflight=['export DIFFVIZ_REPLAY_DIR="$OUTPUT_DIR"'],
+    )
+    write_portable_commands_sh(output_dir, command)
+    write_environment_yml(
+        output_dir, "clawbio-diffviz",
+        pip_deps=["anndata>=0.10", "scanpy>=1.10"],
+        conda_deps=["pandas=2.2", "numpy=1.26", "matplotlib=3.8", "pyyaml"],
+        channels=["conda-forge", "defaults"],
+    )
+    files = sorted(path for path in output_dir.rglob("*") if path.is_file())
+    write_checksums(files, output_dir, anchor=output_dir)
 
 
-def write_reproducibility(
-    bundle: InputBundle,
-    args: argparse.Namespace,
-    output_dir: Path,
-    artifacts: RunArtifacts,
-    report_path: Path,
-    html_path: Path,
-    result_path: Path,
-) -> None:
-    repro_dir = output_dir / "reproducibility"
-    repro_dir.mkdir(parents=True, exist_ok=True)
-    commands = f"""#!/usr/bin/env bash
-set -euo pipefail
-
-{build_repro_command(args)}
-"""
-    (repro_dir / "commands.sh").write_text(commands, encoding="utf-8")
-    environment = """name: clawbio-diffviz
-channels:
-  - conda-forge
-  - defaults
-dependencies:
-  - python=3.11
-  - pandas=2.2
-  - numpy=1.26
-  - matplotlib=3.8
-  - pip
-  - pip:
-      - anndata>=0.10
-      - scanpy>=1.10
-"""
-    (repro_dir / "environment.yml").write_text(environment, encoding="utf-8")
-    checksum_targets = [*bundle.input_files, report_path, html_path, result_path, *artifacts.figure_paths, *artifacts.table_paths]
-    lines = []
-    for path in checksum_targets:
-        if not path.exists():
-            continue
-        rel = path.relative_to(output_dir) if path.is_relative_to(output_dir) else path.name
-        lines.append(f"{sha256_file(path)}  {rel}")
-    (repro_dir / "checksums.sha256").write_text("\n".join(lines) + "\n", encoding="utf-8")
+def _replay_only(output_dir: Path) -> bool:
+    # A clean replay starts with just the saved script. Never follow links when rewriting it.
+    repro = output_dir / "reproducibility"
+    script = repro / "commands.sh"
+    return (
+        os.environ.get("DIFFVIZ_REPLAY_DIR") == str(output_dir)
+        and list(output_dir.iterdir()) == [repro]
+        and repro.is_dir() and not repro.is_symlink()
+        and list(repro.iterdir()) == [script]
+        and script.is_file() and not script.is_symlink() and script.stat().st_nlink == 1
+    )
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
     output_dir = Path(args.output).expanduser().resolve()
-    if output_dir.exists() and any(output_dir.iterdir()):
+    if output_dir.exists() and any(output_dir.iterdir()) and not _replay_only(output_dir):
         raise FileExistsError(
             f"Output directory '{output_dir}' is not empty. Choose a new --output path to avoid overwriting reports."
         )
@@ -2173,7 +2168,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     report_path = render_markdown_report(bundle, args, output_dir, artifacts)
     html_path = render_html_report(bundle, args, output_dir, artifacts)
     result_path = build_result_json(bundle, args, output_dir, artifacts)
-    write_reproducibility(bundle, args, output_dir, artifacts, report_path, html_path, result_path)
+    write_reproducibility(args, output_dir)
 
     return {
         "output_dir": str(output_dir),

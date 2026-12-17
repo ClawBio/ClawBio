@@ -5,6 +5,11 @@ description: Differential expression analysis for label-free quantitative (LFQ) 
 license: MIT
 metadata:
   version: 0.1.0
+  tags:
+  - proteomics
+  - differential-expression
+  - bioinformatics
+  - quality-control
   openclaw:
     requires:
       bins:

@@ -574,9 +574,19 @@ class TestLDAudit:
         ld = pa.ld_audit(self._defs()["CLAWBIO-T2D-8"], window_kb=250)
         assert ld.clustered_weight_share == pytest.approx(0.48, abs=0.02)
 
+    def _dup_bc77(self):
+        from dataclasses import replace
+
+        sdef = self._defs()["CLAWBIO-BC-77"]
+        dup_variants = [
+            {**v, "chr": "1", "pos": "114448389"} if v["rsid"] == "rs7072776" else v
+            for v in sdef.variants
+        ]
+        return replace(sdef, variants=dup_variants)
+
     def test_duplicate_positions_flagged_as_data_error(self):
         import prs_abstain as pa
-        ld = pa.ld_audit(self._defs()["CLAWBIO-BC-77"], window_kb=250)
+        ld = pa.ld_audit(self._dup_bc77(), window_kb=250)
         assert ld.duplicate_positions
         assert any("rs11552449" in d["rsids"] for d in ld.duplicate_positions)
 
@@ -587,9 +597,9 @@ class TestLDAudit:
     def test_duplicate_positions_block_the_score(self):
         import prs_abstain as pa
         gt = pa.load_genotype(EXAMPLES / "demo_genotype.txt")
-        defs = self._defs()
-        au = pa.audit_score(defs["CLAWBIO-BC-77"], gt)
-        ld = pa.ld_audit(defs["CLAWBIO-BC-77"], window_kb=250)
+        dup_sdef = self._dup_bc77()
+        au = pa.audit_score(dup_sdef, gt)
+        ld = pa.ld_audit(dup_sdef, window_kb=250)
         assert pa.integrity_verdict(au, ld=ld).passed is False
 
     def test_ld_warning_uses_corrected_effective_n(self):
@@ -879,14 +889,39 @@ class TestFailClosed:
         # and a recognised non-sex-specific trait still passes
         assert pa.check_applicability({"trait": "Coronary artery disease"}, None).applicable
 
-    def test_integrity_tier_runs_without_genotype(self):
+    def _dup_scores_dir(self, tmp_path):
+        import shutil
+
+        scores_dir = tmp_path / "scores"
+        shutil.copytree(EXAMPLES / "scores", scores_dir)
+        bc = scores_dir / "CLAWBIO-BC-77_GRCh37.txt"
+        bc.write_text(
+            bc.read_text(encoding="utf-8").replace(
+                "rs7072776\t10\t22032942\t",
+                "rs7072776\t1\t114448389\t",
+            ),
+            encoding="utf-8",
+        )
+        return scores_dir
+
+    def test_demo_panels_have_no_duplicate_positions(self):
+        import prs_abstain as pa
+
+        defs = pa.load_score_definitions(EXAMPLES / "scores")
+        for pgs_id in ("CLAWBIO-BC-77", "CLAWBIO-BMI-97"):
+            ld = pa.ld_audit(defs[pgs_id])
+            assert not ld.duplicate_positions, (
+                f"{pgs_id} must not carry duplicate positions: {ld.duplicate_positions}"
+            )
+
+    def test_integrity_tier_runs_without_genotype(self, tmp_path):
         """Duplicate positions are a property of the file alone and must block
         even when no genotype was supplied; the skipped genotype-dependent
         checks must be recorded, not silent."""
         import prs_abstain as pa
 
-        defs = pa.load_score_definitions(EXAMPLES / "scores")
-        sdef = defs["CLAWBIO-BC-77"]  # carries the chr1:114448389 duplicate pair
+        defs = pa.load_score_definitions(self._dup_scores_dir(tmp_path))
+        sdef = defs["CLAWBIO-BC-77"]  # carries the synthetic chr1:114448389 duplicate pair
         ld = pa.ld_audit(sdef)
         assert ld.duplicate_positions, "fixture must contain the duplicate pair"
         v = pa.integrity_verdict(None, ld=ld)
@@ -894,9 +929,9 @@ class TestFailClosed:
         assert any("Data integrity" in r for r in v.reasons)
         assert any("genotype-dependent integrity checks" in w for w in v.warnings)
 
-    def test_integrity_reasons_reach_the_gate_without_genotype(self):
+    def test_integrity_reasons_reach_the_gate_without_genotype(self, tmp_path):
         pa, cal, dec = self._cal_and_report_decision()
-        defs = pa.load_score_definitions(EXAMPLES / "scores")
+        defs = pa.load_score_definitions(self._dup_scores_dir(tmp_path))
         sdef = defs["CLAWBIO-BC-77"]
         integ = {"CLAWBIO-BC-77": pa.integrity_verdict(None, ld=pa.ld_audit(sdef))}
         score = {"pgs_id": "CLAWBIO-BC-77", "trait": "Breast cancer", "raw_score": 1.0,
@@ -964,14 +999,27 @@ class TestGateWiringThroughTheCli:
 
     def test_scores_without_genotype_still_blocks_duplicate_positions(self, tmp_path):
         """--scores given, --genotype absent: the file-level integrity checks
-        must still run and CLAWBIO-BC-77 (duplicate chr1:114448389 pair) must
-        be withheld, through main(), on a REPORT-verdict individual."""
-        r = run_cli(self._standard(tmp_path, "--scores", str(EXAMPLES / "scores")))
+        must still run and a duplicate chr1:114448389 pair must be withheld,
+        through main(), on a REPORT-verdict individual."""
+        import shutil
+
+        scores_dir = tmp_path / "dup_scores"
+        shutil.copytree(EXAMPLES / "scores", scores_dir)
+        bc = scores_dir / "CLAWBIO-BC-77_GRCh37.txt"
+        bc.write_text(
+            bc.read_text(encoding="utf-8").replace(
+                "rs7072776\t10\t22032942\t",
+                "rs7072776\t1\t114448389\t",
+            ),
+            encoding="utf-8",
+        )
+        out_dir = tmp_path / "out"
+        r = run_cli(self._standard(out_dir, "--scores", str(scores_dir)))
         assert r.returncode == 0, r.stderr
-        bc = next(s for s in self._eur_scores(tmp_path) if s["pgs_id"] == "CLAWBIO-BC-77")
-        assert bc["percentile"] is None
+        bc_res = next(s for s in self._eur_scores(out_dir) if s["pgs_id"] == "CLAWBIO-BC-77")
+        assert bc_res["percentile"] is None
         assert any("duplicate" in x.lower() or "more than one scored variant" in x.lower()
-                   for x in bc["withheld_reasons"])
+                   for x in bc_res["withheld_reasons"])
 
     def test_no_scores_means_no_silent_integrity_pass(self, tmp_path):
         """The documented standard command (no --scores): every released
@@ -1185,11 +1233,12 @@ class TestProducerConsumerChain:
         # "never inspected" reason would mean the chain is broken again.
         for s in rep["scores"]:
             assert not any("never inspected" in x for x in s["withheld_reasons"]), s
-        # And the integrity tier actually ran on those definitions: the
-        # duplicate-position panel is withheld, by its panel id.
+        # And the integrity tier actually ran on those definitions: with
+        # valid coordinates, CLAWBIO-BC-77 is not withheld for duplicate positions
+        # (it is only withheld because --genotype was not supplied here).
         bc = next(s for s in rep["scores"] if s["pgs_id"] == "CLAWBIO-BC-77")
         assert bc["percentile"] is None
-        assert any("more than one scored variant" in x for x in bc["withheld_reasons"])
+        assert not any("more than one scored variant" in x for x in bc["withheld_reasons"])
 
     def test_unkeyed_results_with_many_individuals_refuse(self, tmp_path):
         """Round-5 review: one prs_results.json was silently gated against every

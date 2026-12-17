@@ -136,6 +136,45 @@ def test_geo_download_cache_file_is_copied_under_output_directory(tmp_path, monk
     assert downloaded.read_bytes() == b"cached fixture"
 
 
+def _run_geo(tmp_path, monkeypatch, downloaded_bytes):
+    def fake_download(geo_id, *, dir, verbose):
+        destination = Path(dir) / f"{geo_id}.pkl"
+        destination.write_bytes(downloaded_bytes)
+        return str(destination)
+
+    def loader_reached(path):
+        raise LookupError(f"loader reached: {path.name}")
+
+    monkeypatch.setattr(
+        clock,
+        "pya",
+        SimpleNamespace(data=SimpleNamespace(download_example_data=fake_download)),
+    )
+    monkeypatch.setattr(clock, "_load_dataframe", loader_reached)
+    clock.run_analysis(
+        output_dir=tmp_path / "out",
+        clocks=["Horvath2013"],
+        metadata_cols=[],
+        imputer_strategy="mean",
+        verbose=False,
+        geo_id="GSE139307",
+    )
+
+
+def test_geo_pickle_that_differs_from_the_published_file_is_never_unpickled(tmp_path, monkeypatch):
+    """Unpickling runs code, so only the exact bytes PyAging published may be loaded."""
+    with pytest.raises(ValueError, match="SHA-256"):
+        _run_geo(tmp_path, monkeypatch, b"not the published GSE139307.pkl")
+
+
+def test_geo_pickle_matching_its_pinned_hash_is_loaded(tmp_path, monkeypatch):
+    payload = b"stand-in for the published GSE139307.pkl"
+    monkeypatch.setitem(clock.GEO_PICKLE_SHA256, "GSE139307", hashlib.sha256(payload).hexdigest())
+
+    with pytest.raises(LookupError, match="loader reached: GSE139307.pkl"):
+        _run_geo(tmp_path, monkeypatch, payload)
+
+
 def test_csv_sample_ids_become_index(tmp_path):
     source = tmp_path / "samples.csv"
     pd.DataFrame(

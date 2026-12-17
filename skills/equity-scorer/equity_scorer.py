@@ -168,7 +168,6 @@ def _write_repro_bundle(
             "scikit-learn>=1.3",
         ],
         pip_deps=[],
-        python_version="3.11",
     )
 
     # Checksum the derived numerical/graphical artefacts only, labelled
@@ -1242,7 +1241,7 @@ def main() -> None:
         description="HEIM Equity Scorer: diversity metrics from VCF or ancestry data"
     )
     parser.add_argument("--input", "-i", required=True,
-                        help="Input VCF or ancestry CSV file")
+                        help="Input VCF (.vcf/.vcf.gz) or ancestry CSV/TSV file")
     parser.add_argument("--pop-map", "-p", default=None,
                         help="Population map CSV (sample_id, population). "
                              "If not provided, infers from sample ID prefixes.")
@@ -1262,12 +1261,12 @@ def main() -> None:
     pop_map_path = Path(args.pop_map) if args.pop_map else None
 
     suffix = input_path.suffix.lower()
-    if suffix in (".vcf",):
+    if suffix == ".vcf" or input_path.name.endswith(".vcf.gz"):
         run_vcf_pipeline(input_path, pop_map_path, output_dir, weights)
     elif suffix in (".csv", ".tsv"):
         run_csv_pipeline(input_path, output_dir, weights)
     else:
-        print("Error: unsupported file type '%s'. Use .vcf or .csv" % suffix,
+        print("Error: unsupported file type '%s'. Use .vcf, .vcf.gz, .csv or .tsv" % suffix,
               file=sys.stderr)
         sys.exit(1)
 
