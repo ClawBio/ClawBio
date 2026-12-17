@@ -56,7 +56,10 @@ def assert_replay(output: Path, *, python: Path = Path(sys.executable)) -> None:
                PATH=str(python.parent) + os.pathsep + os.environ["PATH"])
     for key in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV"):
         env.pop(key, None)
-    run = subprocess.run(["bash", str(output / script)], cwd=cwd, env=env,
+    # Resolve PATH first. Windows CreateProcess otherwise prefers System32's WSL launcher.
+    bash = shutil.which("bash")
+    assert bash, "Replaying commands.sh requires Bash"
+    run = subprocess.run([bash, str(output / script)], cwd=cwd, env=env,
                          capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stdout + run.stderr
     after = _verified_outputs(output)

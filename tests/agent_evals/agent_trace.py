@@ -184,7 +184,7 @@ def run_agent(prompt: str, log_path: Path, timeout: int = 600, permission_mode: 
         raise RuntimeError(f"commit first; the agent runs on a clone of HEAD and would miss:\n{dirty}")
     with tempfile.TemporaryDirectory() as tmp:
         clone = Path(tmp) / "repo"
-        subprocess.run(["git", "clone", "--quiet", "--local", str(REPO), str(clone)], check=True)
+        subprocess.run(["git", "clone", "--quiet", str(REPO), str(clone)], check=True)
         # Reuse the repo's venv; REPO is clean, so its editable clawbio matches the clone.
         env = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(REPO / ".venv"), "UV_NO_SYNC": "1"}
         try:
