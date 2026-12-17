@@ -585,17 +585,44 @@ class TestBuildPortableCommandsSh:
         assert "'/tmp/my output dir'" in content
 
 
-def test_commands_sh_is_replaced_atomically(tmp_path):
-    """A replay writes --output back at $OUTPUT_DIR, regenerating the very script
-    bash is reading. A non-atomic rewrite makes bash resume at a byte offset in a
-    different file; os.replace keeps the running shell on the original inode."""
-    from clawbio.common.reproducibility import ReproCommand, write_portable_commands_sh
-
+def test_replay_keeps_identical_commands_sh(tmp_path, monkeypatch):
+    """Windows can deny replacement while Git Bash is reading the script."""
     cmd = ReproCommand(script_path=Path("skills/x/x.py"), args=["--demo"])
-    path = write_portable_commands_sh(tmp_path, cmd, repo_root=tmp_path)
+    path = write_portable_commands_sh(tmp_path, cmd)
+    original = path.read_bytes()
+
+    def deny_replace(src, dst):
+        raise PermissionError("commands.sh is open for replay")
+
+    with monkeypatch.context() as mp:
+        mp.setattr("os.replace", deny_replace)
+        assert write_portable_commands_sh(tmp_path, cmd) == path
+        cmd.args = ["--help"]
+        with pytest.raises(PermissionError):
+            write_portable_commands_sh(tmp_path, cmd)
+    assert path.read_bytes() == original
+
+
+def test_replay_does_not_reuse_a_linked_script(tmp_path):
+    """Making the replay executable must not affect another file."""
+    cmd = ReproCommand(script_path=Path("skills/x/x.py"), args=["--demo"])
+    path = write_portable_commands_sh(tmp_path, cmd)
+    other = tmp_path / "other.sh"
+    other.hardlink_to(path)
+    write_portable_commands_sh(tmp_path, cmd)
+    assert not path.samefile(other)
+    assert path.read_bytes() == other.read_bytes()
+
+
+def test_changed_commands_sh_is_replaced_atomically(tmp_path):
+    """A changed script must not overwrite the inode the shell is reading."""
+    cmd = ReproCommand(script_path=Path("skills/x/x.py"), args=["--demo"])
+    path = write_portable_commands_sh(tmp_path, cmd)
     original_inode = path.stat().st_ino
-    write_portable_commands_sh(tmp_path, cmd, repo_root=tmp_path)
+    cmd.args = ["--help"]
+    write_portable_commands_sh(tmp_path, cmd)
     assert path.stat().st_ino != original_inode, "commands.sh was rewritten in place"
+    assert "--help" in path.read_text(encoding="utf-8")
 
 
 def test_commands_sh_does_not_depend_on_bare_python_on_path(tmp_path):

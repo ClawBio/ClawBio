@@ -20,6 +20,7 @@ choke-point all bundle writers route through.
 from __future__ import annotations
 
 import os
+import stat
 import tempfile
 from pathlib import Path
 
@@ -65,11 +66,23 @@ def write_text_lf_atomic(path: Path | str, text: str) -> Path:
     """
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
+    data = _to_lf_bytes(text)
+    # Git Bash can hold commands.sh open on Windows and prevent os.replace.
+    # Never reuse a link: callers may chmod the returned path.
+    if p.name == "commands.sh":
+        try:
+            info = p.lstat()
+            if (stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+                    and info.st_size == len(data) and p.read_bytes() == data):
+                return p
+        except OSError:
+            # A missing or unreadable script still takes the normal write path.
+            pass
     mode = p.stat().st_mode if p.exists() else 0o666 & ~_umask()
     fd, tmp_name = tempfile.mkstemp(dir=str(p.parent), prefix=f".{p.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as fh:
-            fh.write(_to_lf_bytes(text))
+            fh.write(data)
         os.chmod(tmp_name, mode)
         os.replace(tmp_name, p)
     except BaseException:
