@@ -392,7 +392,7 @@ output_directory/
 │   ├── sensitivity_p12.tsv        # One row per swept p12
 │   └── excluded_variants.tsv      # Every variant that did not reach the computation: side (trait1 or trait2), label, reason
 └── reproducibility/
-    ├── commands.sh                # Reproduces this run into this directory; replays from any working directory
+    ├── commands.sh                # Reproduces this run into this directory; outside a ClawBio checkout, set CLAWBIO_ROOT to one
     ├── environment.yml            # Conda environment for the skill
     └── checksums.sha256           # SHA-256 of the outputs, relative to output_directory
 ```

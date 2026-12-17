@@ -675,7 +675,9 @@ class TestCli:
             shim.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n', encoding="utf-8")
             shim.chmod(0o755)
         env = {**os.environ, "PYTHON": sys.executable,
-               "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}
+               "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
+               # commands.sh does not record the checkout path; outside one it reads this.
+               "CLAWBIO_ROOT": str(SKILL_DIR.parents[1])}
         first = subprocess.run(
             [sys.executable, str(SCRIPT), "--input", "config.yaml", "--output", "out"],
             cwd=data, capture_output=True, text=True, env=env)
