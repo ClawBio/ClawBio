@@ -17,11 +17,13 @@ import sys
 from pathlib import Path
 
 import pytest
+from inline_snapshot import snapshot
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL_DIR))
 
 import coloc_abf_region_run as skill  # noqa: E402
+from clawbio.common import demo_runner  # noqa: E402
 from coloc_abf_math import ColocError  # noqa: E402
 
 SCRIPT = SKILL_DIR / "coloc_abf_region_run.py"
@@ -940,3 +942,212 @@ class TestFileCount:
         assert rows[0].beta is None and rows[1].se is None
         paired = skill.pair_region(rows, rows)
         assert {e["reason"] for e in paired.excluded} == {skill.EXCLUDED_MISSING_STATS}
+
+
+# ---------------------------------------------------------------------------
+# The demo's outputs
+# ---------------------------------------------------------------------------
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    """Rounded to six significant digits: the last digits can differ by platform."""
+    assert demo_runner.demo_outputs("coloc-abf-region-run", tmp_path, float_digits=6) == snapshot({'report.md': """\
+# Colocalisation: SORT1 expression (synthetic eQTL) vs LDL cholesterol (synthetic GWAS)
+
+**Generated**: <TIMESTAMP>
+**Method**: coloc.abf, one causal variant per trait (Giambartolomei 2014; Wakefield 2009)
+**Shared variants**: 200 (200 read for SORT1 expression (synthetic eQTL), 200 for LDL cholesterol (synthetic GWAS))
+
+## Posteriors
+
+| Hypothesis | Posterior |
+|---|---|
+| H0: neither trait is associated in this region | 0.0000 |
+| H1: only SORT1 expression (synthetic eQTL) is associated | 0.0000 |
+| H2: only LDL cholesterol (synthetic GWAS) is associated | 0.0000 |
+| H3: both are associated, at different causal variants | 0.0097 |
+| H4: both are associated, at one shared causal variant | 0.9903 |
+
+- Candidate shared variant: `1_109300000_A_C` (holds 1.000 of the shared-variant evidence)
+- 95% of that evidence sits on 1 variant(s)
+
+## Prior sensitivity
+
+A single PP.H4 depends on `p12`, the prior that one variant is causal for both traits, so the posteriors are recomputed across a range of it (Wallace 2020).
+
+- Rule swept: PP.H4 >= 0.5, over p12 from 1e-06 to 1e-04
+- Verdict: **robust (the H4 call holds across p12 1e-06 to 1e-04)**
+- The rule holds for p12 between 1e-06 and 1e-04
+- See `figures/sensitivity_p12.png` and `tables/sensitivity_p12.tsv`
+
+## Priors used
+
+- Requested: p1 = 0.0001, p2 = 0.0001, p12 = 1e-05
+- Prior effect SD: 0.15 for SORT1 expression (synthetic eQTL), 0.15 for LDL cholesterol (synthetic GWAS)
+- sdY for SORT1 expression (synthetic eQTL): 1 (supplied)
+- sdY for LDL cholesterol (synthetic GWAS): 1 (supplied)
+
+## What this does not say
+
+- 95% of the shared-variant evidence sits on 1 variant(s), so the posteriors hinge on that row's effect and standard error. One mis-imputed or mis-aligned row at the peak would move the answer.
+
+---
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
+""", 'result.json': """\
+{
+  "skill": "coloc-abf-region-run",
+  "skill_version": "0.1.1",
+  "generated_utc": "<TIMESTAMP>",
+  "method": "coloc.abf: single causal variant per trait, Wakefield approximate Bayes factors combined as in Giambartolomei 2014",
+  "traits": {
+    "trait1": {
+      "label": "SORT1 expression (synthetic eQTL)",
+      "trait_type": "quant",
+      "variants_read": 200,
+      "variants_counted": 200,
+      "sdY": 1.0,
+      "sdY_estimated": false
+    },
+    "trait2": {
+      "label": "LDL cholesterol (synthetic GWAS)",
+      "trait_type": "quant",
+      "variants_read": 200,
+      "variants_counted": 200,
+      "sdY": 1.0,
+      "sdY_estimated": false
+    }
+  },
+  "priors": {
+    "p1": 0.0001,
+    "p2": 0.0001,
+    "p12": 1e-05
+  },
+  "priors_effective": {
+    "p1": 0.0001,
+    "p2": 0.0001,
+    "p12": 1e-05
+  },
+  "priors_adjusted": [],
+  "prior_sd": {
+    "trait1": 0.15,
+    "trait2": 0.15
+  },
+  "posteriors": {
+    "PP.H0": 1.23327e-33,
+    "PP.H1": 6.52889e-17,
+    "PP.H2": 2.01008e-19,
+    "PP.H3": 0.00965095,
+    "PP.H4": 0.990349
+  },
+  "n_shared_variants": 200,
+  "n_colocalising_variants": 1,
+  "lead_variant": "1_109300000_A_C",
+  "lead_variant_key": "1_109300000_A_C",
+  "lead_variant_h4_share": 1,
+  "sensitivity": {
+    "rule": "PP.H4 >= 0.5",
+    "verdict": "robust (the H4 call holds across p12 1e-06 to 1e-04)",
+    "shared_signal_at_default_p12": true,
+    "prior_driven": false,
+    "robust": true,
+    "passing_p12_range": [
+      1e-06,
+      0.0001
+    ],
+    "p12_cap": null,
+    "p12_cap_note": null,
+    "points": [
+      {
+        "p12": 1e-06,
+        "p12_used": 1e-06,
+        "PP.H3": 0.0887967,
+        "PP.H4": 0.911203,
+        "rule_passes": true
+      },
+      {
+        "p12": 1.77828e-06,
+        "p12_used": 1.77828e-06,
+        "PP.H3": 0.0519531,
+        "PP.H4": 0.948047,
+        "rule_passes": true
+      },
+      {
+        "p12": 3.16228e-06,
+        "p12_used": 3.16228e-06,
+        "PP.H3": 0.0298951,
+        "PP.H4": 0.970105,
+        "rule_passes": true
+      },
+      {
+        "p12": 5.62341e-06,
+        "p12_used": 5.62341e-06,
+        "PP.H3": 0.0170341,
+        "PP.H4": 0.982966,
+        "rule_passes": true
+      },
+      {
+        "p12": 1e-05,
+        "p12_used": 1e-05,
+        "PP.H3": 0.00965095,
+        "PP.H4": 0.990349,
+        "rule_passes": true
+      },
+      {
+        "p12": 1.77828e-05,
+        "p12_used": 1.77828e-05,
+        "PP.H3": 0.00545015,
+        "PP.H4": 0.99455,
+        "rule_passes": true
+      },
+      {
+        "p12": 3.16228e-05,
+        "p12_used": 3.16228e-05,
+        "PP.H3": 0.00307217,
+        "PP.H4": 0.996928,
+        "rule_passes": true
+      },
+      {
+        "p12": 5.62341e-05,
+        "p12_used": 5.62341e-05,
+        "PP.H3": 0.00172993,
+        "PP.H4": 0.99827,
+        "rule_passes": true
+      },
+      {
+        "p12": 0.0001,
+        "p12_used": 0.0001,
+        "PP.H3": 0.000973551,
+        "PP.H4": 0.999026,
+        "rule_passes": true
+      }
+    ]
+  },
+  "excluded_variants": {
+    "total": 0,
+    "by_reason": {}
+  },
+  "caveats": [
+    "95% of the shared-variant evidence sits on 1 variant(s), so the posteriors hinge on that row's effect and standard error. One mis-imputed or mis-aligned row at the peak would move the answer."
+  ],
+  "disclaimer": "ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."
+}
+""", 'tables/excluded_variants.tsv': 'side\ttrait\tvariant_id\tchromosome\tposition\tref\talt\treason\n', 'tables/posteriors.tsv': """\
+hypothesis	posterior	meaning
+PP.H0	1.23327e-33	H0: neither trait is associated in this region
+PP.H1	6.52889e-17	H1: only SORT1 expression (synthetic eQTL) is associated
+PP.H2	2.01008e-19	H2: only LDL cholesterol (synthetic GWAS) is associated
+PP.H3	0.00965095	H3: both are associated, at different causal variants
+PP.H4	0.990349	H4: both are associated, at one shared causal variant
+""", 'tables/sensitivity_p12.tsv': """\
+p12	p12_used	PP.H3	PP.H4	rule_passes
+1e-06	1e-06	0.0887967	0.911203	yes
+1.77828e-06	1.77828e-06	0.0519531	0.948047	yes
+3.16228e-06	3.16228e-06	0.0298951	0.970105	yes
+5.62341e-06	5.62341e-06	0.0170341	0.982966	yes
+1e-05	1e-05	0.00965095	0.990349	yes
+1.77828e-05	1.77828e-05	0.00545015	0.99455	yes
+3.16228e-05	3.16228e-05	0.00307217	0.996928	yes
+5.62341e-05	5.62341e-05	0.00172993	0.99827	yes
+0.0001	0.0001	0.000973551	0.999026	yes
+"""})

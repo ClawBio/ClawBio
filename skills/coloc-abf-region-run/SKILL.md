@@ -12,7 +12,7 @@ description: |
   coloc package.
 license: MIT
 metadata:
-  author: Aviv Madar
+  author: "@madaraviv"
   version: 0.1.1
   domain: statistical-genetics
   tags:

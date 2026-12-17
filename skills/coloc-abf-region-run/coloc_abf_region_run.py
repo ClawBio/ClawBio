@@ -705,8 +705,9 @@ def write_outputs(run: dict[str, Any], output_dir: Path,
 
     `invocation` is the command written to reproducibility/commands.sh: a
     `ReproCommand` (what the CLI passes) is rendered by ClawBio's portable
-    helper, so the replay finds the script and the inputs from any directory; a
-    plain string is written as given.
+    helper, so the replay finds the script and the inputs from inside a ClawBio
+    checkout, or from anywhere with CLAWBIO_ROOT set; a plain string is written
+    as given.
     """
     output_dir = Path(output_dir)
     (output_dir / "tables").mkdir(parents=True, exist_ok=True)
@@ -1006,9 +1007,10 @@ def replay_command(demo: str | None, config_path: Path, output_dir: Path) -> Rep
     """The command reproducibility/commands.sh replays.
 
     The script is anchored at the repository root and the config resolved to
-    where it was found, so the replay works from any directory, including when
-    the script was run by absolute path from a data directory. The output is the
-    directory commands.sh sits in.
+    where it was found, so the replay works from inside a ClawBio checkout, or
+    from anywhere with CLAWBIO_ROOT set, including when the script was run by
+    absolute path from a data directory. The output is the directory commands.sh
+    sits in.
     """
     output_dir = Path(output_dir).resolve()
     args: list[str | ReproPath] = (
