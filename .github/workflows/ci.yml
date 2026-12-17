@@ -229,9 +229,15 @@ jobs:
           fi
 
   test:
-    runs-on: ubuntu-latest
+    # Keep the existing Ubuntu check names required by branch protection.
+    name: test (${{ matrix.python-version }}${{ matrix.os == 'windows-latest' && ', Windows' || '' }})
+    runs-on: ${{ matrix.os }}
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.12", "3.13", "3.14"]
 
     steps:
@@ -291,6 +297,7 @@ jobs:
       # uv.lock or pyproject.toml (scripts/select_skill_tests.py). Every skill's
       # tests run on the scheduled sweep (nightly-sweep.yml).
       - name: Run tests for skills this PR affects
+        shell: bash
         if: github.event_name != 'push'
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
@@ -308,7 +315,7 @@ jobs:
           base=$(git merge-base "$BASE_SHA" "$head")
           echo "Diffing $base..$head"
           changed=$(git diff --name-only "$base" "$head" \
-                    | uv run python scripts/select_skill_tests.py)
+                    | uv run python scripts/select_skill_tests.py | tr -d '\r')
           if [ -z "$changed" ]; then
             echo "No skills affected by this PR."
             exit 0
