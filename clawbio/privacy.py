@@ -21,7 +21,7 @@ import os
 import re
 import shlex
 import zipfile
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Mapping
 
 # This is an allowlist, so a field a skill adds later stays hidden from the model
@@ -73,7 +73,13 @@ _RSID_RE = re.compile(r"\brs\d{3,}\b")
 _SHELL_META_RE = re.compile(r"[#;&|<>`$\r\n]")
 # A bare `~` is a path (`grep -r x ~`); a lone `/` or `//` is not, since prose and jq's `//` use them.
 # shortcut: `find / -name report.md` gets past it; a sandbox does not. Upgrade if the host exposes the cwd and argv.
-_PATHISH_RE = re.compile(r"~[^\s'\";|&<>()]*|/[^/\s'\";|&<>()][^\s'\";|&<>()]*")
+_PATHISH_RE = re.compile(
+    r"~[^\s'\";|&<>()]*"
+    r"|/[^/\s'\";|&<>()][^\s'\";|&<>()]*"
+    r"|[A-Za-z]:[\\/][^\s'\";|&<>()]*"
+    r"|\\\\[^\\\s'\";|&<>()]+\\[^\s'\";|&<>()]+"
+)
+_WIN_PATH_RE = re.compile(r"^[A-Za-z]:[\\/]|^\\\\")
 # A VCF header anywhere (BCF puts binary before it); raw-data and SAM headers at a line start, after
 # read_file's "12|" line numbers if present.
 _GENOMIC_HEADER_RE = re.compile(r"##fileformat=VCF|^(?:\d+\|)?(?:# rsid|rsid\t|@(?:HD|SQ)\t)", re.M | re.I)
@@ -81,7 +87,7 @@ _SAVED_AT_RE = re.compile(r"saved at: ([^\]\n]+)\]")
 # A relative output/ path, or a ClawBio run folder (lowercase <skill>_YYYYMMDD_HHMMSS, unlike Android's
 # IMG_YYYYMMDD_HHMMSS) reached after `cd output`.
 # shortcut: blocks every relative output/, not only ClawBio's; the terminal's cwd is not visible here. Upgrade if the host exposes it.
-_RELATIVE_OUTPUT_RE = re.compile(r"(?<![\w/~.-])(?:\./)?output/|\b[a-z][a-z0-9_-]*_\d{8}_\d{6}\b")
+_RELATIVE_OUTPUT_RE = re.compile(r"(?<![\w/~.\\-])(?:\.[\\/])?output[\\/]|\b[a-z][a-z0-9_-]*_\d{8}_\d{6}\b")
 
 
 def is_genomic_text(text: str) -> bool:
@@ -121,7 +127,60 @@ def _paths(command: str) -> list[str]:
     return [x for p in _PATHISH_RE.findall(command) for x in glob.glob(os.path.expanduser(p)) or [p]]
 
 
-def is_sealed_run(command: str) -> bool:
+def _win_norm_parts(path: str) -> tuple[str, ...]:
+    """Normalize a Windows drive/UNC path into lowercase parts, resolving '.' and '..'."""
+    parts: list[str] = []
+    for part in PureWindowsPath(path).parts:
+        if part == ".":
+            continue
+        if part == "..":
+            if len(parts) > 1:
+                parts.pop()
+            continue
+        parts.append(part.lower())
+    return tuple(parts)
+
+
+def _is_trusted_entrypoint(python_arg: str, script_arg: str, dirs: list[str] | None) -> bool:
+    """Verify that a path-qualified clawbio.py script lives inside a trusted ClawBio checkout."""
+    if script_arg == "clawbio.py":
+        return True
+    if dirs is not None:
+        if _WIN_PATH_RE.match(script_arg):
+            script_parts = _win_norm_parts(script_arg)
+            return any(
+                _WIN_PATH_RE.match(d) and script_parts == _win_norm_parts(d) + ("clawbio.py",)
+                for d in dirs
+            )
+        try:
+            resolved = Path(script_arg).expanduser().resolve()
+        except (OSError, RuntimeError, ValueError):
+            return False
+        for d in dirs:
+            if _WIN_PATH_RE.match(d):
+                continue
+            try:
+                if resolved == (Path(d).expanduser().resolve() / "clawbio.py"):
+                    return True
+            except (OSError, RuntimeError, ValueError):
+                continue
+        return False
+    # Without dirs, only accept an entrypoint paired with its own checkout's .venv python.
+    if _WIN_PATH_RE.match(script_arg):
+        if not _WIN_PATH_RE.match(python_arg):
+            return False
+        s_parts = _win_norm_parts(script_arg)
+        p_parts = _win_norm_parts(python_arg)
+        return len(p_parts) == len(s_parts) + 2 and p_parts[:-3] == s_parts[:-1] and p_parts[-3] == ".venv"
+    try:
+        s_path = Path(script_arg).expanduser().resolve()
+        p_path = Path(python_arg).expanduser().resolve()
+    except (OSError, RuntimeError, ValueError):
+        return False
+    return p_path.parent.parent == s_path.parent / ".venv"
+
+
+def is_sealed_run(command: str, dirs: list[str] | None = None) -> bool:
     """A single `clawbio.py run` command, no shell chaining, with --sealed as its own argument."""
     # Reject shell operators across the whole command, including its executable
     # and script prefixes. shlex alone is not a shell parser.
@@ -133,8 +192,13 @@ def is_sealed_run(command: str) -> bool:
         return False
     if args[:2] == ["uv", "run"]:
         args = args[2:]
-    if (len(args) < 5 or Path(args[0]).name not in {"python", "python3"}
-            or Path(args[1]).name != "clawbio.py" or args[2] != "run"):
+    if len(args) < 5:
+        return False
+    py_name = (PureWindowsPath(args[0]) if _WIN_PATH_RE.match(args[0]) else Path(args[0])).name.lower()
+    script_name = (PureWindowsPath(args[1]) if _WIN_PATH_RE.match(args[1]) else Path(args[1])).name
+    if py_name not in {"python", "python3", "python.exe", "python3.exe"} or script_name != "clawbio.py" or args[2] != "run":
+        return False
+    if not _is_trusted_entrypoint(args[0], args[1], dirs):
         return False
     # An allowlist, so it fails closed: `--` (argparse stops reading options, leaving --sealed unparsed),
     # any prefix of --output (report lands outside output/), and --upload-sample (sends reads to Flow) are all refused,
@@ -147,22 +211,44 @@ def is_under_output(path: str, dirs: list[str]) -> bool:
     """A path in a ClawBio output/ folder: under one of ``dirs``, or relative to a cwd this process cannot see."""
     if _RELATIVE_OUTPUT_RE.search(path):
         return True
+    if _WIN_PATH_RE.match(path):
+        target_parts = _win_norm_parts(path)
+        for d in dirs:
+            if _WIN_PATH_RE.match(d):
+                out_parts = _win_norm_parts(d) + ("output",)
+                if target_parts[: len(out_parts)] == out_parts:
+                    return True
+        return False
     try:
         target = Path(path).expanduser().resolve()
     except (OSError, RuntimeError, ValueError):
         return False
-    return any(target.is_relative_to(Path(d).expanduser().resolve() / "output") for d in dirs)
+    return any(
+        not _WIN_PATH_RE.match(d) and target.is_relative_to(Path(d).expanduser().resolve() / "output")
+        for d in dirs
+    )
 
 
 def _reaches_output(path: str, dirs: list[str]) -> bool:
     """Under a ClawBio output/ folder, or a folder holding one: `grep -r` on the checkout reaches the reports."""
     if is_under_output(path, dirs):
         return True
+    if _WIN_PATH_RE.match(path):
+        target_parts = _win_norm_parts(path)
+        for d in dirs:
+            if _WIN_PATH_RE.match(d):
+                out_parts = _win_norm_parts(d) + ("output",)
+                if out_parts[: len(target_parts)] == target_parts:
+                    return True
+        return False
     try:
         target = Path(path).expanduser().resolve()
     except (OSError, RuntimeError, ValueError):
         return False
-    return any((Path(d).expanduser().resolve() / "output").is_relative_to(target) for d in dirs)
+    return any(
+        not _WIN_PATH_RE.match(d) and (Path(d).expanduser().resolve() / "output").is_relative_to(target)
+        for d in dirs
+    )
 
 
 def _command_touches_output(command: str, dirs: list[str]) -> bool:
@@ -218,7 +304,7 @@ def check_command(command: str, dirs: list[str]) -> str | None:
     """Why the model may not run this shell command, or None if it may. A sealed run is the one exception."""
     touches = (_GENOMIC_EXT_RE.search(command) or any(is_genomic_path(p) for p in _paths(command))
                or _command_touches_output(command, dirs))
-    return _refusal(dirs) if touches and not is_sealed_run(command) else None
+    return _refusal(dirs) if touches and not is_sealed_run(command, dirs) else None
 
 
 def replace_uploads(text: str, paths: list[str], dirs: list[str]) -> str:
