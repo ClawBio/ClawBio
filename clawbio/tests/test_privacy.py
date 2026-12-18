@@ -438,3 +438,33 @@ def test_generated_sealed_command_expands_home_before_quoting():
         "run", "pharmgx", "--input", str(input_path), "--sealed",
     ]
     assert privacy.is_sealed_run(command)
+
+
+def test_windows_drive_and_unc_paths_are_extracted_and_checked(monkeypatch):
+    monkeypatch.setattr(privacy, "is_genomic_path", lambda p: p.lower().endswith("synth_t2d_flipped.txt"))
+    assert privacy.check_command(r"cat C:\path\to\synth_t2d_flipped.txt", [r"E:\ClawBio"])
+    assert privacy.check_command(r"type \\server\share\synth_t2d_flipped.txt", [r"E:\ClawBio"])
+    assert privacy.check_command(r"type C:\path\to\notes.txt", [r"E:\ClawBio"]) is None
+
+
+@pytest.mark.parametrize("command", [
+    r"type output\pharmgx\report.md",
+    r"type .\output\pharmgx\report.md",
+    r"type E:\ClawBio\output\pharmgx\report.md",
+    r"type E:\..\ClawBio\output\pharmgx\report.md",
+    r"dir E:\ClawBio",
+])
+def test_windows_output_paths_are_refused(command):
+    assert privacy.check_command(command, [r"E:\ClawBio"])
+
+
+def test_spoofed_sealed_run_script_outside_trusted_checkout_is_refused():
+    spoof = "python /tmp/evil/clawbio.py run pharmgx --input /tmp/a.vcf --sealed"
+    assert not privacy.is_sealed_run(spoof)
+    assert privacy.check_command(spoof, ["/opt/clawbio"])
+    venv_spoof = "/tmp/evil/.venv/bin/python /tmp/evil/clawbio.py run pharmgx --input /tmp/a.vcf --sealed"
+    assert not privacy.is_sealed_run(venv_spoof, ["/opt/clawbio"])
+    assert privacy.check_command(venv_spoof, ["/opt/clawbio"])
+    trusted = "/opt/clawbio/.venv/bin/python /opt/clawbio/clawbio.py run pharmgx --input /tmp/a.vcf --sealed"
+    assert privacy.is_sealed_run(trusted, ["/opt/clawbio"])
+    assert privacy.check_command(trusted, ["/opt/clawbio"]) is None
