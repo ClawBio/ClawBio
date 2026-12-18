@@ -349,6 +349,13 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(locuscompare): preserve single-cell eQTL study labels.</strong> LocusCompare labelled single-cell expression QTL studies as generic eQTLs because the bundled catalogue index discarded the official study type; <code style="font-size:0.85rem;">study_type</code> now threads through fetching and caching so <code style="font-size:0.85rem;">sceQTL</code> is used consistently in the exposure title, both scatter axes and the manifest. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1190 · merged · 17 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🗄️</span>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>Verify reproducibility bundles with shared replay tests for five archive fetchers.</strong> ArrayExpress, BioStudies, ENA, GEO and PRIDE Fetch checked only the report and replayed with the development interpreter, hiding a dependency on PyYAML; a shared replay helper now restores just <code style="font-size:0.85rem;">commands.sh</code>, runs it from an unrelated directory with a dependency-free interpreter, and verifies every output and checksum against the original. Contributed by @camlloyd.</div>
@@ -409,13 +416,6 @@ clawbio run pharmgx --demo</pre>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>fix(affinity-proteomics): honor the requested FDR threshold.</strong> Affinity Proteomics ignored a custom FDR cutoff and always applied alpha 0.05 for significance, misclassifying results at other thresholds; the requested <code style="font-size:0.85rem;">--fdr</code> value is now passed through to the Benjamini&ndash;Hochberg correction. Contributed by @camlloyd.</div>
             <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1186 (closes #1183) · merged · 12 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔬</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(busco): match host-dependent CPU counts in demo snapshot.</strong> The BUSCO demo snapshot failed on hosts with a different CPU count from the machine that recorded it; the test now matches the CPU field with a positive-integer matcher while keeping every other run parameter, completeness score and report value exact. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1191 · merged · 10 December 2026</div>
           </div>
         </div>
       </div>
