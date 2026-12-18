@@ -1,0 +1,11 @@
+# SYNTHETIC demo patient. Not a real person.
+id: SYNTH-MSMD-01
+age_months: 14
+sex: male
+country: South Africa
+consanguinity: yes
+bcg_given: yes
+features:
+  - bcg_complication
+  - mycobacterial_infection
+  - failure_to_thrive

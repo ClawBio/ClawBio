@@ -1,0 +1,72 @@
+gene	category	iuis_table	disorder	inheritance
+IL2RG	scid_cid	1.1	γc deficiency (common gamma chain SCID, CD132 deficiency)	XL
+JAK3	scid_cid	1.1	JAK3 deficiency	AR
+IL7R	scid_cid	1.1	IL-7Rα deficiency	AR
+PTPRC	scid_cid	1.1	CD45 deficiency	AR
+CD3D	scid_cid	1.1	CD3δ deficiency	AR
+CD3E	scid_cid	1.1	CD3ε deficiency	AR
+CD247	scid_cid	1.1	CD3ζ deficiency	AR
+CORO1A	scid_cid	1.1	Coronin-1A deficiency	AR
+LAT	scid_cid	1.1	LAT deficiency	AR
+LCP2	scid_cid	1.1	SLP76 deficiency	AR
+RAG1	scid_cid	1.2	RAG deficiency	AR
+RAG2	scid_cid	1.2	RAG deficiency	AR
+DCLRE1C	scid_cid	1.2	DCLRE1C (Artemis) deficiency	AR
+PRKDC	scid_cid	1.2	DNA-PKcs deficiency	AR
+NHEJ1	scid_cid	1.2	Cernunnos/XLF deficiency	AR
+LIG4	scid_cid	1.2	DNA ligase IV deficiency	AR
+ADA	scid_cid	1.2	ADA deficiency	AR
+AK2	scid_cid	1.2	AK2 defect	AR
+RAC2	scid_cid	1.2	Activated RAC2 defect	AD
+NUDCD3	scid_cid	1.2	NUDCD3 deficiency	AR
+CD40LG	scid_cid	1.3	CD40 ligand (CD154) deficiency	XL
+CD40	scid_cid	1.3	CD40 deficiency	AR
+ICOS	scid_cid	1.3	ICOS deficiency	AR
+ICOSLG	scid_cid	1.3	ICOSL deficiency	AR
+CD3G	scid_cid	1.3	CD3γ deficiency	AR
+CD8A	scid_cid	1.3	CD8 deficiency	AR
+ZAP70	scid_cid	1.3	ZAP-70 deficiency (ZAP70 LOF); ZAP-70 combined hypomorphic and activating mutations	AR
+TAP1	scid_cid	1.3	MHC class I deficiency	AR
+TAP2	scid_cid	1.3	MHC class I deficiency	AR
+TAPBP	scid_cid	1.3	MHC class I deficiency	AR
+B2M	scid_cid	1.3	MHC class I deficiency	AR
+CIITA	scid_cid	1.3	MHC class II deficiency group A, B, C, D	AR
+RFXANK	scid_cid	1.3	MHC class II deficiency group A, B, C, D	AR
+RFX5	scid_cid	1.3	MHC class II deficiency group A, B, C, D	AR
+RFXAP	scid_cid	1.3	MHC class II deficiency group A, B, C, D	AR
+IKZF1	scid_cid	1.3	IKAROS deficiency	AD
+DOCK8	scid_cid	1.3	DOCK8 deficiency	AR
+DOCK2	scid_cid	1.3	DOCK2 deficiency	AR
+POLD1	scid_cid	1.3	Polymerase δ deficiency	AR
+POLD2	scid_cid	1.3	Polymerase δ deficiency	AR
+POLD3	scid_cid	1.3	Polymerase δ deficiency	AR
+PRIM1	scid_cid	1.3	PRIM1 deficiency	AR
+RHOH	scid_cid	1.3	RHOH deficiency	AR
+STK4	scid_cid	1.3	STK4 deficiency	AR
+TRAC	scid_cid	1.3	TCRα deficiency	AR
+LCK	scid_cid	1.3	LCK deficiency	AR
+ITK	scid_cid	1.3	ITK deficiency	AR
+MALT1	scid_cid	1.3	MALT1 deficiency	AR
+CARD11	scid_cid	1.3	CARD11 deficiency	AR
+BCL10	scid_cid	1.3	BCL10 deficiency	AR
+IL21	scid_cid	1.3	IL-21 deficiency	AR
+IL21R	scid_cid	1.3	IL-21R deficiency	AR
+TNFRSF4	scid_cid	1.3	OX40 deficiency	AR
+IKBKB	scid_cid	1.3	IKBKB deficiency	AR
+MAP3K14	scid_cid	1.3	NIK deficiency	AR
+RELB	scid_cid	1.3	RelB deficiency	AR
+MSN	scid_cid	1.3	Moesin deficiency	XL
+TFRC	scid_cid	1.3	TFRC deficiency	AR
+REL	scid_cid	1.3	c-Rel deficiency	AR
+FCHO1	scid_cid	1.3	FCHO1 deficiency	AR
+PAX1	scid_cid	1.3	PAX1 deficiency	AR
+ITPKB	scid_cid	1.3	ITPKB deficiency	AR
+SASH3	scid_cid	1.3	SASH3 deficiency	XL
+MAN2B2	scid_cid	1.3	MAN2B2 deficiency	AR
+COPG1	scid_cid	1.3	COPG1 deficiency	AR
+IKZF2	scid_cid	1.3	HELIOS deficiency	AR;AD
+CHUK	scid_cid	1.3	IKKα deficiency	AR
+IRF4	scid_cid	1.3	IRF4 multimorphic (IRF4 R95T); Primary antibody deficiency/CID due to IRF4 variants	AD
+NFATC1	scid_cid	1.3	NFATC1 deficiency	AR
+FOXI3	scid_cid	1.3	FOXI3 haploinsufficiency	AD
+PSMB10	scid_cid	1.3	PSMB10-associated OS	AD
