@@ -1969,6 +1969,30 @@
       ]
     },
     {
+      "name": "phenotype-variant-ranker",
+      "slug": "phenotype-variant-ranker",
+      "license": "MIT",
+      "description": "Rank a proband's candidate variants by how well each gene's HPO annotations match the proband's HPO terms (ontology-aware, information-content weighted, zero-frequency annotations excluded), cite the evidence line for every rank, name ties, list the cell types behind each phenotype from published phenotype-cell type associations, and put genes with no link on a cannot-decide list.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "rank candidate variants by phenotype",
+        "rank variants from HPO terms",
+        "which variant fits the child's phenotype",
+        "phenotype-driven variant ranking",
+        "HPO terms to cell types",
+        "phenotype similarity ranking of candidate genes",
+        "cell types behind a phenotype"
+      ],
+      "tags": [
+        "rare-disease",
+        "hpo",
+        "phenotype",
+        "variant-prioritisation",
+        "cell-type",
+        "paediatric"
+      ]
+    },
+    {
       "name": "phylogenetics-builder",
       "slug": "phylogenetics-builder",
       "license": "MIT",
