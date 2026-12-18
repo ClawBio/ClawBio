@@ -1,0 +1,13 @@
+{
+  "patient_id": "SYNTH-PGX-001",
+  "note": "Synthetic patient for the demo. Not a real person.",
+  "age": 58,
+  "sex": "male",
+  "conditions": ["Acute coronary syndrome, PCI with drug-eluting stent", "Gastro-oesophageal reflux"],
+  "current_medications": ["Omeprazole 20 mg daily", "Atorvastatin 80 mg daily"],
+  "pgx": {
+    "CYP2C19": {"diplotype": "*1/*2", "lab": "Demo Lab", "date": "2026-03-14"},
+    "CYP2D6": {"phenotype": "NM", "lab": "Demo Lab", "date": "2026-03-14"},
+    "HLA-B*57:01": {"result": "negative", "lab": "Demo Lab", "date": "2026-03-14"}
+  }
+}
