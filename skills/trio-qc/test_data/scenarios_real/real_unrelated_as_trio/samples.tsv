@@ -1,0 +1,4 @@
+#family_id	sample_id	paternal_id	maternal_id	sex	phenotype	original_pedigree_sex	gt_depth_mean	gt_depth_sd	depth_mean	depth_sd	ab_mean	ab_std	n_hom_ref	n_het	n_hom_alt	n_unknown	p_middling_ab	contamination_charr	contamination_charr_n_sites	X_depth_mean	X_n	X_hom_ref	X_het	X_hom_alt	Y_depth_mean	Y_n
+HG00096	HG00096	-9	-9	-9	-9	-9	35.3	6.8	34.9	7.7	0.41	0.38	6738	6721	3570	355	0.001	NaN	0	17.20	353	217	0	136	15.20	15
+NA19238	NA19238	-9	-9	-9	-9	-9	40.9	7.6	40.4	8.7	0.40	0.40	7474	5482	4139	289	0.002	NaN	0	39.42	353	146	99	108	0.00	0
+NA20503	NA20503	-9	-9	-9	-9	-9	36.1	6.4	35.7	7.5	0.42	0.38	6527	6777	3723	357	0.001	NaN	0	34.13	354	160	125	69	0.00	0
