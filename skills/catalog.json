@@ -4319,6 +4319,53 @@
       "data_license": ""
     },
     {
+      "name": "scrna-annotate",
+      "cli_alias": "scrna-annotate",
+      "description": "Per-cell CellTypist labels, cluster-majority labels and curated lineage labels for single-cell RNA-seq, with the same graph and Leiden clustering as scrna, exported as annotated.h5ad for pseudobulk and downstream analysis.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run scrna-annotate --demo",
+      "dependencies": [
+        "python>=3.10",
+        "scanpy>=1.10",
+        "anndata>=0.10",
+        "leidenalg",
+        "celltypist>=1.6"
+      ],
+      "tags": [
+        "scrna",
+        "single-cell",
+        "annotation",
+        "celltypist",
+        "leiden",
+        "h5ad"
+      ],
+      "trigger_keywords": [
+        "per-cell cell type labels",
+        "annotated h5ad",
+        "celltypist per cell",
+        "label clusters with cell types",
+        "export cluster labels",
+        "cell type annotation for pseudobulk"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
       "name": "scrna-embedding",
       "cli_alias": "scrna-embedding",
       "description": "Local scVI/scANVI-based single-cell latent embedding and batch-aware integration from raw-count .h5ad or 10x Matrix Market input, with stable integrated AnnData export for downstream latent analysis.",
