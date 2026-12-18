@@ -1,0 +1,70 @@
+name,drug
+advil,ibuprofen
+nurofen,ibuprofen
+motrin,ibuprofen
+brufen,ibuprofen
+aleve,naproxen
+voltaren,diclofenac
+voltarol,diclofenac
+celebrex,celecoxib
+aspirin,acetylsalicylic acid
+asa,acetylsalicylic acid
+paracetamol,acetaminophen
+tylenol,acetaminophen
+panadol,acetaminophen
+eliquis,apixaban
+xarelto,rivaroxaban
+pradaxa,dabigatran etexilate
+dabigatran,dabigatran etexilate
+coumadin,warfarin
+lasix,furosemide
+frusemide,furosemide
+lanoxin,digoxin
+zestril,lisinopril
+prinivil,lisinopril
+lopressor,metoprolol
+toprol,metoprolol
+fosamax,alendronic acid
+alendronate,alendronic acid
+albuterol,salbutamol
+ventolin,salbutamol
+methylthioninium chloride,methylene blue
+valproate,valproic acid
+sodium valproate,valproic acid
+divalproex,valproic acid
+depakote,valproic acid
+indometacin,indomethacin
+ethinyl estradiol,ethinylestradiol
+glyceryl trinitrate,nitroglycerin
+gtn,nitroglycerin
+chlorphenamine,chlorpheniramine
+co-careldopa,levodopa + carbidopa
+sinemet,levodopa + carbidopa
+co-beneldopa,levodopa + benserazide
+madopar,levodopa + benserazide
+co-trimoxazole,sulfamethoxazole + trimethoprim
+cotrimoxazole,sulfamethoxazole + trimethoprim
+bactrim,sulfamethoxazole + trimethoprim
+septra,sulfamethoxazole + trimethoprim
+co-amoxiclav,amoxicillin + clavulanic acid
+augmentin,amoxicillin + clavulanic acid
+co-codamol,codeine + acetaminophen
+entresto,sacubitril + valsartan
+zoloft,sertraline
+lustral,sertraline
+prozac,fluoxetine
+ultram,tramadol
+valium,diazepam
+ativan,lorazepam
+xanax,alprazolam
+haldol,haloperidol
+reglan,metoclopramide
+maxolon,metoclopramide
+stemetil,prochlorperazine
+phenergan,promethazine
+glucophage,metformin
+accutane,isotretinoin
+roaccutane,isotretinoin
+penicillin v,phenoxymethylpenicillin
+penicillin g,benzylpenicillin
+pethidine,meperidine
