@@ -70,6 +70,7 @@ python clawbio.py run protocols-io --demo       # Protocols.io protocol search
 python clawbio.py run variant-annotation --demo # VCF variant annotation (VEP + ClinVar + gnomAD)
 python clawbio.py run proteomics --demo         # Proteomics differential expression
 python clawbio.py run clinical-trial --demo     # Clinical trial finder
+python clawbio.py run gwas-gene-prioritizer --demo  # T2D locus gene ranking, synthetic (3s); real loci: docs/t2d-gene-prioritisation.md
 ```
 
 ## Run with your own data
