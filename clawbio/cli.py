@@ -359,6 +359,19 @@ SKILLS = {
         "allowed_extra_flags": {"--input2", "--n-reads", "--fraction", "--seed"},
         "accepts_genotypes": False,
     },
+    "read-profiler": {
+        "script": SKILLS_DIR / "microbiome-read-profiler" / "microbiome_read_profiler.py",
+        "demo_args": ["--demo"],
+        "description": "Shotgun metagenomic FASTQ to species profiles (fastp read QC, Kraken2 + Bracken, per-sample abstention), ready for microbiome-stats",
+        "default_timeout_seconds": 3600,
+        "extra_path_flags": {"--metadata", "--kraken2-db"},
+        "allowed_extra_flags": {
+            "--metadata", "--kraken2-db", "--confidence", "--read-length", "--bracken-threshold",
+            "--threads", "--skip-fastp", "--subsample-note", "--check",
+        },
+        "allowed_extra_flags_without_values": {"--skip-fastp", "--check"},
+        "accepts_genotypes": False,
+    },
     "spatial": {
         "script": SKILLS_DIR / "spatial-transcriptomics" / "spatial_transcriptomics.py",
         "demo_args": ["--demo"],

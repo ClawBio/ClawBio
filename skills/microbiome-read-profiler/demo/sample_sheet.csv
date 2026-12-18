@@ -1,0 +1,7 @@
+# SYNTHETIC test data, not from any person
+sample_id,group,sample_type
+demoA,A,sample
+demoB,A,sample
+demoC,B,sample
+demoD,B,sample
+demoE,B,sample
