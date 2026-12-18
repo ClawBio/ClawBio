@@ -38,6 +38,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from inline_snapshot import snapshot
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 SCRIPT = SKILL_DIR / "phylogenetics_builder.py"
@@ -939,3 +940,157 @@ def test_demo_outputs_do_not_record_the_checkout_path(tmp_path):
     outputs = demo_runner.demo_outputs("phylogenetics-builder", tmp_path)
     leaks = [name for name, text in outputs.items() if str(demo_runner.PROJECT_ROOT) in text]
     assert leaks == []
+
+
+# ── Demo output snapshot ──────────────────────────────────────────────────────
+# Fails when a code change alters any demo number. If the change is intended,
+# run `pytest skills/phylogenetics-builder/tests --inline-snapshot=fix`; it
+# rewrites the snapshot() values below, and the PR diff shows which numbers moved.
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    assert demo_runner.demo_outputs("phylogenetics-builder", tmp_path) == snapshot({'phylo_tree.nwk': '((Mus_musculus:0.235,Rattus_norvegicus:0.240)99:0.065,(Lemur_catta:0.195,(Callithrix_jacchus:0.140,((Macaca_mulatta:0.090,Papio_anubis:0.095)96:0.042,(Nomascus_leucogenys:0.072,(Pongo_pygmaeus:0.052,((Homo_sapiens:0.010,(Pan_troglodytes:0.008,Pan_paniscus:0.009)98:0.005)99:0.018,Gorilla_gorilla:0.028)95:0.015)97:0.020)92:0.030)100:0.040)88:0.055)85:0.025);\n', 'report.md': """\
+# Phylogenetics Builder Report
+
+## Pipeline Summary
+
+| Parameter | Value |
+|-----------|-------|
+| Input | `demo_alignment.fasta` |
+| Taxa | 12 |
+| Aligner | pre-aligned (--aligned) |
+| Trimming | skipped |
+| Substitution model | `GTR+F+G4` |
+| Tree engine | precomputed |
+| Bootstrap | UFBoot (1 000 replicates) |
+| Rooting | unrooted |
+
+## Pipeline Steps
+
+- `trim:skipped(trimal-not-found)`
+- `model:default-GTR+G(no-iqtree)`
+- `tree:precomputed-fallback(no-iqtree)`
+
+## Branch Lengths & Support Values
+
+| Node / Taxon | Branch Length | Support |
+|:-------------|:-------------:|:-------:|
+| InnerNode_0 | 0.00000 | 100 |
+| InnerNode_1 | 0.06500 | 99 |
+| Mus_musculus | 0.23500 | 100 |
+| Rattus_norvegicus | 0.24000 | 100 |
+| InnerNode_4 | 0.02500 | 85 |
+| Lemur_catta | 0.19500 | 100 |
+| InnerNode_6 | 0.05500 | 88 |
+| Callithrix_jacchus | 0.14000 | 100 |
+| InnerNode_8 | 0.04000 | 100 |
+| InnerNode_9 | 0.04200 | 96 |
+| Macaca_mulatta | 0.09000 | 100 |
+| Papio_anubis | 0.09500 | 100 |
+| InnerNode_12 | 0.03000 | 92 |
+| Nomascus_leucogenys | 0.07200 | 100 |
+| InnerNode_14 | 0.02000 | 97 |
+| Pongo_pygmaeus | 0.05200 | 100 |
+| InnerNode_16 | 0.01500 | 95 |
+| InnerNode_17 | 0.01800 | 99 |
+| Homo_sapiens | 0.01000 | 100 |
+| InnerNode_19 | 0.00500 | 98 |
+| Pan_troglodytes | 0.00800 | 100 |
+| Pan_paniscus | 0.00900 | 100 |
+| Gorilla_gorilla | 0.02800 | 100 |
+
+## Outputs
+
+| Artifact | Path |
+|----------|------|
+| Newick tree | `phylo_tree.nwk` |
+| Phylogram figure | `figures/phylogram.png` |
+| Branch support table | `tables/branch_support.csv` |
+| Reproducibility bundle | `reproducibility/` |
+
+---
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
+""", 'result.json': """\
+{
+  "engine": "precomputed",
+  "aligner": null,
+  "aligned": true,
+  "trimmed": false,
+  "model": "GTR+F+G4",
+  "bootstrap_mode": "ufboot",
+  "num_taxa": 12,
+  "tree": "((Mus_musculus:0.235,Rattus_norvegicus:0.240)99:0.065,(Lemur_catta:0.195,(Callithrix_jacchus:0.140,((Macaca_mulatta:0.090,Papio_anubis:0.095)96:0.042,(Nomascus_leucogenys:0.072,(Pongo_pygmaeus:0.052,((Homo_sapiens:0.010,(Pan_troglodytes:0.008,Pan_paniscus:0.009)98:0.005)99:0.018,Gorilla_gorilla:0.028)95:0.015)97:0.020)92:0.030)100:0.040)88:0.055)85:0.025);",
+  "input_file": "demo_alignment.fasta",
+  "output_dir": "<OUTPUT_DIR>",
+  "pipeline_steps": [
+    "trim:skipped(trimal-not-found)",
+    "model:default-GTR+G(no-iqtree)",
+    "tree:precomputed-fallback(no-iqtree)"
+  ],
+  "alignment_files": {},
+  "run_mode": "demo-fallback",
+  "status": "success",
+  "chat_summary_lines": [
+    "Phylogenetic tree inferred for 12 taxa.",
+    "Substitution model: **GTR+F+G4** (selected via ModelFinder).",
+    "Tree engine: precomputed | Bootstrap: ufboot | Trimming: skipped.",
+    "Internal node support values in `tables/branch_support.csv`.",
+    "Proportional phylogram at `figures/phylogram.png`."
+  ],
+  "preferred_artifacts": [
+    {
+      "type": "figure",
+      "path": "figures/phylogram.png"
+    },
+    {
+      "type": "report",
+      "path": "report.md"
+    },
+    {
+      "type": "table",
+      "path": "tables/branch_support.csv"
+    },
+    {
+      "type": "tree",
+      "path": "phylo_tree.nwk"
+    }
+  ],
+  "workflow_state": "completed",
+  "suggested_actions": [
+    "Install IQ-TREE2 or RAxML-NG for live inference.",
+    "Open figures/phylogram.png to inspect the tree topology.",
+    "Use --root midpoint to apply midpoint rooting (requires ETE3).",
+    "Try --bootstrap all for triple support (UFBoot + aLRT + aBayes).",
+    "Annotate the tree in FigTree or ggtree (R) for publication quality."
+  ],
+  "contract_alerts": [
+    "Tree is pre-computed fallback \\u2014 install IQ-TREE2 for live inference"
+  ]
+}\
+""", 'tables/branch_support.csv': """\
+node,length,support
+InnerNode_0,0.0,100
+InnerNode_1,0.065,99
+Mus_musculus,0.235,100
+Rattus_norvegicus,0.24,100
+InnerNode_4,0.025,85
+Lemur_catta,0.195,100
+InnerNode_6,0.055,88
+Callithrix_jacchus,0.14,100
+InnerNode_8,0.04,100
+InnerNode_9,0.042,96
+Macaca_mulatta,0.09,100
+Papio_anubis,0.095,100
+InnerNode_12,0.03,92
+Nomascus_leucogenys,0.072,100
+InnerNode_14,0.02,97
+Pongo_pygmaeus,0.052,100
+InnerNode_16,0.015,95
+InnerNode_17,0.018,99
+Homo_sapiens,0.01,100
+InnerNode_19,0.005,98
+Pan_troglodytes,0.008,100
+Pan_paniscus,0.009,100
+Gorilla_gorilla,0.028,100
+"""})
