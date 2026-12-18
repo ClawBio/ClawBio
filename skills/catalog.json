@@ -617,6 +617,53 @@
       "data_license": ""
     },
     {
+      "name": "cardiomyopathy-gene-check",
+      "cli_alias": "cardiomyopathy",
+      "description": "Flags carried variants in the 22 ACMG SF v3.3 cardiomyopathy genes (ARVC, HCM, DCM) in an annotated VCF and sorts them into P/LP reportable, needs review and not reportable, applying the TTN truncating-only and LMNA phenotype rules.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run cardiomyopathy --demo",
+      "dependencies": [
+        "python>=3.12"
+      ],
+      "tags": [
+        "cardiomyopathy",
+        "acmg-secondary-findings",
+        "cardiogenetics",
+        "vcf",
+        "hcm",
+        "dcm",
+        "arvc"
+      ],
+      "trigger_keywords": [
+        "cardiomyopathy genes",
+        "ACMG secondary findings cardiac",
+        "HCM DCM ARVC variants",
+        "check VCF for MYH7 MYBPC3 TTN LMNA",
+        "cardiogenetics screen"
+      ],
+      "chaining_partners": [
+        "variant-annotation",
+        "clinical-variant-reporter",
+        "profile-report"
+      ],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
       "name": "cell-detection",
       "cli_alias": null,
       "description": "Cell segmentation in fluorescence microscopy images. Supports Cellpose/cpsam (Cellpose 4.0) with additional backends planned. Produces segmentation masks, per-cell morphology metrics (area, diameter, centroid, eccentricity), overlay figures, and a report.md.",

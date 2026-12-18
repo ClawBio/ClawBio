@@ -1,0 +1,26 @@
+# ACMG SF v3.3 cardiomyopathy genes (Table 1). Lee K et al., Genet Med 2025;27(8):101454. doi:10.1016/j.gim.2025.101454 PMID:40568962
+# Last checked against the ACMG v3.3 statement: 2026-12-05
+# rule: all_plp = report all P/LP; truncating_only = report truncating P/LP only; phenotype_dependent = report only with case-level cardiac evidence (see SKILL.md)
+gene	phenotypes	inheritance	rule
+PKP2	ARVC	AD	all_plp
+DSP	ARVC;DCM	AD	all_plp
+DSC2	ARVC	AD	all_plp
+TMEM43	ARVC	AD	all_plp
+DSG2	ARVC	AD	all_plp
+MYH7	HCM	AD	all_plp
+MYBPC3	HCM	AD	all_plp
+TNNI3	HCM	AD	all_plp
+TPM1	HCM	AD	all_plp
+MYL3	HCM	AD	all_plp
+ACTC1	HCM	AD	all_plp
+PRKAG2	HCM	AD	all_plp
+MYL2	HCM	AD	all_plp
+TNNT2	DCM;HCM	AD	all_plp
+LMNA	DCM	AD	phenotype_dependent
+FLNC	DCM;HCM	AD	all_plp
+TTN	DCM	AD	truncating_only
+BAG3	DCM	AD	all_plp
+DES	DCM	AD	all_plp
+RBM20	DCM	AD	all_plp
+TNNC1	DCM	AD	all_plp
+PLN	DCM;HCM	AD	all_plp
