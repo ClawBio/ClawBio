@@ -561,7 +561,7 @@ def generate_profile_report(profile: dict) -> str:
     patient_id = meta.get("patient_id", "Unknown")
     genotype_count = len(profile.get("genotypes", {}))
     completed = get_completed_skills(profile)
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
     # Header
     lines = [
