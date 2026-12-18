@@ -106,6 +106,7 @@ cache them locally where noted.
 | Skill | Host(s) | What is fetched | Credential |
 |-------|---------|-----------------|------------|
 | `gwas-prs` | www.pgscatalog.org, ftp.ebi.ac.uk | PGS Catalog score metadata and harmonised scoring files. Your genotypes are scored locally and never leave. | none |
+| `carml-fit-check` | www.pgscatalog.org, ftp.ebi.ac.uk, rest.ensembl.org, grch37.rest.ensembl.org (only with `--fetch-metadata` or `run_real_data.py`) | With `--fetch-metadata`: the PGS ID, to read the score's training-ancestry metadata. With `run_real_data.py`: the trait name or ID and score IDs (PGS Catalog), the harmonised scoring files (EBI FTP), the scores' rsIDs, to get population allele frequencies, and, for scores published without rsIDs, variant positions and alleles, to look the rsIDs up (Ensembl; the GRCh37 server for GRCh37 files); cache: `<workdir>/ensembl_cache`. No genotypes are read; your own frequency tables and .bim stay local. | none |
 | `just-prs-mcp` | PyPI, through `uvx`, on first run | The pinned `just-prs-mcp` package. The MCP server it starts is local stdio, not remote. | none |
 | `eqtl-catalogue-region-fetch` | ftp.ebi.ac.uk, www.ebi.ac.uk | eQTL Catalogue summary statistics for a region. Cache: `EQTL_CATALOGUE_CACHE_DIR`. | none |
 | `gwas-catalog-region-fetch` | ftp.ebi.ac.uk | GWAS Catalog summary statistics for a region. Cache: `GWAS_CATALOG_CACHE_DIR`. | none |
