@@ -75,14 +75,15 @@ run the script with `--help`.
 
 ## Running a Demo
 
-**Demo fallback:** if the user has no input file, run the demo instead of refusing
-or only asking for one. Say something like "I'll run a demo with
-synthetic data so you can see the report — here it is!" and then run it.
+When required input is missing, check `skills/catalog.json`:
 
-Run a skill's demo with `uv run python clawbio.py run <name> --demo --output <dir>`.
-If `clawbio run` refuses the skill, use the `demo_command` field of its catalog entry.
-Where `demo_command` is `null` the skill is spec-only — walk the SKILL.md methodology
-instead.
+| `has_demo` | `has_script` | Action |
+|---|---|---|
+| true | either | Tell the user this uses demo data and run the catalog's `demo_command` with `uv run`. |
+| false | true | Explain the required inputs and prerequisites from SKILL.md, then stop. |
+| false | false | Follow the specification-only guidance in [Skill Routing](#skill-routing). |
+
+If a demo is denied or fails, stop and explain why. Never simulate its results.
 
 ## Non-obvious Invocations
 
