@@ -601,7 +601,8 @@ SKILLS = {
         "script": SKILLS_DIR / "data-extractor" / "data_extractor.py",
         "demo_args": ["--demo"],
         "description": "Extract numerical data from scientific figure images (Claude vision + OpenCV)",
-        "allowed_extra_flags": {"--web", "--port", "--plot-type"},
+        "allowed_extra_flags": {"--web", "--host", "--port", "--plot-type"},
+        "allowed_extra_flags_without_values": {"--web"},
         "api_module": "skills.data-extractor.data_extractor_api",
         "accepts_genotypes": False,
     },
@@ -1908,7 +1909,9 @@ def _run_skill(
         cmd.extend(skill_info["demo_args"])
     elif resolved_input:
         cmd.extend(["--input", str(resolved_input)])
-    elif not skill_info.get("no_input_required"):
+    elif not skill_info.get("no_input_required") and not (
+        skill_name == "data-extract" and "--web" in (extra_args or ())
+    ):
         return {
             "skill": skill_name,
             "success": False,

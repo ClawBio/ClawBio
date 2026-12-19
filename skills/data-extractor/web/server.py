@@ -7,6 +7,7 @@ import hashlib
 import io
 import logging
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 # Add skill root to sys.path so `from data_extractor_core.models import ...` works
@@ -31,11 +32,27 @@ from data_extractor_core.digitizer import digitize_figure
 
 logger = logging.getLogger(__name__)
 
-# In-memory stores
-images_store: dict[str, bytes] = {}  # image_id -> PNG bytes
-images_meta: dict[str, dict] = {}  # image_id -> {width, height}
-figures_store: dict[str, list[Figure]] = {}  # image_id -> figures
-extracted_store: dict[str, list[ExtractedData]] = {}  # image_id -> results
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+MAX_IMAGE_PIXELS = 16_000_000
+MAX_IMAGES = 16
+MAX_FIGURES = 64
+MAX_RESULTS = 64
+
+
+@dataclass
+class ImageRecord:
+    png: bytes
+    width: int
+    height: int
+    figures: list[Figure] = field(default_factory=list)
+    results: list[ExtractedData] = field(default_factory=list)
+
+    def check_capacity(self, figures: int, results: int) -> None:
+        if len(self.figures) + figures > MAX_FIGURES or len(self.results) + results > MAX_RESULTS:
+            raise HTTPException(status_code=409, detail="Extraction limit reached for this image")
+
+
+images_store: dict[str, ImageRecord] = {}
 
 app = FastAPI(title="Get Me The Data", version="0.2.0")
 
@@ -60,17 +77,14 @@ async def index():
 # --- Image Upload & Serving ---
 
 
-@app.post("/api/upload-image")
-async def upload_image(file: UploadFile):
-    """Upload an image (PNG/JPG/etc) and return an image_id."""
-    if not file.content_type or not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="File must be an image")
+def _decode_image(content: bytes) -> ImageRecord:
+    try:
+        img = PILImage.open(io.BytesIO(content))
+    except PILImage.DecompressionBombError as exc:
+        raise HTTPException(status_code=413, detail="Image dimensions too large") from exc
+    if img.width * img.height > MAX_IMAGE_PIXELS:
+        raise HTTPException(status_code=413, detail="Image dimensions too large")
 
-    content = await file.read()
-    image_id = hashlib.sha256(content).hexdigest()[:12]
-
-    # Convert to PNG and store
-    img = PILImage.open(io.BytesIO(content))
     if img.mode == "RGBA":
         bg = PILImage.new("RGB", img.size, (255, 255, 255))
         bg.paste(img, mask=img.split()[3])
@@ -80,12 +94,29 @@ async def upload_image(file: UploadFile):
 
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
-    png_bytes = buf.getvalue()
+    if buf.tell() > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Converted PNG too large")
+    return ImageRecord(buf.getvalue(), img.width, img.height)
 
-    images_store[image_id] = png_bytes
-    images_meta[image_id] = {"width": img.width, "height": img.height}
 
-    return {"image_id": image_id, "width": img.width, "height": img.height}
+@app.post("/api/upload-image")
+async def upload_image(file: UploadFile):
+    """Upload an image (PNG/JPG/etc) and return an image_id."""
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="File must be an image")
+
+    content = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(content) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Uploaded file too large")
+    image_id = hashlib.sha256(content).hexdigest()[:12]
+    record = images_store.get(image_id)
+    if record is None:
+        record = _decode_image(content)
+        if len(images_store) >= MAX_IMAGES:
+            del images_store[next(iter(images_store))]
+        images_store[image_id] = record
+
+    return {"image_id": image_id, "width": record.width, "height": record.height}
 
 
 @app.get("/api/image/{image_id}")
@@ -94,7 +125,7 @@ async def get_image(image_id: str):
     if image_id not in images_store:
         raise HTTPException(status_code=404, detail="Image not found")
     return StreamingResponse(
-        io.BytesIO(images_store[image_id]),
+        io.BytesIO(images_store[image_id].png),
         media_type="image/png",
         headers={"Cache-Control": "public, max-age=3600"},
     )
@@ -111,7 +142,7 @@ async def detect_plots(image_id: str):
     if image_id not in images_store:
         raise HTTPException(status_code=404, detail="Image not found")
 
-    b64 = b64mod.b64encode(images_store[image_id]).decode()
+    b64 = b64mod.b64encode(images_store[image_id].png).decode()
 
     client = anthropic.AsyncAnthropic()
     response = await client.messages.create(
@@ -183,10 +214,12 @@ class ImageRegionRequest(BaseModel):
 @app.post("/api/extract-image-region")
 async def extract_image_region(req: ImageRegionRequest):
     """Extract data from a region of an uploaded image."""
-    if req.image_id not in images_store:
+    record = images_store.get(req.image_id)
+    if record is None:
         raise HTTPException(status_code=404, detail="Image not found")
+    record.check_capacity(figures=1, results=1)
 
-    img = PILImage.open(io.BytesIO(images_store[req.image_id]))
+    img = PILImage.open(io.BytesIO(record.png))
 
     # Crop if region specified
     if req.crop_x_pct is not None:
@@ -218,21 +251,18 @@ async def extract_image_region(req: ImageRegionRequest):
         plot_type_confidence=Confidence.MEDIUM,
     )
 
-    # Store so image endpoint can serve panels
-    if req.image_id not in figures_store:
-        figures_store[req.image_id] = []
-    figures_store[req.image_id].append(fig)
-
     try:
         results, panel_figures = await digitize_figure(fig)
-        if req.image_id not in extracted_store:
-            extracted_store[req.image_id] = []
-        extracted_store[req.image_id].extend(results)
-        if panel_figures:
-            figures_store[req.image_id].extend(panel_figures)
-        return [r.model_dump() for r in results]
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Extraction failed: {str(e)}")
+
+    # Other requests can evict, re-upload or fill the record during digitization.
+    if images_store.get(req.image_id) is not record:
+        raise HTTPException(status_code=404, detail="Image not found")
+    record.check_capacity(figures=1 + len(panel_figures), results=len(results))
+    record.figures.extend([fig, *panel_figures])
+    record.results.extend(results)
+    return [r.model_dump() for r in results]
 
 
 # --- Figure image serving (for panel crops) ---
@@ -241,8 +271,8 @@ async def extract_image_region(req: ImageRegionRequest):
 @app.get("/api/figure-image/{figure_id}")
 async def get_figure_image(figure_id: str):
     """Serve a figure/panel image as PNG."""
-    for figs in figures_store.values():
-        for fig in figs:
+    for record in images_store.values():
+        for fig in record.figures:
             if fig.figure_id == figure_id:
                 img_bytes = b64mod.b64decode(fig.image_base64)
                 return StreamingResponse(
@@ -268,21 +298,22 @@ class EditCellRequest(BaseModel):
 @app.patch("/api/edit-cell")
 async def edit_cell(req: EditCellRequest):
     """Edit a single extracted data point (user correction)."""
-    if req.image_id not in extracted_store:
+    record = images_store.get(req.image_id)
+    if record is None or not record.results:
         raise HTTPException(status_code=404, detail="No results for this image")
-    results = extracted_store[req.image_id]
-    if req.result_index >= len(results):
+    results = record.results
+    if not 0 <= req.result_index < len(results):
         raise HTTPException(status_code=404, detail="Result index out of range")
 
     result = results[req.result_index]
-    if req.series_index >= len(result.series):
+    if not 0 <= req.series_index < len(result.series):
         raise HTTPException(status_code=404, detail="Series index out of range")
 
     series = result.series[req.series_index]
     arr = getattr(series, req.field, None)
     if arr is None or req.field not in ("x_values", "y_values", "error_bars_lower", "error_bars_upper"):
         raise HTTPException(status_code=400, detail=f"Invalid field: {req.field}")
-    if req.point_index >= len(arr):
+    if not 0 <= req.point_index < len(arr):
         raise HTTPException(status_code=404, detail="Point index out of range")
 
     # Apply the edit
@@ -296,12 +327,12 @@ async def edit_cell(req: EditCellRequest):
     return {"ok": True}
 
 
-def launch(port: int = 8765):
-    """Launch the server on the given port."""
+def launch(port: int = 8765, host: str = "127.0.0.1"):
+    """Launch the server on the given port and host."""
     import uvicorn
     uvicorn.run(
         app,
-        host="0.0.0.0",
+        host=host,
         port=port,
     )
 
