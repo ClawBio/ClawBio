@@ -68,12 +68,13 @@ WITHHELD = "[withheld by clawbio-privacy: genomic data is not shown to the model
 # Add one only for a real sealed use, and only if it never sends data away.
 SEALED_RUN_FLAGS = frozenset({"--input", "--demo", "--profile", "--sealed", "--sandbox"})
 
-_GENOMIC_EXT_RE = re.compile(r"\S+?(" + "|".join(re.escape(e) for e in GENOMIC_EXTENSIONS) + r")\b", re.I)
+_GENOMIC_EXT_RE = re.compile(r"\S+?(" + "|".join(re.escape(e) for e in sorted(GENOMIC_EXTENSIONS, key=len, reverse=True)) + r")\b", re.I)
 _RSID_RE = re.compile(r"\brs\d{3,}\b")
 _SHELL_META_RE = re.compile(r"[#;&|<>`$\r\n]")
 # A bare `~` is a path (`grep -r x ~`); a lone `/` or `//` is not, since prose and jq's `//` use them.
 # shortcut: `find / -name report.md` gets past it; a sandbox does not. Upgrade if the host exposes the cwd and argv.
-_PATHISH_RE = re.compile(r"~[^\s'\";|&<>()]*|/[^/\s'\";|&<>()][^\s'\";|&<>()]*")
+# An absolute path starts a token: in `examples/panel.vcf` the `/panel.vcf` is not a path of its own.
+_PATHISH_RE = re.compile(r"~[^\s'\";|&<>()]*|(?<![\w.~/-])/[^/\s'\";|&<>()][^\s'\";|&<>()]*")
 # A VCF header anywhere (BCF puts binary before it); raw-data and SAM headers at a line start, after
 # read_file's "12|" line numbers if present.
 _GENOMIC_HEADER_RE = re.compile(r"##fileformat=VCF|^(?:\d+\|)?(?:# rsid|rsid\t|@(?:HD|SQ)\t)", re.M | re.I)
@@ -103,6 +104,21 @@ def is_genomic_path(path: str) -> bool:
     return False
 
 
+def is_raw_genomic_path(path: str) -> bool:
+    """A raw genotype file: genomic by extension, or a VCF/raw-data header in its first 4 KB.
+
+    Narrower than is_genomic_path: three rsIDs alone do not count, so a report that
+    names variants without their genotypes stays readable.
+    """
+    if path.lower().endswith(GENOMIC_EXTENSIONS):
+        return True
+    try:
+        p = Path(path).expanduser()
+        return p.is_file() and bool(_GENOMIC_HEADER_RE.search(_head(p).lstrip("\ufeff")))
+    except (OSError, RuntimeError, ValueError, EOFError, zipfile.BadZipFile):
+        return False
+
+
 def _head(p: Path) -> str:
     """The first 4 KB as text, read through gzip/BGZF, or of every member of a zip."""
     if zipfile.is_zipfile(p):
@@ -119,6 +135,11 @@ def _head(p: Path) -> str:
 def _paths(command: str) -> list[str]:
     """Absolute paths in a command, with globs expanded."""
     return [x for p in _PATHISH_RE.findall(command) for x in glob.glob(os.path.expanduser(p)) or [p]]
+
+
+def raw_genomic_targets(command: str) -> list[str]:
+    """Raw genotype files a shell command names: by genomic extension, or existing files with a raw-data header."""
+    return [m.group(0) for m in _GENOMIC_EXT_RE.finditer(command)] + [p for p in _paths(command) if is_raw_genomic_path(p)]
 
 
 def is_sealed_run(command: str) -> bool:

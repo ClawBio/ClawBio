@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/integrations/claude-code/clawbio_privacy_hook.py\"",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
