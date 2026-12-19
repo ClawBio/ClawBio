@@ -433,5 +433,3 @@ Before improvising a common workflow, check `commands/` for reusable slash comma
 |---------|---------|
 | `/analyse` | Analyse a file or input with the appropriate ClawBio skill |
 | `/new-skill` | Scaffold a new skill from the official template |
-| `/list-skills` | List available skills from `skills/catalog.json` |
-| `/run-demo` | Run a skill demo with built-in sample data |
