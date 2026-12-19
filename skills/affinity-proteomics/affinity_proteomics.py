@@ -448,6 +448,8 @@ def generate_report(
     demo: bool,
     input_label: str,
     command: list[str],
+    fdr_threshold: float = 0.05,
+    fc_threshold: float = 0.25,
 ) -> None:
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -456,7 +458,8 @@ def generate_report(
     (output_dir / "reproducibility").mkdir(exist_ok=True)
 
     _write_diff_table(results, output_dir / "tables" / "diff_abundance.tsv")
-    _write_report_md(data, results, contrast, group_col, output_dir, timestamp, demo, input_label)
+    _write_report_md(data, results, contrast, group_col, output_dir, timestamp, demo, input_label,
+                     fdr_threshold, fc_threshold)
     _write_result_json(data, results, contrast, output_dir, timestamp, demo)
     _write_reproducibility(output_dir, timestamp, command)
 
@@ -565,7 +568,8 @@ def _int_request_value(value, default: int) -> int:
         return default
 
 
-def _write_report_md(data, results, contrast, group_col, output_dir, timestamp, demo, input_label):
+def _write_report_md(data, results, contrast, group_col, output_dir, timestamp, demo, input_label,
+                     fdr_threshold, fc_threshold):
     sig = [r for r in results if r.significant]
     lines = [
         "# Affinity Proteomics Report", "",
@@ -584,7 +588,7 @@ def _write_report_md(data, results, contrast, group_col, output_dir, timestamp, 
     lines.extend([
         "## Differential Abundance Summary", "",
         f"- Total proteins tested: {len(results)}",
-        f"- Significant (FDR < 0.05 and |log2FC| >= 0.25): {len(sig)}",
+        f"- Significant (FDR <= {fdr_threshold} and |log2FC| >= {fc_threshold}): {len(sig)}",
         f"- Up in {contrast[0]}: {sum(1 for r in sig if r.log2fc > 0)}",
         f"- Up in {contrast[1]}: {sum(1 for r in sig if r.log2fc < 0)}", "",
     ])
@@ -947,7 +951,8 @@ def run_pipeline(
         command += ["--group-col", group_col, "--contrast", ",".join(contrast)]
     command += ["--fdr", str(fdr), "--fc", str(fc), "--top-n", str(top_n), "--test", test]
     command += ["--output", str(output_dir)]
-    generate_report(data, results, contrast, group_col, output_dir, demo, str(input_path), command)
+    generate_report(data, results, contrast, group_col, output_dir, demo, str(input_path), command,
+                    fdr_threshold=fdr, fc_threshold=fc)
 
     print(f"[PROT] Report written to: {output_dir / 'report.md'}")
     return {
