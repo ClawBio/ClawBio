@@ -1561,7 +1561,7 @@ def _write_clinician_report(outdir: Path, cal: Calibration, results: list[dict[s
     L: list[str] = []
     a = L.append
     a("# Polygenic score review — summary for clinicians\n")
-    a(f"*Generated {datetime.now(timezone.utc).strftime('%d %B %Y, %H:%M UTC')} "
+    a(f"*Generated {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} "
       f"by prs-abstain v{__version__}*\n")
 
     a("## What this document is\n")
@@ -2352,7 +2352,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 w.writerow([r["decision"]["sample_id"], s["pgs_id"], s["trait"],
                             s["raw_score"], s["percentile"], s["note"]])
 
-    cmd = "python " + " ".join([str(Path(__file__).resolve()), *(argv or sys.argv[1:])])
+    # The report shows the script relative to the repo root, so its reproducibility
+    # line does not change with where the repo is checked out. commands.sh below
+    # still records the exact cwd and absolute path.
+    cmd = "python " + " ".join([str(Path(__file__).resolve().relative_to(SKILL_DIR.parents[1])),
+                                *(argv or sys.argv[1:])])
     write_commands_sh(outdir,
         "set -euo pipefail\n# Recorded from cwd: relative arguments resolve from here.\n"
         f"cd {shlex.quote(str(Path.cwd()))}\n"
