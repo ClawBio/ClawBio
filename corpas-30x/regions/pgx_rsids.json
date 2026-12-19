@@ -1,5 +1,5 @@
 {
-  "description": "33 pharmacogenomic SNP rsIDs from ClawBio pharmgx-reporter (13 genes, CPIC guidelines)",
+  "description": "31 pharmacogenomic SNP rsIDs from ClawBio pharmgx-reporter (12 genes, CPIC guidelines)",
   "source": "skills/pharmgx-reporter/pharmgx_reporter.py PGX_SNPS dict",
   "rsids": [
     "rs4244285",
@@ -32,8 +32,6 @@
     "rs116855232",
     "rs147390019",
     "rs762551",
-    "rs2069514",
-    "rs1801133",
-    "rs1801131"
+    "rs2069514"
   ]
 }

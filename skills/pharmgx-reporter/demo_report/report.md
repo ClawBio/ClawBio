@@ -1,13 +1,13 @@
 # ClawBio PharmGx Report
 
-**Date**: 2026-10-05 12:26 UTC
+**Date**: 2026-12-07 17:07 UTC
 **Input**: `demo_patient.txt`
 **Format detected**: 23andme
-**Checksum (SHA-256)**: `ffe44b340edfbb21abf648f00c2ce68715f5c9453a590caef753bc25e316c5cc`
-**Total SNPs in file**: 23
-**Pharmacogenomic SNPs found**: 23/33
-**Genes profiled**: 13
-**Drugs assessed**: 59
+**Checksum (SHA-256)**: `a66f0ba27f29b000fde458faa5118ccacf2c8928fde51b35a83b984715f9b3cd`
+**Total SNPs in file**: 21
+**Pharmacogenomic SNPs found**: 21/31
+**Genes profiled**: 12
+**Drugs assessed**: 58
 
 ---
 
@@ -25,7 +25,7 @@
 
 ## Panel Limitations
 
-This report uses **SNP-based genotyping only** from a panel of 33 pharmacogenomic variants. The following cannot be detected:
+This report uses **SNP-based genotyping only** from a panel of 31 pharmacogenomic variants. The following cannot be detected:
 
 - **Copy number variants (CNVs)**: Gene deletions (e.g. CYP2D6\*5) and duplications (e.g. CYP2D6\*1xN, \*2xN)
 - **Structural variants**: CYP2D6-CYP2D7 hybrid alleles (e.g. \*13, \*36)
@@ -55,7 +55,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | Category | Count |
 |----------|-------|
 | Standard dosing | 31 |
-| Use with caution | 10 |
+| Use with caution | 9 |
 | Avoid / use alternative | 1 |
 | Insufficient data | 17 |
 
@@ -73,7 +73,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 - **Piroxicam** (Feldene) [CYP2C9]
 - **Meloxicam** (Mobic) [CYP2C9]
 - **Efavirenz** (Sustiva) [CYP2B6]
-- **Methotrexate** (Rheumatrex / Trexall) [MTHFR]
 - **Ibuprofen** (Advil / Motrin) [CYP2C9]
 - **Naproxen** (Aleve / Naprosyn) [CYP2C9]
 - **Methadone** (Dolophine) [CYP2B6]
@@ -96,7 +95,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | CYP2B6 | Cytochrome P450 2B6 | *1/*9 | Intermediate Metabolizer |
 | NUDT15 | Nudix Hydrolase 15 | *1/*1 (1/2 SNPs tested) | Indeterminate (incomplete coverage: 1/2 SNPs tested) |
 | CYP1A2 | Cytochrome P450 1A2 | *1/*1F | Normal Metabolizer |
-| MTHFR | Methylenetetrahydrofolate Reductase | 677CC/1298AC | Reduced MTHFR enzyme activity (677CT) |
 | HLA-B | HLA-B*57:01 | Not assessed | Indeterminate (not in panel) |
 | MT-RNR1 | MT-RNR1 (mitochondrial) | Not assessed | Indeterminate (not in panel) |
 | G6PD | Glucose-6-Phosphate Dehydrogenase | Not assessed | Indeterminate (not in panel) |
@@ -107,27 +105,25 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | rsID | Gene | Star Allele | Genotype | Effect |
 |------|------|-------------|----------|--------|
 | rs762551 | CYP1A2 | *1F | AC | increased_function |
-| rs2069514 | CYP1A2 | *1C | GG | decreased_function |
+| rs2069514 | CYP1A2 | *1C | GG | not carried |
 | rs3745274 | CYP2B6 | *9 | GT | decreased_function |
 | rs4244285 | CYP2C19 | *2 | AG | no_function |
-| rs4986893 | CYP2C19 | *3 | GG | no_function |
+| rs4986893 | CYP2C19 | *3 | GG | not carried |
 | rs12248560 | CYP2C19 | *17 | CT | increased_function |
 | rs1799853 | CYP2C9 | *2 | CT | decreased_function |
-| rs1057910 | CYP2C9 | *3 | AA | decreased_function |
-| rs3892097 | CYP2D6 | *4 | CC | no_function |
+| rs1057910 | CYP2C9 | *3 | AA | not carried |
+| rs3892097 | CYP2D6 | *4 | CC | not carried |
 | rs16947 | CYP2D6 | *2 | AG | normal_function |
-| rs1065852 | CYP2D6 | *10 | CC | decreased_function |
+| rs1065852 | CYP2D6 | *10 | CC | not carried |
 | rs28371725 | CYP2D6 | *41 | CT | decreased_function |
 | rs776746 | CYP3A5 | *3 | GG | no_function |
-| rs3918290 | DPYD | *2A | CC | no_function |
-| rs67376798 | DPYD | D949V | TT | decreased_function |
-| rs1801133 | MTHFR | 677T | GG | decreased_function |
-| rs1801131 | MTHFR | 1298C | GT | decreased_function |
-| rs116855232 | NUDT15 | *3 | CC | no_function |
-| rs4149056 | SLCO1B1 | *5 | TT | decreased_function |
-| rs1800460 | TPMT | *3B | CC | no_function |
-| rs1142345 | TPMT | *3C | AA | no_function |
-| rs4148323 | UGT1A1 | *6 | GG | decreased_function |
+| rs3918290 | DPYD | *2A | CC | not carried |
+| rs67376798 | DPYD | D949V | TT | not carried |
+| rs116855232 | NUDT15 | *3 | CC | not carried |
+| rs4149056 | SLCO1B1 | *5 | TT | not carried |
+| rs1800460 | TPMT | *3B | CC | not carried |
+| rs1142345 | TPMT | *3C | AA | not carried |
+| rs4148323 | UGT1A1 | *6 | GG | not carried |
 | rs9923231 | VKORC1 | -1639G>A | TT | decreased_expression |
 
 ---
@@ -143,7 +139,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | Ibuprofen | Advil / Motrin | NSAID | CYP2C9 | CAUTION |
 | Meloxicam | Mobic | NSAID | CYP2C9 | CAUTION |
 | Methadone | Dolophine | Opioid Analgesic | CYP2B6 | CAUTION |
-| Methotrexate | Rheumatrex / Trexall | DMARD / Antineoplastic | MTHFR | CAUTION |
 | Naproxen | Aleve / Naprosyn | NSAID | CYP2C9 | CAUTION |
 | Phenytoin | Dilantin | Antiepileptic | CYP2C9 | CAUTION |
 | Piroxicam | Feldene | NSAID | CYP2C9 | CAUTION |
@@ -218,12 +213,12 @@ Pharmacogenomic recommendations are based on CPIC guidelines (cpicpgx.org). DTC 
 python pharmgx_reporter.py --input demo_patient.txt --output report
 ```
 
-**Input checksum**: `ffe44b340edfbb21abf648f00c2ce68715f5c9453a590caef753bc25e316c5cc`
+**Input checksum**: `a66f0ba27f29b000fde458faa5118ccacf2c8928fde51b35a83b984715f9b3cd`
 
 ## References
 
 - Corpas, M. (2026). ClawBio. https://github.com/ClawBio/ClawBio
 - CPIC. Clinical Pharmacogenetics Implementation Consortium. https://cpicpgx.org/
-- Diplotype-to-phenotype tables checked against CPIC (api.cpicpgx.org, 2026-10-05; DPYD against CPIC DPYD_Diplotype_Phenotype_Table.xlsx generated 2026-08-07); CYP1A2 and MTHFR not covered (no CPIC guideline).
+- Diplotype-to-phenotype tables checked against CPIC (api.cpicpgx.org, 2026-10-05; DPYD against CPIC DPYD_Diplotype_Phenotype_Table.xlsx generated 2026-08-07); CYP1A2 not covered (no CPIC guideline).
 - Caudle, K.E. et al. (2014). Standardizing terms for clinical pharmacogenetic test results. Genet Med, 16(9), 655-663.
 - PharmGKB. https://www.pharmgkb.org/
