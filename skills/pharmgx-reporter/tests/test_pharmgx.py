@@ -473,6 +473,26 @@ def test_report_renders_standard_classification_token():
     assert "STANDARD" in report, "report must label standard-dosing drugs as STANDARD"
 
 
+@pytest.mark.parametrize(("extra", "missing"), [
+    ("", "*5, *6, *8 or *11"),
+    ("rs28371686\t10\t1\tCC\nrs9332131\t10\t2\t--\n", "*6, *8 or *11"),
+    ("rs28371686\t10\t1\tCC\nrs9332131\t10\t2\tII\n"
+     "rs7900194\t10\t3\tGG\nrs28371685\t10\t4\tCC\n", None),
+])
+def test_warfarin_coverage_html(tmp_path, extra, missing):
+    """CPIC warfarin (2017), p. 16. Check input coverage before panel filtering."""
+    source = tmp_path / "input.txt"
+    source.write_text(DEMO.read_text() + "\n" + extra)
+    subprocess.run([sys.executable, str(DEMO.with_name("pharmgx_reporter.py")),
+                    "--input", str(source), "--no-enrich", "--output", str(tmp_path)],
+                   check=True, capture_output=True)
+    html = (tmp_path / "report.html").read_text()
+    prefix = "Warfarin · The input file has no results for CYP2C9 "
+    assert html.count(prefix) == int(missing is not None)
+    if missing:
+        assert prefix + missing + "." in html
+
+
 def test_variant_table_marks_uncarried_alleles_not_carried():
     """Homozygous reference calls must read 'not carried', never a variant effect."""
     _, _, pgx, _ = parse_file(str(DEMO))

@@ -1121,7 +1121,7 @@ def detect_reference_genome(positions: dict) -> str | None:
     return best
 
 
-def parse_file(path):
+def parse_file(path, *, missing_warfarin=None):
     """Parse a genetic data file and extract PGx-relevant SNPs.
 
     Uses the shared parser from clawbio.common.parsers for file reading and
@@ -1144,6 +1144,11 @@ def parse_file(path):
     positions = genotypes_to_positions(records)
     # Normalize genotypes to uppercase for PGx matching
     snps = {rsid: gt.upper() for rsid, gt in snps.items() if gt and gt not in ("--", "00")}
+
+    if missing_warfarin is not None:
+        # CPIC warfarin (2017), p. 16. Check coverage before filtering to the calling panel.
+        sites = {"rs28371686": "*5", "rs9332131": "*6", "rs7900194": "*8", "rs28371685": "*11"}
+        missing_warfarin.extend(allele for rsid, allele in sites.items() if rsid not in snps)
 
     # Detect reference genome
     ref_genome = detect_reference_genome(positions)
@@ -2031,7 +2036,8 @@ def _drug_links_html(gene_str, gene_rsid_map):
     return '<span class="gene-links">' + "<br>".join(lines) + "</span>" if lines else "&mdash;"
 
 
-def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_results, clinpgx_enrichment=None):
+def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_results,
+                         clinpgx_enrichment=None, *, missing_warfarin=()):
     """Build a self-contained HTML report using HtmlReportBuilder."""
     import html as _html
 
@@ -2072,6 +2078,10 @@ def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_r
         ("\u26a0\ufe0f", f"{n_cau} drug(s) requiring caution",
          "Dose adjustments or alternatives may be recommended.", "caution"),
     ])
+
+    if missing_warfarin:
+        alleles = " or ".join(filter(None, [", ".join(missing_warfarin[:-1]), missing_warfarin[-1]]))
+        b.add_paragraph(f"Warfarin · The input file has no results for CYP2C9 {alleles}.")
 
     # ── Data quality warnings ──
     unknown_pheno = [g for g, p in profiles.items()
@@ -2279,7 +2289,8 @@ def main():
 
     # Parse
     print(f"Parsing: {args.input}")
-    fmt, total_snps, pgx_snps, ref_genome = parse_file(args.input)
+    missing_warfarin = []
+    fmt, total_snps, pgx_snps, ref_genome = parse_file(args.input, missing_warfarin=missing_warfarin)
     print(f"  Format: {fmt}")
     print(f"  Total SNPs: {total_snps}")
     print(f"  PGx SNPs found: {len(pgx_snps)}/{len(PGX_SNPS)}")
@@ -2418,7 +2429,7 @@ def main():
     # Generate HTML report
     html_content = generate_html_report(
         args.input, fmt, total_snps, pgx_snps, profiles, drug_results,
-        clinpgx_enrichment=clinpgx_enrichment or None,
+        clinpgx_enrichment=clinpgx_enrichment or None, missing_warfarin=missing_warfarin,
     )
     html_path = write_html_report(outdir, "report.html", html_content)
 
