@@ -4,6 +4,8 @@ Run with: pytest skills/vcf-annotator/tests/test_vcf_annotator.py -v
 """
 
 import csv
+import hashlib
+import os
 import json
 import subprocess
 import sys
@@ -494,6 +496,92 @@ def test_optional_reader_is_closed(sample_vcf, monkeypatch, fails):
     reader.close.assert_called_once()
 
 
+def test_missing_yaml_stops_before_annotation(tmp_path):
+    out = tmp_path / "report"
+    # Start a fresh Python without site packages so this covers package imports too.
+    proc = subprocess.run(
+        [sys.executable, "-S", SCRIPT, "--input", tmp_path / "absent.vcf", "--output", out],
+        capture_output=True, text=True, timeout=10,
+    )
+    assert proc.returncode == 2
+    assert "PyYAML" in proc.stderr
+    assert "Traceback" not in proc.stderr
+    assert "Annotating" not in proc.stdout
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("demo", [True, False], ids=["demo", "file"])
+def test_portable_replay(tmp_path, monkeypatch, demo):
+    from clawbio.common.tests import replay
+
+    # Use fixed UTC dates and local service responses in both CLI processes.
+    python = tmp_path / "offline python"
+    monkeypatch.setenv("TEST_PYTHON", sys.executable)
+    python.write_text("""#!/bin/bash
+exec "$TEST_PYTHON" - "$@" <<'PYTHON'
+import importlib.util, io, sys, time, urllib.request
+from datetime import datetime
+sys.argv.pop(0)
+
+class FixedTime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026, 1, 1, tzinfo=tz)
+
+def respond(request, **kwargs):
+    if "--demo" in sys.argv:
+        raise SystemExit("demo attempted network access")
+    url = getattr(request, "full_url", request)
+    if url.startswith("https://rest.ensembl.org/"):
+        return io.BytesIO(b'[{"transcript_consequences":[{"impact":"LOW"}]}]')
+    if url.startswith("https://eutils.ncbi.nlm.nih.gov/"):
+        return io.BytesIO(b'{"esearchresult":{"idlist":[]}}')
+    if url.startswith("https://gnomad.broadinstitute.org/"):
+        return io.BytesIO(b'{"data":{"variant":{"genome":{"af":0.125}}}}')
+    raise SystemExit("unexpected service")
+
+urllib.request.urlopen = respond
+time.sleep = lambda _: None
+spec = importlib.util.spec_from_file_location("vcf_annotator", sys.argv[0])
+cli = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cli)
+cli.datetime = FixedTime
+cli.main()
+PYTHON
+""")
+    python.chmod(0o755)
+    source = tmp_path / "case $one's" / "demo_variants.vcf"
+    source.parent.mkdir()
+    source.write_text(SAMPLE_VCF)
+    args = ["--demo"] if demo else ["--input", os.path.relpath(source, SCRIPT.parent)]
+    out = tmp_path / "first run"
+    subprocess.run([python, SCRIPT, *args, "--output", out], cwd=SCRIPT.parent,
+                   check=True, timeout=60)
+    moved = out.rename(tmp_path / "moved run")
+
+    replay.assert_replay(moved, python=python)
+    assert not out.exists()
+    result = json.loads((moved / "result.json").read_text())
+    rows = json.loads((moved / "results.json").read_text())
+    assert result["summary"]["total_variants"] == len(rows) == (5 if demo else 3)
+    assert result["data"]["demo"] is demo
+    assert "pyyaml" in (moved / "reproducibility/environment.yml").read_text()
+    if demo:
+        assert result["datasets"] == []
+        assert rows == DEMO_ANNOTATIONS
+    else:
+        assert result["input_checksum"] == "sha256:" + hashlib.sha256(source.read_bytes()).hexdigest()
+        assert {item["name"] for item in result["datasets"]} == {
+            "vep/human/hgvs", "gnomad_r4", "clinvar",
+        }
+        assert [(v["chrom"], v["pos"], v["ref"], v["alt"]) for v in rows] == [
+            ("17", "43063931", "G", "A"),
+            ("13", "32316461", "C", "T"),
+            ("7", "117548628", "CTTT", "C"),
+        ]
+        assert all(row["impact"] == "LOW" and row["gnomad_af"] == 0.125 for row in rows)
+
+
 # ── Demo output snapshot ──────────────────────────────────────────────────────
 # Fails when a code change alters any demo number. If the change is intended,
 # run `pytest skills/vcf-annotator/tests --inline-snapshot=fix`; it rewrites the
@@ -616,7 +704,23 @@ Annotated 5 variants against Ensembl VEP, ClinVar, and gnomAD. 2 variant(s) carr
 
 ---
 *ClawBio VCF Annotator is a research tool. Not a clinical diagnostic device. Always consult a qualified geneticist for clinical decisions.*
-""", 'results.json': """\
+""", 'result.json': """{
+  "skill": "vcf-annotator",
+  "version": "0.1.0",
+  "completed_at": "<TIMESTAMP>",
+  "input_checksum": "",
+  "datasets": [],
+  "summary": {
+    "total_variants": 5,
+    "high": 2,
+    "moderate": 3,
+    "low": 0
+  },
+  "data": {
+    "demo": true,
+    "variants_file": "results.json"
+  }
+}""", 'results.json': """\
 [
   {
     "chrom": "13",

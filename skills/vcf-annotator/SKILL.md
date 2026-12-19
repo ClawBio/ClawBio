@@ -29,7 +29,8 @@ metadata:
     description: Pre-generated demo report for 5 clinically relevant variants
   dependencies:
     python: '>=3.12'
-    packages: null
+    packages:
+    - pyyaml
   domain: genomics
   emoji: 🧬
   endpoints:
@@ -218,6 +219,7 @@ CFTR, APOE, MTHFR) with ClinVar classifications and gnomAD frequencies.
 ```
 output_directory/
 ├── report.md                      # Full annotation report
+├── result.json                    # Run summary, input digest and data sources
 ├── results.json                   # All variants as structured JSON
 ├── tables/
 │   └── variants.csv               # Tabular variant data
@@ -227,9 +229,16 @@ output_directory/
     └── checksums.sha256           # SHA-256 of all output files
 ```
 
+From the output directory, run `sha256sum -c reproducibility/checksums.sha256`.
+To replay, copy only `reproducibility/commands.sh` into the same layout under a
+fresh directory. Set `CLAWBIO_ROOT` to your checkout and run the copy with Bash.
+Demo replay uses the built-in annotations offline. File replay needs the original
+plain-text VCF and sends variant queries to the external services again. Results
+can change. External paths are recorded in the bundle, so keep it private.
+
 ## Dependencies
 
-**Required**: Python standard library only (`urllib`, `json`, `csv`, `hashlib`)
+**Required**: Python 3.12+ and PyYAML (included in ClawBio) for skill metadata.
 
 **Optional**:
 
