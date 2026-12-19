@@ -1,4 +1,4 @@
-"""ClawBio common utilities — shared parsers, profiles, reports, checksums, reproducibility.
+"""ClawBio common utilities — shared parsers, reports, checksums, reproducibility.
 
 Attributes are resolved lazily (PEP 562). Importing a submodule directly, as in
 `from clawbio.common.reproducibility import write_checksums`, must not drag numpy,
@@ -18,7 +18,6 @@ _EXPORTS = {
     "generate_report_header": "report",
     "generate_report_footer": "report",
     "DISCLAIMER": "report",
-    "PatientProfile": "profile",
     "HtmlReportBuilder": "html_report",
     "write_html_report": "html_report",
     "compute_input_checksum": "scrna_io",

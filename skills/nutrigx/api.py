@@ -35,7 +35,7 @@ def run(genotypes: dict[str, str], options: dict | None = None) -> dict:
             - 'input_file': str — original input filename for report header (default: "api")
 
     Returns:
-        Result dict compatible with PatientProfile.add_skill_result():
+        Structured skill result:
         {
             "skill": "nutrigx",
             "version": "0.2.0",

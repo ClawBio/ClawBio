@@ -33,17 +33,7 @@ def mock_profile() -> dict:
 @pytest.fixture
 def empty_profile() -> dict:
     """Profile with no skill results."""
-    return {
-        "metadata": {
-            "patient_id": "EMPTY001",
-            "input_file": "empty.txt",
-            "checksum": "000",
-            "upload_date": "2026-01-01T00:00:00+00:00",
-        },
-        "genotypes": {"rs1": {"chrom": "1", "pos": 100, "genotype": "AG"}},
-        "ancestry": None,
-        "skill_results": {},
-    }
+    return {"skill_results": {}}
 
 
 @pytest.fixture
@@ -133,18 +123,23 @@ def full_profile(mock_profile: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 
-class TestLoadProfile:
-    def test_load_valid_profile(self):
-        """Test loading a valid profile JSON."""
-        profile = pr.load_profile(FIXTURES_DIR / "mock_profile.json")
-        assert profile["metadata"]["patient_id"] == "TEST001"
-        assert "genotypes" in profile
-        assert "skill_results" in profile
+def test_result_directory_errors(tmp_path):
+    with pytest.raises(ValueError, match="results directory"):
+        pr.load_results(tmp_path / "unknown")
+    with pytest.raises(ValueError, match="No successful"):
+        pr.load_results(tmp_path)
 
-    def test_load_nonexistent_profile(self):
-        """Test that loading a missing file raises ValueError."""
-        with pytest.raises(ValueError, match="Profile not found"):
-            pr.load_profile("/nonexistent/path.json")
+
+def test_pipeline_ignores_stale_failed_results(tmp_path, mock_profile):
+    for name, entry in mock_profile["skill_results"].items():
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "result.json").write_text(json.dumps(entry["data"]))
+    statuses = {"pharmgx": {"success": True}, "nutrigx": {"success": False}}
+    (tmp_path / "pipeline_summary.json").write_text(json.dumps({"results": statuses}))
+    assert pr.get_completed_skills(pr.load_results(tmp_path)) == ["pharmgx"]
+    (tmp_path / "pharmgx/result.json").write_text('{"skill":"nutrigx","data":{}}')
+    with pytest.raises(ValueError, match="Invalid pharmgx"):
+        pr.load_results(tmp_path)
 
 
 # ---------------------------------------------------------------------------
@@ -330,8 +325,7 @@ class TestDemoMode:
     def test_build_demo_profile(self):
         """Demo profile builder returns a valid profile dict."""
         profile = pr.build_demo_profile()
-        assert "metadata" in profile
-        assert "genotypes" in profile
+        assert set(profile) == {"skill_results"}
         assert "skill_results" in profile
         # Should have at least PRS and compare from synthetic data
         skills = profile.get("skill_results", {})
@@ -369,3 +363,32 @@ def test_new_synthetic_demo_scope_is_illustrative(full_profile):
     section = pr.render_prs_section(full_profile)
     assert "**Elevated risk**" not in section
     assert "illustrative" in section.lower()
+
+
+def test_result_directory_matches_prior_sections(tmp_path, mock_profile):
+    for name, entry in mock_profile["skill_results"].items():
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "result.json").write_text(json.dumps(entry["data"]))
+    loaded = pr.load_results(tmp_path)
+    for render in (pr.render_executive_summary, pr.render_pharmgx_section, pr.render_nutrigx_section):
+        assert render(loaded) == render(mock_profile)
+    path = tmp_path / "nutrigx" / "result.json"
+    path.write_text(json.dumps(dict(json.loads(path.read_text()), input_checksum="sha256:other")))
+    with pytest.raises(ValueError, match="checksum"):
+        pr.load_results(tmp_path)
+
+
+def test_pipeline_skill_names_map_to_report_sections(tmp_path):
+    for alias, skill in (("prs", "gwas-prs"), ("compare", "genome-compare")):
+        (tmp_path / alias).mkdir()
+        (tmp_path / alias / "result.json").write_text(json.dumps({
+            "skill": skill, "input_checksum": "sha256:abc123", "data": {},
+        }))
+    assert pr.get_completed_skills(pr.load_results(tmp_path)) == ["prs", "compare"]
+
+
+def test_result_without_input_checksum_is_refused(tmp_path):
+    (tmp_path / "prs").mkdir()
+    (tmp_path / "prs/result.json").write_text('{"skill":"gwas-prs","data":{}}')
+    with pytest.raises(ValueError, match="checksum"):
+        pr.load_results(tmp_path)

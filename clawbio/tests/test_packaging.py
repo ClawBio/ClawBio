@@ -52,14 +52,13 @@ def test_content_root_matches_install_flag():
 
 
 def test_writable_dirs_never_inside_package_when_installed():
-    # Output and profiles must not be written under read-only package data.
+    # Output must not be written under read-only package data.
     if cli._INSTALLED:
         assert cli._PKG_DIR not in cli.DEFAULT_OUTPUT_ROOT.parents
-        assert cli._PKG_DIR not in cli.PROFILES_DIR.parents
 
 
 def test_public_api_surface():
-    for name in ("run_skill", "list_skills", "upload_profile", "__version__"):
+    for name in ("run_skill", "list_skills", "__version__"):
         assert name in clawbio.__all__
 
 

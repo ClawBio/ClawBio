@@ -8,13 +8,11 @@ Usage:
     python clawbio.py run pharmgx --demo
     python clawbio.py run equity --input data.vcf
     python clawbio.py run pharmgx --input patient.txt --output ./results
-    python clawbio.py upload --input patient.txt --patient-id PT001
-    python clawbio.py run pharmgx --profile profiles/PT001.json --output ./results
-    python clawbio.py run full-profile --profile profiles/PT001.json --output ./results
+    python clawbio.py run full-profile --input genome.txt --panel-id CLAWBIO-T2D-8 --output ./results
 
 Importable:
     # With the repository checkout on sys.path:
-    from clawbio import run_skill, list_skills, upload_profile
+    from clawbio import run_skill, list_skills
     result = run_skill("pharmgx", demo=True)
 """
 
@@ -52,43 +50,12 @@ CLAWBIO_DIR = _PKG_DIR if _INSTALLED else _PKG_DIR.parent
 SKILLS_DIR = CLAWBIO_DIR / "skills"
 EXAMPLES_DIR = CLAWBIO_DIR / "examples"
 # Read-only package data must never be written to once installed; route output
-# and patient profiles to the current working directory in that case.
+# to the current working directory in that case.
 _WRITE_ROOT = Path.cwd() if _INSTALLED else CLAWBIO_DIR
 DEFAULT_OUTPUT_ROOT = _WRITE_ROOT / "output"
-PROFILES_DIR = _WRITE_ROOT / "profiles"
 
 # Python binary — use the same interpreter that launched the ClawBio CLI
 PYTHON = sys.executable
-
-SCRNASEQ_BACKEND_PROFILES = {
-    "docker",
-    "conda",
-    "mamba",
-    "singularity",
-    "apptainer",
-    "podman",
-    "shifter",
-    "charliecloud",
-    "wave",
-    "gpu",
-    "debug",
-    "arm64",
-    "emulate_amd64",
-    "test",
-    "test_full",
-    "test_cellrangermulti",
-    "test_multiome",
-}
-
-
-def _is_scrnaseq_backend_profile(value: str | None) -> bool:
-    if not value:
-        return False
-    components = [part.strip() for part in str(value).split(",") if part.strip()]
-    return bool(components) and all(
-        component in SCRNASEQ_BACKEND_PROFILES or re.fullmatch(r"[A-Za-z0-9_.-]+", component)
-        for component in components
-    )
 
 # --------------------------------------------------------------------------- #
 # ANSI color support
@@ -563,8 +530,6 @@ SKILLS = {
         "script": SKILLS_DIR / "profile-report" / "profile_report.py",
         "demo_args": ["--demo"],
         "description": "Unified personal genomic profile report",
-        "allowed_extra_flags": {"--profile"},
-        "no_input_required": True,
         "accepts_genotypes": False,
     },
     "galaxy": {
@@ -1495,7 +1460,6 @@ def _skill_md_only_directories() -> list[Path]:
 
 
 
-
 def list_skills() -> dict:
     """Print available skills and return the registry dict."""
     print(f"{BOLD}ClawBio Skills{RESET}")
@@ -1534,36 +1498,8 @@ def list_skills() -> dict:
     print()
     print(f"{DIM}Run a skill:  clawbio run <skill> --demo{RESET}")
     print(f"{DIM}With input:   clawbio run <skill> --input <file>{RESET}")
-    print(f"{DIM}Upload once:  clawbio upload --input <file> --patient-id PT001{RESET}")
-    print(f"{DIM}Full profile: clawbio run full-profile --profile profiles/PT001.json{RESET}")
+    print(f"{DIM}Full profile: clawbio run full-profile --input genome.txt --panel-id <panel>{RESET}")
     return SKILLS
-def upload_profile(
-    input_path: str,
-    patient_id: str = "",
-    fmt: str = "auto",
-) -> dict:
-    """Parse a genetic file and save a PatientProfile.
-
-    Returns a dict with profile path and metadata.
-    """
-    # Lazy import to avoid requiring clawbio package for basic subprocess usage
-    if str(CLAWBIO_DIR) not in sys.path:
-        sys.path.insert(0, str(CLAWBIO_DIR))
-    from clawbio.common.profile import PatientProfile
-
-    profile = PatientProfile.from_genetic_file(input_path, patient_id=patient_id, fmt=fmt)
-    PROFILES_DIR.mkdir(parents=True, exist_ok=True)
-    pid = profile.metadata["patient_id"]
-    profile_path = PROFILES_DIR / f"{pid}.json"
-    profile.save(profile_path)
-
-    return {
-        "success": True,
-        "profile_path": str(profile_path),
-        "patient_id": pid,
-        "genotype_count": profile.genotype_count,
-        "checksum": profile.metadata["checksum"],
-    }
 
 
 # --------------------------------------------------------------------------- #
@@ -1697,7 +1633,7 @@ def run_skill(
     demo: bool = False,
     extra_args: list[str] | None = None,
     timeout: int = 300,
-    profile_path: str | None = None,
+    *,
     sandbox: bool | None = None,
 ) -> dict:
     """
@@ -1734,7 +1670,7 @@ def run_skill(
         args=extra_args or (),
     ):
         result = _run_skill(
-            skill_name, input_path, output_dir, demo, extra_args, timeout, profile_path, sandbox
+            skill_name, input_path, output_dir, demo, extra_args, timeout, sandbox
         )
         if result.get("blocked_hosts"):
             # A run can exit 0 with blocked lookups missing from its report; the span must say so.
@@ -1796,13 +1732,17 @@ def _run_skill(
     demo: bool,
     extra_args: list[str] | None,
     timeout: int,
-    profile_path: str | None,
     sandbox: bool = False,
 ) -> dict:
     # Handle full-profile virtual skill
     if skill_name == "full-profile":
+        # Only PRS takes a score selector. Leave its validation to the skill.
+        prs_args = []
+        for i, arg in enumerate(extra_args or []):
+            if arg in {"--panel-id", "--trait", "--pgs-id"}:
+                prs_args.extend(extra_args[i:i + 2])
         return _run_full_profile(
-            profile_path=profile_path,
+            prs_args=prs_args or None,
             input_path=input_path,
             output_dir=output_dir,
             timeout=timeout,
@@ -1812,7 +1752,7 @@ def _run_skill(
     # Validate skill: a SKILLS entry, else a catalog skill on the standard contract
     skill_info, refusal = (SKILLS[skill_name], None) if skill_name in SKILLS else _folder_skill(skill_name)
     if skill_info and "run_flags" in skill_info:
-        needed = "--demo" if demo else "--input" if input_path or profile_path else None
+        needed = "--demo" if demo else "--input" if input_path else None
         if needed and needed not in skill_info["run_flags"]:
             refusal = (
                 f"'{skill_name}' has no {needed} flag, so `clawbio run` cannot run it that way. "
@@ -1853,27 +1793,12 @@ def _run_skill(
             "duration_seconds": 0,
         }
 
-    # If --profile is given, resolve the input file from the profile
     resolved_input = input_path
     if resolved_input:
         input_candidate = Path(resolved_input).expanduser()
         if not input_candidate.is_absolute():
             input_candidate = Path.cwd() / input_candidate
         resolved_input = str(input_candidate.resolve())
-    if profile_path and not input_path and not demo:
-        if str(CLAWBIO_DIR) not in sys.path:
-            sys.path.insert(0, str(CLAWBIO_DIR))
-        from clawbio.common.profile import PatientProfile
-        profile = PatientProfile.load(profile_path)
-        stored_input = profile.metadata.get("input_file", "")
-        if stored_input:
-            # Resolve relative paths against CLAWBIO_DIR
-            p = Path(stored_input)
-            if not p.is_absolute():
-                p = CLAWBIO_DIR / p
-            if p.exists():
-                resolved_input = str(p.resolve())
-
     # Build output directory
     summary_mode = skill_info.get("summary_default", False) and not output_dir
     if summary_mode:
@@ -1916,7 +1841,7 @@ def _run_skill(
             "output_dir": str(out_dir) if out_dir else None,
             "files": [],
             "stdout": "",
-            "stderr": "No input provided. Use --demo, --input <file>, or --profile <path>.",
+            "stderr": "No input provided. Use --demo or --input <file>.",
             "duration_seconds": 0,
         }
 
@@ -2090,10 +2015,6 @@ def _run_skill(
     if result["success"]:
         _promote_structured_result_fields(result, out_dir)
 
-    # If profile was used, store the result back into it
-    if profile_path and result["success"] and out_dir:
-        _store_result_in_profile(profile_path, skill_name, out_dir)
-
     return result
 
 
@@ -2151,14 +2072,14 @@ def _ensure_output_directory(out_dir: Path) -> dict[str, object] | None:
 
 
 def _run_full_profile(
-    profile_path: str | None,
     input_path: str | None,
     output_dir: str | None,
     timeout: int = 300,
     sandbox: bool = False,
+    prs_args: list[str] | None = None,
 ) -> dict:
     """Run all genotype-consuming skills sequentially, accumulating results."""
-    if not profile_path and not input_path:
+    if not input_path:
         return {
             "skill": "full-profile",
             "success": False,
@@ -2166,11 +2087,11 @@ def _run_full_profile(
             "output_dir": None,
             "files": [],
             "stdout": "",
-            "stderr": "full-profile requires --profile or --input.",
+            "stderr": "full-profile requires --input.",
             "duration_seconds": 0,
         }
 
-    # Validate the destination before profile creation or output writes.
+    # Validate the destination before output writes.
     if output_dir:
         out_dir = Path(output_dir).expanduser().resolve()
     else:
@@ -2180,22 +2101,6 @@ def _run_full_profile(
         refusal = _sandbox_output_refusal("full-profile", out_dir)
         if refusal:
             return refusal
-
-    # Create profile if only input was given
-    if not profile_path and input_path:
-        upload_result = upload_profile(input_path)
-        if not upload_result["success"]:
-            return {
-                "skill": "full-profile",
-                "success": False,
-                "exit_code": -1,
-                "output_dir": None,
-                "files": [],
-                "stdout": "",
-                "stderr": "Failed to create profile from input file.",
-                "duration_seconds": 0,
-            }
-        profile_path = upload_result["profile_path"]
 
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -2211,8 +2116,9 @@ def _run_full_profile(
         print(f"  Running {skill_name}...")
         result = run_skill(
             skill_name=skill_name,
-            profile_path=profile_path,
+            input_path=input_path,
             output_dir=str(skill_out),
+            extra_args=prs_args if skill_name == "prs" else None,
             timeout=timeout,
             sandbox=sandbox,
         )
@@ -2237,7 +2143,6 @@ def _run_full_profile(
     # Write aggregate summary
     summary = {
         "pipeline": FULL_PROFILE_PIPELINE,
-        "profile": profile_path,
         "results": all_results,
         "completed_at": datetime.now().isoformat(),
     }
@@ -2257,25 +2162,6 @@ def _run_full_profile(
     if sandbox:
         aggregate["blocked_hosts"] = sorted({h for r in all_results.values() for h in r.get("blocked_hosts", [])})
     return aggregate
-
-
-def _store_result_in_profile(profile_path: str, skill_name: str, out_dir: Path) -> None:
-    """Load result.json from a skill's output and store it in the profile."""
-    try:
-        if str(CLAWBIO_DIR) not in sys.path:
-            sys.path.insert(0, str(CLAWBIO_DIR))
-        from clawbio.common.profile import PatientProfile
-
-        result_json = out_dir / "result.json"
-        if not result_json.exists():
-            return
-
-        profile = PatientProfile.load(profile_path)
-        result_data = json.loads(result_json.read_text())
-        profile.add_skill_result(skill_name, result_data)
-        profile.save(profile_path)
-    except Exception:
-        pass  # Don't fail the main pipeline for profile storage issues
 
 
 # --------------------------------------------------------------------------- #
@@ -2320,21 +2206,15 @@ def main():
     # list
     sub.add_parser("list", help="List available skills")
 
-    # upload
-    upload_parser = sub.add_parser("upload", help="Upload genetic data and create a patient profile")
-    upload_parser.add_argument("--input", required=True, dest="input_path", help="Path to genetic data file")
-    upload_parser.add_argument("--patient-id", default="", help="Patient identifier (default: derived from filename)")
-    upload_parser.add_argument("--format", default="auto", help="File format: auto, 23andme, ancestry, vcf")
-
     # run
     run_parser = sub.add_parser("run", help="Run a skill")
     run_parser.add_argument(
         "skill", help="Skill folder name or CLI alias (e.g. gwas-prs or prs, pharmgx, full-profile)"
     )
     run_parser.add_argument("--demo", action="store_true", help="Run with demo data")
-    run_parser.add_argument("--input", dest="input_path", help="Path to input file")
+    run_parser.add_argument("--input", dest="input_path", help="Path to input file or profile-report results directory")
     run_parser.add_argument("--output", dest="output_dir", help="Output directory")
-    run_parser.add_argument("--profile", dest="profile_path", metavar="PROFILE", help="Execution backend profile or comma-separated nf-core profile list for pipeline skills, or path to patient profile JSON for genomics skills")
+    run_parser.add_argument("--profile", dest="backend_profile", metavar="PROFILE", help="Execution backend profile or comma-separated nf-core profile list for pipeline skills")
     run_parser.add_argument(
         "--timeout", type=int, default=300, help="Timeout in seconds (default: 300)"
     )
@@ -2778,31 +2658,13 @@ def main():
     if args.command == "list":
         list_skills()
 
-    elif args.command == "upload":
-        result = upload_profile(
-            input_path=args.input_path,
-            patient_id=args.patient_id,
-            fmt=args.format,
-        )
-        if result["success"]:
-            print(f"  Profile created: {result['profile_path']}")
-            print(f"  Patient ID:      {result['patient_id']}")
-            print(f"  Genotypes:       {result['genotype_count']}")
-            print(f"  Checksum:        {result['checksum'][:16]}")
-        else:
-            print("  Upload failed.")
-            sys.exit(1)
-
     elif args.command == "run":
         # Before every args.skill check below: they compare against aliases.
         args.skill = resolve_skill_name(args.skill)
-        skill_backend_profile = None
-        if args.skill == "scrnaseq-pipeline" and _is_scrnaseq_backend_profile(getattr(args, "profile_path", None)):
-            skill_backend_profile = args.profile_path
-            args.profile_path = None
-        elif args.skill in {"rnaseq-pipeline", "sarek-pipeline"} and getattr(args, "profile_path", None) is not None:
-            skill_backend_profile = args.profile_path
-            args.profile_path = None
+        skill_backend_profile = args.backend_profile
+        if skill_backend_profile is not None and args.skill not in _NFCORE_PIPELINE_SKILLS:
+            parser.error("Patient profiles have been retired. Use --input with the original file "
+                         "or a results directory for profile-report. For just-prs use --prs-profile.")
 
         # Build extra_args from skill-specific flags
         extra = list(extra)
@@ -3358,7 +3220,6 @@ def main():
                 demo=args.demo,
                 extra_args=extra or None,
                 timeout=run_timeout,
-                profile_path=getattr(args, "profile_path", None),
                 sandbox=True if args.sandbox else None,
             )
 

@@ -381,7 +381,7 @@ def test_sandboxed_full_profile_names_every_host_its_skills_were_blocked_from(mo
     def fake_run_skill(**kwargs):
         name = kwargs["skill_name"]
         if name == "full-profile":
-            return real_run_full_profile(profile_path=kwargs["profile_path"], input_path=None,
+            return real_run_full_profile(input_path=kwargs["input_path"],
                                          output_dir=kwargs["output_dir"], sandbox=kwargs["sandbox"])
         assert kwargs["sandbox"] is True
         result = {"skill": name, "success": True, "exit_code": 0, "files": [], "stdout": "", "stderr": "",
@@ -389,7 +389,7 @@ def test_sandboxed_full_profile_names_every_host_its_skills_were_blocked_from(mo
         return result
 
     monkeypatch.setattr(clawbio_runner, "run_skill", fake_run_skill)
-    monkeypatch.setattr(sys, "argv", ["clawbio", "run", "full-profile", "--profile", str(tmp_path / "p.json"),
+    monkeypatch.setattr(sys, "argv", ["clawbio", "run", "full-profile", "--input", str(tmp_path / "input.txt"),
                                       "--sandbox", "--output", str(tmp_path / "out")])
     with pytest.raises(SystemExit):
         clawbio_runner.main()
@@ -397,3 +397,25 @@ def test_sandboxed_full_profile_names_every_host_its_skills_were_blocked_from(mo
     assert "blocked rest.ensembl.org, www.pgscatalog.org" in capsys.readouterr().out
     summary = json.loads((tmp_path / "out" / "pipeline_summary.json").read_text())
     assert summary["results"]["prs"]["blocked_hosts"] == ["www.pgscatalog.org", "rest.ensembl.org"]
+
+
+def test_full_profile_passes_input_without_persisting_genotypes(monkeypatch, tmp_path):
+    source = tmp_path / "input.txt"
+    source.write_text("# rsid\tchromosome\tposition\tgenotype\nrs123\t1\t12\tAG\n")
+    calls = []
+
+    def record(**kwargs):
+        calls.append((kwargs["skill_name"], kwargs.get("input_path")))
+        assert kwargs.get("extra_args") == (selector if kwargs["skill_name"] == "prs" else None)
+        return dict(success=True, exit_code=0, files=[], stdout="", stderr="")
+
+    run = clawbio_runner.run_skill
+    monkeypatch.setattr(clawbio_runner, "run_skill", record)
+    monkeypatch.setattr(clawbio_runner, "PROFILES_DIR", tmp_path / "profiles", raising=False)
+    out = tmp_path / "results"
+    selector = ["--panel-id", "CLAWBIO-T2D-8"]
+    result = run("full-profile", input_path=str(source), output_dir=str(out), extra_args=selector)
+    assert result["success"]
+    assert calls == [(name, str(source)) for name in clawbio_runner.FULL_PROFILE_PIPELINE]
+    assert not (tmp_path / "profiles").exists()
+    assert "profile" not in json.loads((out / "pipeline_summary.json").read_text())
