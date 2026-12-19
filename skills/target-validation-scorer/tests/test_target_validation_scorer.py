@@ -5,11 +5,13 @@ import sys
 from pathlib import Path
 
 import pytest
-from hypothesis import given, example, strategies as st
+from hypothesis import given, example, settings, strategies as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from target_validation_scorer import (
+    DIMENSION_MAX_SCORES,
+    MAX_RAW_SCORE,
     score_disease_association,
     score_druggability,
     score_chemical_matter,
@@ -324,6 +326,19 @@ class TestGenerateReport:
         path = generate_report(result, out)
         assert path.exists()
 
+    def test_report_uses_91_point_scale_and_dimension_maxima(self, tmp_path):
+        """Contract check (issue #1167): report must reflect actual 91-point and per-dimension maxima."""
+        data = json.loads(DEMO_DATA.read_text())
+        result = validate_target(data)
+        text = generate_report(result, tmp_path).read_text()
+        assert "/ 100" not in text
+        assert f"{result['raw_score']} / 91" in text
+        assert "| Druggability | 16 / 16 |" in text
+        assert "| Chemical Matter | 15 / 15 |" in text
+        assert "| Disease Association | 20 / 20 |" in text
+        assert "| Clinical Precedent | 20 / 20 |" in text
+        assert "| Structural Data | 20 / 20 |" in text
+
 
 # ---------------------------------------------------------------------------
 # validate_input (required input)
@@ -393,7 +408,7 @@ def test_demo_output_matches_snapshot(tmp_path):
 
 | Metric | Value |
 |--------|-------|
-| Raw score | 91 / 100 |
+| Raw score | 91 / 91 |
 | Safety penalty | -17 |
 | **Adjusted score** | **74** |
 | **Decision** | **CONDITIONAL_GO** |
@@ -403,8 +418,8 @@ def test_demo_output_matches_snapshot(tmp_path):
 | Dimension | Score | Confidence | Source |
 |-----------|-------|------------|--------|
 | Disease Association | 20 / 20 | high | Open Targets |
-| Druggability | 16 / 20 | high | ChEMBL + UniProt |
-| Chemical Matter | 15 / 20 | high | ChEMBL |
+| Druggability | 16 / 16 | high | ChEMBL + UniProt |
+| Chemical Matter | 15 / 15 | high | ChEMBL |
 | Clinical Precedent | 20 / 20 | high | ChEMBL + ClinicalTrials.gov |
 | Structural Data | 20 / 20 | high | PDB + AlphaFold |
 
@@ -429,6 +444,7 @@ Strong evidence in: disease association, druggability, chemical matter, clinical
   "target": "TGFBR1",
   "disease": "idiopathic pulmonary fibrosis",
   "raw_score": 91,
+  "max_raw_score": 91,
   "safety_penalty": -17,
   "adjusted_score": 74,
   "decision": "CONDITIONAL_GO",
@@ -436,30 +452,35 @@ Strong evidence in: disease association, druggability, chemical matter, clinical
   "sub_scores": {
     "disease_association": {
       "score": 20,
+      "max_score": 20,
       "confidence": "high",
       "source": "Open Targets",
       "detail": "Strong genetic and literature evidence linking TGFBR1 to IPF pathogenesis via TGF-beta-driven fibroblast activation and extracellular matrix deposition."
     },
     "druggability": {
       "score": 16,
+      "max_score": 16,
       "confidence": "high",
       "source": "ChEMBL + UniProt",
       "detail": "Serine/threonine kinase receptor. Well-established kinase target class with extensive medicinal chemistry precedent."
     },
     "chemical_matter": {
       "score": 15,
+      "max_score": 15,
       "confidence": "high",
       "source": "ChEMBL",
       "detail": "Substantial chemical matter exists. Multiple chemotypes with sub-100nM potency. Hinge binder motifs well characterized."
     },
     "clinical_precedent": {
       "score": 20,
+      "max_score": 20,
       "confidence": "high",
       "source": "ChEMBL + ClinicalTrials.gov",
       "detail": "Multiple ALK5 inhibitors have reached Phase II-III. Galunisertib tested in IPF (Phase II). Vactosertib in clinical trials for fibrotic diseases."
     },
     "structural_data": {
       "score": 20,
+      "max_score": 20,
       "confidence": "high",
       "source": "PDB + AlphaFold",
       "detail": "Multiple co-crystal structures available (e.g. PDB 1VJY). Hinge region well resolved. Suitable for structure-based drug design."
@@ -575,3 +596,101 @@ def test_cli_rejects_positive_penalty_without_report(tmp_path, penalty):
     assert "penalty" in run.stderr
     assert "Traceback" not in run.stderr
     assert not output.exists()
+
+
+# ---------------------------------------------------------------------------
+# Scoring contract & property-based tests (issue #1167)
+# ---------------------------------------------------------------------------
+
+class TestScoringContract:
+    def test_dimension_maxima_sum_to_91(self):
+        """Known-answer contract from issue #1167: 20 + 16 + 15 + 20 + 20 = 91."""
+        assert DIMENSION_MAX_SCORES == {
+            "disease_association": 20,
+            "druggability": 16,
+            "chemical_matter": 15,
+            "clinical_precedent": 20,
+            "structural_data": 20,
+        }
+        assert MAX_RAW_SCORE == 91
+
+    def test_maximal_evidence_reaches_91(self):
+        result = validate_target({
+            "target": "SYNTHETIC",
+            "evidence": {
+                "disease_association": {"overall_score": 1.0},
+                "druggability": {"target_class": "kinase", "known_ligands": 1_000_000},
+                "chemical_matter": {"bioactive_compounds": 1_000_000, "compounds_sub_100nM": 1_000_000},
+                "clinical_precedent": {"max_phase": 4},
+                "structural_data": {"pdb_structures": 1, "co_crystal_ligands": True, "best_resolution_A": 2.0},
+            },
+        })
+        assert result["max_raw_score"] == 91
+        assert result["raw_score"] == 91
+        assert {k: v["score"] for k, v in result["sub_scores"].items()} == DIMENSION_MAX_SCORES
+        assert {k: v["max_score"] for k, v in result["sub_scores"].items()} == DIMENSION_MAX_SCORES
+
+    def test_cli_stdout_uses_91_point_scale(self, tmp_path, capsys):
+        main(["--demo", "--output", str(tmp_path)])
+        out = capsys.readouterr().out
+        assert "/ 100" not in out
+        assert "91 / 91" in out
+        assert "16 / 16" in out
+        assert "15 / 15" in out
+
+    @settings(deadline=None)
+    @given(
+        overall=st.floats(min_value=0.0, max_value=1.0, allow_nan=False),
+        target_class=st.sampled_from(["", "transporter", "kinase", "gpcr", "protease"]),
+        known_ligands=st.integers(min_value=0, max_value=10_000),
+        bioactive=st.integers(min_value=0, max_value=10_000),
+        potent=st.integers(min_value=0, max_value=1_000),
+        max_phase=st.integers(min_value=0, max_value=4),
+        pdb_count=st.integers(min_value=0, max_value=20),
+        cocrystal=st.booleans(),
+        resolution=st.floats(min_value=0.5, max_value=5.0, allow_nan=False),
+        alphafold=st.booleans(),
+    )
+    def test_scores_bounded_by_dimension_maxima(
+        self, overall, target_class, known_ligands, bioactive, potent,
+        max_phase, pdb_count, cocrystal, resolution, alphafold,
+    ):
+        result = validate_target({
+            "target": "PROP",
+            "evidence": {
+                "disease_association": {"overall_score": overall},
+                "druggability": {"target_class": target_class, "known_ligands": known_ligands},
+                "chemical_matter": {"bioactive_compounds": bioactive, "compounds_sub_100nM": potent},
+                "clinical_precedent": {"max_phase": max_phase},
+                "structural_data": {
+                    "pdb_structures": pdb_count,
+                    "co_crystal_ligands": cocrystal,
+                    "best_resolution_A": resolution,
+                    "alphafold_available": alphafold,
+                },
+            },
+        })
+        assert 0 <= result["raw_score"] <= MAX_RAW_SCORE
+        for dim, obj in result["sub_scores"].items():
+            assert 0 <= obj["score"] <= DIMENSION_MAX_SCORES[dim]
+
+    @given(
+        target_class=st.sampled_from(["", "other", "kinase"]),
+        lig_lo=st.integers(min_value=0, max_value=1000),
+        lig_delta=st.integers(min_value=0, max_value=1000),
+        bio_lo=st.integers(min_value=0, max_value=1000),
+        bio_delta=st.integers(min_value=0, max_value=1000),
+        pot_lo=st.integers(min_value=0, max_value=200),
+        pot_delta=st.integers(min_value=0, max_value=200),
+    )
+    def test_druggability_and_chemical_matter_monotonic(
+        self, target_class, lig_lo, lig_delta, bio_lo, bio_delta, pot_lo, pot_delta,
+    ):
+        assert (
+            score_druggability({"target_class": target_class, "known_ligands": lig_lo})["score"]
+            <= score_druggability({"target_class": target_class, "known_ligands": lig_lo + lig_delta})["score"]
+        )
+        assert (
+            score_chemical_matter({"bioactive_compounds": bio_lo, "compounds_sub_100nM": pot_lo})["score"]
+            <= score_chemical_matter({"bioactive_compounds": bio_lo + bio_delta, "compounds_sub_100nM": pot_lo + pot_delta})["score"]
+        )
