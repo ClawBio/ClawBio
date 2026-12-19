@@ -11,17 +11,25 @@ Usage:
 
 import argparse
 import csv
-import hashlib
 import json
 import os
+import shlex
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
-import urllib.request
 import urllib.parse
+import urllib.request
 import xml.etree.ElementTree as ET
+
+from clawbio.common.reproducibility import (
+    ReproCommand,
+    ReproPath,
+    write_checksums,
+    write_environment_yml,
+    write_portable_commands_sh,
+)
 
 
 # ── Constants ──────────────────────────────────────────────────────────────────
@@ -205,7 +213,15 @@ def build_citation_graph(papers: list[dict]) -> dict:
 
 # ── Report generation ──────────────────────────────────────────────────────────
 
-def generate_report(query: str, papers: list[dict], graph: dict, output_dir: Path) -> None:
+def generate_report(
+    query: str,
+    papers: list[dict],
+    graph: dict,
+    output_dir: Path,
+    *,
+    demo: bool = False,
+    max_results: int = MAX_RESULTS,
+) -> None:
     """Write the full markdown report, JSON results, CSV table, and reproducibility bundle."""
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "tables").mkdir(exist_ok=True)
@@ -312,58 +328,47 @@ def generate_report(query: str, papers: list[dict], graph: dict, output_dir: Pat
                 "doi":     p["doi"],
                 "url":     p["url"],
             })
-
-
     # ── reproducibility bundle ──
-    commands = f"""#!/usr/bin/env bash
-# ClawBio Lit Synthesizer — portable reproducibility bundle
-# Generated: {now}
-# Query: {query}
-#
-# How to replay:
-#   bash reproducibility/commands.sh
-# from anywhere inside the repository clone.
-
-set -euo pipefail
-
-# ── Locate repo root ──────────────────────────────────────────────────────────
-SCRIPT_DIR="$(cd "$(dirname "${{BASH_SOURCE[0]}}")" && pwd)"
-REPO_ROOT="$SCRIPT_DIR"
-while [[ ! -d "$REPO_ROOT/skills" && "$REPO_ROOT" != "/" ]]; do
-  REPO_ROOT="$(dirname "$REPO_ROOT")"
-done
-if [[ ! -d "$REPO_ROOT/skills" ]]; then
-  echo "ERROR: Could not locate repo root (no skills/ directory found)" >&2
-  exit 1
-fi
-
-# ── Replay command ────────────────────────────────────────────────────────────
-python "$REPO_ROOT/skills/lit-synthesizer/lit_synthesizer.py" \\
-    --query "{query}" \\
-    --output "./report"
-"""
-    (output_dir / "reproducibility" / "commands.sh").write_text(commands)
-
-    env_yml = f"""name: clawbio-lit-synthesizer
-channels:
-  - defaults
-dependencies:
-  - python=3.12
-  - pip
-  - pip:
-    - biopython>=1.83
-# Generated: {now}
-"""
-    (output_dir / "reproducibility" / "environment.yml").write_text(env_yml)
-
-    # ── SHA-256 checksums ──
-    checksums = {}
-    for fpath in output_dir.rglob("*"):
-        if fpath.is_file() and "checksums" not in fpath.name:
-            h = hashlib.sha256(fpath.read_bytes()).hexdigest()
-            checksums[str(fpath.relative_to(output_dir))] = h
-    checksum_lines = "\n".join(f"{h}  {f}" for f, h in checksums.items())
-    (output_dir / "reproducibility" / "checksums.sha256").write_text(checksum_lines)
+    command_args: list[str | ReproPath] = []
+    if demo:
+        command_args.append("--demo")
+    else:
+        command_args.extend(["--query", shlex.quote(query)])
+    command_args.extend([
+        "--max",
+        str(max_results),
+        "--output",
+        ReproPath(output_dir, anchor="output_dir"),
+    ])
+    command_path = output_dir / "reproducibility" / "commands.sh"
+    command = ReproCommand(
+        script_path=Path("skills/lit-synthesizer/lit_synthesizer.py"),
+        args=command_args,
+        comment=f"ClawBio Lit Synthesizer — Generated: {now}; Query: {query!r}",
+        preflight=["export CLAWBIO_REPLAYING_BUNDLE=1"],
+    )
+    if os.environ.get("CLAWBIO_REPLAYING_BUNDLE") == "1":
+        if not command_path.is_file():
+            raise FileNotFoundError(command_path)
+    else:
+        write_portable_commands_sh(
+            output_dir,
+            command,
+            repo_root=Path(__file__).resolve().parents[2],
+        )
+    write_environment_yml(
+        output_dir,
+        "clawbio-lit-synthesizer",
+        ["biopython>=1.83"],
+        python_version="3.12",
+        channels=["conda-forge", "nodefaults"],
+    )
+    checksum_path = output_dir / "reproducibility" / "checksums.sha256"
+    checksum_files = sorted(
+        path for path in output_dir.rglob("*")
+        if path.is_file() and path != checksum_path
+    )
+    write_checksums(checksum_files, output_dir, anchor=output_dir)
 
     print(f"\n✅ Report written to: {output_dir}/report.md")
     print(f"📄 {len(papers)} papers | 📊 Citation graph: {len(graph['nodes'])} nodes, {len(graph['edges'])} edges")
@@ -413,7 +418,14 @@ def main() -> None:
     graph = build_citation_graph(papers)
 
     print("📝 Generating report …")
-    generate_report(query, papers, graph, output_dir)
+    generate_report(
+        query,
+        papers,
+        graph,
+        output_dir,
+        demo=args.demo,
+        max_results=args.max,
+    )
 
 
 if __name__ == "__main__":
