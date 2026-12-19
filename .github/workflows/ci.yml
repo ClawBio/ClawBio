@@ -230,6 +230,8 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    env:
+      CI_EVIDENCE_JOB_NAME: test (${{ matrix.python-version }})
     strategy:
       matrix:
         python-version: ["3.12", "3.13", "3.14"]
@@ -240,6 +242,11 @@ jobs:
           persist-credentials: false
           # Needed to diff against the PR base and find which skills changed.
           fetch-depth: 0
+
+      - name: Initialise execution evidence
+        run: |
+          echo "CI_EXECUTION_EVIDENCE_DIR=$RUNNER_TEMP/clawbio-execution-evidence" >> "$GITHUB_ENV"
+          python3 scripts/ci_execution_evidence.py --output "$RUNNER_TEMP/clawbio-execution-evidence" plan cli-list repo-tests library-tests demo-snapshots affected-skills
 
       - name: Install uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -259,7 +266,7 @@ jobs:
           uv pip install requests
 
       - name: Test ClawBio CLI
-        run: uv run python clawbio.py list
+        run: uv run python scripts/ci_execution_evidence.py run --id cli-list --python-runtime -- uv run python clawbio.py list
 
       # Repo-level tests were never run by this job. It used to name skill
       # test files individually, so `tests/` was invisible to CI: both
@@ -267,7 +274,7 @@ jobs:
       # have gone red on main without anything reporting it. A gate whose tests
       # do not run is the #342 problem one level up. (See also #337.)
       - name: Run repo-level tests
-        run: uv run pytest tests/ -v
+        run: uv run python scripts/ci_execution_evidence.py run --id repo-tests --python-runtime --junit "$CI_EXECUTION_EVIDENCE_DIR/repo.xml" -- uv run pytest tests/ -v --junitxml="$CI_EXECUTION_EVIDENCE_DIR/repo.xml"
 
       # Named two files out of clawbio/tests/, and clawbio/common/tests/ ran
       # nowhere at all, so the shared layer every skill imports was the least
@@ -275,13 +282,13 @@ jobs:
       # unnoticed, and ClawBio#451's helper tests would not have run after
       # merge either. Both trees now run in full: 524 tests, about 20 seconds.
       - name: Run library tests
-        run: uv run pytest clawbio/tests/ clawbio/common/tests/ -v
+        run: uv run python scripts/ci_execution_evidence.py run --id library-tests --python-runtime --junit "$CI_EXECUTION_EVIDENCE_DIR/library.xml" -- uv run pytest clawbio/tests/ clawbio/common/tests/ -v --junitxml="$CI_EXECUTION_EVIDENCE_DIR/library.xml"
 
       # Demo snapshots catch a change in shared code (e.g. clawbio/common) that
       # moves a skill's demo numbers, so every snapshot runs on every PR, even
       # for skills the affected-skills step below does not select.
       - name: Run all demo snapshot tests
-        run: uv run pytest skills/ -m demo_snapshot -v
+        run: uv run python scripts/ci_execution_evidence.py run --id demo-snapshots --python-runtime --junit "$CI_EXECUTION_EVIDENCE_DIR/demos.xml" -- uv run pytest skills/ -m demo_snapshot -v --junitxml="$CI_EXECUTION_EVIDENCE_DIR/demos.xml"
 
       # This job used to run a hardcoded list of 13 skills, so a NEW skill's
       # tests never ran: ClawBio#329 shipped a test that cannot pass and CI was
@@ -311,6 +318,7 @@ jobs:
                     | uv run python scripts/select_skill_tests.py)
           if [ -z "$changed" ]; then
             echo "No skills affected by this PR."
+            python3 scripts/ci_execution_evidence.py note --id affected-skills --status NOT_APPLICABLE --reason "No skills affected by this PR"
             exit 0
           fi
           dirs=()
@@ -319,11 +327,33 @@ jobs:
           done
           if [ ${#dirs[@]} -eq 0 ]; then
             echo "No affected skill has a tests/ directory."
+            python3 scripts/ci_execution_evidence.py note --id affected-skills --status NOT_RUN --reason "Affected skills have no tests directory"
             exit 0
           fi
           # Exit 5 means nothing was collected: the affected skills' tests are all
           # shell harnesses, which the skill-harness job runs (#329, #360).
-          uv run pytest "${dirs[@]}" -n auto || [ $? -eq 5 ]
+          uv run python scripts/ci_execution_evidence.py run --id affected-skills --python-runtime --junit "$CI_EXECUTION_EVIDENCE_DIR/affected.xml" --allow-no-tests -- uv run pytest "${dirs[@]}" -n auto --junitxml="$CI_EXECUTION_EVIDENCE_DIR/affected.xml"
+
+      - name: Finalize execution evidence
+        if: always()
+        run: |
+          export CI_EXECUTION_EVIDENCE_DIR="$RUNNER_TEMP/clawbio-execution-evidence"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            python3 scripts/ci_execution_evidence.py note --id affected-skills --status NOT_APPLICABLE --reason "Affected-skill selection is only run for pull requests and merge groups"
+          fi
+          python3 scripts/ci_execution_evidence.py finalize --expected cli-list repo-tests library-tests demo-snapshots affected-skills
+
+      - name: Upload execution evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: execution-evidence-test-${{ matrix.python-version }}
+          path: |
+            ${{ runner.temp }}/clawbio-execution-evidence/execution.json
+            ${{ runner.temp }}/clawbio-execution-evidence/*.xml
+          if-no-files-found: error
+          retention-days: 30
+
 
   # Issue #360. A skill whose tests are a shell harness was never actually
   # verified by anything: the `test` job correctly declined to run pytest
@@ -344,6 +374,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Initialise execution evidence
+        run: |
+          echo "CI_EXECUTION_EVIDENCE_DIR=$RUNNER_TEMP/clawbio-execution-evidence" >> "$GITHUB_ENV"
+          python3 scripts/ci_execution_evidence.py --output "$RUNNER_TEMP/clawbio-execution-evidence" plan harness-selection
 
       - name: Find skills whose harness this PR should run
         id: detect
@@ -372,7 +407,9 @@ jobs:
             # terms if it does need something. Accusing a contributor of a
             # missing file their skill may not need is the expensive mistake.
             runnable="$runnable $skill"
+            python3 scripts/ci_execution_evidence.py plan "shell:$skill"
           done
+          python3 scripts/ci_execution_evidence.py note --id harness-selection --status NOT_APPLICABLE --reason "Selection is setup; individual shell records describe execution"
           echo "skills=$(echo $runnable | xargs)" >> "$GITHUB_OUTPUT"
           if [ -z "$(echo $runnable | xargs)" ]; then
             echo "No skill in this PR ships a shell harness." >> "$GITHUB_STEP_SUMMARY"
@@ -400,7 +437,7 @@ jobs:
             harness=$(find "skills/$skill/tests" -maxdepth 1 -name '*.sh' | sort | head -1)
             if [ ! -f "$env_file" ]; then
               echo "::group::$skill: bash $harness (no environment.yml; running bare)"
-              bash "$harness" || status=1
+              python3 scripts/ci_execution_evidence.py run --id "shell:$skill" -- bash "$harness" || status=1
               echo "::endgroup::"
               continue
             fi
@@ -428,16 +465,34 @@ jobs:
               # a failure from this job on macOS must set CONDA_OVERRIDE_GLIBC
               # before concluding the environment is broken.
               echo "::error::skills/$skill: environment.yml did not solve on this Linux runner, so its documented environment cannot be built. If reproducing on macOS, set CONDA_OVERRIDE_GLIBC first: a cross-platform solve without it fails for an unrelated reason."
+              python3 scripts/ci_execution_evidence.py note --id "shell:$skill" --status NOT_RUN --reason "Declared environment could not be created"
               status=1
               echo "::endgroup::"
               continue
             fi
             echo "::endgroup::"
             echo "::group::$skill: bash $harness"
-            micromamba run -n "env-$skill" bash "$harness" || status=1
+            python3 scripts/ci_execution_evidence.py run --id "shell:$skill" -- micromamba run -n "env-$skill" bash "$harness" || status=1
             echo "::endgroup::"
           done
           exit $status
+
+      - name: Finalize execution evidence
+        if: always()
+        run: |
+          export CI_EXECUTION_EVIDENCE_DIR="$RUNNER_TEMP/clawbio-execution-evidence"
+          python3 scripts/ci_execution_evidence.py finalize --expected harness-selection
+
+      - name: Upload execution evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: execution-evidence-skill-harness
+          path: |
+            ${{ runner.temp }}/clawbio-execution-evidence/execution.json
+            ${{ runner.temp }}/clawbio-execution-evidence/*.xml
+          if-no-files-found: error
+          retention-days: 30
 
   benchmark:
     runs-on: ubuntu-latest
@@ -445,6 +500,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Initialise execution evidence
+        run: |
+          echo "CI_EXECUTION_EVIDENCE_DIR=$RUNNER_TEMP/clawbio-execution-evidence" >> "$GITHUB_ENV"
+          python3 scripts/ci_execution_evidence.py --output "$RUNNER_TEMP/clawbio-execution-evidence" plan reference-benchmark
 
       - name: Install uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -460,7 +520,25 @@ jobs:
           uv pip install pyyaml
 
       - name: Run reference genome benchmarks
-        run: uv run pytest tests/benchmark/test_reference_genome.py -v
+        run: uv run python scripts/ci_execution_evidence.py run --id reference-benchmark --python-runtime --junit "$CI_EXECUTION_EVIDENCE_DIR/reference.xml" -- uv run pytest tests/benchmark/test_reference_genome.py -v --junitxml="$CI_EXECUTION_EVIDENCE_DIR/reference.xml"
+
+      - name: Finalize execution evidence
+        if: always()
+        run: |
+          export CI_EXECUTION_EVIDENCE_DIR="$RUNNER_TEMP/clawbio-execution-evidence"
+          python3 scripts/ci_execution_evidence.py finalize --expected reference-benchmark
+
+      - name: Upload execution evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: execution-evidence-benchmark
+          path: |
+            ${{ runner.temp }}/clawbio-execution-evidence/execution.json
+            ${{ runner.temp }}/clawbio-execution-evidence/*.xml
+          if-no-files-found: error
+          retention-days: 30
+
 
   scientific-audit:
     runs-on: ubuntu-latest
@@ -474,6 +552,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Initialise execution evidence
+        run: |
+          echo "CI_EXECUTION_EVIDENCE_DIR=$RUNNER_TEMP/clawbio-execution-evidence" >> "$GITHUB_ENV"
+          python3 scripts/ci_execution_evidence.py --output "$RUNNER_TEMP/clawbio-execution-evidence" plan scientific-smoke scientific-baseline
 
       - name: Install uv
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -516,7 +599,7 @@ jobs:
           JAX_PERSISTENT_CACHE_MIN_COMPILE_TIME_SECS: "0"
         run: |
           mkdir -p results
-          uv run clawbio-bench --smoke --repo . || true
+          uv run python scripts/ci_execution_evidence.py run --id scientific-smoke --python-runtime -- uv run clawbio-bench --smoke --repo . || true
 
       - name: Render markdown summary
         if: always()
@@ -555,6 +638,23 @@ jobs:
             echo "::error::The bench produced no aggregate_report.json. Treating as failure, not as a pass."
             exit 2
           fi
-          uv run python scripts/check_bench_baseline.py "$REPORT" \
+          uv run python scripts/ci_execution_evidence.py run --id scientific-baseline --python-runtime -- uv run python scripts/check_bench_baseline.py "$REPORT" \
             --baseline bench_baseline.json \
             --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Finalize execution evidence
+        if: always()
+        run: |
+          export CI_EXECUTION_EVIDENCE_DIR="$RUNNER_TEMP/clawbio-execution-evidence"
+          python3 scripts/ci_execution_evidence.py finalize --expected scientific-smoke scientific-baseline
+
+      - name: Upload execution evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: execution-evidence-scientific-audit
+          path: |
+            ${{ runner.temp }}/clawbio-execution-evidence/execution.json
+            ${{ runner.temp }}/clawbio-execution-evidence/*.xml
+          if-no-files-found: error
+          retention-days: 30
