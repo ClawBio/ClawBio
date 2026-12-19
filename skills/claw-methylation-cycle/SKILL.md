@@ -369,8 +369,10 @@ python skills/claw-methylation-cycle/methylation_cycle.py \
 
 ```
 <output_dir>/
-├── report.md
-├── result.json
+├── report.md              # no per-SNP genotypes; activity by gene
+├── result.json            # includes each SNP's genotype
+├── tables/
+│   └── methylation_snps.tsv   # rsid, gene, variant, genotype, activity_pct, status
 └── reproducibility/
     ├── commands.sh
     ├── environment.yml
