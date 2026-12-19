@@ -26,7 +26,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from clawbio.common.parsers import parse_genetic_file, genotypes_to_simple, genotypes_to_positions
 from clawbio.common.checksums import sha256_hex, sha256_file
-from clawbio.common.report import Dataset, write_result_json, DISCLAIMER
+from clawbio.common.report import Dataset, skill_version, write_result_json, DISCLAIMER
 from clawbio.common.html_report import HtmlReportBuilder, write_html_report
 from clawbio.common.reproducibility import (
     ReproCommand, ReproPath, write_checksums, write_environment_yml, write_portable_commands_sh,
@@ -1967,7 +1967,7 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
     # Methods
     lines.append("## Methods")
     lines.append("")
-    lines.append("- **Tool**: ClawBio PharmGx Reporter v0.2.0")
+    lines.append(f"- **Tool**: ClawBio PharmGx Reporter v{skill_version(__file__)}")
     lines.append("- **SNP panel**: 31 pharmacogenomic variants across 12 genes")
     lines.append("- **Star allele calling**: Simplified DTC-compatible algorithm (single-SNP per allele)")
     lines.append("- **Phenotype assignment**: CPIC-based diplotype-to-phenotype mapping")
@@ -2048,7 +2048,8 @@ def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_r
     not_tested = [g for g, p in profiles.items() if p["diplotype"] == "NOT_TESTED"]
     n_genes_tested = len(profiles) - len(not_tested)
 
-    b = HtmlReportBuilder("ClawBio PharmGx Report", "PharmGx Reporter v0.2.0")
+    version = skill_version(__file__)
+    b = HtmlReportBuilder("ClawBio PharmGx Report", f"PharmGx Reporter v{version}")
 
     # ── Disclaimer at top ──
     b.add_disclaimer()
@@ -2209,7 +2210,7 @@ def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_r
     b.add_details("Input Details (click to expand)", meta_html)
 
     # ── Footer ──
-    b.add_footer_block("PharmGx Reporter", "0.2.0")
+    b.add_footer_block("PharmGx Reporter", version)
 
     return b.render()
 
@@ -2273,7 +2274,8 @@ def main():
         print(f"Error: input file not found: {args.input}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"ClawBio PharmGx Reporter v0.2.0")
+    version = skill_version(__file__)
+    print(f"ClawBio PharmGx Reporter v{version}")
     print(f"================================")
     print()
 
@@ -2438,7 +2440,7 @@ def main():
         output_dir=outdir,
         datasets=datasets,
         skill="pharmgx",
-        version="0.2.0",
+        version=version,
         summary={
             "total_snps_in_file": total_snps,
             "pgx_snps_found": len(pgx_snps),

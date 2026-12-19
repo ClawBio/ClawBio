@@ -3596,7 +3596,7 @@
       "name": "pharmgx-reporter",
       "cli_alias": "pharmgx",
       "description": "Pharmacogenomic report from DTC genetic data (23andMe/AncestryDNA) — 12 genes, 31 SNPs, 51 drugs",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "mvp",
       "maturity_tier": "cli-registered",
       "maturity_evidence": {

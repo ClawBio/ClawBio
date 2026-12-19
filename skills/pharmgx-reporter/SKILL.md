@@ -3,7 +3,7 @@ name: pharmgx-reporter
 description: Pharmacogenomic report from DTC genetic data (23andMe/AncestryDNA) — 12 genes, 31 SNPs, 51 drugs
 license: MIT
 metadata:
-  version: 0.1.0
+  version: 0.2.0
   author: Manuel Corpas
   tags:
   - pharmacogenomics

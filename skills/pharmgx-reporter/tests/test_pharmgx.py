@@ -7,8 +7,13 @@ Uses the FIXED demo patient (demo_patient.txt) with known genotypes
 so that all assertions are deterministic and reproducible.
 """
 
+from contextlib import redirect_stdout
+import importlib.util
+from io import StringIO
+import os
 import re
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -2146,6 +2151,92 @@ def test_every_variant_alt_is_a_single_base():
     bad = [(gene, rsid, v["alt"]) for gene, gdef in GENE_DEFS.items()
            for rsid, v in gdef.get("variants", {}).items() if v["alt"] not in ("A", "C", "G", "T")]
     assert not bad
+
+
+def _copy_skill_with_version(copy_dir: Path, version: str) -> Path:
+    skill_dir = Path(__file__).resolve().parent.parent
+    shutil.copytree(
+        skill_dir,
+        copy_dir,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "evals", "tests"),
+    )
+    skill_md = copy_dir / "SKILL.md"
+    updated, count = re.subn(
+        r"(?m)^(\s*version:\s*)\S+$",
+        rf"\g<1>{version}",
+        skill_md.read_text(encoding="utf-8"),
+        count=1,
+    )
+    assert count == 1
+    skill_md.write_text(updated, encoding="utf-8")
+    return copy_dir
+
+
+def _assert_outputs_show_version(stdout: str, out_dir: Path, expected: str) -> None:
+    assert f"ClawBio PharmGx Reporter v{expected}" in stdout
+    report_md = (out_dir / "report.md").read_text(encoding="utf-8")
+    assert f"- **Tool**: ClawBio PharmGx Reporter v{expected}" in report_md
+    report_html = (out_dir / "report.html").read_text(encoding="utf-8")
+    assert f"PharmGx Reporter v{expected}" in report_html
+    result = json.loads((out_dir / "result.json").read_text(encoding="utf-8"))
+    assert result["version"] == expected
+    if expected != "0.2.0":
+        assert "v0.2.0" not in stdout
+        assert "v0.2.0" not in report_md
+        assert "v0.2.0" not in report_html
+
+
+def test_version_comes_from_skill_md_only(tmp_path):
+    """Changing only SKILL.md metadata.version in a temporary copy updates all four outputs."""
+    repo_root = Path(__file__).resolve().parents[3]
+    copy_dir = _copy_skill_with_version(tmp_path / "pharmgx-reporter", "9.8.7")
+    out_dir = tmp_path / "out"
+    env = dict(os.environ)
+    env["PYTHONPATH"] = (
+        f"{repo_root}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else str(repo_root)
+    )
+    env["HOME"] = str(tmp_path)
+    proc = subprocess.run(
+        [sys.executable, str(copy_dir / "pharmgx_reporter.py"), "--demo", "--output", str(out_dir)],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=True,
+    )
+    _assert_outputs_show_version(proc.stdout, out_dir, "9.8.7")
+
+
+_SEMVER = st.tuples(
+    st.integers(0, 99), st.integers(0, 99), st.integers(0, 99)
+).map(lambda parts: ".".join(map(str, parts)))
+
+
+@settings(deadline=None, max_examples=15)
+@given(version=_SEMVER)
+@example(version="0.2.0")
+@example(version="9.8.7")
+def test_any_skill_md_version_propagates_to_all_outputs(tmp_path_factory, version):
+    """Property: any semver in SKILL.md metadata.version reaches CLI, report.md, report.html, and result.json."""
+    work = tmp_path_factory.mktemp("pgx_version_prop")
+    copy_dir = _copy_skill_with_version(work / "pharmgx-reporter", version)
+    out_dir = work / "out"
+
+    script = copy_dir / "pharmgx_reporter.py"
+    spec = importlib.util.spec_from_file_location("_tmp_pharmgx_reporter", script)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+
+    buf = StringIO()
+    old_argv = sys.argv
+    try:
+        sys.argv = [str(script), "--demo", "--output", str(out_dir)]
+        with redirect_stdout(buf):
+            mod.main()
+    finally:
+        sys.argv = old_argv
+
+    _assert_outputs_show_version(buf.getvalue(), out_dir, version)
 
 
 # ── Calling-logic gaps found by mutation testing (mutmut 3.10) ────────────────

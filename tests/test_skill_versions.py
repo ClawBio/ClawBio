@@ -36,7 +36,7 @@ KNOWN_GAPS = {
     "just-prs-mcp", "labstep", "ld-1000g-region-compute", "locuscompare-region-render",
     "mendelian-randomisation", "nfcore-rnaseq-wrapper", "nfcore-sarek-wrapper",
     "nfcore-scrnaseq-wrapper", "nutrigx", "omics-target-evidence-mapper",
-    "pathway-enricher", "pharmgx-reporter", "profile-report", "proteomics-de",
+    "pathway-enricher", "profile-report", "proteomics-de",
     "pubmed-summariser", "rnaseq-de", "scrna-embedding", "scrna-orchestrator",
     "spatial-transcriptomics", "turingdb-graph", "ukb-ppp-region-fetch",
     "variant-annotation",
