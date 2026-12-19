@@ -20,6 +20,9 @@ from gwas_catalog_region_fetch import (
     harmonised_file_url,
 )
 
+from inline_snapshot import snapshot
+from clawbio.common import demo_runner
+
 needs_pysam = pytest.mark.skipif(importlib.util.find_spec("pysam") is None, reason="needs pysam (uv sync --extra region-fetch)")
 
 
@@ -357,3 +360,32 @@ def test_canonical_tsv_carries_the_odds_ratio_and_ci(tmp_path):
             body["1_100_C_T"]["ci_upper"]) == ("1.000123456789", "1.03", "1.07")
     assert (body["1_200_A_G"]["odds_ratio"], body["1_200_A_G"]["ci_lower"],
             body["1_200_A_G"]["ci_upper"]) == ("", "", "")
+
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    assert demo_runner.demo_outputs("gwas-catalog-region-fetch", tmp_path) == snapshot({'manifest.yaml': """\
+skill: gwas-catalog-region-fetch
+version: 0.2.1
+accession: GCST90269602
+region:
+  chromosome: '1'
+  start_bp: 108774968
+  end_bp: 109774968
+n_variants: 5117
+release:
+  accession: GCST90269602
+  harmonised_url: https://ftp.ebi.ac.uk/pub/databases/gwas/summary_statistics/GCST90269001-GCST90270000/GCST90269602/harmonised/GCST90269602.h.tsv.gz
+  harmoniser_version: null
+  fetched_at_utc: '<TIMESTAMP>'
+outputs:
+  variants_tsv: variants.tsv
+""", 'report.md': """\
+# gwas-catalog-region-fetch report
+
+- **Study accession:** `GCST90269602`
+- **Region:** chr1:108,774,968-109,774,968
+- **Variants returned:** 5117
+- **Source URL:** https://ftp.ebi.ac.uk/pub/databases/gwas/summary_statistics/GCST90269001-GCST90270000/GCST90269602/harmonised/GCST90269602.h.tsv.gz
+- **Output TSV:** variants.tsv
+"""})
