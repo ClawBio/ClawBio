@@ -562,6 +562,49 @@
       "data_license": "CC0-1.0"
     },
     {
+      "name": "bj-expression-wrapper",
+      "cli_alias": "bj-expression",
+      "description": "Run the single-nucleus build (tag 2.0.0-sn6) of BioSkryb's BJ-Expression pipeline (seqtk, fastp, STAR, HTSeq, Qualimap, MultiQC; intron-inclusive and exon counts) on demultiplexed FASTQ pairs through Nextflow, with preflight checks, a pinned tag and a reproducibility bundle.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run bj-expression --demo",
+      "dependencies": [
+        "python>=3.12"
+      ],
+      "tags": [
+        "rnaseq",
+        "nextflow",
+        "bioskryb",
+        "single-nucleus",
+        "intron",
+        "star",
+        "htseq"
+      ],
+      "trigger_keywords": [
+        "bj-expression",
+        "bioskryb rnaseq",
+        "basejumper expression",
+        "rnaseq from demultiplexed fastq pairs",
+        "single-nucleus rnaseq intron exon counts"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
       "name": "busco-assessor",
       "cli_alias": null,
       "description": "Genome, transcriptome, and protein completeness assessment via BUSCO v6. Agentic lineage routing from organism description, all three BUSCO modes, auto-lineage support, and full demo mode without the BUSCO binary.",
