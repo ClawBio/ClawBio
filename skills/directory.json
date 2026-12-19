@@ -310,6 +310,30 @@
       ]
     },
     {
+      "name": "bj-expression-setup",
+      "slug": "bj-expression-setup",
+      "license": "MIT",
+      "description": "Guide a user from an empty machine to merged single-nucleus RNA-seq results with the BJ-Expression pipeline, and check readiness at two gates: can this machine run it, and is everything installed as documented.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "set up bj-expression",
+        "set up the single-nucleus pipeline",
+        "bj-expression setup",
+        "check my machine for the pipeline",
+        "IT checklist for the pipeline",
+        "is my install ready for bj-expression",
+        "run the single-nucleus pipeline"
+      ],
+      "tags": [
+        "setup",
+        "bj-expression",
+        "single-nucleus",
+        "rna-seq",
+        "readiness",
+        "onboarding"
+      ]
+    },
+    {
       "name": "busco-assessor",
       "slug": "busco-assessor",
       "license": "MIT",
