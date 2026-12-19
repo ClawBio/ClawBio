@@ -54,6 +54,50 @@ metadata:
     description: Pre-cached public Flow.bio data (pipelines, organisms, sample types) for offline demo
   endpoints:
     cli: python skills/flow-bio/flow_bio.py --demo --output {output_dir}
+  runtime:
+    alias: flow
+    description: "Flow.bio API bridge (pipelines, samples, projects, executions)"
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --login
+    - --username
+    - --password
+    - --token
+    - --url
+    - --pipeline
+    - --pipelines
+    - --samples
+    - --sample
+    - --projects
+    - --project
+    - --execution
+    - --executions
+    - --organisms
+    - --organism
+    - --sample-types
+    - --sample-type
+    - --data
+    - --metadata-attributes
+    - --pipeline-detail
+    - --sample-detail
+    - --execution-detail
+    - --search
+    - --search-samples
+    - --upload-sample
+    - --name
+    - --reads1
+    - --reads2
+    - --run-pipeline
+    - --run-samples
+    - --run-data
+    - --run-params
+    - --genome
+    - --json
+    allowed_extra_flags_with_several_values:
+    - --search-samples
+    no_input_required: true
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

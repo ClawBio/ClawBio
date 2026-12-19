@@ -36,6 +36,12 @@ metadata:
       description: Synthetic twelve-guide, six-gene CRISPR screen table
   endpoints:
     cli: python skills/crispr-screen-triage/crispr_screen_triage.py --input {input_file} --output {output_dir}
+  runtime:
+    alias: crispr-triage
+    description: "CRISPR screen triage (deterministic guide-level hit ranking)"
+    demo_args:
+    - --demo
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

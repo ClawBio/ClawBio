@@ -24,6 +24,23 @@ metadata:
     format:
     - json
     description: Complete source abstracts, sections, summaries and run metadata.
+  runtime:
+    alias: pubmed-summariser
+    description: "PubMed briefing with complete abstracts and optional OpenAI/Ollama summaries"
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --query
+    - --max-results
+    - --summary-method
+    - --provider
+    - --model
+    - --base-url
+    - --llm-timeout
+    - --summary-max-tokens
+    - --model-params
+    no_input_required: true
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:
