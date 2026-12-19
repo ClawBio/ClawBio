@@ -1,0 +1,17 @@
+##fileformat=VCFv4.2
+##source=ClawBio cardiomyopathy-gene-check SYNTHETIC demo. Positions, alleles and annotations are invented and describe no real person or real variant.
+##reference=GRCh38
+##INFO=<ID=CSQ,Number=.,Type=String,Description="Consequence annotations from Ensembl VEP. Format: Allele|Consequence|IMPACT|SYMBOL|BIOTYPE|CANONICAL">
+##INFO=<ID=CLNSIG,Number=.,Type=String,Description="Clinical significance for this single variant (synthetic)">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SYNTHETIC_PATIENT_01
+11	47300100	.	CA	C	50	PASS	CSQ=-|frameshift_variant|HIGH|MYBPC3|protein_coding|YES;CLNSIG=Pathogenic	GT	0/1
+14	23400200	.	G	A	50	PASS	CSQ=A|missense_variant|MODERATE|MYH7|protein_coding|YES;CLNSIG=Likely_pathogenic	GT	0/1
+2	178500300	.	C	T	50	PASS	CSQ=T|missense_variant|MODERATE|TTN|protein_coding|YES;CLNSIG=Likely_pathogenic	GT	0/1
+2	178500400	.	G	A	50	PASS	CSQ=A|stop_gained|HIGH|TTN|protein_coding|YES;CLNSIG=Pathogenic	GT	0/1
+1	156100500	.	C	T	50	PASS	CSQ=T|missense_variant|MODERATE|LMNA|protein_coding|YES;CLNSIG=Pathogenic	GT	0/1
+12	32800600	.	C	T	50	PASS	CSQ=T|splice_donor_variant|HIGH|PKP2|protein_coding|YES	GT	0/1
+6	7500700	.	A	G	50	PASS	CSQ=G|missense_variant|MODERATE|DSP|protein_coding|YES;CLNSIG=Uncertain_significance	GT	0/1
+1	201300800	.	G	A	50	PASS	CSQ=A|missense_variant|MODERATE|TNNT2|protein_coding|YES;CLNSIG=Conflicting_classifications_of_pathogenicity	GT	1/1
+13	32300900	.	C	T	50	PASS	CSQ=T|stop_gained|HIGH|BRCA2|protein_coding|YES;CLNSIG=Pathogenic	GT	0/1
+14	23401000	.	T	C	50	PASS	CSQ=C|missense_variant|MODERATE|MYH7|protein_coding|YES;CLNSIG=Pathogenic	GT	0/0
