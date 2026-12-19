@@ -132,6 +132,8 @@ CYP2C19, CYP2D6, CYP2C9, VKORC1, SLCO1B1, DPYD, TPMT, UGT1A1, CYP3A5, CYP2B6, NU
 
 Antiplatelet, opioids, statins, anticoagulants, PPIs, antidepressants (TCAs, SSRIs, SNRIs), antipsychotics, NSAIDs, oncology, immunosuppressants, antivirals
 
+The thiopurine lookup uses TPMT alone. It does not account for NUDT15.
+
 ## Output Structure
 
 ```

@@ -119,6 +119,39 @@ def test_cyp3a5_diplotype():
 
 # ── Phenotype Assignment ──────────────────────────────────────────────────────
 
+def test_nudt15_clinical_allele_effect():
+    """CPIC clinicalfunctionalstatus, allele 779071, definition 779070 (2026-12-15)."""
+    variant = GENE_DEFS["NUDT15"]["variants"]["rs147390019"]
+    assert variant == {"allele": "*4", "alt": "A", "effect": "no_function"}
+    _, _, pgx, _ = parse_file(str(DEMO))
+    pgx["rs147390019"] = {**PGX_SNPS["rs147390019"], "genotype": "GA"}
+    profiles = _profiles()
+    diplotype = call_diplotype("NUDT15", pgx)
+    profiles["NUDT15"] = {"diplotype": diplotype, "phenotype": call_phenotype("NUDT15", diplotype)}
+    args = (str(DEMO), "23andme", len(pgx), pgx, profiles, lookup_drugs(profiles))
+    assert "| rs147390019 | NUDT15 | *4 | GA | no_function |" in generate_report(*args)
+    row = "<td>rs147390019</td><td>NUDT15</td><td>*4</td><td>GA</td><td>no_function</td>"
+    assert row in generate_html_report(*args)
+
+
+@pytest.mark.parametrize("gene,calls,diplotype,phenotype", [
+    ("NUDT15", {"rs116855232": "CC", "rs147390019": "GA"}, "*1/*4", "Intermediate Metabolizer"),
+    ("NUDT15", {"rs116855232": "CC", "rs147390019": "AA"}, "*4/*4", "Poor Metabolizer"),
+])
+def test_nudt15_clinical_phenotypes(gene, calls, diplotype, phenotype):
+    """CPIC /v1/diplotype, 2026-12-15."""
+    snps = {key: {"genotype": gt} for key, gt in calls.items()}
+    assert call_diplotype(gene, snps) == diplotype
+    assert call_phenotype(gene, diplotype) == phenotype
+
+
+def test_nudt15_known_pair_and_unphased_markers():
+    """CPIC /v1/diplotype NUDT15 *3/*4. Unphased input must keep the phase guard."""
+    assert call_phenotype("NUDT15", "*3/*4") == "Poor Metabolizer"
+    calls = {"rs116855232": {"genotype": "CT"}, "rs147390019": {"genotype": "GA"}}
+    assert call_diplotype("NUDT15", calls).startswith("Indeterminate (phase ambiguity")
+
+
 def test_cyp2c19_intermediate():
     """CYP2C19 *2 het + *17 het: phase ambiguity flagged as Indeterminate."""
     p = _profiles()
