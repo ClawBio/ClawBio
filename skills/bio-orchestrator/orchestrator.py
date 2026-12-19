@@ -18,6 +18,7 @@ import hashlib
 import json
 import re
 import sys
+import tempfile
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
@@ -738,12 +739,18 @@ def main() -> None:
     parser.add_argument("--skill", "-s", help="Force a specific skill (bypasses auto-detection)")
     parser.add_argument("--skills", help="Comma-separated list of skills to run (multi-skill mode)")
     parser.add_argument("--profile", "-p", help="Path to patient profile JSON (enables profile-aware dispatch)")
-    parser.add_argument("--output", "-o", default=".", help="Output directory for reports")
+    parser.add_argument("--output", "-o", default=None, help="Output directory for reports (defaults to a temporary directory)")
     parser.add_argument("--list-skills", action="store_true", help="List available skills")
     parser.add_argument("--multi", action="store_true", help="Detect and run all matching skills (not just first)")
     parser.add_argument("--provider", choices=["keyword", "flock"], default="keyword",
                         help="Routing strategy: 'keyword' (default, rule-based) or 'flock' (open-source LLM via FLock API)")
     args = parser.parse_args()
+    def _resolve_output_dir() -> Path:
+        if args.output:
+            out = Path(args.output)
+            out.mkdir(parents=True, exist_ok=True)
+            return out
+        return Path(tempfile.mkdtemp(prefix="clawbio_orchestrator_"))
 
     if args.list_skills:
         skills = list_available_skills()
@@ -756,16 +763,14 @@ def main() -> None:
     if args.skills:
         skill_list = [s.strip() for s in args.skills.split(",") if s.strip()]
         print(f"Multi-skill mode: running {skill_list}")
+        output_dir = _resolve_output_dir()
         results = route_to_clawbio(
             skills=skill_list,
             input_path=args.input,
             profile_path=args.profile,
-            output_dir=args.output,
+            output_dir=str(output_dir),
         )
         print(json.dumps(results, indent=2))
-
-        output_dir = Path(args.output)
-        output_dir.mkdir(parents=True, exist_ok=True)
         append_audit_log(output_dir, f"Multi-skill: {skill_list}", f"input={args.input}")
 
         # Write result.json for orchestration
@@ -843,8 +848,7 @@ def main() -> None:
                 "error": str(exc),
                 "available_skills": list_available_skills(),
             }
-            output_dir = Path(args.output)
-            output_dir.mkdir(parents=True, exist_ok=True)
+            output_dir = _resolve_output_dir()
             write_result_json(
                 output_dir=output_dir,
                 skill="bio-orchestrator",
@@ -861,9 +865,8 @@ def main() -> None:
     if not skill:
         print(f"Could not determine skill for input: {args.input}")
         print("Available skills:", ", ".join(list_available_skills()))
-        # Emit structured JSON result for harness consumption and exit 0.
-        # A no-match is a valid outcome (not a crash), especially when the
-        # requested provider (e.g. flock) is unavailable.
+        # Emit structured JSON result for callers/harnesses and exit 1
+        # to signal an unroutable input cleanly without crashing.
         no_match_result = {
             "input": args.input,
             "detected_skill": None,
@@ -871,8 +874,7 @@ def main() -> None:
             "confidence": 0.0,
             "available_skills": list_available_skills(),
         }
-        output_dir = Path(args.output)
-        output_dir.mkdir(parents=True, exist_ok=True)
+        output_dir = _resolve_output_dir()
         write_result_json(
             output_dir=output_dir,
             skill="bio-orchestrator",
@@ -886,7 +888,7 @@ def main() -> None:
     # Check skill exists
     skill_dir = (SKILLS_DIR / skill).resolve()
     # SEC INT-002: ensure resolved path stays within SKILLS_DIR
-    if not str(skill_dir).startswith(str(SKILLS_DIR.resolve())):
+    if not skill_dir.is_relative_to(SKILLS_DIR.resolve()):
         print(f"Invalid skill name: {skill}")
         sys.exit(1)
     if not (skill_dir / "SKILL.md").exists():
@@ -918,8 +920,7 @@ def main() -> None:
     print(json.dumps(result, indent=2))
 
     # Log the routing
-    output_dir = Path(args.output)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir = _resolve_output_dir()
     append_audit_log(output_dir, f"Routed to {skill}", f"input={args.input}, method={method}")
 
     # Write result.json
