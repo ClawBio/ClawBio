@@ -11,6 +11,16 @@ metadata:
   - ancestry
   - PGP
   - admixture
+  runtime:
+    alias: compare
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --no-figures
+    - --aims-panel
+    - --reference
+    summary_default: true
+    accepts_genotypes: true
   openclaw:
     requires:
       bins:
