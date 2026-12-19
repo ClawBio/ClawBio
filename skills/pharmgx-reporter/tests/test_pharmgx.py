@@ -105,6 +105,29 @@ def test_vkorc1_genotype():
     assert p["VKORC1"]["diplotype"] == "TT"
 
 
+@pytest.mark.parametrize("gt,effect,phenotype", [
+    ("TT", "not carried", "Normal Function"),
+    ("CT", "no_function", "Decreased Function"),
+    ("TC", "no_function", "Decreased Function"),
+    ("CC", "no_function", "Poor Function"),
+])
+def test_slco1b1_clinical_allele_effect(gt, effect, phenotype):
+    """CPIC allele 779286 (clinicalfunctionalstatus), statin guideline Table 1, PMID 35152405."""
+    gene = "SLCO1B1"
+    assert GENE_DEFS[gene]["variants"]["rs4149056"]["effect"] == "no_function"
+    _, _, pgx, _ = parse_file(str(DEMO))
+    pgx["rs4149056"]["genotype"] = gt
+    diplotype = call_diplotype(gene, pgx)
+    profiles = _profiles()
+    profiles[gene] = {"diplotype": diplotype, "phenotype": call_phenotype(gene, diplotype)}
+    assert profiles[gene]["phenotype"] == phenotype
+
+    args = (str(DEMO), "23andme", len(pgx), pgx, profiles, lookup_drugs(profiles))
+    assert f"| rs4149056 | SLCO1B1 | *5 | {gt} | {effect} |" in generate_report(*args)
+    row = f"<td>rs4149056</td><td>SLCO1B1</td><td>*5</td><td>{gt}</td><td>{effect}</td>"
+    assert row in generate_html_report(*args)
+
+
 def test_slco1b1_genotype():
     """Demo patient: rs4149056 TT → TT diplotype (ref, normal function)."""
     p = _profiles()
