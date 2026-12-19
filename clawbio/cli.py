@@ -406,6 +406,20 @@ SKILLS = {
         },
         "accepts_genotypes": False,
     },
+    "scrna-doublets": {
+        "script": SKILLS_DIR / "scrna-doublets" / "scrna_doublets.py",
+        "demo_args": ["--demo"],
+        "description": "scRNA Doublets (per-sample Scrublet doublet detection on raw-count h5ad, exports doublet-free filtered.h5ad)",
+        "allowed_extra_flags": {
+            "--batch-key",
+            "--layer",
+            "--min-genes",
+            "--min-cells",
+            "--expected-doublet-rate",
+            "--random-state",
+        },
+        "accepts_genotypes": False,
+    },
     "scrna-embedding": {
         "script": SKILLS_DIR / "scrna-embedding" / "scrna_embedding.py",
         "demo_args": ["--demo"],
