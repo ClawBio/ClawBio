@@ -39,6 +39,7 @@ from pharmgx_reporter import (
     generate_report,
     generate_html_report,
     enrich_with_clinpgx,
+    extract_phenotype_recs,
     _evidence_cell_html,
     _evidence_level_html,
     _normalise_chrom,
@@ -251,6 +252,106 @@ def test_tpmt_normal_or_indeterminate():
 
 
 # ── Drug Recommendations ──────────────────────────────────────────────────────
+
+THIOPURINES = ("Azathioprine", "Mercaptopurine", "Thioguanine")
+
+
+@pytest.mark.parametrize("tpmt,nudt15,expected", [
+    ("Normal", "Normal", ("standard",) * 3),
+    ("Normal", "Intermediate", ("caution",) * 3),
+    ("Intermediate", "Intermediate", ("caution",) * 3),
+    ("Normal", "Poor", ("avoid", "caution", "caution")),
+    ("Intermediate", "Poor", ("avoid", "caution", "caution")),
+    ("Poor", "Poor", ("avoid", "caution", "caution")),
+    ("Normal", None, ("indeterminate",) * 3),
+    ("Normal", "Indeterminate", ("indeterminate",) * 3),
+    ("Poor", None, ("avoid", "caution", "caution")),
+    ("Intermediate", "Indeterminate", ("caution",) * 3),
+    (None, None, ("indeterminate",) * 3),
+])
+def test_thiopurine_lookups(tpmt, nudt15, expected):
+    """CPIC 2025 Tables 2–4, PMID 41618934. Normal/poor records 8737871, 8738886, 8739328."""
+    for pair in [(tpmt, nudt15), (nudt15, tpmt)]:
+        profiles = {}
+        for gene, label in zip(("TPMT", "NUDT15"), pair):
+            if label:
+                phenotype = "Indeterminate (incomplete coverage)" if label == "Indeterminate" else f"{label} Metabolizer"
+                profiles[gene] = {"phenotype": phenotype, "diplotype": "?"}
+        results = lookup_drugs(profiles)
+        for drug, status in zip(THIOPURINES, expected):
+            single = lookup_single_drug(drug, profiles)
+            assert single["classification"] == status
+            row, = [d for d in results[status] if d["drug"] == drug]
+            assert row["gene"] == single["gene"] == "TPMT+NUDT15"
+            assert row.get("note") == single.get("note")
+            assert all(g in single["phenotype"] and g in single["diplotype"] for g in ("TPMT", "NUDT15"))
+            if "Poor" in pair:
+                assert "severe" in row["note"]
+                card = format_dosage_card(single, "50 mg")
+                assert "contraindicates" not in card and "DO NOT USE" not in card
+                if drug == "Azathioprine":
+                    assert "CONSIDER AN ALTERNATIVE" in card
+            if status == "standard":
+                assert "expected to be effective" not in format_dosage_card(single)
+                assert "starting dose" in row["note"]
+            if pair == ("Intermediate", "Intermediate"):
+                assert "both" in row["note"]
+            if None in pair or "Indeterminate" in pair:
+                assert "unavailable" in row["note"]
+
+
+def test_thiopurine_report_with_poor_nudt15():
+    """CPIC 2025 Tables 2–4. Normal TPMT and NUDT15 *3/*3, independent of the *4 correction."""
+    fmt, count, snps, _ = parse_file(str(DEMO))
+    for rsid, gt in {"rs1800460": "CC", "rs1800462": "CC", "rs1142345": "TT",
+                     "rs116855232": "TT", "rs147390019": "GG"}.items():
+        snps[rsid] = {**PGX_SNPS[rsid], "genotype": gt}
+    profiles = _profiles()
+    for gene in ("TPMT", "NUDT15"):
+        diplotype = call_diplotype(gene, snps)
+        profiles[gene] = {"diplotype": diplotype, "phenotype": call_phenotype(gene, diplotype)}
+    assert profiles["TPMT"]["phenotype"] == "Normal Metabolizer"
+    assert profiles["NUDT15"]["phenotype"] == "Poor Metabolizer"
+    drugs = lookup_drugs(profiles)
+    args = (str(DEMO), fmt, count, snps, profiles, drugs)
+    md, html = generate_report(*args), generate_html_report(*args)
+    for drug, phrases in zip(THIOPURINES, [
+        ("nonmalignant", "alternative"),
+        ("For malignancy", "reduction", "frequency", "nonmalignant", "alternative"),
+        ("For malignancy", "reduction", "frequency"),
+    ]):
+        note = lookup_single_drug(drug, profiles)["note"]
+        assert all(phrase in note for phrase in phrases)
+        assert note in md and note in html
+        assert "badge" in html[:html.index(note)].rsplit("<td>", 1)[-1]
+        assert ("alternative" in note) == (drug != "Thioguanine")
+
+
+def test_thiopurine_enrichment_uses_both_gene_symbols(monkeypatch, tmp_path):
+    """ClinPGx accepts one gene per query. Never infer a joint recommendation from one gene."""
+    queried = []
+    class Client:
+        def __init__(self, **kwargs):
+            pass
+
+        def get_gene(self, gene):
+            queried.append(gene)
+            return []
+
+        def get_clinical_annotations(self, gene_symbol):
+            return []
+
+    from types import SimpleNamespace
+    monkeypatch.setitem(sys.modules, "clinpgx", SimpleNamespace(ClinPGxClient=Client))
+    drugs = {"standard": [{"drug": "Azathioprine", "gene": "TPMT+NUDT15"}]}
+    enrich_with_clinpgx(drugs, tmp_path)
+    assert queried == ["NUDT15", "TPMT"]
+    enrichment = {"azathioprine": {"_guidelines": [{"source": "CPIC"}]}}
+    monkeypatch.setattr("clawbio.common.rec_shortener.extract_all_source_recs",
+                        lambda **kwargs: pytest.fail("Single-gene lookup for thiopurines"))
+    extract_phenotype_recs(enrichment, drugs, _profiles())
+    assert "source_recs" not in enrichment["azathioprine"]
+
 
 def test_drug_lookup_returns_all_categories():
     p = _profiles()
@@ -632,10 +733,8 @@ def test_all_genes_have_phenotype_mappings():
 def test_all_guideline_drugs_reference_valid_genes():
     """Every drug in GUIDELINES must reference a gene in GENE_DEFS."""
     for drug, info in GUIDELINES.items():
-        if info.get("special") == "warfarin":
-            continue
-        gene = info["gene"]
-        assert gene in GENE_DEFS, f"{drug} references unknown gene {gene}"
+        for gene in info.get("genes") or [info["gene"]]:
+            assert gene in GENE_DEFS, f"{drug} references unknown gene {gene}"
 
 
 # ── CPIC Compliance (clawbio_bench v0.1.4 findings) ─────────────────────────
@@ -1346,7 +1445,7 @@ def test_script_demo_looks_up_no_host(tmp_path, monkeypatch):
     """A demo must run offline. HOME is empty so a warm ClinPGx cache cannot hide a call."""
     import socket
 
-    import pharmgx_reporter
+    from pharmgx_reporter import main
 
     looked_up = []
 
@@ -1357,7 +1456,7 @@ def test_script_demo_looks_up_no_host(tmp_path, monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", refuse)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(sys, "argv", ["pharmgx_reporter.py", "--demo", "--output", str(tmp_path / "out")])
-    pharmgx_reporter.main()
+    main()
     assert looked_up == []
     assert (tmp_path / "out" / "report.md").exists()
 
@@ -1547,7 +1646,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | Phenytoin | Dilantin | Antiepileptic | CYP2C9 | CAUTION |
 | Piroxicam | Feldene | NSAID | CYP2C9 | CAUTION |
 | Atazanavir | Reyataz | Antiretroviral | UGT1A1 | INDETERMINATE - INSUFFICIENT DATA |
-| Azathioprine | Imuran | Immunosuppressant | TPMT | INDETERMINATE - INSUFFICIENT DATA |
+| Azathioprine | Imuran | Immunosuppressant | TPMT+NUDT15 | INDETERMINATE - INSUFFICIENT DATA — Phenotype unavailable for TPMT, NUDT15. Risk assessment is incomplete. |
 | Capecitabine | Xeloda | Antineoplastic | DPYD | INDETERMINATE - INSUFFICIENT DATA |
 | Citalopram | Celexa | SSRI Antidepressant | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
 | Clopidogrel | Plavix | Antiplatelet Agent | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
@@ -1557,11 +1656,11 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | Fluorouracil | 5-FU | Antineoplastic | DPYD | INDETERMINATE - INSUFFICIENT DATA |
 | Irinotecan | Camptosar | Antineoplastic | UGT1A1 | INDETERMINATE - INSUFFICIENT DATA |
 | Lansoprazole | Prevacid | Proton Pump Inhibitor | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
-| Mercaptopurine | Purinethol | Immunosuppressant | TPMT | INDETERMINATE - INSUFFICIENT DATA |
+| Mercaptopurine | Purinethol | Immunosuppressant | TPMT+NUDT15 | INDETERMINATE - INSUFFICIENT DATA — Phenotype unavailable for TPMT, NUDT15. Risk assessment is incomplete. |
 | Omeprazole | Prilosec | Proton Pump Inhibitor | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
 | Pantoprazole | Protonix | Proton Pump Inhibitor | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
 | Sertraline | Zoloft | SSRI Antidepressant | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
-| Thioguanine | Tabloid | Immunosuppressant | TPMT | INDETERMINATE - INSUFFICIENT DATA |
+| Thioguanine | Tabloid | Immunosuppressant | TPMT+NUDT15 | INDETERMINATE - INSUFFICIENT DATA — Phenotype unavailable for TPMT, NUDT15. Risk assessment is incomplete. |
 | Voriconazole | Vfend | Antifungal | CYP2C19 | INDETERMINATE - INSUFFICIENT DATA |
 | Amitriptyline | Elavil | Tricyclic Antidepressant | CYP2D6 | STANDARD |
 | Aripiprazole | Abilify | Antipsychotic | CYP2D6 | STANDARD |
@@ -2101,22 +2200,25 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
           "drug": "Azathioprine",
           "brand": "Imuran",
           "class": "Immunosuppressant",
-          "gene": "TPMT",
-          "classification": "indeterminate"
+          "gene": "TPMT+NUDT15",
+          "classification": "indeterminate",
+          "note": "Phenotype unavailable for TPMT, NUDT15. Risk assessment is incomplete."
         },
         {
           "drug": "Mercaptopurine",
           "brand": "Purinethol",
           "class": "Immunosuppressant",
-          "gene": "TPMT",
-          "classification": "indeterminate"
+          "gene": "TPMT+NUDT15",
+          "classification": "indeterminate",
+          "note": "Phenotype unavailable for TPMT, NUDT15. Risk assessment is incomplete."
         },
         {
           "drug": "Thioguanine",
           "brand": "Tabloid",
           "class": "Immunosuppressant",
-          "gene": "TPMT",
-          "classification": "indeterminate"
+          "gene": "TPMT+NUDT15",
+          "classification": "indeterminate",
+          "note": "Phenotype unavailable for TPMT, NUDT15. Risk assessment is incomplete."
         },
         {
           "drug": "Irinotecan",

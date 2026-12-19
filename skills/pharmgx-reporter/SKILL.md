@@ -93,7 +93,7 @@ deliberately, so the shipped demo exercises the GRCh37 path.
 1. **Parse**: Read raw genetic data, auto-detect format (23andMe vs AncestryDNA)
 2. **Extract**: Pull 31 PGx SNPs across 12 genes from the genotype file
 3. **Call**: Determine star alleles and metaboliser phenotypes per gene
-4. **Lookup**: Match each gene's phenotype to CPIC drug recommendations (AVOID / CAUTION / STANDARD / INSUFFICIENT)
+4. **Lookup**: Match phenotypes to CPIC drug recommendations. For [thiopurines](https://files.cpicpgx.org/data/guideline/publication/thiopurines/2026/41618934.pdf), use both TPMT and NUDT15. Report standard dosing only if both are normal.
 5. **Report**: Generate `report.md` with gene profile table, drug summary, and clinical alerts
 
 ## CLI Reference
