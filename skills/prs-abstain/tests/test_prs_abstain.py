@@ -2373,7 +2373,7 @@ Applied in order. The first failing check decides the verdict.
 ## Reproducibility
 
 ```bash
-python /home/user/clawbio/clawbio/skills/prs-abstain/prs_abstain.py --demo --output <OUTPUT_DIR>
+python skills/prs-abstain/prs_abstain.py --demo --output <OUTPUT_DIR>
 ```
 
 ---

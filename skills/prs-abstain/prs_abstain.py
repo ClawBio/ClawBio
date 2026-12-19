@@ -2352,7 +2352,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 w.writerow([r["decision"]["sample_id"], s["pgs_id"], s["trait"],
                             s["raw_score"], s["percentile"], s["note"]])
 
-    cmd = "python " + " ".join([str(Path(__file__).resolve()), *(argv or sys.argv[1:])])
+    # The report shows the script relative to the repo root, so its reproducibility
+    # line does not change with where the repo is checked out. commands.sh below
+    # still records the exact cwd and absolute path.
+    cmd = "python " + " ".join([str(Path(__file__).resolve().relative_to(SKILL_DIR.parents[1])),
+                                *(argv or sys.argv[1:])])
     write_commands_sh(outdir,
         "set -euo pipefail\n# Recorded from cwd: relative arguments resolve from here.\n"
         f"cd {shlex.quote(str(Path.cwd()))}\n"
