@@ -34,6 +34,8 @@ metadata:
     - kind: pip
       package: nd2>=0.11.1
     - kind: pip
+      package: zarr>=3
+    - kind: pip
       package: Pillow
     - kind: pip
       package: scikit-image
@@ -65,7 +67,7 @@ Manual cell counting and segmentation are slow, inconsistent, and hard to reprod
 
 ## Core Capabilities
 
-1. **Segment**: Run `cpsam` on TIFF, CZI, ND2, PNG, or JPG fluorescence images
+1. **Segment**: Run `cpsam` on TIFF, CZI, ND2, OME-Zarr, PNG, or JPG fluorescence images
 2. **Measure**: Extract area, equivalent diameter, centroid, and eccentricity per cell
 3. **Report**: Produce `report.md`, `{stem}_measurements.csv`, and histogram figures
 4. **Execution control**: GPU auto by default, with explicit `--use_gpu` / `--use_cpu` override flags
@@ -80,6 +82,7 @@ Manual cell counting and segmentation are slow, inconsistent, and hard to reprod
 | >3-channel TIFF | `.tif`, `.tiff` | First 3 channels used; remainder truncated with warning |
 | Zeiss microscopy | `.czi` | Reads CZI via `czifile` and uses CZI axis metadata (`CziFile.axes`) to map C/Z/Y/X deterministically |
 | Nikon microscopy | `.nd2` | Reads ND2 via `nd2` and uses ND2 named dimensions (`ND2File.sizes`) for deterministic C/Z/Y/X mapping |
+| OME-Zarr | directory (`.zarr`, `.ome.zarr`) | Reads one resolution level via `zarr` and maps C/Z/Y/X from the multiscales `axes` (OME-Zarr 0.1–0.5). `--level N` picks the level; by default the first level up to 4096 × 4096 pixels. A singleton T axis is dropped; T > 1 is an error. OME-Zarr 0.6 is not supported |
 | PNG / JPEG | `.png`, `.jpg`, `.jpeg` | Greyscale or RGB |
 
 **Channel handling:** cpsam is channel-order invariant for 2D inputs — cytoplasm and nuclear channels can be in any order. For 2D segmentation, if you have more than 3 channels, the first 3 are used and the rest are truncated with a warning. For 3D segmentation (`--do_3D`) with `--z_projection none`, 4D stacks are preserved as `Z×C×Y×X` (no channel truncation at load time).
@@ -119,6 +122,10 @@ python skills/cell-detection/cell_detection.py \
 # Force CPU mode
 python skills/cell-detection/cell_detection.py \
   --input <image.tif> --use_cpu --output <report_dir>
+
+# OME-Zarr: segment resolution level 2 of the pyramid
+python skills/cell-detection/cell_detection.py \
+  --input <image.ome.zarr> --level 2 --output <report_dir>
 ```
 
 ## Demo
@@ -131,7 +138,7 @@ Expected output: report.md with ~67 cells detected from a synthetic 512×512 blo
 
 ## Algorithm / Methodology
 
-1. Load image with `tifffile` (TIFF), `czifile` (CZI), `nd2` (ND2), or `PIL` (PNG/JPG); use CZI/ND2 metadata axes to assign C/Z/Y/X
+1. Load image with `tifffile` (TIFF), `czifile` (CZI), `nd2` (ND2), `zarr` (OME-Zarr, one resolution level), or `PIL` (PNG/JPG); use CZI/ND2/OME-Zarr metadata axes to assign C/Z/Y/X
 2. Channel preparation:
    - 2D mode: if >3 channels, truncate to first 3 with a warning
    - 3D mode with `--z_projection none`: preserve 4D volume as `Z×C×Y×X`
@@ -157,6 +164,7 @@ Expected output: report.md with ~67 cells detected from a synthetic 512×512 blo
 
 ## Notes
 
+- OME-Zarr input is segmented at one resolution level, read whole into memory: pixel units in the measurements are pixels of that level. Tiled segmentation of a full-resolution slide is not supported.
 - Measurements are reported in pixel units (px, px²). Physical calibration metadata (um/pixel) is not currently propagated into per-cell metrics.
 - For volumetric segmentation outputs, outlines PNG is replaced with a note file (`{stem}_cp_outlines_unavailable.txt`) because Cellpose does not emit 3D outlines PNGs.
 
@@ -190,6 +198,7 @@ output_dir/
 - `tifffile` — TIFF I/O
 - `czifile>=2019.7.2.2` — Zeiss CZI I/O (manually verified with 2019.7.2.2)
 - `nd2>=0.11.1` — Nikon ND2 I/O (manually verified with 0.11.1)
+- `zarr>=3` — OME-Zarr I/O (already installed with ClawBio through `anndata`)
 - `Pillow` — PNG/JPG loading
 - `numpy` — array ops
 - `matplotlib` — figures
@@ -204,7 +213,7 @@ output_dir/
 ## Integration with Bio Orchestrator
 
 **Trigger conditions**:
-- Input is a TIFF/PNG/JPG microscopy image
+- Input is a TIFF/PNG/JPG microscopy image or an OME-Zarr directory
 - User mentions "cellpose", "segment", "cell counting", "microscopy"
 
 **Chaining partners**:
