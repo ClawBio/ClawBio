@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from clawbio.common import demo_runner
+from clawbio.common.tests import replay
 
 import csv
+import hashlib
 import importlib.util
+import os
 import json
 import shutil
 import subprocess
@@ -586,6 +589,13 @@ def test_import_report_distinguishes_enrichment_from_analysis_status(
     assert "**Analysis**: DRAGEN Germline Demo" in report
     assert f"**Analysis status**: {analysis_status}" in report
     assert "sample-level enrichment is unavailable" in report
+    repro = output_dir / "reproducibility"
+    assert all("test-key" not in path.read_text() for path in repro.iterdir())
+    monkeypatch.delenv("ILLUMINA_ICA_API_KEY")
+    run = subprocess.run(["bash", str(repro / "commands.sh")], cwd=PROJECT_ROOT,
+                         capture_output=True, text=True)
+    assert run.returncode != 0
+    assert "Set ILLUMINA_ICA_API_KEY" in run.stderr
     for call in session.calls:
         assert call["headers"] == {"X-API-Key": "test-key"}
 
@@ -679,9 +689,92 @@ def test_clawbio_run_illumina_forwards_ica_flags_offline(tmp_path):
     assert metadata["run"]["name"] == "DRAGEN Germline Demo"
     assert metadata["samples"] == []
     commands = (output_dir / "reproducibility" / "commands.sh").read_text()
-    assert "\nILLUMINA_ICA_API_KEY= python clawbio.py run illumina --demo" in commands
-    assert f"--ica-project-id {ICA_PROJECT_ID}" in commands
-    assert f"--ica-run-id {ICA_ANALYSIS_ID}" in commands
+    assert "unset ILLUMINA_ICA_API_KEY" in commands
+    assert ICA_PROJECT_ID in commands
+    assert ICA_ANALYSIS_ID in commands
+
+
+@pytest.mark.parametrize("name", ["metrics", "metrics.csv"])
+def test_linked_qc_override_uses_target_format(tmp_path, name):
+    alias = tmp_path / name
+    alias.symlink_to(DEMO_BUNDLE / "qc_metrics.json")
+    bundle = discover_bundle_artifacts(DEMO_BUNDLE, qc_override=alias)
+    assert parse_qc_metrics(bundle.qc_path) == parse_qc_metrics(alias.resolve())
+
+
+@pytest.mark.parametrize("mode", ["demo", "mock", "overrides", "no-key", "copied-mock", "linked-qc"])
+def test_moved_bundle_replays(tmp_path, monkeypatch, mode):
+    original = tmp_path / "first output"
+    moved = tmp_path / "moved output"
+    args = ["--demo"]
+    names = ("demo.vcf", "SampleSheet.csv", "qc_metrics.json")
+    inputs = [DEMO_BUNDLE / name for name in names]
+    if mode in ("overrides", "no-key", "copied-mock", "linked-qc"):
+        bundle = tmp_path / "study $one's bundle"
+        shutil.copytree(DEMO_BUNDLE, bundle)
+        args = ["--input", bundle.name]
+        if mode == "overrides":
+            inputs = []
+            for flag, name in zip(("--vcf", "--sample-sheet", "--qc"), names):
+                source = DEMO_BUNDLE / name
+                path = tmp_path / f"selected $one's {source.name}"
+                path.write_bytes(source.read_bytes().replace(b"\n", b"\r\n"))
+                assert path.read_bytes() != source.read_bytes()
+                inputs.append(path)
+                args.extend([flag, path.name])
+        if mode == "linked-qc":
+            qc = bundle / "qc_metrics.json"
+            qc.symlink_to(qc.rename(bundle / "data"))
+    if mode in ("mock", "no-key", "copied-mock"):
+        args.extend(["--metadata-provider", "ica", "--ica-project-id", ICA_PROJECT_ID,
+                     "--ica-run-id", ICA_ANALYSIS_ID])
+    if mode == "copied-mock":
+        illumina_bridge.import_bundle(
+            bundle_dir=bundle, output_dir=original, metadata_provider_name="ica",
+            ica_project_id=ICA_PROJECT_ID, ica_run_id=ICA_ANALYSIS_ID, allow_mock_metadata=True,
+        )
+    else:
+        run = subprocess.run([sys.executable, str(SKILL_DIR / "illumina_bridge.py"),
+                              *args, "--output", original.name], cwd=tmp_path,
+                             capture_output=True, text=True)
+        assert run.returncode == 0, run.stderr
+    original.rename(moved)
+    commands = (moved / "reproducibility/commands.sh").read_text()
+    if mode in ("mock", "no-key", "copied-mock"):
+        # An exported key must never turn an offline replay into an ICA lookup.
+        monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:1")
+        monkeypatch.setenv("NO_PROXY", "")
+        monkeypatch.setenv("ILLUMINA_ICA_API_KEY", "offline-sentinel")
+
+    # Verify raw SHA-256 first, then ignore the report's generation minute.
+    verify = replay._verified_outputs
+
+    def verify_report(output):
+        files = verify(output)
+        files["report.md"] = demo_runner.mask((output / "report.md").read_text(), output)
+        return files
+
+    monkeypatch.setattr(replay, "_verified_outputs", verify_report)
+    replay.assert_replay(moved)
+    assert not original.exists()
+    assert str(PROJECT_ROOT) not in commands
+    assert str(original) not in commands
+    report = (moved / "report.md").read_text()
+    if mode in ("mock", "copied-mock"):
+        inputs.append(DEMO_BUNDLE / "mock_ica_metadata.json")
+    for path in inputs:
+        assert f"`{path.name}`: `{hashlib.sha256(path.read_bytes()).hexdigest()}`" in report
+    if mode == "overrides":
+        data = json.loads((moved / "result.json").read_text())["data"]
+        for key in ("vcf", "sample_sheet", "qc_metrics"):
+            assert data["artifacts"][key].startswith("selected $one's ")
+    if mode == "demo":
+        rerun = subprocess.run(["bash", str(moved / "reproducibility/commands.sh")],
+                               cwd=tmp_path, capture_output=True, text=True,
+                               env=dict(os.environ, CLAWBIO_ROOT=str(PROJECT_ROOT), PYTHON=sys.executable))
+        assert rerun.returncode != 0
+        assert "already contains files" in rerun.stderr
+        assert (moved / "report.md").read_text() == report
 
 
 def test_orchestrator_routes_illumina_keywords():

@@ -103,9 +103,18 @@ output_dir/
     plddt.png                              # per-residue pLDDT confidence plot
     pae.png                                # PAE inter-residue error heatmap
   reproducibility/
-    commands.sh                            # exact struct_predictor.py command used
-    environment.txt                        # backend package version snapshot
+    commands.sh                            # portable replay command
+    environment.yml                        # selected backend and Python dependencies
+    checksums.sha256                       # generated files, including backend outputs
 ```
+
+Run `sha256sum -c reproducibility/checksums.sha256` from the original output
+directory. To replay, copy only `reproducibility/commands.sh` into the same layout
+under a fresh directory, set `CLAWBIO_ROOT` to your checkout and run the copy with
+Bash. Keep external input files at their recorded locations. These paths may
+appear in the bundle. The recipe pins the backend when its package version is
+visible to Python. Model weights and compatible hardware still need to be
+available. Checksums verify the saved files. New predictions can differ.
 
 ## YAML Complex Format
 

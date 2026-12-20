@@ -2,7 +2,7 @@
 
 Hits the real EBI GWAS Catalog harmonised tabix-on-FTP for a small
 SORT1 cis-window slice (GCST90269602, cholesterol-VLDL at the Musunuru 2010
-1p13.3 LDL/CHD locus). Gated by @pytest.mark.live and RUN_LIVE_TESTS=1
+1p13.3 LDL/CHD locus). Gated by @pytest.mark.network and RUN_LIVE_TESTS=1
 so the offline suite stays network-free.
 
 Run locally with:
@@ -25,7 +25,7 @@ from gwas_catalog_region_fetch import (  # noqa: E402
 )
 
 
-pytestmark = pytest.mark.live
+pytestmark = pytest.mark.network
 
 
 @pytest.mark.skipif(

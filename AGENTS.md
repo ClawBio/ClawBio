@@ -299,7 +299,7 @@ copy it from that code's current output.
 1. **Create the directories**: `mkdir -p skills/<your-skill-name>/tests skills/<your-skill-name>/examples`. Pick a name that is neither an existing folder nor any `cli_alias` in `skills/catalog.json`.
 2. **Copy the template**: `cp templates/SKILL-TEMPLATE.md skills/<your-skill-name>/SKILL.md`
 3. **Fill in every required section of SKILL.md** (do not delete template sections):
-   - YAML frontmatter: name (must match folder), version, author, description, inputs, outputs, `trigger_keywords` (minimum 3)
+   - YAML frontmatter: name (must match folder), version, author (GitHub handle, e.g. `"@octocat"`), description, inputs, outputs, `trigger_keywords` (minimum 3)
    - `## Trigger`: "Fire when" list + "Do NOT fire when" list. Make triggers loud and explicit.
    - `## Scope`: Confirm one skill, one task. If it does two jobs, split it.
    - `## Workflow`: Numbered steps only, no prose paragraphs. Set freedom level per step (prescriptive for fragile ops, flexible for creative ops).
@@ -324,7 +324,7 @@ copy it from that code's current output.
 |-------|------------|
 | YAML: `name` | Present, matches folder name |
 | YAML: `version` | Semver format |
-| YAML: `author` | Present |
+| YAML: `author` | GitHub handle(s), `@handle` |
 | YAML: `description` | One line, specific |
 | YAML: `inputs` | Present with format and required flag |
 | YAML: `outputs` | Present with format |

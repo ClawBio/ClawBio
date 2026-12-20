@@ -20,6 +20,7 @@ metadata:
     - --vcf
     - --qc
     - --sample-sheet
+    - --allow-mock-metadata
     - --metadata-provider
     - --ica-project-id
     - --ica-run-id
@@ -210,12 +211,30 @@ output_directory/
     └── checksums.sha256
 ```
 
+## Replay
+
+Copy only `reproducibility/commands.sh` into the same layout under a fresh
+output directory. Set `CLAWBIO_ROOT` to your checkout and run the copy with
+Bash using the environment in `reproducibility/environment.yml`. The script
+records the selected VCF, SampleSheet and QC files. Keep external inputs at
+their recorded paths and treat the script as private.
+
+For a copied synthetic demo, `--allow-mock-metadata` permits the bundled mock
+when the key is absent. Keyless ICA imports stay offline on replay, even if
+a key is now set. For credentialed ICA lookups, supply the key and the same
+trusted API endpoint through the environment. Live metadata can change.
+
+From the output directory, run `sha256sum -c reproducibility/checksums.sha256`
+to verify the generated files. The report records the three input hashes
+and the mock metadata hash when used.
+
 ## Dependencies
 
 **Required**:
-- `requests` — optional ICA metadata lookup
+- `PyYAML` — skill metadata
 
 **Optional**:
+- `requests` — ICA metadata lookup
 - `ILLUMINA_ICA_API_KEY` — enables metadata-only ICA enrichment
 - `ILLUMINA_ICA_BASE_URL` — override the ICA API root with a trusted `https://*.illumina.com` endpoint if needed
 

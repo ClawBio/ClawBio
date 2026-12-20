@@ -2,7 +2,7 @@
 
 Invokes plink 1.9 against the public 1000 Genomes Phase 3 GRCh38
 distribution (tabix-fetched on demand from EBI 1000G FTP) for a tiny
-SORT1-window LD computation. Gated by @pytest.mark.live + RUN_LIVE_TESTS=1,
+SORT1-window LD computation. Gated by @pytest.mark.network + RUN_LIVE_TESTS=1,
 and additionally skipped when plink isn't on PATH (the binary is GPL-3 and
 not packaged via pip; reviewers install via brew / apt / conda).
 
@@ -30,7 +30,7 @@ from ondemand_client import (  # noqa: E402
 )
 
 
-pytestmark = pytest.mark.live
+pytestmark = pytest.mark.network
 
 
 def _plink_bin() -> str | None:

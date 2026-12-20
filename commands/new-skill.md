@@ -138,7 +138,7 @@ Run the 18-point SKILL.md conformance checklist against the new skill. Check eac
 |-------|------------|
 | YAML: `name` | Present, matches folder name |
 | YAML: `version` | Semver format |
-| YAML: `author` | Present |
+| YAML: `author` | GitHub handle(s), `@handle` |
 | YAML: `description` | One line, specific |
 | YAML: `inputs` | Present with format and required flag |
 | YAML: `outputs` | Present with format |

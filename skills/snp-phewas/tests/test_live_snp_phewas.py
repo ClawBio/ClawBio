@@ -11,7 +11,6 @@ import os
 import pytest
 
 pytestmark = [
-    pytest.mark.live,
     pytest.mark.network,
     pytest.mark.skipif(os.environ.get("RUN_LIVE_TESTS") != "1", reason="set RUN_LIVE_TESTS=1"),
 ]

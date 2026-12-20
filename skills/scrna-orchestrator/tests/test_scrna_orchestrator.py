@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import importlib.util
+import hashlib
 import json
 import os
 import shlex
@@ -21,6 +22,11 @@ SCRIPT_PATH = SKILL_DIR / "scrna_orchestrator.py"
 ORCHESTRATOR_PATH = SKILL_DIR.parent / "bio-orchestrator" / "orchestrator.py"
 REPO_ROOT = SKILL_DIR.parent.parent
 CLAWBIO_PATH = REPO_ROOT / "clawbio.py"
+
+
+def _recorded_command(output_dir: Path) -> str:
+    script = (output_dir / "reproducibility/commands.sh").read_text()
+    return " ".join(script.replace("\\\n", " ").split())
 
 
 def _run_cmd(
@@ -365,6 +371,11 @@ def test_demo_pbmc3k_failure_falls_back_to_synthetic(monkeypatch: pytest.MonkeyP
     assert adata.n_obs > 0
     stderr_text = capsys.readouterr().err
     assert "falling back to synthetic demo data" in stderr_text.lower()
+    with pytest.raises(RuntimeError, match="original PBMC3k"):
+        module.load_demo_adata(random_state=0, demo_source_policy="pbmc3k_raw")
+    replay, source = module.load_demo_adata(random_state=0, demo_source_policy="synthetic_fallback")
+    assert source == "synthetic_fallback"
+    np.testing.assert_array_equal(replay.X, adata.X)
 
 
 def test_markers_csv_tsv_schema_match(tmp_path: Path):
@@ -562,13 +573,13 @@ def test_10x_mtx_directory_input_runs_end_to_end(tmp_path: Path):
     assert "barcodes.tsv" in report_text
     assert "features.tsv" in report_text
 
-    checksums = (output_dir / "reproducibility" / "checksums.sha256").read_text()
-    assert "matrix.mtx" in checksums
-    assert "barcodes.tsv" in checksums
-    assert "features.tsv" in checksums
+    manifest = (output_dir / "reproducibility/checksums.sha256").read_text()
+    for source in matrix_dir.iterdir():
+        assert hashlib.sha256(source.read_bytes()).hexdigest() in report_text
+        assert source.name not in manifest
 
-    commands_sh = (output_dir / "reproducibility" / "commands.sh").read_text()
-    assert f"--input {shlex.quote(str(matrix_dir))}" in commands_sh
+    commands_sh = _recorded_command(output_dir)
+    assert f"--input {shlex.quote(str(matrix_dir.resolve()))}" in commands_sh
 
 
 def test_load_data_accepts_direct_prefixed_gz_mtx_file(tmp_path: Path):
@@ -662,14 +673,35 @@ def test_processed_input_rejected_early_with_actionable_message(tmp_path: Path):
     assert "pbmc3k_processed" in result.stderr
 
 
-def test_commands_sh_quotes_demo_output_path(tmp_path: Path):
+@pytest.mark.slow
+def test_demo_replay(tmp_path: Path):
     _require_scanpy()
-    output_dir = tmp_path / "demo output (quoted)"
-    result = _run_cmd(["--demo", "--output", str(output_dir)])
+    output = tmp_path / "demo output"
+    result = _run_cmd(["--demo", "--output", str(output), "--random-state", "7"],
+                      {"CLAWBIO_SCRNA_DEMO_SOURCE": "synthetic"})
     assert result.returncode == 0, result.stderr
-
-    commands_sh = (output_dir / "reproducibility" / "commands.sh").read_text()
-    assert f"--output {shlex.quote(str(output_dir))}" in commands_sh
+    plot = output / "figures/qc_violin.png"
+    expected_plot = plot.read_bytes()
+    plot.unlink()
+    expected = json.loads((output / "result.json").read_text())
+    (output / "report.md").unlink()
+    (output / "result.json").unlink()
+    env = dict(os.environ, CLAWBIO_ROOT=str(SKILL_DIR.parents[1]), PYTHON=sys.executable)
+    env["CLAWBIO_SCRNA_DEMO_SOURCE"] = "pbmc3k_raw"
+    replay = subprocess.run(["bash", str(output / "reproducibility/commands.sh")],
+                            cwd=tmp_path, env=env, capture_output=True, text=True, timeout=180)
+    assert replay.returncode == 0, replay.stderr
+    observed = json.loads((output / "result.json").read_text())
+    for result in (expected, observed):
+        result.pop("completed_at", None)
+    assert observed == expected
+    assert plot.read_bytes() == expected_plot
+    assert (output / "report.md").stat().st_size > 0
+    manifest = output / "reproducibility/checksums.sha256"
+    assert set(manifest.read_text().splitlines()) == {
+        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(output).as_posix()}"
+        for path in output.rglob("*") if path.is_file() and path != manifest
+    }
 
 
 def test_commands_sh_contains_contrast_flags_when_enabled(tmp_path: Path):
@@ -690,7 +722,7 @@ def test_commands_sh_contains_contrast_flags_when_enabled(tmp_path: Path):
     )
     assert result.returncode == 0, result.stderr
 
-    commands_sh = (output_dir / "reproducibility" / "commands.sh").read_text()
+    commands_sh = _recorded_command(output_dir)
     assert "--contrast-groupby demo_truth" in commands_sh
     assert "--contrast-scope dataset" in commands_sh
     assert "--contrast-top-genes 9" in commands_sh
@@ -718,7 +750,7 @@ def test_demo_doublet_detection_outputs_summary_metadata(tmp_path: Path):
     assert payload["data"]["doublet"]["table"] == "doublet_summary.csv"
     report_text = (output_dir / "report.md").read_text()
     assert "Doublet Detection" in report_text
-    commands_sh = (output_dir / "reproducibility" / "commands.sh").read_text()
+    commands_sh = _recorded_command(output_dir)
     assert "--doublet-method scrublet" in commands_sh
 
 
@@ -1044,7 +1076,7 @@ def test_celltypist_annotation_pipeline_writes_cluster_summary(
     assert payload["summary"]["n_clusters_annotated"] == len(ann)
     report_text = (output_dir / "report.md").read_text().lower()
     assert "putative" in report_text
-    commands_sh = (output_dir / "reproducibility" / "commands.sh").read_text()
+    commands_sh = _recorded_command(output_dir)
     assert "--annotate celltypist" in commands_sh
     assert "--annotation-model Immune_All_Low" in commands_sh
 
@@ -1214,7 +1246,8 @@ def test_matrix_mtx_gz_input_runs(tmp_path: Path):
     )
     assert result.returncode == 0, result.stderr
     checksums = (output_dir / "reproducibility" / "checksums.sha256").read_text()
-    assert "barcodes.tsv.gz" in checksums
+    assert "barcodes.tsv.gz" in (output_dir / "report.md").read_text()
+    assert "barcodes.tsv.gz" not in checksums
 
 
 def test_invalid_contrast_scope_is_rejected(tmp_path: Path):
@@ -1250,3 +1283,14 @@ def test_scrna_rejects_removed_de_flags(tmp_path: Path):
     )
     assert result.returncode != 0
     assert "unrecognized arguments: --de-groupby" in result.stderr
+
+
+def test_replay_resolves_local_annotation_model(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    module = _load_scrna_module()
+    args = _make_args(tmp_path, annotate="celltypist", annotation_model="models/my model.pkl")
+    command = module.build_repro_command(
+        tmp_path, None, True, args, resolved_use_rep="", contrast_request=None,
+    )
+    value = command.args[command.args.index("--annotation-model") + 1]
+    assert shlex.split(value) == [str((tmp_path / "models/my model.pkl").resolve())]

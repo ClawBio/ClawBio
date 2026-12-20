@@ -8,7 +8,7 @@ license: MIT
 compatibility: "Needs network access to api.example.org, *.example.net"
 metadata:
   version: "0.1.0"
-  author: Your Name
+  author: "@your-github-handle"  # quoted: YAML cannot start a bare value with @; separate several with ", "
   domain: genomics
   tags:
     - tag1
