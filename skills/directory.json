@@ -1947,6 +1947,29 @@
       ]
     },
     {
+      "name": "perturb-audit",
+      "slug": "perturb-audit",
+      "license": "MIT",
+      "description": "Compare perturbation-response datasets to assess reproducibility, shared response patterns, and perturbation-specific agreement.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "perturbation response audit",
+        "perturb-audit",
+        "compare perturbation responses",
+        "response signature reproducibility",
+        "perturbation-specific agreement",
+        "shared response patterns",
+        "signed response cancellation"
+      ],
+      "tags": [
+        "perturbation",
+        "reproducibility",
+        "response-signatures",
+        "concordance",
+        "transcriptomics"
+      ]
+    },
+    {
       "name": "pharmgx-reporter",
       "slug": "pharmgx-reporter",
       "license": "MIT",
