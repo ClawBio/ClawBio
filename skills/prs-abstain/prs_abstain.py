@@ -1561,7 +1561,7 @@ def _write_clinician_report(outdir: Path, cal: Calibration, results: list[dict[s
     L: list[str] = []
     a = L.append
     a("# Polygenic score review — summary for clinicians\n")
-    a(f"*Generated {datetime.now(timezone.utc).strftime('%d %B %Y, %H:%M UTC')} "
+    a(f"*Generated {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} "
       f"by prs-abstain v{__version__}*\n")
 
     a("## What this document is\n")
