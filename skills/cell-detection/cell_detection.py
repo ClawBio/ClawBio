@@ -153,20 +153,20 @@ def _finalize_loaded_array(arr: np.ndarray, axes: str, path: str, z_projection: 
 # downsampled level instead of the full-resolution image.
 OME_ZARR_MAX_PIXELS = 4096 * 4096
 
-# Axis letters for OME-Zarr axes whose name is not a single letter.
+# Axis letters for the OME-Zarr axis types that have one; other axes use their name.
 _OME_AXIS_TYPES = {"channel": "C", "time": "T"}
 
 
 def _ome_axis_letter(axis: dict | str) -> str:
     if isinstance(axis, str):  # OME-Zarr 0.3 lists axis names only
         return axis.upper()
-    name = str(axis.get("name", ""))
-    if len(name) == 1:
-        return name.upper()
     letter = _OME_AXIS_TYPES.get(str(axis.get("type", "")))
-    if letter is None:
+    if letter is not None:
+        return letter
+    name = str(axis.get("name", ""))
+    if len(name) != 1:
         raise ValueError(f"Unsupported OME-Zarr axis {axis}")
-    return letter
+    return name.upper()
 
 
 def _load_ome_zarr(path: Path, level: int | None) -> tuple[np.ndarray, str]:
@@ -176,7 +176,11 @@ def _load_ome_zarr(path: Path, level: int | None) -> tuple[np.ndarray, str]:
     group = zarr.open_group(str(path), mode="r")
     attrs = group.attrs.asdict()
     # OME-Zarr 0.5 nests the metadata under "ome"; 0.4 and earlier do not
-    multiscales = attrs.get("ome", attrs).get("multiscales")
+    ome = attrs.get("ome", attrs)
+    # OME-Zarr 0.6 replaces "axes" with coordinate systems
+    if str(ome.get("version", "")).startswith("0.6"):
+        raise ValueError(f"OME-Zarr version 0.6 is not supported: {path} (supported: 0.1 to 0.5)")
+    multiscales = ome.get("multiscales")
     if not multiscales:
         raise ValueError(f"{path} is a Zarr group without OME-Zarr multiscales metadata")
     multiscale = multiscales[0]
@@ -737,7 +741,6 @@ def main() -> None:
         output_dir,
         env_name="clawbio-cell-detection",
         pip_deps=["cellpose>=4.0", "tifffile", "czifile>=2019.7.2.2", "nd2>=0.11.1", "zarr>=3", "Pillow", "numpy", "matplotlib", "scikit-image", "scipy"],
-        python_version="3.10",
     )
     write_portable_commands_sh(
         output_dir,

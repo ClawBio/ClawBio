@@ -82,7 +82,7 @@ Manual cell counting and segmentation are slow, inconsistent, and hard to reprod
 | >3-channel TIFF | `.tif`, `.tiff` | First 3 channels used; remainder truncated with warning |
 | Zeiss microscopy | `.czi` | Reads CZI via `czifile` and uses CZI axis metadata (`CziFile.axes`) to map C/Z/Y/X deterministically |
 | Nikon microscopy | `.nd2` | Reads ND2 via `nd2` and uses ND2 named dimensions (`ND2File.sizes`) for deterministic C/Z/Y/X mapping |
-| OME-Zarr | directory (`.zarr`, `.ome.zarr`) | Reads one resolution level via `zarr` and maps C/Z/Y/X from the multiscales `axes` (OME-Zarr 0.1–0.5). `--level N` picks the level; by default the first level up to 4096 × 4096 pixels. A singleton T axis is dropped; T > 1 is an error |
+| OME-Zarr | directory (`.zarr`, `.ome.zarr`) | Reads one resolution level via `zarr` and maps C/Z/Y/X from the multiscales `axes` (OME-Zarr 0.1–0.5). `--level N` picks the level; by default the first level up to 4096 × 4096 pixels. A singleton T axis is dropped; T > 1 is an error. OME-Zarr 0.6 is not supported |
 | PNG / JPEG | `.png`, `.jpg`, `.jpeg` | Greyscale or RGB |
 
 **Channel handling:** cpsam is channel-order invariant for 2D inputs — cytoplasm and nuclear channels can be in any order. For 2D segmentation, if you have more than 3 channels, the first 3 are used and the rest are truncated with a warning. For 3D segmentation (`--do_3D`) with `--z_projection none`, 4D stacks are preserved as `Z×C×Y×X` (no channel truncation at load time).

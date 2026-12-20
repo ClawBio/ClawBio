@@ -875,6 +875,26 @@ class TestLoadOmeZarr:
         with pytest.raises(ValueError, match="non-singleton axis 'T'"):
             cell_detection.load_image(str(path))
 
+    @pytest.mark.parametrize("name", ["s", "t", "time"])
+    def test_time_axis_type_wins_over_name(self, tmp_path, name):
+        """A time axis is T whatever its name; "s" used to be read as a channel axis."""
+        data = np.zeros((3, 16, 16), dtype=np.uint8)
+        axes = [{"name": name, "type": "time"}, {"name": "y", "type": "space"}, {"name": "x", "type": "space"}]
+        path = _write_ome_zarr(tmp_path / "img.zarr", [data], axes)
+        with pytest.raises(ValueError, match="non-singleton axis 'T'"):
+            cell_detection.load_image(str(path))
+
+    def test_v06_raises(self, tmp_path):
+        import zarr
+
+        path = _write_ome_zarr(tmp_path / "img.zarr", [self._czyx()], _CZYX_AXES, version="0.5")
+        group = zarr.open_group(str(path), mode="r+")
+        multiscale = dict(group.attrs["ome"]["multiscales"][0])
+        multiscale["coordinateSystems"] = [{"name": "physical", "axes": multiscale.pop("axes")}]
+        group.attrs["ome"] = {"version": "0.6", "multiscales": [multiscale]}
+        with pytest.raises(ValueError, match="version 0.6 is not supported"):
+            cell_detection.load_image(str(path))
+
     def test_idr0062a_6001240_metadata(self, tmp_path):
         """Axes and datasets from a real OME-Zarr image.
 
