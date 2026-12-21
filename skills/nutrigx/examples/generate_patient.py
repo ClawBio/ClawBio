@@ -46,8 +46,8 @@ from pathlib import Path
 RISK_ALLELE_FREQS = {
     "rs1801133":  0.32,   # MTHFR C677T  — very common
     "rs1801131":  0.20,   # MTHFR A1298C
-    "rs1805087":  0.17,   # MTR A2756G
-    "rs2228570":  0.42,   # VDR FokI
+    "rs1805087":  0.79,   # MTR A2756G
+    "rs2228570":  0.34,   # VDR FokI
     "rs731236":   0.38,   # VDR TaqI
     "rs4588":     0.28,   # GC Thr436Lys
     "rs174546":   0.47,   # FADS1
@@ -68,7 +68,7 @@ RISK_ALLELE_FREQS = {
     "rs1229984":  0.05,   # ADH1B (mainly East Asian: ~0.70; European: ~0.05)
     "rs671":      0.00,   # ALDH2 (essentially absent in Europeans; ~0.30 East Asian)
     "rs4988235":  0.35,   # MCM6 lactase non-persistence (G on GRCh38 plus)
-    "rs4880":     0.47,   # SOD2
+    "rs4880":     0.53,   # SOD2
     "rs1050450":  0.28,   # GPX1
     "rs1800566":  0.22,   # NQO1
     "rs4680":     0.49,   # COMT Val158Met
@@ -110,8 +110,8 @@ POSITIONS = {
 REF_ALLELES = {
     "rs1801133":  "C",
     "rs1801131":  "A",
-    "rs1805087":  "A",
-    "rs2228570":  "T",
+    "rs1805087":  "G",
+    "rs2228570":  "C",
     "rs731236":   "T",
     "rs4588":     "C",
     "rs174546":   "T",
@@ -132,7 +132,7 @@ REF_ALLELES = {
     "rs1229984":  "G",
     "rs671":      "G",
     "rs4988235":  "A",
-    "rs4880":     "T",
+    "rs4880":     "C",
     "rs1050450":  "C",
     "rs1800566":  "C",
     "rs4680":     "G",
@@ -141,8 +141,8 @@ REF_ALLELES = {
 RISK_ALLELES = {
     "rs1801133":  "T",
     "rs1801131":  "C",
-    "rs1805087":  "G",
-    "rs2228570":  "C",
+    "rs1805087":  "A",
+    "rs2228570":  "T",
     "rs731236":   "C",
     "rs4588":     "A",
     "rs174546":   "C",
@@ -163,7 +163,7 @@ RISK_ALLELES = {
     "rs1229984":  "A",
     "rs671":      "A",
     "rs4988235":  "G",
-    "rs4880":     "C",
+    "rs4880":     "T",
     "rs1050450":  "T",
     "rs1800566":  "T",
     "rs4680":     "A",
