@@ -898,7 +898,7 @@ Full citations available in `skills/nutrigx/SKILL.md`.
         "status": "found",
         "genotype": "AG",
         "normalised": "AG",
-        "risk_allele": "G",
+        "risk_allele": "A",
         "risk_count": 1,
         "nutrient_domain": "folate"
       },
@@ -908,7 +908,7 @@ Full citations available in `skills/nutrigx/SKILL.md`.
         "status": "found",
         "genotype": "TC",
         "normalised": "TC",
-        "risk_allele": "C",
+        "risk_allele": "T",
         "risk_count": 1,
         "nutrient_domain": "vitamin_d"
       },
@@ -1118,7 +1118,7 @@ Full citations available in `skills/nutrigx/SKILL.md`.
         "status": "found",
         "genotype": "CT",
         "normalised": "CT",
-        "risk_allele": "C",
+        "risk_allele": "T",
         "risk_count": 1,
         "nutrient_domain": "antioxidant"
       },
