@@ -467,9 +467,9 @@ def test_demo_output_matches_snapshot(tmp_path):
 **Genes (post-filter)**: 10
 **Formula**: `~ batch + condition`
 **Contrast**: `condition,treated,control`
-**Backend used**: `simple`
-**LFC shrinkage**: `not applied`
-**LFC shrinkage note**: LFC shrinkage is only available with the PyDESeq2 backend.
+**Backend used**: `pydeseq2`
+**LFC shrinkage**: `applied`
+**LFC shrinkage coefficient**: `condition[T.treated]`
 
 
 ## Pre-DE QC + PCA
@@ -487,16 +487,16 @@ def test_demo_output_matches_snapshot(tmp_path):
 
 | Gene | log2FoldChange | padj |
 |---|---:|---:|
-| GeneA | 2.415 | 5.101e-06 |
-| GeneB | -2.788 | 2.151e-04 |
-| GeneJ | 1.649 | 2.152e-03 |
-| GeneF | -0.282 | 2.635e-03 |
-| GeneE | 1.539 | 1.209e-02 |
-| GeneH | -0.202 | 4.420e-02 |
-| GeneC | -0.183 | 4.420e-02 |
-| GeneD | -0.118 | 2.201e-01 |
-| GeneI | -0.135 | 2.763e-01 |
-| GeneG | -0.197 | 3.813e-01 |
+| GeneA | 3.289 | 3.325e-82 |
+| GeneB | -2.485 | 4.272e-78 |
+| GeneE | 2.561 | 1.083e-17 |
+| GeneJ | 2.286 | 1.464e-15 |
+| GeneF | -0.059 | 9.931e-02 |
+| GeneH | -0.050 | 3.827e-01 |
+| GeneC | 1.474 | 6.823e-01 |
+| GeneI | 1.506 | 9.502e-01 |
+| GeneG | 0.144 | 9.635e-01 |
+| GeneD | -0.077 | 9.635e-01 |
 
 ## Reproducibility
 
@@ -520,10 +520,10 @@ ClawBio is a research and educational tool. It is not a medical device and does 
     "genes_post": 10,
     "formula": "~ batch + condition",
     "contrast": "condition,treated,control",
-    "backend_used": "simple",
-    "lfc_shrinkage_applied": false,
-    "lfc_shrinkage_coeff": "",
-    "lfc_shrinkage_note": "LFC shrinkage is only available with the PyDESeq2 backend."
+    "backend_used": "pydeseq2",
+    "lfc_shrinkage_applied": true,
+    "lfc_shrinkage_coeff": "condition[T.treated]",
+    "lfc_shrinkage_note": ""
   },
   "data": {
     "input": {
@@ -545,16 +545,16 @@ ClawBio is a research and educational tool. It is not a medical device and does 
 }\
 """, 'tables/de_results.csv': """\
 gene,baseMean,log2FoldChange,pvalue,padj
-GeneA,139695.98663557266,2.4146544891790267,5.100507255865342e-07,5.100507255865342e-06
-GeneB,125503.33026962275,-2.788045120600435,4.301060178882621e-05,0.00021505300894413107
-GeneJ,36428.46546907787,1.6490839000999493,0.0006455705291151767,0.002151901763717256
-GeneF,170232.62684411855,-0.2815630033479195,0.0010541418484983328,0.002635354621245832
-GeneE,51404.43172651716,1.539498532586098,0.006045462039635299,0.012090924079270598
-GeneH,248896.3625483507,-0.20235041629606343,0.029272340204306097,0.04420204133144096
-GeneC,74699.61165822548,-0.18305739526044817,0.030941428932008675,0.04420204133144096
-GeneD,110131.50463142105,-0.11759103762010881,0.17611215897817087,0.2201401987227136
-GeneI,32860.395862958154,-0.13453986959527242,0.24863926013898976,0.27626584459887754
-GeneG,10147.284354135647,-0.19709946304516102,0.38134464329739404,0.38134464329739404
+GeneA,175.84632896109838,3.2889803112832863,3.324517530698583e-83,3.3245175306985827e-82
+GeneB,149.18047963728762,-2.4853732420567622,8.544779381993664e-79,4.272389690996832e-78
+GeneE,64.22432507654709,2.5605416513141406,3.2496210706794848e-18,1.0832070235598283e-17
+GeneJ,45.583775144018205,2.285513771299208,5.85492432955691e-16,1.4637310823892274e-15
+GeneF,207.8070479170103,-0.05915426949253006,0.04965629052096064,0.09931258104192128
+GeneH,304.2165162529291,-0.04988878279474743,0.22961451879170336,0.38269086465283897
+GeneC,91.30282401322425,1.4735829801204388,0.4776321856527491,0.6823316937896416
+GeneI,40.184524826143075,1.505666786859214,0.7601268065460441,0.9501585081825552
+GeneG,12.371832957793771,0.14426950408889636,0.9635398438339976,0.9635398438339976
+GeneD,134.69010362057352,-0.07677751085897407,0.9116392036824552,0.9635398438339976
 """, 'tables/normalized_counts.csv': """\
 gene,ctrl_1,ctrl_2,ctrl_3,trt_1,trt_2,trt_3
 GeneA,10.655877654978454,10.726239847627056,10.701129274439213,12.374304665045791,12.33314030101363,12.396934664587882
