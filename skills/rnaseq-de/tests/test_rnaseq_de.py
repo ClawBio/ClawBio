@@ -450,3 +450,129 @@ def test_demo_bundle_checksums_verify_from_output_dir(tmp_path):
         "figures/volcano.png",
     ):
         assert expected in labels, f"{expected} missing from checksums"
+
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    from inline_snapshot import snapshot
+
+    from clawbio.common import demo_runner
+
+    assert demo_runner.demo_outputs("rnaseq-de", tmp_path, float_digits=6) == snapshot({'report.md': """\
+# ClawBio RNA-seq Differential Expression Report
+
+**Date**: <TIMESTAMP> UTC
+**Samples**: 6
+**Genes (pre-filter)**: 10
+**Genes (post-filter)**: 10
+**Formula**: `~ batch + condition`
+**Contrast**: `condition,treated,control`
+**Backend used**: `pydeseq2`
+**LFC shrinkage**: `applied`
+**LFC shrinkage coefficient**: `condition[T.treated]`
+
+
+## Pre-DE QC + PCA
+
+- QC summary: `tables/qc_summary.csv`
+- PCA figure: `figures/pca.png`
+
+## Differential Expression
+
+- Full results: `tables/de_results.csv`
+- Volcano plot: `figures/volcano.png`
+- MA plot: `figures/ma_plot.png`
+
+### Top Genes (by adjusted p-value)
+
+| Gene | log2FoldChange | padj |
+|---|---:|---:|
+| GeneA | 3.289 | 3.325e-82 |
+| GeneB | -2.485 | 4.272e-78 |
+| GeneE | 2.561 | 1.083e-17 |
+| GeneJ | 2.286 | 1.464e-15 |
+| GeneF | -0.059 | 9.931e-02 |
+| GeneH | -0.050 | 3.827e-01 |
+| GeneC | 1.474 | 6.823e-01 |
+| GeneI | 1.506 | 9.502e-01 |
+| GeneG | 0.144 | 9.635e-01 |
+| GeneD | -0.077 | 9.635e-01 |
+
+## Reproducibility
+
+- Commands: `reproducibility/commands.sh`
+- Environment: `reproducibility/environment.yml`
+- Checksums: `reproducibility/checksums.sha256`
+
+## Disclaimer
+
+ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.
+""", 'result.json': """\
+{
+  "skill": "rnaseq",
+  "version": "0.1.0",
+  "completed_at": "<TIMESTAMP>",
+  "input_checksum": "",
+  "datasets": [],
+  "summary": {
+    "samples": 6,
+    "genes_pre": 10,
+    "genes_post": 10,
+    "formula": "~ batch + condition",
+    "contrast": "condition,treated,control",
+    "backend_used": "pydeseq2",
+    "lfc_shrinkage_applied": true,
+    "lfc_shrinkage_coeff": "condition[T.treated]",
+    "lfc_shrinkage_note": ""
+  },
+  "data": {
+    "input": {
+      "counts": "demo_counts.csv",
+      "metadata": "demo_metadata.csv"
+    },
+    "tables": [
+      "qc_summary.csv",
+      "normalized_counts.csv",
+      "de_results.csv"
+    ],
+    "figures": [
+      "pca.png",
+      "volcano.png",
+      "ma_plot.png"
+    ],
+    "disclaimer": "ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."
+  }
+}\
+""", 'tables/de_results.csv': """\
+gene,baseMean,log2FoldChange,pvalue,padj
+GeneA,175.846,3.28898,3.32452e-83,3.32452e-82
+GeneB,149.18,-2.48537,8.54478e-79,4.27239e-78
+GeneE,64.2243,2.56054,3.24962e-18,1.08321e-17
+GeneJ,45.5838,2.28551,5.85492e-16,1.46373e-15
+GeneF,207.807,-0.0591543,0.0496563,0.0993126
+GeneH,304.217,-0.0498888,0.229615,0.382691
+GeneC,91.3028,1.47358,0.477632,0.682332
+GeneI,40.1845,1.50567,0.760127,0.950159
+GeneG,12.3718,0.14427,0.96354,0.96354
+GeneD,134.69,-0.0767775,0.911639,0.96354
+""", 'tables/normalized_counts.csv': """\
+gene,ctrl_1,ctrl_2,ctrl_3,trt_1,trt_2,trt_3
+GeneA,10.6559,10.7262,10.7011,12.3743,12.3331,12.3969
+GeneB,12.3061,12.2556,12.3304,10.3754,10.2838,10.4353
+GeneC,11.2845,11.2293,11.3324,11.1595,11.1235,11.1825
+GeneD,11.6522,11.7166,11.5766,11.565,11.5514,11.5844
+GeneE,10.1859,9.9939,10.3445,11.1916,11.2513,11.2826
+GeneF,12.1318,12.1686,12.1121,11.926,11.974,11.9269
+GeneG,9.49278,9.25998,9.09178,9.27688,9.04417,9.11363
+GeneH,12.4884,12.5116,12.4761,12.358,12.3987,12.2985
+GeneI,10.4736,10.3304,10.5268,10.3513,10.3098,10.3898
+GeneJ,9.67509,9.86607,9.78487,10.9552,10.9228,10.8771
+""", 'tables/qc_summary.csv': """\
+sample_id,library_size,detected_genes
+ctrl_1,1131,10
+ctrl_2,1142,10
+ctrl_3,1126,10
+trt_1,1310,10
+trt_2,1299,10
+trt_3,1322,10
+"""})
