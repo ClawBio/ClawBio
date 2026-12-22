@@ -21,6 +21,11 @@ metadata:
     os:
     - darwin
     - linux
+    install:
+    - kind: uv
+      package: numpy>=1.24
+    - kind: uv
+      package: matplotlib>=3.7
     trigger_keywords:
     - genome comparison
     - IBS
