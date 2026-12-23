@@ -1,0 +1,47 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "version": "0.2",
+  "language": "en,en-GB,es",
+  "dictionaries": [
+    "clawbio-words",
+    "softwareTerms",
+    "companies",
+    "misc",
+    "bash",
+    "python",
+    "r",
+    "typescript",
+    "html",
+    "css",
+    "data-science",
+    "medicalterms",
+    "fullstack",
+    "npm",
+    "node",
+    "git",
+    "docker",
+    "k8s",
+    "aws",
+    "google",
+    "public-licenses"
+  ],
+  "dictionaryDefinitions": [
+    {
+      "name": "clawbio-words",
+      "path": "./checks/cspell-words.txt",
+      "addWords": true
+    }
+  ],
+  "ignorePaths": [
+    "node_modules/**",
+    ".vitepress/dist/**",
+    ".vitepress/cache/**",
+    ".output/**",
+    "public/**",
+    "talks/**",
+    "archive/**"
+  ],
+  "ignoreRegExpList": ["/`[^`]*`/g", "/https?:\\/\\/\\S+/g", "/\\b[0-9a-f]{7,40}\\b/g", "/\\b(rs|chr)\\d+\\w*/gi"],
+  "minWordLength": 4,
+  "import": ["@cspell/dict-es-es/cspell-ext.json", "@cspell/dict-medicalterms/cspell-ext.json"]
+}

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/v3.59.1/schema.json",
+  // Not part of the site's code: build output, generated pages and data, and decks and
+  // assets copied as published.
+  "ignorePatterns": [".output/**", ".vitepress/dist/**", ".vitepress/cache/**", ".vitepress/generated/**", "public/**"],
+  // Run by path rather than imported: VitePress' config, node scripts and checks, the
+  // tests, and the linters', formatter's and test runner's config files.
+  "entry": [
+    ".vitepress/config.ts",
+    ".vitepress/scripts/*.{mts,mjs}",
+    "checks/*.mts",
+    // The one site build (npm run build).
+    "scripts/build.mts",
+    // VitePress data loaders: VitePress runs their default export at build time.
+    ".vitepress/data/*.data.ts",
+    // The root pages' numbers, imported from Markdown (home/index.md, community/index.md).
+    ".vitepress/data/home-facts.ts",
+    // Turns a benchmark run into bench_runs/leaderboard.json (bench-leaderboard.yml).
+    "scripts/leaderboard.mts",
+    // Browser and output audits (npm run test:a11y, test:sweep, ...); checks/lib.ts is shared by them.
+    "checks/{a11y,sweep,devtools,size,http,guard,serve}.ts",
+    "checks/visual.config.ts",
+    "checks/visual/*.spec.ts",
+    // Accessibility linters and end-to-end checks (npm run test:html, test:links, test:a11y-visual, test:e2e).
+    "checks/{html-validate,links,a11y-visual}.ts",
+    "checks/e2e.config.ts",
+    "checks/e2e/*.spec.ts",
+    "tests/**/*.test.ts",
+    "*.config.{ts,mts}",
+  ],
+  // Peer dependency that stylelint-config-recommended-vue loads to parse <style> in .vue files.
+  "ignoreDependencies": [
+    "postcss-html",
+    // Loaded by file path: checks/a11y-visual.ts injects its ace.js into the page.
+    "accessibility-checker-engine",
+    // cspell dictionaries, named in cspell.config.json's "import" list.
+    "@cspell/dict-es-es",
+    "@cspell/dict-medicalterms",
+    // A stylelint plugin, named by string in stylelint.config.mts.
+    "@double-great/stylelint-a11y",
+  ],
+  "health": {
+    // Limits are fallow's own (cyclomatic 20, cognitive 15, CRAP 30). Two templates are over: splitting
+    // them would take more components than checks/components.mts allows. They may not grow.
+    "thresholdOverrides": [
+      {
+        "files": [".vitepress/theme/components/DataList.vue"],
+        "functions": ["<template>"],
+        "maxCyclomatic": 32,
+        "maxCognitive": 78,
+        "reason": "one list drawn as cards or as a table; every branch is one optional field of an item",
+      },
+      {
+        "files": [".vitepress/theme/components/PixelCards.vue"],
+        "functions": ["<template>"],
+        "maxCognitive": 29,
+        "reason": "four card layouts; every branch is one optional field of a card",
+      },
+    ],
+  },
+  "rules": {
+    // Exception: this is a static site. `vitepress build` bundles every package into
+    // .vitepress/dist, nothing installs production dependencies, so all packages are build
+    // tools and belong in devDependencies.
+    "dev-dependency-in-production": "off",
+    // On as errors although fallow only warns about them, or leaves them off, unless told otherwise.
+    "unused-dev-dependencies": "error",
+    "unused-optional-dependencies": "error",
+    "unused-namespace-members": "error",
+    "unused-store-members": "error",
+    "unprovided-injects": "error",
+    "unrendered-components": "error",
+    "unused-component-props": "error",
+    "unused-component-emits": "error",
+    "css-broken-reference": "error",
+    "unlisted-binaries": "error",
+    "duplicate-export-aliases": "error",
+    "type-only-dependencies": "error",
+    "test-only-dependencies": "error",
+    "re-export-cycle": "error",
+    "stale-suppressions": "error",
+    "unused-dependency-overrides": "error",
+    "policy-violation": "error",
+    "deprecated-exports-in-use": "error",
+    "unused-protected-class-members": "error",
+    "namespace-escapes": "error",
+    "absent-component-props": "error",
+    "prop-drilling": "error",
+    "thin-wrapper": "error",
+    "duplicate-prop-shape": "error",
+    // Off, each with its reason:
+    // - private-type-leaks wants every type a function mentions exported; unused-types then reports them.
+    // - test-only-exports reports small functions that are exported to be tested on their own.
+    // - css-selector-complexity (at its default, a warning): most of styles.css overrides VitePress'
+    //   own selectors, and an override has to be at least as specific as what it overrides.
+    // - css-duplicate-block (a warning): two components that share a few declarations, each scoped.
+    // - constant-parameters and low-signal-tests stay at their default: they point at places to look at.
+    // Design tokens: raw styling values and unused CSS fail the audit (tokens.css holds the values).
+    "css-token-drift": "error",
+    "css-dead-surface": "error",
+    // Every fallow-ignore comment carries a `-- reason`.
+    "require-suppression-reason": "error",
+  },
+}

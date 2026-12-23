@@ -1,0 +1,22 @@
+# ClawBio's own documents and notebooks: read on GitHub too, edited there.
+/*.md
+!/index.md
+/*.ipynb
+talks
+archive
+node_modules
+.vitepress/dist
+.vitepress/cache
+home/.vitepress/dist
+home/.vitepress/cache
+.vitepress/generated
+package-lock.json
+redirects-dist
+.output
+# Slide decks, data and images ported as-is from docs.clawbio.ai: served, not edited.
+public
+# Generated pages are listed in .gitignore, which Prettier also reads.
+coverage/
+# Browser-audit reports and screenshots (checks/*.ts).
+.cache
+# Written by `fallow health --save-baseline`.
