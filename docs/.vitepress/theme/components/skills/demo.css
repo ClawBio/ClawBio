@@ -1,0 +1,209 @@
+/* A skill's example run (SkillDemo.vue): the chat, the field under it and the player's controls. */
+.home {
+  margin: var(--cb-space-24) 0;
+}
+
+.demo {
+  overflow: hidden;
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  font-size: var(--cb-font-size-14);
+  line-height: var(--cb-leading-normal);
+  background: var(--cb-bg);
+}
+
+.top,
+.field,
+.controls {
+  display: flex;
+  gap: var(--cb-space-12);
+  align-items: center;
+  padding: var(--cb-space-9-6) var(--cb-space-16);
+  background: var(--cb-bg-2);
+}
+
+.top {
+  justify-content: space-between;
+  border-bottom: var(--cb-border-width) solid var(--cb-border);
+  font-size: var(--cb-font-size-13);
+  color: var(--cb-text-muted);
+}
+
+.command {
+  font-family: var(--cb-font-mono);
+  font-size: var(--cb-font-size-13);
+  color: var(--cb-accent);
+}
+
+/* the newest message stays at the bottom, as in any chat */
+.log {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cb-space-12);
+  justify-content: flex-end;
+  height: var(--cb-demo-height);
+  padding: var(--cb-space-16);
+}
+
+.user,
+.bot,
+.answer {
+  opacity: 0;
+  transform: translateY(var(--cb-space-16));
+}
+
+/* Only in, not out: a new round starts from an empty chat at once. */
+.on {
+  transition:
+    opacity var(--cb-duration-400),
+    transform var(--cb-duration-500) var(--cb-ease-standard);
+  opacity: 1;
+  transform: none;
+}
+
+.user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: var(--cb-space-9-6) var(--cb-space-12);
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  color: var(--cb-text);
+  background: var(--cb-bg-3);
+}
+
+.file {
+  display: block;
+  width: fit-content;
+  margin-top: var(--cb-space-8);
+  padding: var(--cb-space-2) var(--cb-space-8);
+  border: var(--cb-border-width) solid var(--cb-border);
+  font-family: var(--cb-font-mono);
+  font-size: var(--cb-font-size-12);
+  overflow-wrap: anywhere;
+  color: var(--cb-text-body);
+  background: var(--cb-bg);
+}
+
+.runs > p {
+  display: flex;
+  justify-content: space-between;
+}
+
+.vp-doc .bot p {
+  margin: 0;
+}
+
+.bot > * + * {
+  margin-top: var(--cb-space-8);
+}
+
+.bot .who,
+.count {
+  font-size: var(--cb-font-size-13);
+  color: var(--cb-text-muted);
+}
+
+.runs {
+  padding: var(--cb-space-8) var(--cb-space-12);
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  background: var(--cb-bg-2);
+}
+
+.finished ol {
+  display: none;
+}
+
+.vp-doc .runs ol {
+  display: grid;
+  gap: var(--cb-space-4);
+  margin: var(--cb-space-8) 0 0;
+  padding: 0;
+  font-family: var(--cb-font-mono);
+  font-size: var(--cb-font-size-13);
+  list-style: none;
+}
+
+.vp-doc .runs li {
+  margin: 0;
+}
+
+.runs li::before {
+  display: inline-block;
+  width: var(--cb-space-20);
+  color: var(--cb-accent);
+  content: '✓' / '';
+}
+
+.runs .going::before {
+  content: '…' / '';
+}
+
+.runs .waiting {
+  visibility: hidden;
+}
+
+svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: var(--cb-demo-visual);
+  padding: var(--cb-space-6);
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  background: var(--cb-bg-2);
+}
+
+.answer {
+  padding-inline-start: var(--cb-space-12);
+  border-inline-start: var(--cb-border-width-2) solid var(--cb-accent);
+  color: var(--cb-text);
+}
+
+.field {
+  overflow: hidden;
+  gap: 0;
+  min-height: var(--cb-space-48);
+  border-top: var(--cb-border-width) solid var(--cb-border);
+  white-space: pre;
+  color: var(--cb-text-muted);
+}
+
+.caret {
+  flex: none;
+  width: var(--cb-border-width-2);
+  height: var(--cb-space-16);
+  margin-inline-start: var(--cb-border-width);
+  background: var(--cb-accent);
+}
+
+.controls {
+  flex-wrap: wrap;
+  border-top: var(--cb-border-width) solid var(--cb-border);
+}
+
+.controls button {
+  min-height: var(--cb-space-32);
+  padding: 0 var(--cb-space-12);
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  font-size: var(--cb-font-size-13);
+  color: var(--cb-text);
+}
+
+.controls button:hover {
+  border-color: var(--cb-border-strong);
+}
+
+.controls input {
+  flex: 1;
+  min-width: var(--cb-space-64);
+  height: var(--cb-target-min);
+  accent-color: var(--cb-accent);
+}
+
+.note {
+  font-size: var(--cb-font-size-12);
+  color: var(--cb-text-muted);
+}

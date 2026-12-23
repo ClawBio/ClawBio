@@ -1,0 +1,166 @@
+/* SkillSkyline.vue */
+
+/* the picture and its key in one frame */
+figure {
+  margin: var(--cb-space-32) 0 var(--cb-space-48);
+  border: var(--cb-border-width) solid var(--cb-border);
+  background: var(--cb-bg);
+}
+
+@keyframes hop {
+  from {
+    translate: 0 calc(-1 * var(--cb-space-32));
+  }
+}
+
+.skyline {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--cb-space-16);
+  align-items: end;
+  padding: calc(var(--cb-space-64) + var(--cb-space-32)) var(--cb-space-24) 0;
+}
+
+.tower {
+  display: grid;
+  grid-template-rows: auto auto minmax(calc(3 * var(--cb-space-20)), auto);
+  align-self: end;
+  font-size: var(--cb-font-size-13);
+  line-height: var(--cb-leading-title);
+  color: var(--cb-text-body);
+}
+
+/* three squares to a floor, from the ground up */
+.squares {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: var(--cb-space-4);
+}
+
+i {
+  border: var(--cb-border-width-2) solid;
+  color: var(--theme, var(--cb-accent));
+  background: currentcolor;
+}
+
+figcaption i {
+  display: inline-block;
+  width: var(--cb-space-9-6);
+  height: var(--cb-space-9-6);
+  margin-inline-end: var(--cb-space-8);
+}
+
+.squares i {
+  width: calc((100% - 2 * var(--cb-space-4)) / 3);
+  aspect-ratio: 1;
+  transition: opacity var(--cb-duration-300) var(--cb-ease-standard);
+}
+
+.dim .squares i {
+  color: color-mix(in srgb, var(--theme) var(--cb-dim-hue), var(--cb-idle));
+  opacity: var(--cb-dim);
+}
+
+i.none {
+  background: none;
+}
+
+.rex-seat {
+  position: absolute;
+  bottom: 100%;
+  width: 100%;
+  color: var(--cb-accent);
+  animation: hop var(--cb-duration-300) var(--cb-ease-standard);
+}
+
+.tower b {
+  margin-top: var(--cb-space-12);
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-24);
+  font-weight: var(--cb-weight-title);
+  color: var(--cb-text);
+}
+
+figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cb-space-8) var(--cb-space-20);
+  padding: 0 var(--cb-space-24) var(--cb-space-24);
+  font-size: var(--cb-font-size-13);
+  color: var(--cb-text-muted);
+}
+
+/* the skill whose turn it is, its name in its tower's colour */
+.turn {
+  margin-inline-start: auto;
+}
+
+.turn b {
+  color: var(--theme);
+}
+
+.turn b::after {
+  content: ' · ';
+}
+
+/* On a phone the towers lie down: a row to a theme. */
+@media (width <= 768px) {
+  figcaption {
+    padding: var(--cb-space-16);
+  }
+
+  /* room for two lines, so nothing below moves */
+  .turn {
+    flex-basis: 100%;
+    min-height: var(--cb-space-48);
+  }
+
+  .skyline {
+    padding: var(--cb-space-20) var(--cb-space-16) 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cb-space-12);
+  }
+
+  .tower {
+    grid-template-rows: none;
+    grid-template-columns: 1fr auto;
+    gap: var(--cb-space-4) var(--cb-space-12);
+    align-items: baseline;
+  }
+
+  .squares {
+    flex-wrap: wrap;
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .squares i {
+    width: var(--cb-space-12);
+  }
+
+  .rex-seat {
+    display: none;
+  }
+
+  .tower b {
+    grid-column: 2;
+    margin: 0;
+    font-size: var(--cb-font-size-16);
+  }
+
+  .tower span {
+    grid-row: 1;
+    grid-column: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rex-seat {
+    animation: none;
+  }
+
+  .squares i {
+    transition: none;
+  }
+}

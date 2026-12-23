@@ -1,0 +1,55 @@
+/* The map of the year (TrailMap.vue): dots of land, roads and squares for the cities, and the rex. */
+.year {
+  display: block;
+  width: 100%;
+}
+
+.dot {
+  fill: var(--cb-accent-line);
+}
+
+.ground {
+  fill: var(--cb-bg);
+}
+
+.road {
+  fill: none;
+  stroke: var(--cb-accent);
+  stroke-width: 2;
+  stroke-dasharray: 3 7;
+}
+
+.city path {
+  fill: var(--cb-bg);
+  stroke: var(--cb-accent);
+  stroke-width: 3;
+}
+
+.city text {
+  font-size: var(--cb-font-size-19-2);
+  font-weight: var(--cb-weight-title);
+  fill: var(--cb-text);
+  stroke: var(--cb-bg);
+  stroke-width: 6;
+  paint-order: stroke;
+}
+
+.city.on :is(path, text) {
+  fill: var(--cb-accent);
+}
+
+.trek {
+  color: var(--cb-text);
+}
+
+.trek svg {
+  overflow: visible;
+}
+
+@media (width <= 680px) {
+  .city text {
+    translate: 0 var(--cb-space-8);
+    font-size: var(--cb-font-size-40);
+    stroke-width: 12;
+  }
+}

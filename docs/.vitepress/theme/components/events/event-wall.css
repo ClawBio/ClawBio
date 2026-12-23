@@ -1,0 +1,91 @@
+/* EventWall.vue's two special cards (the newest event, the calendar) and its smaller screens. */
+.event-wall .big {
+  grid-row: span 2;
+  grid-column: span 2;
+}
+
+.big .poster {
+  flex: 1;
+  min-height: var(--cb-reel-height);
+  aspect-ratio: auto;
+}
+
+.big .poster img {
+  position: absolute;
+  inset: 0;
+  opacity: 0.42;
+}
+
+.big .poster b {
+  font-size: var(--cb-font-size-poster);
+  line-height: var(--cb-leading-hero);
+  color: var(--cb-text);
+}
+
+.big .about {
+  flex: none;
+  padding: var(--cb-space-24);
+}
+
+.event-wall .big h3 {
+  font-size: var(--cb-font-size-24);
+}
+
+.event-wall .more {
+  border-color: var(--cb-accent);
+  background: var(--cb-accent);
+}
+
+.more a {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--cb-space-24);
+  justify-content: space-between;
+  padding: var(--cb-space-16);
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-24);
+  line-height: var(--cb-leading-tight);
+  text-decoration: none;
+  color: var(--cb-accent-soft);
+}
+
+.more svg {
+  align-self: flex-end;
+  width: 80%;
+  height: var(--cb-space-96);
+}
+
+@media (width <= 960px) {
+  .event-wall .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .event-wall .big {
+    grid-row: auto;
+  }
+}
+
+@media (width <= 680px) {
+  .event-wall .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .event-wall .big {
+    grid-column: auto;
+  }
+
+  .event-wall li:not(.big, .more) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+
+  li:not(.big) .poster {
+    aspect-ratio: auto;
+  }
+
+  li:not(.big) .poster b {
+    inset-inline-start: var(--cb-space-8);
+    font-size: var(--cb-font-size-18);
+  }
+}

@@ -1,0 +1,272 @@
+/* The Benchmarks page's first screen (BenchHero.vue). */
+.bench-hero,
+.skills {
+  display: grid;
+  padding-inline: max(var(--cb-gutter), calc((100% - var(--cb-measure-page)) / 2));
+}
+
+.bench-hero {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+  gap: var(--cb-space-64);
+  align-items: center;
+  min-height: var(--cb-event-hero);
+  padding-block: var(--cb-space-48);
+}
+
+.words :deep(h1) {
+  margin: var(--cb-space-16) 0 0;
+  font-size: var(--cb-font-size-fluid-32-5vw-51);
+  line-height: var(--cb-leading-hero);
+}
+
+.words :deep(p:last-child) {
+  max-width: var(--cb-measure-hero);
+  margin: var(--cb-space-24) 0 0;
+  font-size: var(--cb-font-size-17-6);
+}
+
+figure {
+  margin: 0;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+rect {
+  fill: var(--cb-accent);
+  stroke: var(--cb-accent);
+  stroke-width: 1.5;
+  transform-origin: center;
+  transform-box: fill-box;
+  transition: opacity var(--cb-duration-300);
+}
+
+rect.failed {
+  fill: var(--cb-danger-soft);
+  stroke: var(--cb-danger);
+}
+
+rect.untested {
+  fill: transparent;
+  stroke: var(--cb-border);
+}
+
+/* the headline is the picture's key: the failures' line in their colour, the fixes' in theirs */
+.words :deep(h1 em) {
+  color: var(--cb-text);
+}
+
+.words :deep(h1 em:nth-child(2)) {
+  color: var(--cb-danger);
+}
+
+.words :deep(h1 em:nth-child(3)) {
+  color: var(--cb-accent);
+}
+
+.faint {
+  opacity: 0.18;
+}
+
+figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cb-space-8) var(--cb-space-20);
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--cb-space-24);
+  font-size: var(--cb-font-size-13);
+  color: var(--cb-text-muted);
+}
+
+.run {
+  font-variant-numeric: tabular-nums;
+}
+
+.replay {
+  min-height: var(--cb-target-min);
+  text-decoration: underline;
+  text-underline-offset: var(--cb-underline-offset);
+  color: var(--cb-text);
+  cursor: pointer;
+}
+
+i {
+  display: inline-block;
+  width: var(--cb-space-9-6);
+  height: var(--cb-space-9-6);
+  margin-inline-end: var(--cb-space-8);
+  border: var(--cb-border-width-2) solid var(--cb-accent);
+  background: var(--cb-accent);
+}
+
+i.failed {
+  border-color: var(--cb-danger);
+  background: none;
+}
+
+.skills {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-block: var(--cb-space-12);
+  border-block: var(--cb-border-width) solid var(--cb-border);
+  background: var(--cb-bg-2);
+}
+
+/* the words line up with the page; the ground under the pointer reaches past them */
+.skills button {
+  display: flex;
+  flex-direction: column;
+  margin-inline: calc(-1 * var(--cb-space-12)) var(--cb-space-12);
+  padding: var(--cb-space-16) var(--cb-space-12);
+  font-size: var(--cb-font-size-13);
+  text-align: start;
+  color: var(--cb-text-muted);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.skills button:hover,
+.skills button[aria-pressed='true'] {
+  color: var(--cb-text);
+  background: var(--cb-accent-soft);
+}
+
+strong {
+  color: var(--cb-text);
+}
+
+.skills strong {
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-24);
+  font-weight: var(--cb-weight-title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--cb-tracking-heading);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cb-space-2);
+  margin-top: var(--cb-space-6);
+}
+
+.row i {
+  width: var(--cb-space-6);
+  height: var(--cb-space-6);
+  margin: 0;
+  border-width: var(--cb-border-width);
+}
+
+@media (width <= 960px) {
+  .bench-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cb-space-36);
+  }
+
+  .skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* the story: each step crosses the rex from its tail to its nose, in time with its line of the headline */
+.at-0 {
+  --at: 0;
+}
+
+.at-1 {
+  --at: 0.1;
+}
+
+.at-2 {
+  --at: 0.2;
+}
+
+.at-3 {
+  --at: 0.3;
+}
+
+.at-4 {
+  --at: 0.4;
+}
+
+.at-5 {
+  --at: 0.5;
+}
+
+.at-6 {
+  --at: 0.6;
+}
+
+.at-7 {
+  --at: 0.7;
+}
+
+.at-8 {
+  --at: 0.8;
+}
+
+.at-9 {
+  --at: 0.9;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .words :deep(h1 em) {
+    transition: color var(--cb-duration-300);
+  }
+
+  .test .words :deep(h1 em:not(:nth-child(1))),
+  .publish .words :deep(h1 em:not(:nth-child(2))),
+  .fix .words :deep(h1 em:not(:nth-child(3))) {
+    color: var(--cb-text-muted);
+  }
+
+  :is(.test, .publish, .fix) rect {
+    transition:
+      fill var(--cb-duration-280),
+      stroke var(--cb-duration-280);
+    transition-delay: calc(var(--at) * var(--cb-duration-1000));
+  }
+
+  .publish rect.failed {
+    animation: break var(--cb-duration-400) calc(var(--at) * var(--cb-duration-1000)) backwards;
+  }
+
+  .fix rect.mended {
+    animation: mend var(--cb-duration-500) var(--cb-ease-standard) calc(var(--at) * var(--cb-duration-1000)) backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .replay {
+    display: none;
+  }
+}
+
+@keyframes break {
+  25% {
+    fill: var(--cb-danger);
+    transform: translate(-15%, 0) scale(1.4);
+  }
+
+  50% {
+    fill: var(--cb-danger);
+    transform: translate(15%, 0) scale(1.4);
+  }
+}
+
+@keyframes mend {
+  0% {
+    transform: scale(1);
+  }
+
+  30% {
+    transform: scale(0.3);
+  }
+
+  60% {
+    transform: scale(1.12);
+  }
+}

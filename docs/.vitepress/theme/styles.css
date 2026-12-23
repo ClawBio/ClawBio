@@ -1,0 +1,1221 @@
+/*
+ * The ClawBio look on the VitePress default theme. Every value reads a token from tokens.css.
+ */
+
+/* fallow-ignore-file css-dead-surface -- the VP*, .vp-doc, .custom-block and footer classes are VitePress' own markup, outside this repo */
+
+/* the site's typefaces, served with it (SIL Open Font Licence): headings, text, italic text, code */
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/inter/wght-italic.css';
+@import '@fontsource-variable/geist-mono';
+@import './tokens.css';
+
+/* Cascade layers, lowest first: VitePress' preflight, the root pages' reset of it
+   (home/root-page.css) and the root pages' own stylesheets (home/styles/*.css). */
+/* stylelint-disable-next-line layer-name-pattern -- VitePress names its own layer */
+@layer __vitepress_base, cb-root-reset, cb-page;
+
+/* ---------- VitePress variables -> ClawBio tokens ---------- */
+:root,
+.dark {
+  --vp-font-family-base: var(--cb-font);
+  --vp-font-family-mono: var(--cb-font-mono);
+  --vp-c-bg: var(--cb-bg);
+  --vp-c-bg-alt: var(--cb-bg-alt);
+  --vp-c-bg-soft: var(--cb-bg-2);
+  --vp-c-bg-elv: var(--cb-bg-2);
+  --vp-c-divider: var(--cb-border);
+  --vp-c-border: var(--cb-border);
+  --vp-c-gutter: var(--cb-bg-3);
+  --vp-c-text-1: var(--cb-text);
+  --vp-c-text-2: var(--cb-text-body);
+  --vp-c-text-3: var(--cb-text-muted);
+  --vp-c-brand-1: var(--cb-accent);
+  --vp-c-brand-2: var(--cb-accent-hover);
+  --vp-c-brand-3: var(--cb-accent);
+  --vp-c-brand-soft: var(--cb-accent-soft);
+  --vp-c-default-soft: var(--cb-bg-3);
+  --vp-c-tip-1: var(--cb-accent);
+  --vp-c-tip-soft: var(--cb-accent-soft);
+  --vp-c-warning-1: var(--cb-warn);
+  --vp-c-warning-soft: var(--cb-warn-soft);
+  --vp-c-danger-1: var(--cb-danger);
+  --vp-c-danger-soft: var(--cb-danger-soft);
+  --vp-c-note-1: var(--cb-info);
+  --vp-c-indigo-1: var(--cb-info);
+  --vp-c-indigo-soft: var(--cb-info-soft);
+  --vp-nav-height: var(--cb-nav-height);
+  --vp-nav-bg-color: var(--cb-nav-bg);
+  --vp-nav-home-bg-color: var(--cb-nav-bg);
+  --vp-nav-logo-height: var(--cb-logo-height);
+  --vp-sidebar-bg-color: var(--cb-bg);
+  --vp-layout-max-width: var(--cb-page-max);
+  --vp-code-block-bg: var(--cb-bg-code);
+  --vp-code-bg: var(--cb-bg-2);
+  --vp-code-color: var(--cb-text);
+  --vp-code-copy-code-bg: var(--cb-bg-3);
+  --vp-button-brand-bg: var(--cb-action);
+  --vp-button-brand-text: var(--cb-on-action);
+  --vp-button-brand-hover-bg: var(--cb-action-hover);
+  --vp-button-brand-hover-text: var(--cb-on-action);
+  --vp-button-brand-active-bg: var(--cb-action-hover);
+  --vp-button-brand-active-text: var(--cb-on-action);
+  --vp-button-alt-bg: transparent;
+  --vp-button-alt-text: var(--cb-text);
+  --vp-button-alt-border: var(--cb-border);
+  --vp-button-alt-hover-bg: transparent;
+  --vp-button-alt-hover-text: var(--cb-text);
+  --vp-button-alt-hover-border: var(--cb-border-strong);
+  --vp-badge-info-bg: var(--cb-bg-3);
+  --vp-badge-info-text: var(--cb-text-body);
+  --vp-local-search-highlight-bg: var(--cb-accent-soft);
+  --vp-local-search-highlight-text: var(--cb-text);
+}
+
+/* ---------- top bar: rex and name, search beside it, the sections in the middle, theme and stars ---------- */
+.VPNav .VPNavBar .divider-line {
+  background-color: var(--cb-border);
+}
+
+.VPNavBarTitle .title {
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-18);
+  font-weight: var(--cb-weight-title);
+  letter-spacing: var(--cb-tracking-heading);
+  color: var(--cb-text);
+}
+
+.VPNavBarTitle .logo {
+  image-rendering: pixelated;
+}
+
+.VPNavBarMenu .VPNavBarMenuLink {
+  font-size: var(--cb-font-size-14);
+  font-weight: var(--cb-weight-title);
+  color: var(--cb-text-body);
+}
+
+.VPNavBarMenu .VPNavBarMenuLink:hover,
+.VPNavBarMenu .VPNavBarMenuLink.active {
+  color: var(--cb-text);
+}
+
+.VPNavBarMenu .VPNavBarMenuLink.active > span {
+  text-decoration: underline;
+  text-decoration-thickness: var(--cb-border-width-2);
+  text-decoration-color: var(--cb-accent);
+  text-underline-offset: var(--cb-space-6);
+}
+
+.VPNav .VPNavBar .content-body > .menu {
+  justify-content: center;
+}
+
+.VPNav .VPNavBar .content-body > .VPNavAppearance::before {
+  content: none;
+}
+
+/* GitHub is the star link here; the phone menu keeps VitePress' own icon. */
+.VPNav .VPNavBar .VPNavBarSocialLinks {
+  display: none;
+}
+
+.cb-stars {
+  display: none;
+}
+
+@media (width >= 768px) {
+  .VPNavBarSearchButton {
+    border: var(--cb-border-width) solid var(--cb-border);
+    border-radius: var(--cb-radius-sm);
+  }
+
+  .VPNavBarSearchButton:hover {
+    border-color: var(--cb-border-strong);
+  }
+
+  .VPNavBarSearchButton .text {
+    min-width: var(--cb-search-min);
+    text-align: start;
+  }
+
+  .cb-stars {
+    display: flex;
+    gap: var(--cb-space-6);
+    align-items: center;
+    height: var(--cb-space-36);
+    margin-inline-start: var(--cb-space-12);
+    padding: 0 var(--cb-space-12);
+    border: var(--cb-border-width) solid var(--cb-border);
+    border-radius: var(--cb-radius-sm);
+    font-size: var(--cb-font-size-14);
+    font-weight: var(--cb-weight-title);
+    font-variant-numeric: tabular-nums;
+    color: var(--cb-text);
+  }
+
+  .cb-stars:hover {
+    border-color: var(--cb-border-strong);
+  }
+
+  .cb-stars::after {
+    order: 1;
+    width: var(--cb-space-12);
+    height: var(--cb-space-12);
+    background: var(--cb-accent);
+    content: '';
+    clip-path: polygon(50% 0, 62% 36%, 100% 36%, 69% 59%, 81% 96%, 50% 73%, 19% 96%, 31% 59%, 0 36%, 38% 36%);
+  }
+
+  .cb-stars .count {
+    order: 2;
+  }
+}
+
+@media (width <= 1100px) {
+  .VPNavBarSearchButton :is(.text, .keys) {
+    display: none;
+  }
+}
+
+/* One top bar, laid out the same on every page: a page with a sidebar does not widen the logo's
+   column to the sidebar's width or shift the search after it (checks/e2e/nav.spec.ts). */
+.VPNav .VPNavBar.has-sidebar {
+  --vp-nav-col-offset: 0;
+}
+
+/* ---------- sidebar ---------- */
+.VPSidebar {
+  border-inline-end: var(--cb-border-width) solid var(--cb-border);
+}
+
+.VPSidebarItem .text {
+  font-size: var(--cb-font-size-13);
+  color: var(--cb-text-body);
+}
+
+.VPSidebarItem.level-0 > .item .text {
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-15-2);
+  font-weight: var(--cb-weight-title);
+  color: var(--cb-text);
+}
+
+.VPSidebarItem.level-1 > .item .text {
+  color: var(--cb-text);
+}
+
+.VPSidebarItem .link:hover .text {
+  color: var(--cb-text);
+}
+
+.VPSidebarItem.is-active > .item .link > .text {
+  font-weight: var(--cb-weight-semibold);
+  color: var(--cb-accent);
+}
+
+/* Below 60rem the sidebar waits off-canvas until the menu opens. Its links are not rendered
+   meanwhile (no style or layout work for a few hundred items while the page loads); they stay
+   rendered until the closing slide has finished. */
+@media (width < 960px) {
+  .VPSidebar .nav {
+    transition: content-visibility var(--cb-duration-500) allow-discrete;
+  }
+
+  .VPSidebar:not(.open) .nav {
+    content-visibility: hidden;
+  }
+}
+
+/* On a page with headings but no sidebar, the "On this page" bar is built as an empty fixed bar
+   and joins the page flow once the theme has read the headings, after the first paint, which
+   pushed the page down (layout shift). Until then the bar's height is kept free at the top. */
+@media (width < 960px) {
+  :root:has(.VPLocalNav.empty.fixed):has(.VPDoc .vp-doc :is(h2, h3)):not(:has(.cb-home)) .VPContent {
+    margin-top: var(--cb-space-48);
+  }
+}
+
+/* ---------- type: headings in Geist, medium weight, set tight ---------- */
+.vp-doc :is(h1, h2, h3, h4),
+.VPFeature .title {
+  font-family: var(--cb-font-heading);
+  font-weight: var(--cb-weight-title);
+  letter-spacing: var(--cb-tracking-heading);
+  color: var(--cb-text);
+  text-wrap: balance;
+}
+
+.vp-doc :is(h1, h2) em {
+  font-style: normal;
+  color: var(--cb-accent);
+}
+
+.vp-doc {
+  font-size: var(--cb-font-size-15);
+  line-height: var(--cb-leading-relaxed);
+  color: var(--cb-text-body);
+}
+
+.vp-doc p {
+  margin-bottom: var(--cb-flow-paragraph);
+  line-height: var(--cb-leading-relaxed);
+}
+
+.vp-doc li {
+  margin-bottom: var(--cb-space-8);
+}
+
+.vp-doc h1 {
+  margin-bottom: var(--cb-space-24);
+  font-size: var(--cb-font-size-fluid-32-4vw-40);
+  line-height: var(--cb-leading-tight);
+}
+
+.vp-doc h2 {
+  margin-top: var(--cb-space-48);
+  padding-top: var(--cb-space-24);
+  border-top: var(--cb-border-width) solid var(--cb-border);
+  font-size: var(--cb-font-size-24);
+}
+
+.vp-doc h3 {
+  margin-top: var(--cb-flow-h3);
+  font-size: var(--cb-font-size-18);
+}
+
+.vp-doc a {
+  color: var(--cb-link);
+  text-underline-offset: var(--cb-underline-offset);
+}
+
+.vp-doc a:hover {
+  color: var(--cb-link-hover);
+}
+
+.vp-doc li > strong:first-child {
+  color: var(--cb-text);
+}
+
+.vp-doc hr {
+  margin: var(--cb-space-48) 0;
+  border-top-color: var(--cb-bg-3);
+}
+
+.vp-doc blockquote {
+  border-left-color: var(--cb-accent);
+  color: var(--cb-text-muted);
+}
+
+.vp-doc blockquote > p {
+  color: var(--cb-text-muted);
+}
+
+.vp-doc kbd {
+  padding: 0 var(--cb-space-6);
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  font-family: var(--cb-font-mono);
+  font-size: var(--cb-font-size-kbd);
+  color: var(--cb-text);
+  background: var(--cb-bg-3);
+}
+
+.vp-doc img {
+  margin-bottom: var(--cb-space-16);
+}
+
+.vp-doc .svg-light-bg,
+.dark .vp-doc img[src$='.svg'] {
+  padding: var(--cb-space-16);
+  border-radius: var(--cb-radius-lg);
+  background: var(--cb-svg-bg);
+}
+
+/* inline code and blocks */
+.vp-doc :not(pre) > code {
+  border: var(--cb-border-width) solid var(--cb-border);
+}
+
+/* Indented code blocks render as a bare <pre> (no Shiki wrapper); wrap them so they never widen the page. */
+.vp-doc pre:not(.shiki) {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.vp-doc div[class*='language-'] {
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-xl);
+}
+
+/* tables */
+.vp-doc table {
+  border: var(--cb-border-width) solid var(--cb-border);
+}
+
+.vp-doc tr,
+.vp-doc tr:nth-child(2n) {
+  background: var(--cb-bg);
+}
+
+.vp-doc th {
+  border-bottom: var(--cb-border-width) solid var(--cb-border);
+  color: var(--cb-text);
+  background: var(--cb-bg-2);
+}
+
+.vp-doc th,
+.vp-doc td {
+  padding: var(--cb-flow-cell-y) var(--cb-flow-cell-x);
+  border-right: 0;
+  border-left: 0;
+}
+
+.vp-doc td {
+  border-top: 0;
+  border-bottom: var(--cb-border-width) solid var(--cb-bg-3);
+}
+
+.vp-doc tbody tr:hover td {
+  background: var(--cb-accent-soft);
+}
+
+/* admonitions */
+.vp-doc .custom-block {
+  margin: var(--cb-flow-block) 0;
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-left-width: var(--cb-border-width-2);
+  border-radius: var(--cb-radius-sm);
+  color: var(--cb-text-body);
+  background: var(--cb-bg-2);
+}
+
+.vp-doc .custom-block p,
+.vp-doc .custom-block li {
+  color: var(--cb-text-body);
+}
+
+.vp-doc .custom-block.info {
+  border-left-color: var(--cb-info);
+}
+
+.vp-doc .custom-block.tip {
+  border-left-color: var(--cb-accent);
+}
+
+.vp-doc .custom-block.warning {
+  border-left-color: var(--cb-warn);
+}
+
+.vp-doc .custom-block.danger {
+  border-left-color: var(--cb-danger);
+}
+
+.vp-doc .custom-block .custom-block-title {
+  color: var(--cb-text);
+}
+
+.vp-doc .custom-block a {
+  color: var(--cb-link);
+}
+
+/* ---------- buttons: VitePress' VPButton (Markdown `{.md-button}`, .vitepress/md-links.ts) ---------- */
+.vp-doc .VPButton.medium,
+.VPButton.VPButton.medium,
+.VPButton.VPButton.big {
+  border-radius: var(--cb-radius-sm);
+  font-weight: var(--cb-weight-title);
+}
+
+.VPBadge {
+  border-radius: var(--cb-radius-sm);
+}
+
+.vp-doc .cb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cb-space-12);
+  margin: var(--cb-space-16) 0;
+}
+
+/* A button that opens a new tab (a deck, another website) shows VitePress' external-link arrow. */
+.vp-doc .cb-actions .VPButton[target='_blank']::after {
+  content: '';
+  width: var(--cb-icon-external);
+  height: var(--cb-icon-external);
+  margin-inline-start: var(--cb-space-8);
+  background: currentcolor;
+  mask: var(--vp-icon-external-link) center / 100% 100% no-repeat;
+}
+
+/* ---------- footer ---------- */
+.VPFooter {
+  border-top: var(--cb-border-width) solid var(--cb-border);
+  font-size: var(--cb-font-size-14);
+  background: var(--cb-bg);
+}
+
+.VPFooter .message {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cb-space-4) var(--cb-space-24);
+  justify-content: center;
+  margin-bottom: var(--cb-space-16);
+}
+
+/* VitePress wraps the message in <bdi>: its links are the row's items. */
+.VPFooter .message > bdi {
+  display: contents;
+}
+
+.VPFooter .message a,
+.VPFooter .copyright a {
+  display: inline-block;
+  min-height: var(--cb-target-min);
+  line-height: var(--cb-target-min);
+  color: var(--cb-text-muted);
+  text-decoration: none;
+}
+
+.VPFooter .message a:hover,
+.VPFooter .copyright a:hover {
+  color: var(--cb-text);
+}
+
+/* keyboard focus */
+:focus-visible {
+  outline: var(--cb-focus-width) solid var(--cb-focus);
+  outline-offset: var(--cb-focus-offset);
+}
+
+/* Code-group tabs are radio inputs hidden under their labels: the label shows the input's focus
+   (WCAG 2.4.7; checks/e2e/keyboard.spec.ts). */
+
+/* VitePress fixes these to the window, so the page did not scroll to the one with the focus. */
+.vp-code-group .tabs input {
+  position: absolute;
+}
+
+.vp-code-group .tabs input:focus-visible + label {
+  outline: var(--cb-focus-width) solid var(--cb-focus);
+  outline-offset: calc(-1 * var(--cb-focus-width));
+}
+
+.sr-only {
+  position: absolute;
+  overflow: hidden;
+  width: var(--cb-border-width);
+  height: var(--cb-border-width);
+  margin: calc(-1 * var(--cb-border-width));
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+/* Full-width doc pages (pageClass: cb-wide: the skill catalog, the leaderboard, related projects'
+   table): no outline, the content as wide as the site's page width beside the sidebar, if any. */
+.cb-wide .VPDoc :is(.container, .content, .content-container) {
+  max-width: var(--cb-page-max);
+}
+
+/* ---------- VitePress' feature cards (VPFeatures) inside a page's Markdown: the card grid as on
+   the home layout, without the page typography's list bullets, heading rules and outer gutters.
+   ---------- */
+.vp-doc .VPFeatures {
+  margin: var(--cb-space-16) 0;
+  padding: 0;
+}
+
+.vp-doc .VPFeatures .container {
+  max-width: none;
+}
+
+.vp-doc .VPFeatures .items {
+  margin: calc(-1 * var(--cb-space-8));
+  padding: 0;
+  list-style: none;
+}
+
+.vp-doc .VPFeatures .item {
+  margin: 0;
+}
+
+.vp-doc .VPFeature .title {
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  font-size: var(--cb-font-size-16);
+}
+
+.VPFeature.VPFeature {
+  border-color: var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+}
+
+.VPFeature.VPFeature.link:hover {
+  border-color: var(--cb-accent);
+}
+
+.vp-doc .VPFeature .details {
+  font-weight: var(--cb-weight-regular);
+  margin: 0;
+}
+
+/* A linked feature card is one link: its title and text keep the card's type, not the page's
+   underlined link style. */
+.vp-doc a.VPFeature {
+  text-decoration: none;
+  color: inherit;
+}
+
+.vp-doc a.VPFeature .title {
+  color: var(--cb-text);
+}
+
+/* The top bar's title column on a page with a sidebar (after the feature-card title rules, which
+   are less specific). */
+.VPNav .VPNavBar.has-sidebar .title {
+  min-width: 0;
+  max-width: none;
+}
+
+/* A long label badge (the landing page's facts line) wraps on a phone instead of widening the page. */
+.vp-doc span.VPBadge {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* A video takes the column's width at its own proportions (its width and height attributes), so
+   nothing moves when its poster and metadata arrive. */
+.vp-doc video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* A page with neither sidebar nor outline (the landing page) has an empty fixed local bar: the
+   server renders it and the browser then drops it, which moved the page up on a phone (layout
+   shift). With a sidebar the bar stays (it holds the menu button), so only the landing page's goes. */
+.cb-home .VPLocalNav.empty.fixed {
+  display: none;
+}
+
+/* ---------- the landing page (`sections: true`, .vitepress/md-sections.ts): full-width bands, one
+   to a `##` heading, on alternating grounds. A heading's class picks the band's layout. ---------- */
+.cb-home .VPDoc.VPDoc.VPDoc {
+  padding: 0;
+}
+
+.cb-home .VPDoc.VPDoc.VPDoc :is(.container, .content, .content-container) {
+  max-width: none;
+  padding: 0;
+}
+
+/* the evidence sources' line, between the first screen and the first band */
+.cb-home .vp-doc > div > p {
+  margin: 0;
+  padding: var(--cb-space-48) var(--cb-gutter) var(--cb-space-32);
+  border-top: var(--cb-border-width) solid var(--cb-bg-3);
+  text-align: center;
+}
+
+.cb-section {
+  /* a card is white in light mode, told from the ground by its line */
+  --cb-bg-2: var(--cb-raised);
+
+  margin-top: 0;
+  padding: var(--cb-space-section) max(var(--cb-gutter), calc((100% - var(--cb-measure-page)) / 2));
+  border-top: var(--cb-border-width) solid var(--cb-bg-3);
+  background: var(--cb-bg);
+}
+
+.cb-home .vp-doc .belts {
+  margin-bottom: var(--cb-space-64);
+}
+
+.cb-section:nth-of-type(odd) {
+  background: var(--cb-bg-alt);
+}
+
+.vp-doc .cb-section > h2 {
+  margin: 0 0 var(--cb-space-16);
+  padding: 0;
+  border: 0;
+  font-size: var(--cb-font-size-fluid-32-4vw-40);
+  line-height: var(--cb-leading-tight);
+}
+
+.vp-doc .cb-section > h2 + p {
+  max-width: var(--cb-measure-lead);
+  font-size: var(--cb-font-size-17-6);
+}
+
+/* the introduction runs the whole band's width */
+.vp-doc .cb-lead > h2 + p {
+  max-width: none;
+}
+
+.vp-doc .cb-section > :last-child {
+  margin-bottom: 0;
+}
+
+.cb-section .VPFeature {
+  background: var(--cb-bg-2);
+}
+
+.vp-doc .cb-section span.lang {
+  display: none;
+}
+
+/* a label above a band's heading */
+.vp-doc .cb-section > h2 > .VPBadge {
+  display: table;
+  margin: 0 0 var(--cb-space-16);
+  letter-spacing: normal;
+}
+
+/* one column, centred */
+.cb-centre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.cb-centre video {
+  width: 100%;
+  max-width: var(--cb-measure-video);
+  margin-top: var(--cb-space-20);
+  border: var(--cb-border-width) solid var(--cb-border);
+}
+
+.vp-doc .cb-centre video + p {
+  font-size: var(--cb-font-size-13);
+  color: var(--cb-text-muted);
+}
+
+@media (width >= 960px) {
+  /* a table beside the words */
+  .cb-beside {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--cb-space-64);
+  }
+
+  .vp-doc .cb-beside > :is(table, ul) {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    align-self: start;
+    margin: 0;
+  }
+
+  .vp-doc .cb-beside > table {
+    display: table;
+  }
+
+  .vp-doc .cb-section > .data-list > table {
+    display: table;
+    width: 100%;
+  }
+}
+
+.vp-doc .cb-section table {
+  font-variant-numeric: tabular-nums;
+}
+
+/* the first screen's words (HelixHero.vue) */
+.vp-doc .hero h1 {
+  max-width: var(--cb-measure-h1);
+  margin: 0;
+  font-size: var(--cb-font-size-hero);
+  line-height: var(--cb-leading-hero);
+}
+
+/* A title in three lines: the highlighted sentence has its own. */
+.vp-doc h1.cb-lines em {
+  display: block;
+}
+
+.vp-doc .hero h1 em {
+  display: inline-block;
+}
+
+.vp-doc .hero h1 + p {
+  max-width: var(--cb-measure-hero);
+  margin: var(--cb-space-20) 0 0;
+  font-size: var(--cb-font-size-18);
+}
+
+.vp-doc .hero .cb-actions {
+  margin: 0;
+}
+
+/* stops a first screen's moving parts (components/home/motion.ts) */
+.cb-pause {
+  position: absolute;
+  inset: auto var(--cb-space-12) var(--cb-space-12) auto;
+  z-index: var(--cb-z-1);
+  padding: var(--cb-space-12);
+  color: var(--cb-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-pause] {
+    display: none;
+  }
+}
+
+/* ---------- the community page (community/index.md): its numbers, photographs and Slack band ---------- */
+.vp-doc :is(.cb-numbers, .cb-photos, .cb-wins) {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vp-doc :is(.cb-numbers, .cb-photos, .cb-wins) > li {
+  margin: 0;
+}
+
+.vp-doc .cb-numbers {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--cb-space-24);
+  padding: var(--cb-space-36) max(var(--cb-gutter), calc((100% - var(--cb-measure-page)) / 2));
+  color: var(--cb-text-muted);
+}
+
+.vp-doc .cb-numbers > li > strong:first-child {
+  display: block;
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-hero);
+  font-weight: var(--cb-weight-title);
+  line-height: var(--cb-leading-hero);
+  letter-spacing: var(--cb-tracking-heading);
+}
+
+.vp-doc .cb-photos {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--cb-space-6);
+  margin-top: var(--cb-space-32);
+}
+
+.vp-doc .cb-photos img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  margin-bottom: var(--cb-space-8);
+  object-fit: cover;
+}
+
+.vp-doc .cb-wins {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--cb-space-16);
+  margin-top: var(--cb-space-32);
+}
+
+.vp-doc .cb-wins > li {
+  padding: var(--cb-space-16);
+  border: var(--cb-border-width) solid var(--cb-border-strong);
+  border-radius: var(--cb-radius-sm);
+}
+
+.vp-doc .cb-wins > li > strong:first-child {
+  display: block;
+  color: var(--cb-warn);
+}
+
+/* a band to act on: green in dark mode, black in light */
+.cb-section.cb-call {
+  --vp-button-brand-bg: var(--cb-on-band);
+  --vp-button-brand-text: var(--cb-text);
+  --vp-button-brand-hover-bg: var(--cb-on-band);
+  --vp-button-brand-hover-text: var(--cb-text);
+  --vp-button-alt-text: var(--cb-on-band);
+  --vp-button-alt-border: var(--cb-on-band);
+  --vp-button-alt-hover-text: var(--cb-on-band);
+  --vp-button-alt-hover-border: var(--cb-on-band);
+
+  color: var(--cb-on-band);
+  background: var(--cb-band);
+}
+
+.vp-doc .cb-call > h2 {
+  font-size: var(--cb-font-size-hero);
+  color: inherit;
+}
+
+/* the proof: the same ground, one column */
+.cb-section.cb-proof {
+  color: var(--cb-on-band);
+  background: var(--cb-band);
+}
+
+.vp-doc .cb-proof :is(h2, a, a:hover) {
+  color: inherit;
+}
+
+@media (width >= 960px) {
+  /* the words beside what to do */
+  .cb-call {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    column-gap: var(--cb-space-64);
+  }
+
+  .vp-doc .cb-call > div {
+    grid-column: 2;
+    align-content: start;
+  }
+
+  .vp-doc.vp-doc .cb-call > h2 + p + div {
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+
+  /* the install line stands alone: the buttons go under the words */
+  .vp-doc.vp-doc .cb-call > h2 + p + .install {
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+
+  .vp-doc .cb-call > .install ~ .cb-actions {
+    grid-column: 1;
+  }
+}
+
+@media (width <= 768px) {
+  .vp-doc :is(.cb-numbers, .cb-photos) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vp-doc .cb-numbers > li:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .vp-doc .cb-wins {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- the landing page's editor section (.cb-editor) ---------- */
+
+/* the ways to install beside the words, then a skill's folder with
+   its files listed down the side, then the facts in a row */
+.vp-doc .cb-editor .vp-code-group {
+  --vp-code-tab-bg: var(--cb-bg-2);
+  --vp-code-tab-divider: var(--cb-border);
+
+  position: relative;
+  overflow: hidden;
+  margin: var(--cb-space-24) 0 0;
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-2xl);
+  background: var(--cb-bg-code);
+}
+
+.cb-editor .vp-code-group .tabs {
+  margin: 0;
+  border-radius: 0;
+}
+
+.vp-doc .cb-editor .vp-code-group .tabs label {
+  padding: 0 var(--cb-space-8);
+}
+
+.vp-doc .cb-editor .vp-code-group div[class*='language-'] {
+  position: static;
+  margin: 0;
+  border: 0;
+}
+
+.vp-doc .cb-editor .vp-code-group pre {
+  overflow: auto;
+  height: var(--cb-editor-height);
+}
+
+/* the install box: its copy button is wide and says so; the prompt is prose, so it wraps */
+.vp-doc .cb-editor .vp-code-group:has(+ p) {
+  padding-bottom: var(--cb-space-64);
+}
+
+.vp-doc .cb-editor .vp-code-group:has(+ p) button.copy {
+  inset: auto var(--cb-space-12) var(--cb-space-12);
+  width: auto;
+  height: var(--cb-control-height);
+  padding: 0 var(--cb-space-16);
+  border: 0;
+  border-radius: var(--cb-radius-sm);
+  font-size: var(--cb-font-size-14);
+  font-weight: var(--cb-weight-title);
+  color: var(--cb-on-action);
+  opacity: 1;
+  background: var(--cb-action);
+}
+
+.vp-doc .cb-editor .vp-code-group:has(+ p) button.copy:hover {
+  background: var(--cb-action-hover);
+}
+
+.vp-doc .cb-editor .vp-code-group:has(+ p) button.copy::before {
+  content: none;
+}
+
+.vp-doc .cb-editor .vp-code-group:has(+ p) button.copy::after {
+  content: 'Copy';
+}
+
+.vp-doc .cb-editor .vp-code-group:has(+ p) button.copy.copied::after {
+  content: 'Copied';
+}
+
+.vp-doc .cb-editor .vp-code-group:has(+ p) .blocks > :first-child code {
+  font-family: var(--cb-font);
+  white-space: pre-wrap;
+}
+
+.vp-doc .cb-editor > div + p {
+  margin: var(--cb-space-12) 0 0;
+  font-size: var(--cb-font-size-14);
+  color: var(--cb-text-muted);
+}
+
+.vp-doc .cb-editor > h2 + p {
+  margin: 0;
+  color: inherit;
+}
+
+.vp-doc .cb-editor .vp-code-group ~ .vp-code-group {
+  margin-top: var(--cb-space-36);
+}
+
+.vp-doc .cb-editor > ul {
+  display: grid;
+  gap: var(--cb-space-24);
+  margin: var(--cb-space-36) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vp-doc .cb-editor > ul > li {
+  margin: 0;
+  padding-top: var(--cb-space-16);
+  border-top: var(--cb-border-width) solid var(--cb-border-strong);
+}
+
+@media (width >= 768px) {
+  .vp-doc .cb-editor > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vp-doc .cb-editor .vp-code-group ~ .vp-code-group {
+    display: grid;
+    grid-template-columns: var(--cb-editor-files) minmax(0, 1fr);
+  }
+
+  .vp-doc .cb-editor .vp-code-group ~ .vp-code-group .tabs {
+    flex-direction: column;
+    padding: var(--cb-space-12) 0;
+    border-inline-end: var(--cb-border-width) solid var(--cb-border);
+    box-shadow: none;
+  }
+
+  .vp-doc .cb-editor .vp-code-group ~ .vp-code-group .tabs label {
+    padding: 0 var(--cb-space-20);
+    font-family: var(--cb-font-mono);
+    font-size: var(--cb-font-size-13);
+    font-weight: var(--cb-weight-regular);
+    line-height: var(--cb-space-36);
+  }
+
+  .vp-doc .cb-editor .vp-code-group ~ .vp-code-group .tabs input:checked + label {
+    background: var(--cb-accent-soft);
+  }
+
+  .vp-doc .cb-editor .vp-code-group ~ .vp-code-group .tabs label::after {
+    inset: 0 auto 0 0;
+    width: var(--cb-border-width-2);
+    height: auto;
+  }
+}
+
+@media (width >= 960px) {
+  .cb-editor {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto 1fr;
+    column-gap: var(--cb-space-64);
+  }
+
+  .vp-doc .cb-editor > * {
+    grid-column: 1 / -1;
+  }
+
+  .vp-doc .cb-editor > :is(h2, h2 + p, div + p) {
+    grid-column: 1;
+  }
+
+  .vp-doc .cb-editor > .vp-code-group:has(+ p) {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    margin-top: 0;
+  }
+
+  .vp-doc .cb-editor > div + p {
+    align-self: end;
+  }
+
+  .vp-doc .cb-editor > ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- the Events page's bands ---------- */
+
+/* a list beside the words: one ruled row to an item, its link first */
+.vp-doc .cb-beside > ul {
+  padding: 0;
+  list-style: none;
+}
+
+.vp-doc .cb-beside > ul > li {
+  margin: 0;
+  padding: var(--cb-space-16) 0;
+  border-top: var(--cb-border-width) solid var(--cb-border);
+}
+
+.vp-doc .cb-beside > ul p {
+  margin: 0;
+  font-size: var(--cb-font-size-14);
+}
+
+.vp-doc .cb-beside > ul p:first-child {
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-18);
+  line-height: var(--cb-leading-title);
+  letter-spacing: var(--cb-tracking-heading);
+}
+
+/* photos that scroll sideways across the whole band, and a one-row table of big numbers */
+.cb-reel {
+  --band-edge: max(var(--cb-gutter), calc((100% - var(--cb-measure-page)) / 2));
+
+  padding-inline: 0;
+}
+
+.vp-doc.vp-doc .cb-reel > * {
+  margin-inline: var(--band-edge);
+}
+
+.vp-doc.vp-doc .cb-reel > ul {
+  overflow-x: auto;
+  display: flex;
+  gap: var(--cb-space-16);
+  margin: var(--cb-space-32) 0;
+  padding: 0 var(--band-edge) var(--cb-space-16);
+  list-style: none;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--band-edge);
+}
+
+.vp-doc .cb-reel > ul > li {
+  flex: none;
+  margin: 0;
+  scroll-snap-align: start;
+}
+
+.vp-doc .cb-reel li img {
+  width: auto;
+  max-width: none;
+  height: var(--cb-reel-height);
+  margin: 0;
+  border-radius: var(--cb-radius-sm);
+}
+
+.vp-doc.vp-doc .cb-reel li p {
+  margin: 0 0 var(--cb-space-8);
+  font-size: var(--cb-font-size-14);
+}
+
+/* the caption wraps at its photo's width */
+.vp-doc.vp-doc .cb-reel li p:last-child {
+  width: 0;
+  min-width: 100%;
+}
+
+.vp-doc.vp-doc .cb-reel > table {
+  display: table;
+  width: calc(100% - 2 * var(--band-edge));
+  table-layout: fixed;
+  border: 0;
+}
+
+.vp-doc .cb-reel :is(tr, th, td, tbody tr:hover td) {
+  padding-inline: 0;
+  border: 0;
+  text-align: start;
+  background: none;
+}
+
+.vp-doc .cb-reel thead tr {
+  border-top: var(--cb-border-width) solid var(--cb-border-strong);
+}
+
+.vp-doc .cb-reel th {
+  padding-inline-end: var(--cb-space-8);
+  font-weight: var(--cb-weight-regular);
+  vertical-align: top;
+  color: var(--cb-text-body);
+}
+
+.vp-doc.vp-doc .cb-reel td {
+  padding-block: 0;
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-fluid-32-5vw-51);
+  line-height: var(--cb-leading-tight);
+  letter-spacing: var(--cb-tracking-heading);
+  color: var(--cb-text);
+}
+
+/* steps: feature cards headed by how long each takes */
+.vp-doc .cb-steps .VPFeature {
+  border-width: var(--cb-border-width-4) 0 0;
+  border-color: var(--cb-accent);
+  background: var(--cb-accent-soft);
+}
+
+.vp-doc .cb-steps .VPFeature .icon {
+  justify-content: start;
+  width: auto;
+  height: auto;
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-24);
+  letter-spacing: var(--cb-tracking-heading);
+  color: var(--cb-accent);
+  background: none;
+}
+
+/* the invitation: green in both schemes, a dinosaur looking in from the right */
+.cb-section.cb-host {
+  background: var(--cb-accent) url('/events/brachio-ink.svg') no-repeat right 12% bottom / auto 88%;
+}
+
+.vp-doc .cb-host > h2 {
+  max-width: var(--cb-measure-hero);
+  color: var(--cb-accent-soft);
+}
+
+.cb-host .VPButton.alt {
+  border-color: var(--cb-accent-soft);
+  color: var(--cb-text);
+  background: var(--cb-accent-soft);
+}
+
+@media (width <= 768px) {
+  .cb-section.cb-host {
+    padding-bottom: calc(var(--cb-space-96) + var(--cb-space-96));
+    background-position: right var(--cb-gutter) bottom;
+    background-size: auto 45%;
+  }
+}

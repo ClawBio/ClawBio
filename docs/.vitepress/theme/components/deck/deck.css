@@ -1,0 +1,541 @@
+/* fallow-ignore-file css-dead-surface -- VPFooter and header-anchor are VitePress' own */
+@layer cb-page {
+  /* from workshop-slides.html */
+
+  /* The deck fills the window, as its <html> and <body> did; the app's wrappers (and those of the
+     page's Markdown, which holds the deck) pass the height on. */
+  :root:has(.cb-deck),
+  :root:has(.cb-deck) body,
+  :root:has(.cb-deck) #app,
+  :root:has(.cb-deck) .vp-raw,
+  .vp-raw div:has(> .cb-deck),
+  .vp-raw div:has(> div > .cb-deck),
+  .cb-deck {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .cb-deck {
+    background: var(--cb-bg);
+    color: var(--cb-text);
+    font-family: var(--cb-font);
+  }
+
+  /* Slide container */
+  .cb-deck .deck {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .cb-deck .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: var(--cb-space-64) var(--cb-space-96);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--cb-duration-400) var(--cb-ease-standard);
+  }
+
+  .cb-deck .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .cb-deck .slide-inner {
+    max-width: var(--cb-deck-max);
+    width: 100%;
+  }
+
+  /* Typography */
+  .cb-deck h1 {
+    font-size: var(--cb-font-size-fluid-32-5vw-51);
+    font-weight: var(--cb-weight-extrabold);
+    line-height: var(--cb-leading-tight);
+    margin-bottom: var(--cb-space-16);
+    letter-spacing: var(--cb-tracking-heading);
+  }
+
+  .cb-deck h1 em {
+    font-style: normal;
+    color: var(--cb-accent);
+  }
+
+  .cb-deck h2 {
+    font-size: var(--cb-font-size-fluid-22-3vw-32);
+    font-weight: var(--cb-weight-bold);
+    margin-bottom: var(--cb-space-16);
+    color: var(--cb-accent);
+  }
+
+  .cb-deck h3 {
+    font-size: var(--cb-font-size-19-2);
+    font-weight: var(--cb-weight-semibold);
+    margin-bottom: var(--cb-space-9-6);
+    color: var(--cb-link);
+  }
+
+  .cb-deck p {
+    font-size: var(--cb-font-size-18-4);
+    line-height: var(--cb-leading-170);
+    color: var(--cb-text-muted);
+    margin-bottom: var(--cb-space-12-8);
+  }
+
+  .cb-deck p.big {
+    font-size: var(--cb-font-size-21-6);
+  }
+
+  .cb-deck .bright {
+    color: var(--cb-text);
+  }
+
+  .cb-deck .green {
+    color: var(--cb-accent);
+  }
+
+  .cb-deck .blue {
+    color: var(--cb-link);
+  }
+
+  .cb-deck .yellow {
+    color: var(--cb-warn);
+  }
+
+  .cb-deck .red {
+    color: var(--cb-danger);
+  }
+
+  .cb-deck strong {
+    color: var(--cb-text);
+  }
+
+  /* Lists */
+  .cb-deck ul,
+  .cb-deck ol {
+    padding-left: var(--cb-space-24);
+    margin-bottom: var(--cb-space-16);
+  }
+
+  .cb-deck li {
+    font-size: var(--cb-font-size-17-6);
+    line-height: var(--cb-leading-170);
+    color: var(--cb-text-muted);
+    margin-bottom: var(--cb-space-8);
+  }
+
+  .cb-deck li strong {
+    color: var(--cb-text);
+  }
+
+  /* Stats grid */
+  .cb-deck .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--cb-space-19-2);
+    margin: var(--cb-space-24) 0;
+  }
+
+  .cb-deck .stat {
+    text-align: center;
+    padding: var(--cb-space-24);
+    background: var(--cb-bg-2);
+    border: var(--cb-border-width) solid var(--cb-border);
+    border-radius: var(--cb-radius-2xl);
+  }
+
+  .cb-deck .stat .num {
+    font-size: var(--cb-font-size-40);
+    font-weight: var(--cb-weight-extrabold);
+    color: var(--cb-accent);
+    display: block;
+  }
+
+  .cb-deck .stat .label {
+    font-size: var(--cb-font-size-13-6);
+    color: var(--cb-text-muted);
+    margin-top: var(--cb-space-4-8);
+  }
+
+  /* Cards */
+  .cb-deck .card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--cb-space-16);
+    margin: var(--cb-space-16) 0;
+  }
+
+  .cb-deck .card-grid.three {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .cb-deck .card {
+    background: var(--cb-bg-2);
+    border: var(--cb-border-width) solid var(--cb-border);
+    border-radius: var(--cb-radius-xl);
+    padding: var(--cb-space-19-2) var(--cb-space-24);
+  }
+
+  .cb-deck .card h3 {
+    margin-bottom: var(--cb-space-6-4);
+  }
+
+  .cb-deck .card p {
+    font-size: var(--cb-font-size-15-2);
+    margin-bottom: 0;
+  }
+
+  /* Table */
+  .cb-deck table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: var(--cb-space-16) 0;
+  }
+
+  .cb-deck th {
+    text-align: left;
+    padding: var(--cb-space-11-2) var(--cb-space-16);
+    background: var(--cb-bg-2);
+    color: var(--cb-text);
+    font-size: var(--cb-font-size-13-6);
+    text-transform: uppercase;
+    letter-spacing: var(--cb-tracking-label);
+    border-bottom: var(--cb-border-width-2) solid var(--cb-border);
+  }
+
+  .cb-deck td {
+    padding: var(--cb-space-11-2) var(--cb-space-16);
+    border-bottom: var(--cb-border-width) solid var(--cb-border);
+    color: var(--cb-text-muted);
+    font-size: var(--cb-font-size-16);
+  }
+
+  /* Pipeline */
+  .cb-deck .pipeline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cb-space-8);
+    flex-wrap: wrap;
+    margin: var(--cb-space-32) 0;
+  }
+
+  .cb-deck .pipeline-step {
+    background: var(--cb-bg-2);
+    border: var(--cb-border-width) solid var(--cb-border);
+    border-radius: var(--cb-radius-lg);
+    padding: var(--cb-space-12-8) var(--cb-space-19-2);
+    font-weight: var(--cb-weight-semibold);
+    font-size: var(--cb-font-size-16);
+    color: var(--cb-text);
+  }
+
+  .cb-deck .pipeline-step.active-step {
+    border-color: var(--cb-accent);
+    color: var(--cb-accent);
+    background: color-mix(in srgb, var(--cb-accent) var(--cb-tint-8), transparent);
+  }
+
+  .cb-deck .pipeline-arrow {
+    color: var(--cb-text-muted);
+    font-size: var(--cb-font-size-20-8);
+  }
+
+  /* Callout */
+  .cb-deck .callout {
+    border-left: var(--cb-border-width-4) solid var(--cb-accent);
+    background: color-mix(in srgb, var(--cb-accent) var(--cb-tint-6), transparent);
+    padding: var(--cb-space-19-2) var(--cb-space-24);
+    border-radius: 0 var(--cb-radius-lg) var(--cb-radius-lg) 0;
+    margin: var(--cb-space-24) 0;
+  }
+
+  .cb-deck .callout.warn {
+    border-left-color: var(--cb-warn);
+    background: color-mix(in srgb, var(--cb-warn) var(--cb-tint-6), transparent);
+  }
+
+  .cb-deck .callout.danger {
+    border-left-color: var(--cb-danger);
+    background: color-mix(in srgb, var(--cb-danger) var(--cb-tint-6), transparent);
+  }
+
+  .cb-deck .callout p {
+    margin-bottom: 0;
+  }
+
+  /* Badge */
+  .cb-deck .badge {
+    display: inline-block;
+    font-size: var(--cb-font-size-12);
+    font-weight: var(--cb-weight-bold);
+    padding: var(--cb-space-3-2) var(--cb-space-9-6);
+    border-radius: var(--cb-radius-full);
+    text-transform: uppercase;
+    letter-spacing: var(--cb-tracking-step);
+  }
+
+  .cb-deck .badge-t1 {
+    background: var(--cb-advanced-bg);
+    color: var(--cb-danger);
+  }
+
+  .cb-deck .badge-t2 {
+    background: var(--cb-intermediate-bg);
+    color: var(--cb-warn);
+  }
+
+  .cb-deck .badge-t3 {
+    background: color-mix(in srgb, var(--cb-link) var(--cb-tint-15), transparent);
+    color: var(--cb-link);
+  }
+
+  /* Comparison columns */
+  .cb-deck .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--cb-space-32);
+    margin: var(--cb-space-16) 0;
+  }
+
+  .cb-deck .compare-col {
+    padding: var(--cb-space-24);
+    border-radius: var(--cb-radius-xl);
+  }
+
+  .cb-deck .compare-col.old {
+    background: color-mix(in srgb, var(--cb-danger) var(--cb-tint-6), transparent);
+    border: var(--cb-border-width) solid color-mix(in srgb, var(--cb-danger) var(--cb-tint-20), transparent);
+  }
+
+  .cb-deck .compare-col.new {
+    background: color-mix(in srgb, var(--cb-accent) var(--cb-tint-6), transparent);
+    border: var(--cb-border-width) solid color-mix(in srgb, var(--cb-accent) var(--cb-tint-20), transparent);
+  }
+
+  /* Code */
+  .cb-deck code {
+    background: var(--cb-bg-2);
+    border: var(--cb-border-width) solid var(--cb-border);
+    border-radius: var(--cb-radius-sm);
+    padding: var(--cb-space-2-4) var(--cb-space-6-4);
+    font-family: var(--cb-font-mono-sf);
+    font-size: var(--cb-font-size-em-90);
+    color: var(--cb-link);
+  }
+
+  /* Center slide */
+  .cb-deck .center {
+    text-align: center;
+  }
+
+  .cb-deck .center h1,
+  .cb-deck .center h2,
+  .cb-deck .center p {
+    text-align: center;
+  }
+
+  /* Controls */
+  .cb-deck .controls {
+    position: fixed;
+    bottom: var(--cb-space-24);
+    right: var(--cb-space-32);
+    display: flex;
+    gap: var(--cb-space-8);
+    z-index: var(--cb-z-100);
+  }
+
+  .cb-deck .controls button {
+    background: var(--cb-bg-2);
+    border: var(--cb-border-width) solid var(--cb-border);
+    color: var(--cb-text);
+    padding: var(--cb-space-8) var(--cb-space-16);
+    border-radius: var(--cb-radius-md);
+    cursor: pointer;
+    font-size: var(--cb-font-size-14-4);
+  }
+
+  .cb-deck .controls button:hover {
+    background: var(--cb-bg-3);
+  }
+
+  .cb-deck .controls button:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  /* The progress bar: a full-width SVG whose <rect> is the share seen (a bound width attribute). */
+  .cb-deck .progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: var(--cb-deck-progress);
+    fill: var(--cb-accent);
+    z-index: var(--cb-z-100);
+    pointer-events: none;
+  }
+
+  .cb-deck .progress rect {
+    transition: width var(--cb-duration-300);
+  }
+
+  .cb-deck .counter {
+    position: fixed;
+    bottom: var(--cb-deck-edge);
+    left: var(--cb-space-32);
+    font-size: var(--cb-font-size-13-6);
+    color: var(--cb-text-muted);
+    z-index: var(--cb-z-100);
+  }
+
+  /* Title slide special */
+  .cb-deck .title-slide {
+    background: radial-gradient(
+      ellipse 80% 60% at 50% -10%,
+      color-mix(in srgb, var(--cb-accent) var(--cb-tint-12), transparent) 0%,
+      transparent 70%
+    );
+  }
+
+  .cb-deck .title-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cb-space-8);
+    background: var(--cb-accent-soft);
+    border: var(--cb-border-width) solid var(--cb-accent-line);
+    color: var(--cb-accent);
+    font-size: var(--cb-font-size-13-6);
+    font-weight: var(--cb-weight-semibold);
+    letter-spacing: var(--cb-tracking-meta);
+    text-transform: uppercase;
+    padding: var(--cb-space-4-8) var(--cb-space-16);
+    border-radius: var(--cb-radius-full);
+    margin-bottom: var(--cb-space-24);
+  }
+
+  .cb-deck .title-badge img {
+    height: var(--cb-deck-dot);
+    width: var(--cb-deck-dot);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  /* Section divider */
+  .cb-deck .section-slide {
+    background: radial-gradient(
+      ellipse 60% 40% at 50% 50%,
+      color-mix(in srgb, var(--cb-link) var(--cb-tint-8), transparent) 0%,
+      transparent 70%
+    );
+  }
+
+  @media (width <= 768px) {
+    .cb-deck .slide {
+      padding: var(--cb-space-32);
+    }
+
+    .cb-deck .stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .cb-deck .card-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .cb-deck .card-grid.three {
+      grid-template-columns: 1fr;
+    }
+
+    .cb-deck .compare {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .cb-deck--gwas .title-slide {
+    background: radial-gradient(
+      ellipse 80% 60% at 50% -10%,
+      color-mix(in srgb, var(--cb-link) var(--cb-tint-12), transparent) 0%,
+      transparent 70%
+    );
+  }
+}
+
+/* Former style="" attributes: outside the layer, so they win over the page rules as inline styles did. */
+.cb-deck .u-c-accent2 {
+  color: var(--cb-link);
+}
+
+.cb-deck .u-mt-1rem {
+  margin-top: var(--cb-space-16);
+}
+
+.cb-deck .u-bg-tint-c-muted {
+  background: color-mix(in srgb, var(--cb-text-muted) var(--cb-tint-15), transparent);
+  color: var(--cb-text-muted);
+}
+
+.cb-deck .u-bg-tint-bordercolor-tint {
+  background: color-mix(in srgb, var(--cb-link) var(--cb-tint-6), transparent);
+  border-color: color-mix(in srgb, var(--cb-link) var(--cb-tint-20), transparent);
+}
+
+.cb-deck .u-mt-0p5rem {
+  margin-top: var(--cb-space-8);
+}
+
+.cb-deck .u-mt-1p5rem {
+  margin-top: var(--cb-space-24);
+}
+
+.cb-deck .u-c-danger {
+  color: var(--cb-danger);
+}
+
+/* The decks were written against the browser's defaults, not VitePress' preflight: inside a deck
+   every property falls back to the browser's value, under the deck's own rules (@layer cb-page,
+   declared after this layer in styles.css). */
+@layer cb-root-reset {
+  :where(.cb-root) *,
+  :where(.cb-root) ::before,
+  :where(.cb-root) ::after {
+    all: revert;
+  }
+}
+
+/* A deck fills the window under the top bar; its progress bar sits on the bar's lower edge and the
+   deck's own controls stand in for the footer. */
+.cb-root .cb-deck .deck {
+  height: calc(var(--cb-viewport-height) - var(--vp-nav-height));
+}
+
+.cb-root .cb-deck .progress {
+  top: var(--vp-nav-height);
+}
+
+.cb-root-page:has(.cb-deck) .VPFooter {
+  display: none;
+}
+
+/* The Markdown's heading anchors would be empty tab stops inside the slides. */
+.vp-raw .header-anchor {
+  display: none;
+}
+
+/* Reduced motion (WCAG 2.3.3): no animation and no smooth scrolling in a deck. */
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.vp-raw) {
+    scroll-behavior: auto;
+  }
+
+  .vp-raw *,
+  .vp-raw *::before,
+  .vp-raw *::after {
+    animation: none;
+  }
+}
