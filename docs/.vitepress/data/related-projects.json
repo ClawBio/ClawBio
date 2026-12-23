@@ -1,0 +1,29 @@
+{
+  "fetched": "2026-03-12",
+  "numbers": {
+    "GPTomics/bioSkills": {
+      "stars": 331,
+      "forks": 52
+    },
+    "FreedomIntelligence/OpenClaw-Medical-Skills": {
+      "stars": 1037,
+      "forks": 123
+    },
+    "wu-yc/LabClaw": {
+      "stars": 317,
+      "forks": 54
+    },
+    "K-Dense-AI/claude-scientific-skills": {
+      "stars": 14531,
+      "forks": 1585
+    },
+    "Runchuan-BU/BioClaw": {
+      "stars": 178,
+      "forks": 21
+    },
+    "snap-stanford/Biomni": {
+      "stars": 2826,
+      "forks": 508
+    }
+  }
+}

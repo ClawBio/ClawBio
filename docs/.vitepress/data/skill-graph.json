@@ -1,0 +1,516 @@
+{
+  "themes": [
+    {
+      "id": "medicines",
+      "name": "Medicines and genes"
+    },
+    {
+      "id": "variants",
+      "name": "Is a change harmful?"
+    },
+    {
+      "id": "risk",
+      "name": "Risk and ancestry"
+    },
+    {
+      "id": "lifestyle",
+      "name": "Diet and ageing"
+    },
+    {
+      "id": "trials",
+      "name": "Trials and new drugs"
+    },
+    {
+      "id": "cancer",
+      "name": "Cancer and tissue"
+    },
+    {
+      "id": "evidence",
+      "name": "Evidence"
+    },
+    {
+      "id": "causes",
+      "name": "Finding causes"
+    },
+    {
+      "id": "activity",
+      "name": "Gene activity"
+    },
+    {
+      "id": "microbes",
+      "name": "Microbes"
+    },
+    {
+      "id": "sequence",
+      "name": "Reading raw DNA"
+    },
+    {
+      "id": "lab",
+      "name": "Lab and pipelines"
+    }
+  ],
+  "skills": {
+    "affinity-proteomics": {
+      "theme": "activity",
+      "links": ["diff-visualizer", "proteomics-clock"]
+    },
+    "analyze-fasta": {
+      "theme": "sequence",
+      "links": ["pubmed-summariser", "struct-predictor", "variant-annotation"]
+    },
+    "ancestry-risk-profiler": {
+      "theme": "risk",
+      "links": ["gwas-prs", "pharmgx-reporter", "profile-report"]
+    },
+    "archaic-introgression": {
+      "theme": "microbes",
+      "links": ["vcf-annotator"]
+    },
+    "arrayexpress-fetch": {
+      "theme": "lab",
+      "links": ["nfcore-rnaseq-wrapper", "nfcore-scrnaseq-wrapper", "rnaseq-de", "scrna-orchestrator"]
+    },
+    "article-data-fetcher": {
+      "theme": "evidence",
+      "links": [
+        "arrayexpress-fetch",
+        "biostudies-fetch",
+        "ena-fetch",
+        "geo-fetch",
+        "pride-fetch",
+        "rnaseq-de",
+        "scrna-orchestrator",
+        "vcf-annotator"
+      ]
+    },
+    "bgpt-mcp": {
+      "theme": "evidence",
+      "links": ["lit-synthesizer"]
+    },
+    "bigquery-public": {
+      "theme": "causes",
+      "links": []
+    },
+    "bio-orchestrator": {
+      "theme": "lab",
+      "links": []
+    },
+    "bioconductor-bridge": {
+      "theme": "lab",
+      "links": []
+    },
+    "bioqc-mcp": {
+      "theme": "lab",
+      "links": ["multiqc-reporter"]
+    },
+    "biostudies-fetch": {
+      "theme": "lab",
+      "links": ["arrayexpress-fetch", "ena-fetch"]
+    },
+    "busco-assessor": {
+      "theme": "microbes",
+      "links": ["multiqc-reporter", "profile-report"]
+    },
+    "cell-detection": {
+      "theme": "cancer",
+      "links": []
+    },
+    "celltype-specificity-profiler": {
+      "theme": "trials",
+      "links": ["clinical-trial-finder", "target-validation-scorer"]
+    },
+    "claw-amplicon-qc": {
+      "theme": "microbes",
+      "links": []
+    },
+    "claw-ancestry-pca": {
+      "theme": "risk",
+      "links": ["prs-abstain", "prs-applicability-gate"]
+    },
+    "claw-metagenomics": {
+      "theme": "microbes",
+      "links": []
+    },
+    "claw-methylation-cycle": {
+      "theme": "lifestyle",
+      "links": []
+    },
+    "claw-semantic-sim": {
+      "theme": "evidence",
+      "links": []
+    },
+    "clawpathy-autoresearch": {
+      "theme": "lab",
+      "links": []
+    },
+    "clinical-trial-finder": {
+      "theme": "trials",
+      "links": []
+    },
+    "clinical-variant-prioritizer": {
+      "theme": "variants",
+      "links": []
+    },
+    "clinical-variant-reporter": {
+      "theme": "variants",
+      "links": ["clinpgx", "gwas-lookup", "pharmgx-reporter"]
+    },
+    "clinpgx": {
+      "theme": "medicines",
+      "links": ["gwas-lookup", "pharmgx-reporter"]
+    },
+    "cnv-acmg-classifier": {
+      "theme": "variants",
+      "links": ["profile-report"]
+    },
+    "crispr-screen-triage": {
+      "theme": "trials",
+      "links": ["omics-target-evidence-mapper", "target-validation-scorer"]
+    },
+    "data-extractor": {
+      "theme": "evidence",
+      "links": []
+    },
+    "de-summary": {
+      "theme": "activity",
+      "links": ["diff-visualizer", "lit-synthesizer", "pubmed-summariser"]
+    },
+    "deepspot-m": {
+      "theme": "cancer",
+      "links": ["diff-visualizer", "marker-dominance-mapper"]
+    },
+    "diff-visualizer": {
+      "theme": "activity",
+      "links": []
+    },
+    "dnasp": {
+      "theme": "microbes",
+      "links": []
+    },
+    "drug-photo": {
+      "theme": "medicines",
+      "links": []
+    },
+    "drug-repurposing-screen": {
+      "theme": "trials",
+      "links": ["clinical-trial-finder", "pharmgx-reporter", "pubmed-summariser", "target-validation-scorer"]
+    },
+    "ena-fetch": {
+      "theme": "lab",
+      "links": ["nfcore-rnaseq-wrapper", "nfcore-scrnaseq-wrapper"]
+    },
+    "eqtl-catalogue-region-fetch": {
+      "theme": "causes",
+      "links": ["fine-mapping", "locuscompare-region-render"]
+    },
+    "equity-scorer": {
+      "theme": "risk",
+      "links": []
+    },
+    "fastreer": {
+      "theme": "microbes",
+      "links": []
+    },
+    "fine-mapping": {
+      "theme": "causes",
+      "links": ["gwas-prs", "vcf-annotator"]
+    },
+    "flow-bio": {
+      "theme": "lab",
+      "links": ["rnaseq-de", "scrna-orchestrator"]
+    },
+    "galaxy-bridge": {
+      "theme": "lab",
+      "links": ["claw-metagenomics", "equity-scorer", "pharmgx-reporter", "vcf-annotator"]
+    },
+    "genome-build-check": { "theme": "sequence", "links": ["clinical-variant-reporter", "pharmgx-reporter"] },
+    "genome-compare": {
+      "theme": "risk",
+      "links": ["claw-ancestry-pca", "profile-report"]
+    },
+    "genome-match": {
+      "theme": "microbes",
+      "links": []
+    },
+    "geo-fetch": {
+      "theme": "lab",
+      "links": ["nfcore-rnaseq-wrapper", "nfcore-scrnaseq-wrapper", "rnaseq-de"]
+    },
+    "gi-annotation": {
+      "theme": "sequence",
+      "links": ["gi-expression", "gi-promoter", "gi-splice"]
+    },
+    "gi-chromatin": {
+      "theme": "sequence",
+      "links": ["gi-enhancer", "gi-promoter", "variant-annotation"]
+    },
+    "gi-enhancer": {
+      "theme": "sequence",
+      "links": ["gi-chromatin", "gi-promoter"]
+    },
+    "gi-expression": {
+      "theme": "sequence",
+      "links": ["rnaseq-de"]
+    },
+    "gi-promoter": {
+      "theme": "sequence",
+      "links": ["gi-expression", "gwas-lookup", "variant-annotation"]
+    },
+    "gi-splice": {
+      "theme": "sequence",
+      "links": ["gi-annotation", "variant-annotation"]
+    },
+    "gwas-catalog-region-fetch": {
+      "theme": "causes",
+      "links": ["fine-mapping", "locuscompare-region-render"]
+    },
+    "gwas-lookup": {
+      "theme": "causes",
+      "links": ["clinpgx", "fine-mapping", "gwas-prs", "lit-synthesizer", "snp-phewas"]
+    },
+    "gwas-pipeline": {
+      "theme": "causes",
+      "links": ["gwas-lookup", "gwas-prs", "gwas-sumstats-harmonize", "mendelian-randomisation", "variant-annotation"]
+    },
+    "gwas-prs": {
+      "theme": "risk",
+      "links": ["profile-report", "prs-abstain", "prs-applicability-gate"]
+    },
+    "gwas-sumstats-harmonize": {
+      "theme": "causes",
+      "links": ["fine-mapping", "mendelian-randomisation"]
+    },
+    "hla-typing": {
+      "theme": "medicines",
+      "links": ["pharmgx-reporter", "profile-report"]
+    },
+    "igv-validator": {
+      "theme": "variants",
+      "links": ["clinical-variant-reporter"]
+    },
+    "illumina-bridge": {
+      "theme": "lab",
+      "links": ["clinpgx", "equity-scorer", "gwas-lookup"]
+    },
+    "just-prs-mcp": {
+      "theme": "risk",
+      "links": ["profile-report", "prs-applicability-gate"]
+    },
+    "labstep": {
+      "theme": "lab",
+      "links": []
+    },
+    "ld-1000g-region-compute": {
+      "theme": "causes",
+      "links": ["locuscompare-region-render"]
+    },
+    "lit-synthesizer": {
+      "theme": "evidence",
+      "links": []
+    },
+    "locuscompare-region-render": {
+      "theme": "causes",
+      "links": ["snp-phewas"]
+    },
+    "marker-dominance-mapper": {
+      "theme": "cancer",
+      "links": ["diff-visualizer"]
+    },
+    "mendelian-randomisation": {
+      "theme": "causes",
+      "links": []
+    },
+    "methylation-clock": {
+      "theme": "lifestyle",
+      "links": []
+    },
+    "multiqc-reporter": {
+      "theme": "lab",
+      "links": ["repro-enforcer", "sample-qc-triage"]
+    },
+    "ncbi-datasets": {
+      "theme": "sequence",
+      "links": []
+    },
+    "nfcore-rnaseq-wrapper": {
+      "theme": "lab",
+      "links": ["diff-visualizer", "multiqc-reporter", "rnaseq-de"]
+    },
+    "nfcore-rnastructurome-wrapper": {
+      "theme": "lab",
+      "links": ["multiqc-reporter"]
+    },
+    "nfcore-sarek-wrapper": {
+      "theme": "lab",
+      "links": [
+        "clinical-trial-finder",
+        "clinical-variant-reporter",
+        "cnv-acmg-classifier",
+        "igv-validator",
+        "omics-target-evidence-mapper",
+        "polars-bio",
+        "wes-clinical-report-en"
+      ]
+    },
+    "nfcore-scrnaseq-wrapper": {
+      "theme": "lab",
+      "links": ["multiqc-reporter", "scrna-embedding", "scrna-orchestrator"]
+    },
+    "nutrigx": {
+      "theme": "lifestyle",
+      "links": ["profile-report"]
+    },
+    "omics-target-evidence-mapper": {
+      "theme": "trials",
+      "links": ["celltype-specificity-profiler"]
+    },
+    "organ-aging-studio": {
+      "theme": "lifestyle",
+      "links": []
+    },
+    "pathway-enricher": {
+      "theme": "activity",
+      "links": ["lit-synthesizer", "omics-target-evidence-mapper"]
+    },
+    "pharmgx-reporter": {
+      "theme": "medicines",
+      "links": ["clinpgx", "drug-photo", "profile-report"]
+    },
+    "phylogenetics-builder": {
+      "theme": "microbes",
+      "links": ["dnasp", "profile-report"]
+    },
+    "polars-bio": {
+      "theme": "lab",
+      "links": ["multiqc-reporter", "variant-annotation", "vcf-annotator"]
+    },
+    "pride-fetch": {
+      "theme": "lab",
+      "links": ["proteomics-de"]
+    },
+    "profile-report": {
+      "theme": "lifestyle",
+      "links": []
+    },
+    "proteomics-clock": {
+      "theme": "lifestyle",
+      "links": ["profile-report"]
+    },
+    "proteomics-de": {
+      "theme": "activity",
+      "links": []
+    },
+    "protocols-io": {
+      "theme": "lab",
+      "links": ["labstep"]
+    },
+    "prs-abstain": {
+      "theme": "risk",
+      "links": []
+    },
+    "prs-applicability-gate": {
+      "theme": "risk",
+      "links": ["profile-report"]
+    },
+    "pubmed-summariser": {
+      "theme": "evidence",
+      "links": ["article-data-fetcher", "lit-synthesizer"]
+    },
+    "rare-disease-rnaseq": {
+      "theme": "variants",
+      "links": []
+    },
+    "rare-high-impact-variants": {
+      "theme": "variants",
+      "links": ["profile-report"]
+    },
+    "recombinator": {
+      "theme": "microbes",
+      "links": []
+    },
+    "repro-enforcer": {
+      "theme": "lab",
+      "links": []
+    },
+    "rnaseq-de": {
+      "theme": "activity",
+      "links": ["de-summary", "diff-visualizer", "pathway-enricher"]
+    },
+    "sample-qc-triage": {
+      "theme": "lab",
+      "links": ["seq-wrangler"]
+    },
+    "scrna-embedding": {
+      "theme": "activity",
+      "links": ["celltype-specificity-profiler", "scrna-embedding-audit", "scrna-orchestrator"]
+    },
+    "scrna-embedding-audit": {
+      "theme": "activity",
+      "links": ["scrna-orchestrator"]
+    },
+    "scrna-orchestrator": {
+      "theme": "activity",
+      "links": ["celltype-specificity-profiler", "diff-visualizer", "marker-dominance-mapper"]
+    },
+    "seq-wrangler": {
+      "theme": "lab",
+      "links": ["equity-scorer", "methylation-clock", "multiqc-reporter", "rnaseq-de"]
+    },
+    "seqtk-downsample": {
+      "theme": "lab",
+      "links": ["bioqc-mcp", "claw-amplicon-qc", "multiqc-reporter", "nfcore-rnaseq-wrapper", "nfcore-scrnaseq-wrapper"]
+    },
+    "skill-builder": {
+      "theme": "lab",
+      "links": ["bio-orchestrator"]
+    },
+    "snp-phewas": {
+      "theme": "causes",
+      "links": []
+    },
+    "spatial-transcriptomics": {
+      "theme": "cancer",
+      "links": ["marker-dominance-mapper"]
+    },
+    "struct-predictor": {
+      "theme": "activity",
+      "links": []
+    },
+    "target-validation-scorer": {
+      "theme": "trials",
+      "links": []
+    },
+    "turingdb-graph": {
+      "theme": "evidence",
+      "links": []
+    },
+    "ukb-navigator": {
+      "theme": "causes",
+      "links": ["gwas-lookup", "gwas-prs", "lit-synthesizer"]
+    },
+    "ukb-ppp-region-fetch": {
+      "theme": "causes",
+      "links": ["fine-mapping"]
+    },
+    "variant-annotation": {
+      "theme": "variants",
+      "links": ["clinical-variant-reporter", "clinpgx", "gwas-lookup", "pharmgx-reporter", "profile-report"]
+    },
+    "vcf-annotator": {
+      "theme": "variants",
+      "links": ["equity-scorer", "lit-synthesizer", "pharmgx-reporter"]
+    },
+    "wes-clinical-report-en": {
+      "theme": "variants",
+      "links": []
+    },
+    "wgs-prs": {
+      "theme": "risk",
+      "links": ["gwas-prs", "just-prs-mcp", "prs-applicability-gate"]
+    },
+    "xena-tcga-gene-query": {
+      "theme": "cancer",
+      "links": ["pubmed-summariser"]
+    }
+  }
+}

@@ -1,0 +1,195 @@
+[
+  ["/", "/", "index.md"],
+  ["/contributing/author-journey/", "/contributing/author-journey", "contributing/author-journey.md"],
+  [
+    "/contributing/framework-integration/",
+    "/contributing/framework-integration",
+    "contributing/framework-integration.md"
+  ],
+  ["/contributing/", "/contributing/", "contributing/index.md"],
+  ["/deployment/docker/", "/deployment/#docker-deployment", "deployment/index.md"],
+  ["/deployment/", "/deployment/", "deployment/index.md"],
+  ["/deployment/private-cloud/", "/deployment/#private-cloud-deployment", "deployment/index.md"],
+  ["/deployment/railway/", "/deployment/#railway-deployment", "deployment/index.md"],
+  ["/hackathon/add-python/", "/tutorials/build-a-skill#add-python-implementation", "tutorials/build-a-skill.md"],
+  ["/hackathon/agentic-tools/", "/hackathon/agentic-tools", "hackathon/agentic-tools.md"],
+  ["/hackathon/first-skill/", "/tutorials/build-a-skill", "tutorials/build-a-skill.md"],
+  ["/hackathon/", "/hackathon/", "hackathon/index.md"],
+  ["/hackathon/setup/", "/tutorials/build-a-skill#hackathon-setup", "tutorials/build-a-skill.md"],
+  ["/hackathon/submit/", "/tutorials/build-a-skill#test-and-submit", "tutorials/build-a-skill.md"],
+  ["/presentations/", "/presentations/", "presentations/index.md"],
+  ["/reference/cli/", "/reference/cli", "reference/cli.md"],
+  ["/reference/mcp/", "/reference/mcp", "reference/mcp.md"],
+  ["/reference/security/", "/reference/security", "reference/security.md"],
+  ["/reference/skillmd-spec/", "/reference/skillmd-spec", "reference/skillmd-spec.md"],
+  ["/research/agentic-pgx-benchmark/", "/research/agentic-pgx-benchmark", "research/agentic-pgx-benchmark.md"],
+  ["/research/genomebook/", "/research/", "research/index.md"],
+  ["/research/", "/research/", "research/index.md"],
+  ["/skills/equity-scorer/", "/skills/equity-scorer", ".vitepress/parts/skills/equity-scorer.md"],
+  ["/skills/galaxy-bridge/", "/skills/galaxy-bridge", ".vitepress/parts/skills/galaxy-bridge.md"],
+  ["/skills/genome-compare/", "/skills/genome-compare", ".vitepress/parts/skills/genome-compare.md"],
+  ["/skills/gwas-lookup/", "/skills/gwas-lookup", ".vitepress/parts/skills/gwas-lookup.md"],
+  ["/skills/gwas-prs/", "/skills/gwas-prs", ".vitepress/parts/skills/gwas-prs.md"],
+  ["/skills/illumina-bridge/", "/skills/illumina-bridge", ".vitepress/parts/skills/illumina-bridge.md"],
+  ["/skills/", "/skills/", "dropped: catalog is generated"],
+  ["/skills/nutrigx-advisor/", "/skills/nutrigx", ".vitepress/parts/skills/nutrigx.md"],
+  ["/skills/pharmgx-reporter/", "/skills/pharmgx-reporter", ".vitepress/parts/skills/pharmgx-reporter.md"],
+  ["/skills/rnaseq-de/", "/skills/rnaseq-de", ".vitepress/parts/skills/rnaseq-de.md"],
+  ["/skills/scrna-orchestrator/", "/skills/scrna-orchestrator", ".vitepress/parts/skills/scrna-orchestrator.md"],
+  ["/tutorials/30x-wgs-workshop/", "/tutorials/30x-wgs-workshop", "tutorials/30x-wgs-workshop.md"],
+  [
+    "/tutorials/agents-local-to-production/",
+    "/tutorials/agents-local-to-production",
+    "tutorials/agents-local-to-production.md"
+  ],
+  ["/tutorials/apm/", "/tutorials/apm", "tutorials/apm.md"],
+  ["/tutorials/ask-clawbio/", "/tutorials/ask-clawbio", "tutorials/ask-clawbio.md"],
+  ["/tutorials/build-a-skill/", "/tutorials/build-a-skill", "tutorials/build-a-skill.md"],
+  ["/tutorials/context-management/", "/tutorials/context-management", "tutorials/context-management.md"],
+  ["/tutorials/conversational-genome/", "/tutorials/conversational-genome", "tutorials/conversational-genome.md"],
+  ["/tutorials/github-education/", "/tutorials/github-education", "tutorials/github-education.md"],
+  ["/tutorials/gwas-workshop/", "/tutorials/gwas-workshop", "tutorials/gwas-workshop.md"],
+  ["/tutorials/", "/tutorials/", "tutorials/index.md"],
+  ["/tutorials/journal-club-slides/", "/tutorials/journal-club-slides", "tutorials/journal-club-slides.md"],
+  ["/tutorials/making-agents/", "/tutorials/making-agents", "tutorials/making-agents.md"],
+  ["/tutorials/penguins-analysis/", "/tutorials/penguins-analysis", "tutorials/penguins-analysis.md"],
+  ["/tutorials/rnaseq-de-workshop/", "/tutorials/rnaseq-de-workshop", "tutorials/rnaseq-de-workshop.md"],
+  ["/tutorials/rules/", "/tutorials/rules", "tutorials/rules.md"],
+  ["/tutorials/run-your-first-skill/", "/tutorials/run-your-first-skill", "tutorials/run-your-first-skill.md"],
+  ["/tutorials/setup/", "/tutorials/setup", "tutorials/setup.md"],
+  ["/tutorials/single-cell-portal/", "/tutorials/single-cell-portal", "tutorials/single-cell-portal.md"],
+  ["/tutorials/telegram-bot/", "/tutorial-roboterri-install", "tutorial-roboterri-install.md"],
+  ["/tutorials/tmux-sessions/", "/tutorials/tmux-sessions", "tutorials/tmux-sessions.md"],
+  [
+    "/tutorials/variant-interpretation-workshop-es/",
+    "/tutorials/variant-interpretation-workshop-es",
+    "tutorials/variant-interpretation-workshop-es.md"
+  ],
+  [
+    "/tutorials/variant-interpretation-workshop/",
+    "/tutorials/variant-interpretation-workshop",
+    "tutorials/variant-interpretation-workshop.md"
+  ],
+  ["/hackathon/berlin/", "/hackathon/berlin/", "hackathon/berlin/index.md"],
+  [
+    "/hackathon/berlin/nebius-quickstart/",
+    "/hackathon/berlin/nebius-quickstart",
+    "hackathon/berlin/nebius-quickstart.md"
+  ],
+  ["/hackathon/berlin/setup/", "/hackathon/berlin/setup", "hackathon/berlin/setup.md"],
+  ["/hackathon/berlin/tracks/", "/hackathon/berlin/tracks", "hackathon/berlin/tracks.md"],
+  [
+    "/hackathon/projects/acmg-classifier/",
+    "/hackathon/projects/acmg-classifier",
+    "hackathon/projects/acmg-classifier.md"
+  ],
+  ["/hackathon/projects/amr-profiler/", "/hackathon/projects/amr-profiler", "hackathon/projects/amr-profiler.md"],
+  [
+    "/hackathon/projects/cell-type-annotator/",
+    "/hackathon/projects/cell-type-annotator",
+    "hackathon/projects/cell-type-annotator.md"
+  ],
+  [
+    "/hackathon/projects/clinical-trial-finder/",
+    "/hackathon/projects/clinical-trial-finder",
+    "hackathon/projects/clinical-trial-finder.md"
+  ],
+  ["/hackathon/projects/de-wrapper/", "/hackathon/projects/de-wrapper", "hackathon/projects/de-wrapper.md"],
+  [
+    "/hackathon/projects/diagnostic-yield/",
+    "/hackathon/projects/diagnostic-yield",
+    "hackathon/projects/diagnostic-yield.md"
+  ],
+  [
+    "/hackathon/projects/drug-label-parser/",
+    "/hackathon/projects/drug-label-parser",
+    "hackathon/projects/drug-label-parser.md"
+  ],
+  ["/hackathon/projects/gbd-visualiser/", "/hackathon/projects/gbd-visualiser", "hackathon/projects/gbd-visualiser.md"],
+  [
+    "/hackathon/projects/gene-set-enrichment/",
+    "/hackathon/projects/gene-set-enrichment",
+    "hackathon/projects/gene-set-enrichment.md"
+  ],
+  ["/hackathon/projects/mass-spec-qc/", "/hackathon/projects/mass-spec-qc", "hackathon/projects/mass-spec-qc.md"],
+  [
+    "/hackathon/projects/multi-db-aggregator/",
+    "/hackathon/projects/multi-db-aggregator",
+    "hackathon/projects/multi-db-aggregator.md"
+  ],
+  [
+    "/hackathon/projects/outbreak-clusterer/",
+    "/hackathon/projects/outbreak-clusterer",
+    "hackathon/projects/outbreak-clusterer.md"
+  ],
+  [
+    "/hackathon/projects/pgx-interaction-checker/",
+    "/hackathon/projects/pgx-interaction-checker",
+    "hackathon/projects/pgx-interaction-checker.md"
+  ],
+  [
+    "/hackathon/projects/phospho-enricher/",
+    "/hackathon/projects/phospho-enricher",
+    "hackathon/projects/phospho-enricher.md"
+  ],
+  ["/hackathon/projects/protein-domain/", "/hackathon/projects/protein-domain", "hackathon/projects/protein-domain.md"],
+  [
+    "/hackathon/projects/protein-interaction/",
+    "/hackathon/projects/protein-interaction",
+    "hackathon/projects/protein-interaction.md"
+  ],
+  [
+    "/hackathon/projects/pubmed-summariser/",
+    "/hackathon/projects/pubmed-summariser",
+    "hackathon/projects/pubmed-summariser.md"
+  ],
+  ["/hackathon/projects/qc-report/", "/hackathon/projects/qc-report", "hackathon/projects/qc-report.md"],
+  ["/hackathon/projects/tmb-calculator/", "/hackathon/projects/tmb-calculator", "hackathon/projects/tmb-calculator.md"],
+  ["/hackathon/projects/vaccine-equity/", "/hackathon/projects/vaccine-equity", "hackathon/projects/vaccine-equity.md"],
+  [
+    "/hackathon/projects/variant-annotation/",
+    "/hackathon/projects/variant-annotation",
+    "hackathon/projects/variant-annotation.md"
+  ],
+  [
+    "/hackathon/projects/variant-frequency/",
+    "/hackathon/projects/variant-frequency",
+    "hackathon/projects/variant-frequency.md"
+  ],
+  [
+    "/presentations/crick-science-after-pipelines-2026/",
+    "/presentations/crick-science-after-pipelines-2026/",
+    "presentations/crick-science-after-pipelines-2026/index.md"
+  ],
+  [
+    "/presentations/hackathon-madrid-mayo-2026/SCRIPT/",
+    "/presentations/hackathon-madrid-mayo-2026/index.html",
+    "public/presentations/hackathon-madrid-mayo-2026/index.html"
+  ],
+  [
+    "/presentations/latam-genomica-agentica-2026/",
+    "/presentations/latam-genomica-agentica-2026/",
+    "presentations/latam-genomica-agentica-2026/index.md"
+  ],
+  [
+    "/presentations/salerno-agentic-genomics-2026/",
+    "/presentations/salerno-agentic-genomics-2026/",
+    "presentations/salerno-agentic-genomics-2026/index.md"
+  ],
+  [
+    "/presentations/ucl-uk-dri-hackathon-2026/downloads/",
+    "/presentations/ucl-uk-dri-hackathon-2026/downloads",
+    "presentations/ucl-uk-dri-hackathon-2026/downloads.md"
+  ],
+  [
+    "/presentations/wcpg-compounding-neglect-2026/",
+    "/presentations/wcpg-compounding-neglect-2026/",
+    "presentations/wcpg-compounding-neglect-2026/index.md"
+  ],
+  ["/hackathon/berlin/data/", "/hackathon/berlin/data/", "hackathon/berlin/data/index.md"],
+  [
+    "/presentations/kcl-hackathon-agentic-genomics-2026/figures/README/",
+    "/presentations/kcl-hackathon-agentic-genomics-2026/index.html",
+    "public/presentations/kcl-hackathon-agentic-genomics-2026/index.html"
+  ]
+]

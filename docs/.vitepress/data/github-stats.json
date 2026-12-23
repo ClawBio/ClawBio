@@ -1,0 +1,7 @@
+{
+  "$comment": "GitHub numbers used when the build cannot reach the API (or SITE_LIVE_NUMBERS=0): the values clawbio.ai showed when this was last updated.",
+  "fetched": "2026-12-19",
+  "stars": 1175,
+  "forks": 293,
+  "contributors": 76
+}

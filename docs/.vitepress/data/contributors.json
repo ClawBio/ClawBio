@@ -1,0 +1,451 @@
+{
+  "$comment": "Fallback for community/contributors.md when the GitHub API is unreachable or rate-limited at build time. Refresh: gh api \"/repos/ClawBio/ClawBio/contributors?per_page=100&anon=0\" (bots dropped, fields trimmed). This copy was taken from the marinated-tofu/clawbio fork of ClawBio/ClawBio on 2026-12-19.",
+  "source": "ClawBio/ClawBio",
+  "fetched": "2026-12-19",
+  "contributors": [
+    {
+      "login": "manuelcorpas",
+      "avatar_url": "https://avatars.githubusercontent.com/u/383303",
+      "html_url": "https://github.com/manuelcorpas",
+      "contributions": 879
+    },
+    {
+      "login": "camlloyd",
+      "avatar_url": "https://avatars.githubusercontent.com/u/25730442",
+      "html_url": "https://github.com/camlloyd",
+      "contributions": 626
+    },
+    {
+      "login": "claude",
+      "avatar_url": "https://avatars.githubusercontent.com/u/81847",
+      "html_url": "https://github.com/claude",
+      "contributions": 178
+    },
+    {
+      "login": "madaraviv",
+      "avatar_url": "https://avatars.githubusercontent.com/u/561319",
+      "html_url": "https://github.com/madaraviv",
+      "contributions": 121
+    },
+    {
+      "login": "drdaviddelorenzo",
+      "avatar_url": "https://avatars.githubusercontent.com/u/2121511",
+      "html_url": "https://github.com/drdaviddelorenzo",
+      "contributions": 84
+    },
+    {
+      "login": "danilomonge",
+      "avatar_url": "https://avatars.githubusercontent.com/u/168029404",
+      "html_url": "https://github.com/danilomonge",
+      "contributions": 63
+    },
+    {
+      "login": "krudo-taco",
+      "avatar_url": "https://avatars.githubusercontent.com/u/89537105",
+      "html_url": "https://github.com/krudo-taco",
+      "contributions": 61
+    },
+    {
+      "login": "mgdouq-sudo",
+      "avatar_url": "https://avatars.githubusercontent.com/u/230584919",
+      "html_url": "https://github.com/mgdouq-sudo",
+      "contributions": 56
+    },
+    {
+      "login": "abotescu20-maker",
+      "avatar_url": "https://avatars.githubusercontent.com/u/226140074",
+      "html_url": "https://github.com/abotescu20-maker",
+      "contributions": 54
+    },
+    {
+      "login": "jaymoore-research",
+      "avatar_url": "https://avatars.githubusercontent.com/u/20417672",
+      "html_url": "https://github.com/jaymoore-research",
+      "contributions": 45
+    },
+    {
+      "login": "YonghaoZhao722",
+      "avatar_url": "https://avatars.githubusercontent.com/u/118432288",
+      "html_url": "https://github.com/YonghaoZhao722",
+      "contributions": 41
+    },
+    {
+      "login": "heckern",
+      "avatar_url": "https://avatars.githubusercontent.com/u/74014914",
+      "html_url": "https://github.com/heckern",
+      "contributions": 39
+    },
+    {
+      "login": "boldakov",
+      "avatar_url": "https://avatars.githubusercontent.com/u/3984591",
+      "html_url": "https://github.com/boldakov",
+      "contributions": 38
+    },
+    {
+      "login": "dalloliogm",
+      "avatar_url": "https://avatars.githubusercontent.com/u/14500",
+      "html_url": "https://github.com/dalloliogm",
+      "contributions": 33
+    },
+    {
+      "login": "familygenome",
+      "avatar_url": "https://avatars.githubusercontent.com/u/3986024",
+      "html_url": "https://github.com/familygenome",
+      "contributions": 29
+    },
+    {
+      "login": "smoe",
+      "avatar_url": "https://avatars.githubusercontent.com/u/207407",
+      "html_url": "https://github.com/smoe",
+      "contributions": 27
+    },
+    {
+      "login": "deathwhisper47",
+      "avatar_url": "https://avatars.githubusercontent.com/u/73331729",
+      "html_url": "https://github.com/deathwhisper47",
+      "contributions": 15
+    },
+    {
+      "login": "clinicaerus",
+      "avatar_url": "https://avatars.githubusercontent.com/u/85232884",
+      "html_url": "https://github.com/clinicaerus",
+      "contributions": 15
+    },
+    {
+      "login": "romainstuder",
+      "avatar_url": "https://avatars.githubusercontent.com/u/6421569",
+      "html_url": "https://github.com/romainstuder",
+      "contributions": 14
+    },
+    {
+      "login": "mooreneural",
+      "avatar_url": "https://avatars.githubusercontent.com/u/164809477",
+      "html_url": "https://github.com/mooreneural",
+      "contributions": 14
+    },
+    {
+      "login": "sooraj-codes",
+      "avatar_url": "https://avatars.githubusercontent.com/u/219395291",
+      "html_url": "https://github.com/sooraj-codes",
+      "contributions": 13
+    },
+    {
+      "login": "Babajan-B",
+      "avatar_url": "https://avatars.githubusercontent.com/u/43206402",
+      "html_url": "https://github.com/Babajan-B",
+      "contributions": 11
+    },
+    {
+      "login": "RezaJF",
+      "avatar_url": "https://avatars.githubusercontent.com/u/23357230",
+      "html_url": "https://github.com/RezaJF",
+      "contributions": 9
+    },
+    {
+      "login": "ilypopv",
+      "avatar_url": "https://avatars.githubusercontent.com/u/85253963",
+      "html_url": "https://github.com/ilypopv",
+      "contributions": 9
+    },
+    {
+      "login": "cursoragent",
+      "avatar_url": "https://avatars.githubusercontent.com/u/199161495",
+      "html_url": "https://github.com/cursoragent",
+      "contributions": 8
+    },
+    {
+      "login": "kkkravets",
+      "avatar_url": "https://avatars.githubusercontent.com/u/55090374",
+      "html_url": "https://github.com/kkkravets",
+      "contributions": 8
+    },
+    {
+      "login": "Vicbeg",
+      "avatar_url": "https://avatars.githubusercontent.com/u/13407708",
+      "html_url": "https://github.com/Vicbeg",
+      "contributions": 7
+    },
+    {
+      "login": "KalinNonchev",
+      "avatar_url": "https://avatars.githubusercontent.com/u/50597791",
+      "html_url": "https://github.com/KalinNonchev",
+      "contributions": 6
+    },
+    {
+      "login": "AmirF194",
+      "avatar_url": "https://avatars.githubusercontent.com/u/26088029",
+      "html_url": "https://github.com/AmirF194",
+      "contributions": 6
+    },
+    {
+      "login": "alexharston",
+      "avatar_url": "https://avatars.githubusercontent.com/u/11323188",
+      "html_url": "https://github.com/alexharston",
+      "contributions": 6
+    },
+    {
+      "login": "sahandtkod-byte",
+      "avatar_url": "https://avatars.githubusercontent.com/u/301056230",
+      "html_url": "https://github.com/sahandtkod-byte",
+      "contributions": 5
+    },
+    {
+      "login": "s1reyash",
+      "avatar_url": "https://avatars.githubusercontent.com/u/123615823",
+      "html_url": "https://github.com/s1reyash",
+      "contributions": 5
+    },
+    {
+      "login": "Ideapersie",
+      "avatar_url": "https://avatars.githubusercontent.com/u/106598599",
+      "html_url": "https://github.com/Ideapersie",
+      "contributions": 5
+    },
+    {
+      "login": "rinatrizvanov",
+      "avatar_url": "https://avatars.githubusercontent.com/u/170050784",
+      "html_url": "https://github.com/rinatrizvanov",
+      "contributions": 4
+    },
+    {
+      "login": "alinjfz",
+      "avatar_url": "https://avatars.githubusercontent.com/u/48127116",
+      "html_url": "https://github.com/alinjfz",
+      "contributions": 4
+    },
+    {
+      "login": "sshnox",
+      "avatar_url": "https://avatars.githubusercontent.com/u/128214152",
+      "html_url": "https://github.com/sshnox",
+      "contributions": 4
+    },
+    {
+      "login": "fadiuniv1",
+      "avatar_url": "https://avatars.githubusercontent.com/u/45462741",
+      "html_url": "https://github.com/fadiuniv1",
+      "contributions": 4
+    },
+    {
+      "login": "dexhunter",
+      "avatar_url": "https://avatars.githubusercontent.com/u/6930518",
+      "html_url": "https://github.com/dexhunter",
+      "contributions": 4
+    },
+    {
+      "login": "AlsammanAlsamman",
+      "avatar_url": "https://avatars.githubusercontent.com/u/30475814",
+      "html_url": "https://github.com/AlsammanAlsamman",
+      "contributions": 4
+    },
+    {
+      "login": "gkanogiannis",
+      "avatar_url": "https://avatars.githubusercontent.com/u/7030248",
+      "html_url": "https://github.com/gkanogiannis",
+      "contributions": 3
+    },
+    {
+      "login": "RaphaelFakhri",
+      "avatar_url": "https://avatars.githubusercontent.com/u/153192858",
+      "html_url": "https://github.com/RaphaelFakhri",
+      "contributions": 3
+    },
+    {
+      "login": "adiezsanchez",
+      "avatar_url": "https://avatars.githubusercontent.com/u/138788397",
+      "html_url": "https://github.com/adiezsanchez",
+      "contributions": 3
+    },
+    {
+      "login": "aloneangel45",
+      "avatar_url": "https://avatars.githubusercontent.com/u/63845775",
+      "html_url": "https://github.com/aloneangel45",
+      "contributions": 3
+    },
+    {
+      "login": "chronicgiardia",
+      "avatar_url": "https://avatars.githubusercontent.com/u/420230",
+      "html_url": "https://github.com/chronicgiardia",
+      "contributions": 3
+    },
+    {
+      "login": "elbotmasbot",
+      "avatar_url": "https://avatars.githubusercontent.com/u/271600213",
+      "html_url": "https://github.com/elbotmasbot",
+      "contributions": 2
+    },
+    {
+      "login": "nullvoid42",
+      "avatar_url": "https://avatars.githubusercontent.com/u/269955406",
+      "html_url": "https://github.com/nullvoid42",
+      "contributions": 2
+    },
+    {
+      "login": "lishensuo",
+      "avatar_url": "https://avatars.githubusercontent.com/u/80585985",
+      "html_url": "https://github.com/lishensuo",
+      "contributions": 2
+    },
+    {
+      "login": "jackysiupuichung",
+      "avatar_url": "https://avatars.githubusercontent.com/u/110562553",
+      "html_url": "https://github.com/jackysiupuichung",
+      "contributions": 2
+    },
+    {
+      "login": "dalems375",
+      "avatar_url": "https://avatars.githubusercontent.com/u/44009240",
+      "html_url": "https://github.com/dalems375",
+      "contributions": 2
+    },
+    {
+      "login": "antonkulaga",
+      "avatar_url": "https://avatars.githubusercontent.com/u/842436",
+      "html_url": "https://github.com/antonkulaga",
+      "contributions": 2
+    },
+    {
+      "login": "mwiewior",
+      "avatar_url": "https://avatars.githubusercontent.com/u/5020186",
+      "html_url": "https://github.com/mwiewior",
+      "contributions": 2
+    },
+    {
+      "login": "Imad2702",
+      "avatar_url": "https://avatars.githubusercontent.com/u/117107390",
+      "html_url": "https://github.com/Imad2702",
+      "contributions": 2
+    },
+    {
+      "login": "seung1yoo",
+      "avatar_url": "https://avatars.githubusercontent.com/u/22382684",
+      "html_url": "https://github.com/seung1yoo",
+      "contributions": 1
+    },
+    {
+      "login": "meichuanyi",
+      "avatar_url": "https://avatars.githubusercontent.com/u/35057768",
+      "html_url": "https://github.com/meichuanyi",
+      "contributions": 1
+    },
+    {
+      "login": "aroggel",
+      "avatar_url": "https://avatars.githubusercontent.com/u/110840610",
+      "html_url": "https://github.com/aroggel",
+      "contributions": 1
+    },
+    {
+      "login": "aeneas-vw",
+      "avatar_url": "https://avatars.githubusercontent.com/u/267723139",
+      "html_url": "https://github.com/aeneas-vw",
+      "contributions": 1
+    },
+    {
+      "login": "zngwee",
+      "avatar_url": "https://avatars.githubusercontent.com/u/87080540",
+      "html_url": "https://github.com/zngwee",
+      "contributions": 1
+    },
+    {
+      "login": "tridev-tej",
+      "avatar_url": "https://avatars.githubusercontent.com/u/188414140",
+      "html_url": "https://github.com/tridev-tej",
+      "contributions": 1
+    },
+    {
+      "login": "santiago-rodriguezs",
+      "avatar_url": "https://avatars.githubusercontent.com/u/54688351",
+      "html_url": "https://github.com/santiago-rodriguezs",
+      "contributions": 1
+    },
+    {
+      "login": "Sanjays2402",
+      "avatar_url": "https://avatars.githubusercontent.com/u/51058514",
+      "html_url": "https://github.com/Sanjays2402",
+      "contributions": 1
+    },
+    {
+      "login": "RajvanshSingh4",
+      "avatar_url": "https://avatars.githubusercontent.com/u/142196010",
+      "html_url": "https://github.com/RajvanshSingh4",
+      "contributions": 1
+    },
+    {
+      "login": "Mazen-alshryfy",
+      "avatar_url": "https://avatars.githubusercontent.com/u/125031709",
+      "html_url": "https://github.com/Mazen-alshryfy",
+      "contributions": 1
+    },
+    {
+      "login": "mvanhorn",
+      "avatar_url": "https://avatars.githubusercontent.com/u/455140",
+      "html_url": "https://github.com/mvanhorn",
+      "contributions": 1
+    },
+    {
+      "login": "Mandykcl",
+      "avatar_url": "https://avatars.githubusercontent.com/u/166859386",
+      "html_url": "https://github.com/Mandykcl",
+      "contributions": 1
+    },
+    {
+      "login": "techkayacodes",
+      "avatar_url": "https://avatars.githubusercontent.com/u/74741855",
+      "html_url": "https://github.com/techkayacodes",
+      "contributions": 1
+    },
+    {
+      "login": "Jake-BS",
+      "avatar_url": "https://avatars.githubusercontent.com/u/24684689",
+      "html_url": "https://github.com/Jake-BS",
+      "contributions": 1
+    },
+    {
+      "login": "HDash",
+      "avatar_url": "https://avatars.githubusercontent.com/u/16350928",
+      "html_url": "https://github.com/HDash",
+      "contributions": 1
+    },
+    {
+      "login": "Duvet05",
+      "avatar_url": "https://avatars.githubusercontent.com/u/69012359",
+      "html_url": "https://github.com/Duvet05",
+      "contributions": 1
+    },
+    {
+      "login": "n1dhruv",
+      "avatar_url": "https://avatars.githubusercontent.com/u/158033406",
+      "html_url": "https://github.com/n1dhruv",
+      "contributions": 1
+    },
+    {
+      "login": "drdelorenzo",
+      "avatar_url": "https://avatars.githubusercontent.com/u/155456049",
+      "html_url": "https://github.com/drdelorenzo",
+      "contributions": 1
+    },
+    {
+      "login": "DanielGarbozo",
+      "avatar_url": "https://avatars.githubusercontent.com/u/158525441",
+      "html_url": "https://github.com/DanielGarbozo",
+      "contributions": 1
+    },
+    {
+      "login": "chenyangsu",
+      "avatar_url": "https://avatars.githubusercontent.com/u/38952877",
+      "html_url": "https://github.com/chenyangsu",
+      "contributions": 1
+    },
+    {
+      "login": "atiyahahmed2030-lgtm",
+      "avatar_url": "https://avatars.githubusercontent.com/u/251148514",
+      "html_url": "https://github.com/atiyahahmed2030-lgtm",
+      "contributions": 1
+    },
+    {
+      "login": "arianvaldivieso",
+      "avatar_url": "https://avatars.githubusercontent.com/u/9378982",
+      "html_url": "https://github.com/arianvaldivieso",
+      "contributions": 1
+    }
+  ]
+}

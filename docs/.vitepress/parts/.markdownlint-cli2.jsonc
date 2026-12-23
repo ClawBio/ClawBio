@@ -1,0 +1,4 @@
+{
+  // Each part is a section of the page that includes it, so it starts below the top heading.
+  "config": { "MD041": false },
+}
