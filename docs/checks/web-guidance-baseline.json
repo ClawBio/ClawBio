@@ -1,0 +1,4 @@
+{
+  "about": "Modern Web Guidance legacy-scan findings we checked and keep. checks/web-guidance-check.mts fails on anything not listed, and on entries that no longer match. Remove an entry once its code is fixed.",
+  "accepted": []
+}

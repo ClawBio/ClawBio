@@ -1,0 +1,41 @@
+{
+  "$comment": "Documented exceptions for checks/guard.ts. Each entry allows matches of one rule that start with 'match' in files whose dist path matches the 'file' regex. guard fails on an entry that no longer matches anything.",
+  "allow": [
+    {
+      "rule": "loopback URL",
+      "file": ".*",
+      "match": "http://localhost",
+      "reason": "Tutorials and skill docs tell readers to open a server running on their own machine (Ollama, Streamlit, MCP)."
+    },
+    {
+      "rule": "loopback URL",
+      "file": ".*",
+      "match": "http://127.0.0.1",
+      "reason": "Same: local servers on the reader's machine (Xena hub, Genomebook demo)."
+    },
+    {
+      "rule": "local path",
+      "file": "^(root/assets/docs_deployment_index\\.md\\.|deployment/index\\.html$|deployment\\.md$|root/llms-full\\.txt$)",
+      "match": "/root/",
+      "reason": "Path inside the Ollama container image (/root/.ollama), not a host path."
+    },
+    {
+      "rule": "local path",
+      "file": "^(root/assets/docs_demo-genome\\.md\\.|demo-genome\\.(html|md)$|root/llms-full\\.txt$)",
+      "match": "/Users/example/",
+      "reason": "Placeholder home folder in an example."
+    },
+    {
+      "rule": "local path",
+      "file": "^(root/assets/docs_tutorials_build-a-skill\\.md\\.|tutorials/build-a-skill\\.(html|md)$|root/llms-full\\.txt$)",
+      "match": "/Users/yourname/",
+      "reason": "Placeholder home folder in an example."
+    },
+    {
+      "rule": "local path",
+      "file": "^presentations/top-1-percent-ai-user/",
+      "match": "/home/jsmith/",
+      "reason": "Made-up example path on a slide about writing prompts."
+    }
+  ]
+}

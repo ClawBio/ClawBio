@@ -1,0 +1,4 @@
+{
+  "$comment": "External hosts whose 404/410 answers checks/live.mts reports instead of failing, each with a reason. Keep it short.",
+  "hosts": []
+}

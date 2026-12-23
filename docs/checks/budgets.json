@@ -1,0 +1,80 @@
+{
+  "$comment": "Bundle budgets for .vitepress/dist, the one site (root pages and docs, one set of assets); 'initial' is the docs home (docs/index.html) and 'home.initial' the landing page, checked by checks/size.ts (fails when exceeded). Limits are bytes after gzip -9 / brotli q11, set about 10% above the December 2026 build so growth is a deliberate change. 'files' rules apply to each file whose path under dist/assets matches the pattern (first match wins); 'initial' is the sum of the CSS, scripts and modulepreloads the home page loads up front. Images over images.maxBytes and <img> tags without width and height are flagged in the report (not failing); Lighthouse CLS gates their effect on layout. One site: every page, the landing page included, loads VitePress' theme and the one stylesheet, so the landing page's initial load is the docs'.",
+  "files": [
+    {
+      "name": "app entry",
+      "pattern": "^app\\.[^/]+\\.js$",
+      "gzip": 2000,
+      "brotli": 1800
+    },
+    {
+      "name": "framework (Vue runtime)",
+      "pattern": "^chunks/framework\\.[^/]+\\.js$",
+      "gzip": 48000,
+      "brotli": 44000
+    },
+    {
+      "name": "theme",
+      "pattern": "^chunks/theme\\.[^/]+\\.js$",
+      "gzip": 24000,
+      "brotli": 21000
+    },
+    {
+      "name": "local search index",
+      "pattern": "^chunks/@localSearchIndex[^/]+\\.js$",
+      "gzip": 960000,
+      "brotli": 650000
+    },
+    {
+      "name": "search box",
+      "pattern": "^chunks/VPLocalSearchBox\\.[^/]+\\.js$",
+      "gzip": 23000,
+      "brotli": 20500
+    },
+    {
+      "name": "stylesheet",
+      "pattern": "^style\\.[^/]+\\.css$",
+      "gzip": 39600,
+      "brotli": 32900
+    },
+    {
+      "name": "page chunk",
+      "pattern": "\\.md\\.[^/]+\\.js$",
+      "gzip": 34000,
+      "brotli": 29000
+    },
+    {
+      "name": "searchable list (skill catalog and leaderboard pages only)",
+      "pattern": "^chunks/DataList\\.[^/]+\\.js$",
+      "gzip": 4000,
+      "brotli": 3500
+    },
+    {
+      "name": "site data (every page's sidebar, chunks/metadata)",
+      "pattern": "^chunks/metadata\\.[^/]+\\.js$",
+      "gzip": 17000,
+      "brotli": 15000
+    },
+    {
+      "name": "any other script",
+      "pattern": "\\.js$",
+      "gzip": 16000,
+      "brotli": 14000
+    }
+  ],
+  "initial": {
+    "page": "docs/index.html",
+    "gzip": 132000,
+    "brotli": 115500
+  },
+  "home": {
+    "initial": {
+      "page": "index.html",
+      "gzip": 134000,
+      "brotli": 116500
+    }
+  },
+  "images": {
+    "maxBytes": 204800
+  }
+}

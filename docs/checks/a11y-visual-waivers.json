@@ -1,0 +1,48 @@
+{
+  "$comment": "IBM Equal Access violations the site does not fix, each with its reason. Framework: markup VitePress or a plugin renders (a fix needs a forked theme component). Root pages (open): findings on the root pages of clawbio.ai, which are being ported to VitePress; each must be removed here once fixed (a waiver that matches nothing fails test:a11y-visual).",
+  "waivers": [
+    {
+      "engine": "ibm",
+      "rule": "aria_id_unique",
+      "snippet": "class=\"plugin-tabs--tab\"",
+      "reason": "Framework: vitepress-plugin-tabs renders only the selected panel, so an unselected tab's aria-controls names a panel that is not yet in the DOM."
+    },
+    {
+      "engine": "ibm",
+      "rule": "aria_id_unique",
+      "snippet": "aria-controls=\"v-\\d+\" aria-expanded=\"false\" type=\"button\" data-v-[0-9a-f]+",
+      "reason": "Framework: VitePress' phone \"On this page\" button points at its menu, which is rendered only when open."
+    },
+    {
+      "engine": "ibm",
+      "rule": "element_tabbable_role_valid",
+      "snippet": "^<(pre|table) [^>]*tabindex=\"0\"",
+      "reason": "Framework: code blocks and tables can scroll sideways, so VitePress makes them focusable for keyboard scrolling (WCAG 2.1.1; axe scrollable-region-focusable requires it). IBM's rule wants a widget role, which would misdescribe a table or a code block."
+    },
+    {
+      "engine": "ibm",
+      "rule": "aria_complementary_labelled",
+      "snippet": "class=\"VPSidebar\"",
+      "reason": "Framework: VitePress' sidebar <aside> has no accessible name; its <nav> inside is the landmark users reach it by."
+    },
+    {
+      "engine": "ibm",
+      "rule": "aria_contentinfo_label_unique",
+      "snippet": "class=\"(VPDocFooter|VPFooter)\"",
+      "reason": "Framework: VitePress' doc footer (edit link, prev/next) and site footer are both unnamed <footer>s; only pages without a sidebar render both."
+    },
+    {
+      "engine": "ibm",
+      "rule": "aria_landmark_name_unique",
+      "snippet": "class=\"(VPDocFooter|VPFooter)\"",
+      "reason": "Framework: as aria_contentinfo_label_unique."
+    },
+    {
+      "engine": "ibm",
+      "rule": "aria_content_in_landmark",
+      "page": "^/(?:docs/|benchmarks/|definitions/|releases/)",
+      "snippet": "(class=\"menu\" type=\"button\"|aria-controls=\"v-\\d+\" aria-expanded=\"false\" type=\"button\"|<button data-v-[0-9a-f]+=\"\" type=\"button\">)",
+      "reason": "Framework (every page with a sidebar, the root docs pages included): VitePress' phone sidebar and \"On this page\" buttons sit in a bar outside the landmarks (matched by markup, not by VitePress' build-specific scope hashes)."
+    }
+  ]
+}

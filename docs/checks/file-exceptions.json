@@ -1,0 +1,37 @@
+{
+  "$comment": "Files in the build output allowed over checks/files.mts' caps, each with its reason. A pattern is a regular expression on the path relative to the build (docs/ for the docs in .vitepress/dist/docs, root/ for the rest of .vitepress/dist). An exception that matches no oversized file fails the check, so it is removed once the file is optimised.",
+  "exceptions": [
+    {
+      "pattern": "^docs/presentations/[^/]+/(slides|figures)(/[^/]+)*/[^/]+\\.(png|jpe?g)$",
+      "reason": "Slide and figure images of published decks, copied byte for byte from docs.clawbio.ai (public/presentations); the decks are full-screen and their images are their content."
+    },
+    {
+      "pattern": "^docs/presentations/rnaseq-de-workshop/clawbio-logo-white\\.png$",
+      "reason": "Published deck asset, copied as is."
+    },
+    {
+      "pattern": "^docs/presentations/[^/]+/.*\\.(pdf|pptx|mp4)$",
+      "reason": "Downloads linked from the talk pages (slides as PDF and PowerPoint, a demo video): not loaded by any page."
+    },
+    {
+      "pattern": "^docs/presentations/[^/]+/(index|demo|phylogeny|observatory)\\.html$",
+      "reason": "Published single-file HTML decks with their images inlined, copied as is."
+    },
+    {
+      "pattern": "^docs/assets/videos/[^/]+\\.mp4$",
+      "reason": "The setup walkthroughs (StepVideo): a reader pauses on a step and reads the screen, and at 500 KB its small text smears. Loaded only when a video plays."
+    },
+    {
+      "pattern": "^root/llms-full\\.txt$",
+      "reason": "The whole docs as one text file for language models (vitepress-plugin-llms); never loaded by a page."
+    },
+    {
+      "pattern": "^root/assets/chunks/@localSearchIndexroot\\.[^/]+\\.js$",
+      "reason": "The local search index: loaded only when search opens (test:size budgets it)."
+    },
+    {
+      "pattern": "^docs/(assets/images/(github-education-join|single_cell_viewer|journal_club_slide|cell-genomics-101449-graphical-abstract|github-copilot-coding-agent|iris_scatter_plot|github-copilot-partner-agents)\\.png|hackathon/img/(hackathon-cover|img3|img5|img7)\\.jpg)$",
+      "reason": "Pending: page images over 200 KB that the build-time image pipeline (performance work in progress) re-encodes. Remove each from this pattern as it drops under the cap; the check fails while this matches nothing."
+    }
+  ]
+}

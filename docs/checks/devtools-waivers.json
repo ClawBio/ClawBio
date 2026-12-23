@@ -1,0 +1,4 @@
+{
+  "$comment": "Waivers for checks/devtools.ts. Each entry: page (a URL path under the base, or *), check (performance, lcp, cls, tbt, best-practices, console, overflow-375|768|1440) and the reason. Accessibility cannot be waived.",
+  "waivers": []
+}
