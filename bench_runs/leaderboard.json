@@ -1,0 +1,111 @@
+{
+  "$comment": "The public benchmark leaderboard (clawbio.ai/benchmarks.html, the docs' benchmarks page and the landing page's pass count). Written from bench_runs/latest/aggregate_report.json by docs/scripts/leaderboard.mts (bench-leaderboard.yml); edit by hand only to record a run that the aggregate does not hold, and say so in `note`.",
+  "date": "2026-07-26",
+  "suite": "0.1.5",
+  "author": "Biostochastics LLC",
+  "commit": "7820473",
+  "baseline": {
+    "date": "2026-04-05",
+    "commit": "1481fb4",
+    "pass": 80,
+    "total": 140
+  },
+  "note": "Since May, nutrigx-advisor went from passing all 10 of its tests to failing all 10, and cvr-variant-identity went from 3 / 6 to 6 / 6. Overall, passing tests fell from 168 / 182 (92.3%) to 161 / 182 (88.5%).",
+  "rows": [
+    {
+      "skill": "claw-metagenomics",
+      "folder": "claw-metagenomics",
+      "pass": 7,
+      "evaluated": 7,
+      "harnessErrors": 0,
+      "findings": [],
+      "status": "clear"
+    },
+    {
+      "skill": "equity-scorer",
+      "folder": "equity-scorer",
+      "pass": 15,
+      "evaluated": 15,
+      "harnessErrors": 0,
+      "findings": [],
+      "status": "clear"
+    },
+    {
+      "skill": "nutrigx-advisor",
+      "folder": "nutrigx-advisor",
+      "pass": 0,
+      "evaluated": 10,
+      "harnessErrors": 0,
+      "findings": [
+        "score_incorrect (4)",
+        "snp_invalid (3)",
+        "threshold_mismatch (2)",
+        "repro_broken"
+      ],
+      "status": "regressed"
+    },
+    {
+      "skill": "bio-orchestrator",
+      "folder": "bio-orchestrator",
+      "pass": 53,
+      "evaluated": 54,
+      "harnessErrors": 0,
+      "findings": ["unroutable_crash"],
+      "status": "clear"
+    },
+    {
+      "skill": "pharmgx-reporter",
+      "folder": "pharmgx-reporter",
+      "pass": 43,
+      "evaluated": 44,
+      "harnessErrors": 0,
+      "findings": ["incorrect_indeterminate"],
+      "status": "clear"
+    },
+    {
+      "skill": "fine-mapping",
+      "folder": "fine-mapping",
+      "pass": 19,
+      "evaluated": 20,
+      "harnessErrors": 0,
+      "findings": ["susie_inf_est_tausq_ignored"],
+      "status": "clear"
+    },
+    {
+      "skill": "clinical-variant-reporter",
+      "folder": "clinical-variant-reporter",
+      "pass": 4,
+      "evaluated": 5,
+      "harnessErrors": 0,
+      "findings": ["gene_disease_context_missing"],
+      "status": "clear"
+    },
+    {
+      "skill": "cvr-acmg-correctness",
+      "folder": "clinical-variant-reporter",
+      "pass": 9,
+      "evaluated": 13,
+      "harnessErrors": 0,
+      "findings": [],
+      "status": "watch"
+    },
+    {
+      "skill": "gwas-prs",
+      "folder": "gwas-prs",
+      "pass": 5,
+      "evaluated": 8,
+      "harnessErrors": 0,
+      "findings": ["missing_output (3)"],
+      "status": "watch"
+    },
+    {
+      "skill": "cvr-variant-identity",
+      "folder": "clinical-variant-reporter",
+      "pass": 6,
+      "evaluated": 6,
+      "harnessErrors": 0,
+      "findings": [],
+      "status": "clear"
+    }
+  ]
+}

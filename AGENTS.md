@@ -396,13 +396,18 @@ uv run python tests/benchmark/mock_api_server.py &
 - Include demo output in the PR description so reviewers can verify
 - When opening a PR, use `.github/PULL_REQUEST_TEMPLATE.md` as the body — fill in every section, do not leave placeholders
 
-## Homepage (index.html) — STRICT
+## Homepage (clawbio.ai landing page) — STRICT
 
-Live numbers on `index.html` (stars, forks, contributors, skills, demo, CLI and test
-counts, "+ N more skills") are filled at every deploy by `scripts/build_site.py` from
-their sources. Each sits in a `<span data-stat="KEY">`; never hand-edit the number
-inside one, and mark any new live number the same way (`tests/test_build_site.py`
-rejects unknown keys). These constraints are deliberate:
+The root pages of clawbio.ai (landing, skills, benchmarks, marketplace, workshops,
+definitions, release notes) are Markdown pages built by VitePress: `docs/home/` holds the pages, and
+the Vue components they use are in `docs/.vitepress/theme/`. Live numbers on the
+landing page (stars, forks, contributors, skills, demo, CLI and test counts, "+ N more
+skills") come from the build-time data loader `docs/.vitepress/data/site-facts.data.ts`;
+never type one of them into a page. A new live number goes into that loader
+(`docs/.vitepress/data/site-facts.ts`, tested in `docs/tests/unit/site-facts.test.ts`).
+The benchmarks page reads `bench_runs/leaderboard.json`. Old URLs are kept in
+`docs/.vitepress/data/root-urls.json`, which the build checks. These constraints are
+deliberate:
 
 - **The skills grid shows exactly 5 cards.** It is a sample, not a directory; do not
   add cards. Browsing the full set is what `skills/` and the marketplace are for.
