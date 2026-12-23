@@ -1,0 +1,50 @@
+{
+  "skill": "pharmgx-reporter",
+  "date": "2026-12-23",
+  "total": 59,
+  "same": 59,
+  "medicines": [
+    {
+      "name": "Warfarin",
+      "use": "Blood thinner",
+      "first": "avoid",
+      "second": "avoid"
+    },
+    {
+      "name": "Ibuprofen",
+      "use": "Painkiller",
+      "first": "caution",
+      "second": "caution"
+    },
+    {
+      "name": "Naproxen",
+      "use": "Painkiller",
+      "first": "caution",
+      "second": "caution"
+    },
+    {
+      "name": "Codeine",
+      "use": "Painkiller",
+      "first": "standard",
+      "second": "standard"
+    },
+    {
+      "name": "Simvastatin",
+      "use": "Lowers cholesterol",
+      "first": "standard",
+      "second": "standard"
+    },
+    {
+      "name": "Fluoxetine",
+      "use": "Antidepressant",
+      "first": "standard",
+      "second": "standard"
+    },
+    {
+      "name": "Clopidogrel",
+      "use": "Blood thinner",
+      "first": "indeterminate",
+      "second": "indeterminate"
+    }
+  ]
+}

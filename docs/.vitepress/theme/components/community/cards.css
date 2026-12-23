@@ -1,0 +1,286 @@
+/* The card layouts of PixelCards.vue. */
+.cards {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--cb-pen-tall);
+  display: grid;
+  gap: var(--cb-space-16);
+  margin: var(--cb-space-32) 0 var(--cb-space-24);
+}
+
+.poster {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.portrait {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--cb-space-48);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  background: var(--cb-bg-2);
+}
+
+.row .card {
+  flex-direction: row;
+  gap: var(--cb-space-16);
+  padding: var(--cb-space-20) 0;
+  border-width: var(--cb-border-width) 0 0;
+  background: none;
+}
+
+.art {
+  color: var(--cb-accent);
+}
+
+.art svg {
+  fill: currentcolor;
+}
+
+.poster .art {
+  display: grid;
+  place-items: center;
+  padding: var(--cb-space-32);
+  background: var(--cb-accent-soft);
+}
+
+.poster .art svg {
+  width: var(--cb-space-96);
+}
+
+.row .art {
+  flex: none;
+  width: var(--cb-rex-3);
+  padding-top: var(--cb-space-4);
+}
+
+.mosaic .art {
+  display: grid;
+  flex: 1;
+  place-items: center start;
+  padding: var(--cb-space-20) var(--cb-space-20) 0;
+}
+
+.mosaic .art svg {
+  width: var(--cb-rex-4);
+}
+
+.mosaic .big .art svg {
+  width: 50%;
+}
+
+.portrait .art {
+  width: var(--cb-rex-5);
+  max-width: 100%;
+  margin: var(--cb-space-36) auto 0;
+}
+
+.mosaic .big .art {
+  place-items: center;
+}
+
+.portrait .shade-1 .art {
+  color: var(--cb-accent-hover);
+}
+
+.portrait .shade-2 .art {
+  color: var(--cb-rex-pale);
+}
+
+.portrait .shade-3 .art {
+  color: var(--cb-rex-deep);
+}
+
+.card.open {
+  border: var(--cb-border-width-2) dashed var(--cb-accent);
+  background: var(--cb-accent-soft);
+}
+
+.card.open .art {
+  color: var(--cb-accent-line);
+}
+
+.poster .card:nth-child(3n + 2) .art {
+  color: var(--cb-on-accent);
+  background: var(--cb-accent);
+}
+
+.poster .card:nth-child(3n) .art {
+  background: var(--cb-bg-3);
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--cb-space-20);
+}
+
+.row .words {
+  padding: 0;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: var(--cb-font-size-18);
+  line-height: var(--cb-leading-title);
+}
+
+.card p {
+  margin: var(--cb-space-6) 0 0;
+  line-height: var(--cb-leading-normal);
+}
+
+.card .note {
+  font-size: var(--cb-font-size-14);
+  color: var(--cb-text-muted);
+}
+
+.card .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cb-space-8) var(--cb-space-16);
+  align-items: center;
+  margin-top: auto;
+  padding-top: var(--cb-space-12);
+}
+
+.links a {
+  line-height: var(--cb-leading-relaxed);
+}
+
+.card h3 a {
+  display: inline-block;
+  min-height: var(--cb-target-min);
+}
+
+.card .links .main {
+  padding: var(--cb-space-4) var(--cb-space-12);
+  border-radius: var(--cb-radius-sm);
+  font-weight: var(--cb-weight-title);
+  text-decoration: none;
+  color: var(--cb-on-action);
+  background: var(--cb-action);
+}
+
+.card .links .main:hover {
+  background: var(--cb-action-hover);
+}
+
+/* tiles of three sizes that fill four columns, the drawing over the words */
+.mosaic {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(var(--cb-tile-height), auto);
+  gap: var(--cb-space-12);
+}
+
+.mosaic .words {
+  flex: none;
+}
+
+.mosaic .wide {
+  grid-column: span 2;
+}
+
+.mosaic .big {
+  grid-row: span 2;
+  grid-column: span 2;
+  background: var(--cb-accent-soft);
+}
+
+.mosaic .big h3 {
+  font-size: var(--cb-font-size-fluid-22-3vw-32);
+}
+
+.mosaic .card:has(.word) {
+  color: var(--cb-on-accent);
+  background: var(--cb-accent);
+}
+
+.mosaic .card:has(.word) :is(h3, .art, .word) {
+  color: inherit;
+}
+
+.mosaic .word {
+  margin: 0;
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-poster);
+  font-weight: var(--cb-weight-title);
+  line-height: var(--cb-leading-hero);
+  letter-spacing: var(--cb-tracking-heading);
+}
+
+.mosaic pre {
+  width: 100%;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.mosaic code {
+  display: block;
+  padding: 0;
+  border: 0;
+  font-family: var(--cb-font-mono);
+  font-size: var(--cb-font-size-15);
+  line-height: var(--cb-leading-relaxed);
+  color: var(--cb-accent);
+  background: none;
+}
+
+.tests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cb-space-4);
+}
+
+.tests i {
+  width: var(--cb-space-12);
+  height: var(--cb-space-12);
+  border: var(--cb-border-width-2) solid var(--cb-accent);
+  background: var(--cb-accent);
+}
+
+.tests .failed {
+  border-color: var(--cb-danger);
+  background: none;
+}
+
+@media (width <= 1100px) {
+  .portrait {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 960px) {
+  .poster,
+  .portrait,
+  .mosaic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 680px) {
+  .poster,
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .portrait {
+    gap: var(--cb-space-12);
+  }
+
+  .mosaic .words {
+    padding: var(--cb-space-12);
+  }
+
+  .portrait .words {
+    padding: var(--cb-space-12);
+  }
+}

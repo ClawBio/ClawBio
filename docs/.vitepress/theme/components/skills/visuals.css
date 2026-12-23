@@ -1,0 +1,193 @@
+/* The colours of a demo's picture (visuals/, drawn by draw.ts): each shape's class names what it means. */
+svg :deep(text) {
+  font-family: var(--cb-font);
+}
+
+svg :deep(.ink) {
+  fill: var(--cb-text);
+}
+
+svg :deep(.ink-strong) {
+  font-weight: var(--cb-weight-bold);
+  fill: var(--cb-text);
+}
+
+svg :deep(.ink-muted) {
+  fill: var(--cb-text-muted);
+}
+
+svg :deep(.ink-accent) {
+  font-weight: var(--cb-weight-bold);
+  fill: var(--cb-accent);
+}
+
+svg :deep(.ink-warn) {
+  font-weight: var(--cb-weight-bold);
+  fill: var(--cb-warn);
+}
+
+svg :deep(.ink-danger) {
+  font-weight: var(--cb-weight-bold);
+  fill: var(--cb-danger);
+}
+
+svg :deep(.on-accent) {
+  font-weight: var(--cb-weight-bold);
+  fill: var(--cb-on-accent);
+}
+
+svg :deep(.mono) {
+  font-family: var(--cb-font-mono);
+  fill: var(--cb-accent);
+}
+
+svg :deep(.on-paper) {
+  fill: var(--cb-on-paper);
+}
+
+svg :deep(.on-paper-strong) {
+  font-weight: var(--cb-weight-bold);
+  fill: var(--cb-on-paper);
+}
+
+svg :deep(.accent) {
+  fill: var(--cb-accent);
+}
+
+svg :deep(.accent-dim) {
+  fill: var(--cb-accent-dim);
+}
+
+svg :deep(.warn) {
+  fill: var(--cb-warn);
+}
+
+svg :deep(.danger) {
+  fill: var(--cb-danger);
+}
+
+svg :deep(.info) {
+  fill: var(--cb-info);
+}
+
+svg :deep(.muted) {
+  fill: var(--cb-text-muted);
+}
+
+svg :deep(.faint) {
+  fill: var(--cb-border-strong);
+}
+
+svg :deep(.surface) {
+  fill: var(--cb-bg-3);
+}
+
+svg :deep(.raised) {
+  fill: var(--cb-border);
+}
+
+svg :deep(.lead) {
+  fill: var(--cb-text);
+}
+
+svg :deep(.paper) {
+  fill: var(--cb-paper);
+}
+
+svg :deep(.paper-mark) {
+  fill: var(--cb-paper-mark);
+}
+
+svg :deep(.stain) {
+  fill: var(--cb-stain);
+}
+
+svg :deep(.nucleus) {
+  fill: var(--cb-nucleus);
+}
+
+svg :deep(.line) {
+  stroke: var(--cb-border);
+}
+
+svg :deep(.line-accent) {
+  fill: none;
+  stroke: var(--cb-accent);
+}
+
+svg :deep(.line-warn) {
+  fill: none;
+  stroke: var(--cb-warn);
+}
+
+svg :deep(.line-danger) {
+  fill: none;
+  stroke: var(--cb-danger);
+}
+
+svg :deep(.line-muted) {
+  fill: none;
+  stroke: var(--cb-text-muted);
+}
+
+svg :deep(.line-threshold) {
+  stroke: var(--cb-warn);
+  stroke-dasharray: 5 4;
+}
+
+svg :deep(.paper-line) {
+  stroke: var(--cb-paper-mark);
+}
+
+svg :deep(.ring-accent) {
+  fill: none;
+  stroke: var(--cb-accent);
+}
+
+svg :deep(.group-0) {
+  fill: var(--cb-accent);
+}
+
+svg :deep(.group-0-line) {
+  stroke: var(--cb-accent);
+}
+
+svg :deep(.group-1) {
+  fill: var(--cb-info);
+}
+
+svg :deep(.group-1-line) {
+  stroke: var(--cb-info);
+}
+
+svg :deep(.group-2) {
+  fill: var(--cb-warn);
+}
+
+svg :deep(.group-2-line) {
+  stroke: var(--cb-warn);
+}
+
+svg :deep(.group-3) {
+  fill: var(--cb-danger);
+}
+
+svg :deep(.group-3-line) {
+  stroke: var(--cb-danger);
+}
+
+svg :deep(.group-4) {
+  fill: var(--cb-theme-lifestyle);
+}
+
+svg :deep(.group-4-line) {
+  stroke: var(--cb-theme-lifestyle);
+}
+
+svg :deep(.group-5) {
+  fill: var(--cb-text-muted);
+}
+
+svg :deep(.group-5-line) {
+  stroke: var(--cb-text-muted);
+}

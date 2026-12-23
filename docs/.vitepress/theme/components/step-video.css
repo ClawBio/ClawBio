@@ -1,0 +1,181 @@
+/* A tutorial video, its steps beside it and the step that is playing underneath (StepVideo.vue). */
+.step-video {
+  display: grid;
+  gap: var(--cb-space-12) var(--cb-space-16);
+}
+
+video {
+  width: 100%;
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+}
+
+.side {
+  display: grid;
+  gap: var(--cb-space-8);
+  align-content: space-between;
+}
+
+.vp-doc .list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vp-doc .list li {
+  margin: 0;
+}
+
+.side button {
+  position: relative;
+  min-height: var(--cb-target-min);
+  padding: var(--cb-space-2) var(--cb-space-8);
+  font-size: var(--cb-font-size-13);
+  text-align: start;
+  color: var(--cb-text-muted);
+}
+
+.list button {
+  width: 100%;
+}
+
+.controls button {
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+}
+
+.side button:hover,
+.list button[aria-current] {
+  color: var(--cb-text);
+}
+
+.list button[aria-current] {
+  background: var(--cb-bg-3);
+}
+
+/* How much of the step has played: a line under the step that is playing. */
+.list svg {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: var(--cb-border-width-2);
+  fill: var(--cb-accent);
+}
+
+.list button:not([aria-current]) svg {
+  visibility: hidden;
+}
+
+.controls {
+  display: flex;
+  gap: var(--cb-space-6);
+}
+
+.steps {
+  grid-column: 1 / -1;
+}
+
+/* Every step has the same place, so the page under the video never moves; one is shown at a time. */
+.vp-doc .steps :deep(> ol) {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps :deep(> ol > li) {
+  display: grid;
+  visibility: hidden;
+  grid-area: 1 / 1;
+  gap: var(--cb-space-8) var(--cb-space-16);
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+}
+
+.steps :deep(> ol > li.on),
+.steps :deep(> ol > li:first-child:not(:has(~ .on))) {
+  visibility: visible;
+}
+
+.vp-doc .steps :deep(p) {
+  margin: 0;
+  font-size: var(--cb-font-size-14);
+  line-height: var(--cb-leading-normal);
+}
+
+/* What to copy: its button always on show, and a long prompt scrolls in its box. */
+.vp-doc .steps :deep(div[class*='language-']) {
+  margin: 0;
+  border-radius: var(--cb-radius-sm);
+}
+
+.vp-doc .steps :deep(pre) {
+  max-height: var(--cb-steps-code);
+  padding: var(--cb-space-12) 0;
+}
+
+.vp-doc .steps :deep(pre code) {
+  width: auto;
+  padding-inline: var(--cb-space-12) var(--cb-space-48);
+  font-size: var(--cb-font-size-13);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vp-doc .steps :deep(button.copy) {
+  top: var(--cb-space-4);
+  right: var(--cb-space-4);
+  opacity: 1;
+}
+
+.steps :deep(span.lang) {
+  display: none;
+}
+
+/* Why this step: a small note on one or two lines. */
+.vp-doc .steps :deep(blockquote) {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-inline-start: var(--cb-space-12);
+}
+
+.vp-doc .steps :deep(blockquote p) {
+  display: inline;
+  margin-inline-end: var(--cb-space-4);
+  font-size: var(--cb-font-size-13);
+}
+
+/* Beside the video the list names the step; under it, what to do and what to copy share a row. */
+@media (width > 768px) {
+  .step-video {
+    grid-template-columns: minmax(0, 1fr) var(--cb-steps-list);
+  }
+
+  .steps :deep(> ol > li > p:first-child) {
+    display: none;
+  }
+
+  .steps :deep(> ol > li:has(> div)) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+/* On a phone the video has the full width and the list is a row of step numbers under it. */
+@media (width <= 768px) {
+  .vp-doc .list {
+    display: flex;
+  }
+
+  .list li {
+    flex: 1;
+  }
+
+  .list button {
+    text-align: center;
+  }
+
+  .name {
+    display: none;
+  }
+}

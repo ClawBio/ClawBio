@@ -1,0 +1,195 @@
+/* The skill graph (SkillGraph.vue): its buttons beside the list's count, the dots under them and the
+   chosen skill's card. The list's grid places the parts. */
+.graph {
+  display: contents;
+}
+
+.bar {
+  display: flex;
+  gap: var(--cb-space-8);
+}
+
+.stage {
+  position: relative;
+  grid-column: 1 / -1;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+line {
+  stroke: var(--cb-border-strong);
+  opacity: 0.6;
+}
+
+circle {
+  fill: var(--theme);
+  stroke: var(--cb-bg);
+  cursor: move;
+  touch-action: none;
+}
+
+text {
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-14);
+  font-weight: var(--cb-weight-title);
+  text-anchor: middle;
+  fill: var(--cb-text);
+  stroke: var(--cb-bg);
+  stroke-width: var(--cb-border-width-4);
+  paint-order: stroke;
+  pointer-events: none;
+}
+
+line,
+circle,
+text {
+  transition: opacity var(--cb-duration-300);
+}
+
+.dim :is(line, circle, text) {
+  opacity: 0.15;
+}
+
+.dim .lit {
+  opacity: 1;
+}
+
+.dim line.lit {
+  stroke: var(--cb-accent);
+}
+
+.off {
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+circle.ring {
+  stroke: var(--cb-text);
+  stroke-width: var(--cb-border-width-2);
+}
+
+.bar button,
+.shut,
+.near button {
+  min-height: var(--cb-space-32);
+  padding: 0 var(--cb-space-12);
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  font-size: var(--cb-font-size-13);
+  color: var(--cb-text);
+  background: var(--cb-bg);
+}
+
+.shut {
+  align-self: end;
+  margin: var(--cb-space-12);
+}
+
+.near button {
+  margin: var(--cb-space-4) var(--cb-space-4) 0 0;
+}
+
+.bar button:hover,
+.shut:hover,
+.near button:hover {
+  border-color: var(--cb-border-strong);
+}
+
+.card {
+  position: absolute;
+  top: var(--cb-space-12);
+  left: var(--cb-space-12);
+  overflow: auto;
+  width: min(var(--cb-graph-card), calc(100% - var(--cb-space-24)));
+  max-height: calc(100% - var(--cb-space-24));
+  padding: var(--cb-space-16);
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  background: var(--cb-bg);
+}
+
+.vp-doc .card p {
+  margin: 0 0 var(--cb-space-8);
+  font-size: var(--cb-font-size-14);
+  line-height: var(--cb-leading-normal);
+}
+
+.vp-doc .card .theme {
+  margin-inline-end: var(--cb-space-32);
+  color: var(--theme);
+}
+
+.vp-doc .card .title {
+  font-family: var(--cb-font-heading);
+  font-size: var(--cb-font-size-18);
+  font-weight: var(--cb-weight-title);
+  color: var(--cb-text);
+}
+
+.close {
+  position: absolute;
+  top: var(--cb-space-8);
+  right: var(--cb-space-8);
+  width: var(--cb-space-32);
+  height: var(--cb-space-32);
+  color: var(--cb-text-muted);
+}
+
+.close::before {
+  content: '✕' / '';
+}
+
+dialog {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  padding: 0;
+  border: 0;
+  color: var(--cb-text);
+  background: var(--cb-bg);
+}
+
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog .stage {
+  flex: 1;
+  min-height: 0;
+}
+
+dialog svg {
+  height: 100%;
+}
+
+dialog .card {
+  top: auto;
+  bottom: var(--cb-space-12);
+}
+
+@media (width <= 680px) {
+  .stage svg {
+    aspect-ratio: 600 / 640;
+  }
+
+  dialog .stage svg {
+    aspect-ratio: auto;
+  }
+
+  text {
+    font-size: var(--cb-font-size-18);
+  }
+
+  circle {
+    transform: scale(1.4);
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+}

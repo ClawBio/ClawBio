@@ -1,0 +1,206 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // oxlint runs first and fast (`npm run lint:oxlint`, type-aware through oxlint-tsgolint).
+  // It reads the <script> blocks of .vue files; Vue templates and Vue accessibility are
+  // ESLint's job (eslint.config.ts), which turns off every rule oxlint already runs.
+  // jsx-a11y and react are not enabled: there is no JSX (Vue templates are ESLint's job).
+  // jsdoc checks the doc comments that are written (tag names, empty tags, defaults, types).
+  "plugins": ["typescript", "unicorn", "import", "vue", "oxc", "promise", "vitest", "node", "jsdoc"],
+  // Every category is an error, nursery (rules still in development) too.
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "error",
+    "perf": "error",
+    "style": "error",
+    "restriction": "error",
+    "nursery": "error"
+  },
+  "options": {
+    "typeAware": true,
+    // A disable comment that no longer silences anything fails the run.
+    "reportUnusedDisableDirectives": "error"
+  },
+  "env": {
+    "builtin": true
+  },
+  "ignorePatterns": [
+    ".vitepress/dist/**",
+    ".vitepress/cache/**",
+    ".vitepress/generated/**",
+    ".output/**",
+    "redirects-dist/**",
+    "node_modules/**",
+    "coverage/**",
+    "test-results/**",
+    // Audit reports (checks/*.ts write to .cache/test-results).
+    ".cache/**",
+    // Decks and slide viewers copied as published from docs.clawbio.ai.
+    "public/**"
+  ],
+  "rules": {
+    // Exceptions: TypeScript signatures carry parameter and return types, and the comments are
+    // prose. Requiring @param/@returns on every documented function would repeat the types.
+    "jsdoc/require-param": "off",
+    "jsdoc/require-returns": "off",
+    "jsdoc/require-param-type": "off",
+    "jsdoc/require-returns-type": "off",
+    // ---- Configured stricter than their defaults ----
+    "func-style": ["error", "declaration", { "allowArrowFunctions": true }],
+    "sort-imports": ["error", { "ignoreDeclarationSort": true }],
+    "unicorn/filename-case": ["error", { "cases": { "kebabCase": true, "pascalCase": true } }],
+    "vitest/prefer-expect-assertions": ["error", { "onlyFunctionsWithAsyncKeyword": true }],
+    "typescript/explicit-function-return-type": [
+      "error",
+      { "allowExpressions": true, "allowTypedFunctionExpressions": true }
+    ],
+    // `a || b` on optional strings deliberately treats '' as missing (catalog and frontmatter
+    // fields are often empty strings), so nullable strings may be tested and ||-defaulted.
+    "typescript/strict-boolean-expressions": ["error", { "allowNullableString": true }],
+    "typescript/prefer-nullish-coalescing": ["error", { "ignorePrimitives": { "string": true } }],
+    // Type-only imports stay separate (import/consistent-type-specifier-style prefers top-level `import type`).
+    "no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }],
+    // Arrow wrappers such as () => import('x') return the promise as is: require-await and
+    // return-await rule out the async forms.
+    "typescript/promise-function-async": ["error", { "checkArrowFunctions": false }],
+    // Vue component structure: oxlint runs these, so eslint-plugin-oxlint turns ESLint's copies off.
+    // At most 4 props a component (today's most is 2); props are destructured from defineProps.
+    "vue/max-props": ["error", { "maxProps": 4 }],
+    "vue/define-props-destructuring": ["error", { "destructure": "always" }],
+    // node: modules are imported by name (join, dirname) or whole, whichever reads better.
+    "unicorn/import-style": ["error", { "styles": { "node:path": { "named": true, "default": true } } }],
+    // ---- Off, each with its reason (restriction and style hold opposing rule pairs) ----
+    // Off: numbers here are data (viewport widths, budgets, HTTP codes); a name per literal adds indirection.
+    "no-magic-numbers": "off",
+    // Off: short conventional names (i, a/b in sort callbacks, e for events) read better than long ones.
+    "id-length": "off",
+    // Off: needs deep-readonly versions of library types (Playwright Page, Vue props) that TypeScript cannot express.
+    "typescript/prefer-readonly-parameter-types": "off",
+    // Off: one declaration per statement is the project style (the opposite of this rule).
+    "one-var": "off",
+    // Off: positional groups in one-off replace() patterns; names would only repeat the pattern.
+    "prefer-named-capture-group": "off",
+    // Off: ternaries are idiomatic for expressions; no-nested-ternary stays on.
+    "no-ternary": "off",
+    // Off: these three forbid ES2017+ syntax for old targets; the site targets ES2023.
+    "oxc/no-optional-chaining": "off",
+    "oxc/no-async-await": "off",
+    "oxc/no-rest-spread-properties": "off",
+    // Off: the rule asserts the opposite of the also-enabled named-export rules; Vitest's default timeout applies.
+    "vitest/require-test-timeout": "off",
+    // Off: object keys follow the data they mirror (frontmatter, JSON schemas, fixtures), not the alphabet.
+    "sort-keys": "off",
+    // Off: these contradict import/no-default-export, which is on; and group-exports/exports-last
+    // contradict exporting a function where it is defined.
+    "import/no-named-export": "off",
+    "import/prefer-default-export": "off",
+    "import/group-exports": "off",
+    "import/exports-last": "off",
+    // Off: module-level vi.mock() is hoisted by Vitest by design.
+    "vitest/require-hook": "off",
+    // Off: DOM, JSON and Node APIs return null; the code compares against what they return.
+    "unicorn/no-null": "off",
+    // Table-style tests check one function's cases in one test: today's longest is the limit.
+    "vitest/max-expects": ["error", { "max": 12 }],
+    // Off: tests import the module under test from ../../ by design.
+    "import/no-relative-parent-imports": "off",
+    // Off: `continue` keeps loop bodies flat (the alternative nests the whole body).
+    "no-continue": "off",
+    // Size: each limit is today's largest, so nothing may grow past it. The branches of one function
+    // are also gated by fallow (npm run fallow).
+    "complexity": ["error", { "max": 20 }],
+    "max-depth": ["error", { "max": 4 }],
+    "max-params": ["error", { "max": 7 }],
+    "max-statements": ["error", { "max": 50 }],
+    "unicorn/max-nested-calls": ["error", { "max": 4 }],
+    // Off: the same as fallow's unit and file sizes, and a test file's describe() is one function.
+    "max-lines-per-function": "off",
+    "max-lines": "off",
+    // Off: continuation lines of multi-line comments start mid-sentence.
+    "capitalized-comments": "off",
+    // Off: with exactOptionalPropertyTypes, `undefined` must be written out.
+    "no-undefined": "off",
+    // Off: `let x: T` assigned in branches is clearer than a dummy initial value.
+    "init-declarations": "off",
+    // Off: TypeScript finds undefined names, and knows the types and Vue macros this rule does not.
+    "no-undef": "off",
+    // Off: contradicts the enabled vitest/prefer-strict-boolean-matchers (toBe(true) vs toBeTruthy()).
+    "vitest/prefer-to-be-truthy": "off",
+    "vitest/prefer-to-be-falsy": "off",
+    // Off: contradicts the enabled vitest/valid-title, which requires string titles.
+    "vitest/prefer-describe-function-title": "off",
+    // Off: contradicts the enabled typescript/no-non-null-assertion (it asks for `x!` instead of `x as T`).
+    "typescript/non-nullable-type-assertion-style": "off",
+    // Off: hooks reset mocks and the DOM between component tests.
+    "vitest/no-hooks": "off",
+    // Off: it is for Vitest's globals mode; this project imports describe/it/expect explicitly.
+    "vitest/no-importing-vitest-globals": "off",
+    // Off: a typed import('x') in vi.mock() makes partial module mocks fail type-checking.
+    "vitest/prefer-import-in-mock": "off",
+    // Side-effect imports are only allowed for stylesheets.
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css", "virtual:*.css"] }],
+    "import/no-cycle": "error",
+    "typescript/await-thenable": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/no-wrapper-object-types": "error",
+    "typescript/prefer-as-const": "error",
+    "typescript/switch-exhaustiveness-check": "error"
+  },
+  "overrides": [
+    {
+      // Exception, for the code that Node runs (build, checks, tests, configuration) and never for the
+      // site's own code (theme/): command-line tools read files one after another, use node: modules
+      // and the environment, print to the console, and end with an exit code.
+      "files": [
+        ".vitepress/*.ts",
+        ".vitepress/{data,scripts}/**",
+        "checks/**",
+        "scripts/**",
+        "tests/**",
+        "**/*.config.{ts,mts}"
+      ],
+      "rules": {
+        "import/no-nodejs-modules": "off",
+        "no-console": "off",
+        "node/no-process-env": "off",
+        "node/no-sync": "off",
+        "node/no-top-level-await": "off",
+        "promise/avoid-new": "off",
+        "unicorn/no-process-exit": "off",
+        // The assertions left here type JSON the repository writes itself, or a test's stand-in for a
+        // browser object. The unit tests cover those shapes; checking them at run time would need
+        // another dependency for no gain.
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      // Exception: VitePress, its data loaders and the tools' configurations are read as default exports.
+      "files": [".vitepress/{config,theme/index}.ts", ".vitepress/data/*.data.ts", "**/*.config.{ts,mts}"],
+      "rules": { "import/no-default-export": "off" }
+    },
+    {
+      // Exception: ambient declaration files and script-only SFCs are not modules by design.
+      "files": ["**/*.d.ts", "**/*.vue"],
+      "rules": { "import/unambiguous": "off" }
+    },
+    {
+      // Exception: Playwright specs follow Playwright's *.spec.ts convention, Vitest's are *.test.ts.
+      "files": ["checks/visual/**", "checks/e2e/**"],
+      "rules": { "vitest/consistent-test-filename": "off" }
+    },
+    {
+      // Exception: the command-line audit scripts drive one browser page and write one
+      // report at a time; awaiting in order is the point, not a missed Promise.all.
+      "files": [".vitepress/scripts/**", "checks/**"],
+      "rules": { "no-await-in-loop": "off" }
+    }
+  ]
+}

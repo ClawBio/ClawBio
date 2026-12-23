@@ -1,0 +1,1536 @@
+{
+  "affinity-proteomics": {
+    "ask": "Which proteins differ between cases and controls?",
+    "file": "olink_npx.csv",
+    "steps": ["Platform-aware QC", "Normalise", "Differential abundance"],
+    "visual": "volcano",
+    "settings": {
+      "up": "IL6",
+      "down": "LEP"
+    },
+    "result": "A DA table with volcano, heatmap and PCA."
+  },
+  "analyze-fasta": {
+    "ask": "Give me the basics on this sequence.",
+    "file": "gene.fasta",
+    "steps": ["GC content and ORFs", "Molecular weight and pI", "Hydrophobicity"],
+    "visual": "seq",
+    "settings": {
+      "seq": "ATGGCGGCTCTGAGCGGCCTGCTGCAGAGCGCCGTGAGCAAGTAA",
+      "marks": [
+        [0, 3, "start"],
+        [42, 45, "stop"]
+      ],
+      "note": "GC content 64%   length 45 bases"
+    },
+    "result": "A metrics report: GC 64%, one ORF, MW and pI."
+  },
+  "ancestry-risk-profiler": {
+    "ask": "How does my ancestry change my disease risk estimates?",
+    "file": "my_23andme.txt",
+    "steps": [
+      "Infer super-population from ancestry markers",
+      "Abstain if fewer than 30 informative markers",
+      "Compare ancestry-specific odds ratios with European ones"
+    ],
+    "visual": "forest",
+    "settings": {
+      "items": [
+        ["Type 2 diabetes", 1.32, 1.1, 1.6],
+        ["Prostate cancer", 1.48, 1.2, 1.8],
+        ["Asthma", 0.94, 0.8, 1.1],
+        ["Lupus", 1.71, 1.3, 2.2]
+      ]
+    },
+    "result": "An Ancestry Elevation Score per condition, labelled exploratory."
+  },
+  "archaic-introgression": {
+    "ask": "Find Neanderthal segments in these genomes.",
+    "file": "modern.vcf + archaic.vcf",
+    "steps": ["Scan with IBDmix", "Call segments", "Sum per-person burden"],
+    "visual": "tracks",
+    "settings": {
+      "len": 100,
+      "feats": [
+        [8, 15, "n"],
+        [30, 34, "n"],
+        [51, 60, "d"],
+        [77, 83, "n"]
+      ],
+      "labels": ["Neanderthal", "Denisovan"]
+    },
+    "result": "Introgressed segments and archaic ancestry burden per person."
+  },
+  "arrayexpress-fetch": {
+    "ask": "Get E-MTAB-5214.",
+    "file": "E-MTAB-5214",
+    "steps": ["Read the SDRF design", "List data files", "Write a samplesheet"],
+    "visual": "files",
+    "settings": {
+      "items": [
+        ["metadata.tsv", "20 KB"],
+        ["E-MTAB-5214.sdrf.txt", "35 KB"],
+        ["samplesheet.csv", "3 KB"]
+      ]
+    },
+    "result": "Study design and a samplesheet."
+  },
+  "article-data-fetcher": {
+    "ask": "Get the data behind this paper.",
+    "file": "DOI: 10.1038/s41586-...",
+    "steps": ["Read the data availability section", "Find deposited accessions", "Download and write a manifest"],
+    "visual": "files",
+    "settings": {
+      "items": [
+        ["GSE accession found", "GEO"],
+        ["PRJNA accession found", "SRA"],
+        ["supp_data.csv", "1.1 MB"],
+        ["manifest.json", "3 KB"]
+      ]
+    },
+    "result": "Downloaded files with a manifest."
+  },
+  "bgpt-mcp": {
+    "ask": "Find studies with methods and effect sizes on vitamin D and fractures.",
+    "file": "search query",
+    "steps": ["Query the BGPT server", "Pull methods and results fields", "Score quality"],
+    "visual": "table",
+    "settings": {
+      "cols": ["Study", "Design", "Quality"],
+      "rows": [
+        ["Smith 2023", "RCT", "High"],
+        ["Lee 2022", "Cohort", "Medium"],
+        ["Patel 2021", "Meta-analysis", "High"]
+      ]
+    },
+    "result": "Structured records per paper: methods, results, sample size and quality."
+  },
+  "bigquery-public": {
+    "ask": "How many ClinVar variants are pathogenic, by gene?",
+    "file": "SQL query",
+    "steps": ["Estimate cost first", "Run read-only SQL", "Save results and query"],
+    "visual": "bars",
+    "settings": {
+      "items": [
+        ["BRCA2", 3412],
+        ["BRCA1", 2861],
+        ["ATM", 1520],
+        ["MSH2", 1214],
+        ["TTN", 1102]
+      ],
+      "unit": "variants",
+      "hl": 0
+    },
+    "result": "A CSV of results and a report, with cost limits."
+  },
+  "bio-orchestrator": {
+    "ask": "Here is a VCF. What can you do with it?",
+    "file": "sample.vcf",
+    "steps": ["Detect the file type", "Pick the right skills", "Plan the chain"],
+    "visual": "flow",
+    "settings": {
+      "nodes": ["VCF", "variant-annotation", "clinical-variant-reporter", "pharmgx-reporter", "Report"]
+    },
+    "result": "A plan and one combined report."
+  },
+  "bioconductor-bridge": {
+    "ask": "Which Bioconductor packages should I use for ATAC-seq?",
+    "file": "task description",
+    "steps": ["Search Bioconductor", "Recommend packages", "Write starter R code"],
+    "visual": "code",
+    "settings": {
+      "lines": [
+        "library(ATACseqQC)",
+        "library(ChIPseeker)",
+        "library(DiffBind)",
+        "peaks <- readPeakFile(\"peaks.bed\")",
+        "plotAnnoPie(annotatePeak(peaks))"
+      ]
+    },
+    "result": "Package picks and starter R scripts."
+  },
+  "bioqc-mcp": {
+    "ask": "QC these FASTQ files and chart them.",
+    "file": "fastq/",
+    "steps": ["Run FastQC", "Aggregate with MultiQC", "Draw 20+ charts"],
+    "visual": "qc",
+    "settings": {
+      "n": 10,
+      "flags": [
+        [2, "warn", "Adapter content"],
+        [7, "fail", "Low quality tail"]
+      ]
+    },
+    "result": "A QC report and charts."
+  },
+  "biostudies-fetch": {
+    "ask": "Get study S-BSST123.",
+    "file": "S-BSST123",
+    "steps": ["Read study metadata", "List attached files", "Download"],
+    "visual": "files",
+    "settings": {
+      "items": [
+        ["metadata.tsv", "6 KB"],
+        ["supplementary_table1.xlsx", "220 KB"],
+        ["images.zip", "48 MB"]
+      ]
+    },
+    "result": "Metadata and the attached files."
+  },
+  "busco-assessor": {
+    "ask": "How complete is this assembly?",
+    "file": "assembly.fasta",
+    "steps": ["Pick the lineage from your description", "Run BUSCO", "Summarise completeness"],
+    "visual": "stack",
+    "settings": {
+      "items": [
+        ["Complete single", 91.2],
+        ["Complete duplicated", 3.1],
+        ["Fragmented", 2.4],
+        ["Missing", 3.3]
+      ]
+    },
+    "result": "Completeness scores: 94.3% complete."
+  },
+  "cell-detection": {
+    "ask": "Count and measure the cells in this image.",
+    "file": "well_A1.tif",
+    "steps": ["Segment with Cellpose", "Measure area and shape", "Export masks and CSV"],
+    "visual": "cells",
+    "settings": {},
+    "result": "Masks plus per-cell size and shape."
+  },
+  "celltype-specificity-profiler": {
+    "ask": "Which cells express ACE2?",
+    "file": "atlas.h5ad + ACE2",
+    "steps": ["Average expression per cell type", "Tau specificity index", "Bimodality"],
+    "visual": "bars",
+    "settings": {
+      "items": [
+        ["Enterocytes", 88],
+        ["Kidney proximal tubule", 71],
+        ["Type II pneumocytes", 22],
+        ["Endothelial", 6],
+        ["T cells", 1]
+      ],
+      "unit": "",
+      "hl": 0
+    },
+    "result": "A specificity profile: tau 0.91, highly cell-type specific."
+  },
+  "claw-amplicon-qc": {
+    "ask": "Prepare these 16S reads for DADA2.",
+    "file": "paired_fastq/",
+    "steps": ["Drop reads with N", "Trim primers", "Track losses per sample"],
+    "visual": "funnel",
+    "settings": {
+      "steps": [
+        ["Raw pairs", 84210],
+        ["No N bases", 83902],
+        ["Primers found and trimmed", 79615]
+      ]
+    },
+    "result": "Trimmed reads and a loss table, stopping before judgement calls."
+  },
+  "claw-ancestry-pca": {
+    "ask": "Where does my cohort sit among world populations?",
+    "file": "cohort.vcf + pop_map",
+    "steps": ["Merge with 345 SGDP genomes", "Run joint PCA", "Draw the 4-panel figure"],
+    "visual": "pca",
+    "settings": {
+      "groups": ["Africa", "Europe", "East Asia", "South Asia", "Americas"],
+      "hl": "Cohort"
+    },
+    "result": "A PCA figure and a table of PCs per sample."
+  },
+  "claw-metagenomics": {
+    "ask": "What microbes and resistance genes are in this sample?",
+    "file": "stool.fastq.gz",
+    "steps": ["Kraken2 and Bracken", "CARD resistome", "HUMAnN pathways"],
+    "visual": "donut",
+    "settings": {
+      "items": [
+        ["Bacteroides", 34],
+        ["Faecalibacterium", 18],
+        ["Prevotella", 14],
+        ["Bifidobacterium", 9],
+        ["Other", 25]
+      ],
+      "centre": "3 AMR genes"
+    },
+    "result": "Taxonomy, resistome and diversity report."
+  },
+  "claw-methylation-cycle": {
+    "ask": "Score my methylation cycle genes.",
+    "file": "raw_genotypes.txt",
+    "steps": ["Read the 9-gene methylation panel", "Score enzyme activity per gene", "Check compound heterozygosity"],
+    "visual": "bars",
+    "settings": {
+      "items": [
+        ["MTHFR", 45],
+        ["MTRR", 70],
+        ["MTR", 88],
+        ["COMT", 60],
+        ["CBS", 92],
+        ["BHMT", 80]
+      ],
+      "unit": "% activity",
+      "hl": 0
+    },
+    "result": "Enzyme activity per gene and priority recommendations. MTHFR compound heterozygosity is flagged for clinical review."
+  },
+  "claw-semantic-sim": {
+    "ask": "How isolated is research on each disease?",
+    "file": "disease list",
+    "steps": ["Embed abstracts with PubMedBERT", "Measure distances between diseases", "Score isolation"],
+    "visual": "network",
+    "settings": {
+      "centre": "Disease",
+      "nodes": ["Malaria", "TB", "Leishmaniasis", "Diabetes", "Asthma", "Dengue"]
+    },
+    "result": "Isolation scores per disease (not yet implemented)."
+  },
+  "clawpathy-autoresearch": {
+    "ask": "Improve this skill's instructions.",
+    "file": "task + rubric",
+    "steps": ["Rewrite SKILL.md", "Run it on the task", "Score with a judge, keep or revert"],
+    "visual": "curve",
+    "settings": {
+      "kind": "learn",
+      "x": "rounds of rewriting",
+      "y": "judge score"
+    },
+    "result": "An improved SKILL.md, kept only when the judge score rises."
+  },
+  "clinical-trial-finder": {
+    "ask": "Find recruiting trials for EGFR exon 19 lung cancer.",
+    "file": "condition + gene: NSCLC, EGFR",
+    "steps": ["Search ClinicalTrials.gov", "Search the EU register", "Remove duplicates, export FHIR"],
+    "visual": "funnel",
+    "settings": {
+      "steps": [
+        ["Recruiting NSCLC + EGFR", 294],
+        ["Treatment trials", 256],
+        ["After a third-generation EGFR drug", 49],
+        ["With a UK site", 7]
+      ]
+    },
+    "result": "A de-duplicated trial list, CSV and a FHIR R4 bundle. Real counts, 20 Dec 2026.",
+    "note": "Real ClinicalTrials.gov counts"
+  },
+  "clinical-variant-prioritizer": {
+    "ask": "Do I carry anything clinically actionable?",
+    "file": "wgs_genotypes.tsv",
+    "steps": [
+      "Screen against OMIM, ACMG-SF and cancer panels",
+      "Look up ClinVar status",
+      "Sort by inheritance and zygosity"
+    ],
+    "visual": "cards",
+    "settings": {
+      "items": [
+        ["BRCA2 c.5946del", "ACTIONABLE", "Heterozygous, pathogenic"],
+        ["CFTR F508del", "CARRIER", "Heterozygous, recessive"],
+        ["MYBPC3 R502W", "UNCERTAIN", "Conflicting reports"],
+        ["HFE C282Y", "CARRIER", "Heterozygous"]
+      ]
+    },
+    "result": "Findings sorted into actionable, affected, carrier, uncertain and benign, each with a plain reason."
+  },
+  "clinical-variant-reporter": {
+    "ask": "Classify the variants in this exome.",
+    "file": "proband.vep.vcf",
+    "steps": ["Apply 28 ACMG/AMP criteria", "Combine evidence with the 2015 rules", "Screen ACMG SF v3.2 genes"],
+    "visual": "acmg",
+    "settings": {
+      "gene": "BRCA1 c.68_69del",
+      "codes": [
+        ["PVS1", "Very strong"],
+        ["PM2", "Supporting"],
+        ["PP4", "Supporting"]
+      ],
+      "cls": 3,
+      "classes": ["Benign", "Likely benign", "VUS", "Likely path.", "Pathogenic"]
+    },
+    "result": "Each variant gets one of five classes with its evidence trail."
+  },
+  "clinpgx": {
+    "ask": "What do the guidelines say about CYP2D6 and tamoxifen?",
+    "file": "gene: CYP2D6, drug: tamoxifen",
+    "steps": ["Query ClinPGx", "Pull CPIC guideline and FDA label", "Collect clinical annotations"],
+    "visual": "table",
+    "settings": {
+      "cols": ["Source", "Finding", "Level"],
+      "rows": [
+        ["CPIC", "Poor metabolisers: consider an aromatase inhibitor", "A"],
+        ["FDA label", "Pharmacogenomic information section", "Info"],
+        ["Clinical annotation", "Reduced endoxifen in poor metabolisers", "1A"]
+      ]
+    },
+    "result": "A gene and drug lookup with guideline level and source."
+  },
+  "cnv-acmg-classifier": {
+    "ask": "Is this deletion pathogenic?",
+    "file": "cnv_calls.tsv",
+    "steps": ["Score genomic content (section 2)", "Score gene overlap and dosage", "Sum points across 5 sections"],
+    "visual": "points",
+    "settings": {
+      "secs": [
+        ["1. Genomic content", 0],
+        ["2. Dosage-sensitive genes", 0.9],
+        ["3. Gene count", 0],
+        ["4. Literature and cases", 0.15],
+        ["5. Inheritance", 0]
+      ],
+      "words": {
+        "total": "Total points",
+        "answer": "Pathogenic (≥ 0.99)"
+      }
+    },
+    "result": "Total 1.05 points: Pathogenic (0.99 or above), with points shown per section."
+  },
+  "crispr-screen-triage": {
+    "ask": "Which genes does this cell line depend on?",
+    "file": "guide_counts.csv",
+    "steps": ["Normalise guide counts", "Score each gene with one fixed formula", "Rank the hits"],
+    "visual": "rank",
+    "settings": {
+      "items": ["MYC", "KRAS", "PCNA", "RPL11", "POLR2A", "CDK1"],
+      "hl": 1
+    },
+    "result": "A ranked gene list from a transparent, deterministic score."
+  },
+  "data-extractor": {
+    "ask": "Pull the numbers out of this figure.",
+    "file": "figure_3b.png",
+    "steps": ["Detect the plot type", "Calibrate the axes", "Read each point"],
+    "visual": "extract",
+    "settings": {
+      "words": {
+        "x": "x",
+        "y": "y",
+        "row": "Group"
+      }
+    },
+    "result": "A data table recovered from the image."
+  },
+  "de-summary": {
+    "ask": "Explain these DE results in plain words.",
+    "file": "de_results.tsv",
+    "steps": ["Rank up and down genes", "Group into themes", "Write the summary"],
+    "visual": "doc",
+    "settings": {
+      "title": "What changed",
+      "secs": ["Top up: interferon response", "Top down: cell cycle", "Themes and caveats"]
+    },
+    "result": "Ranked gene lists and themes, written up."
+  },
+  "deepspot-m": {
+    "ask": "Predict gene expression from this H&E tile.",
+    "file": "he_tile_224px.png",
+    "steps": ["Score the tile with DeepSpot-M", "Predict log1p-CPM per gene", "Write the CSV"],
+    "visual": "he",
+    "settings": {
+      "genes": ["EPCAM", "CD3E", "COL1A1", "MKI67"]
+    },
+    "result": "Per-gene expression predicted from histology alone."
+  },
+  "diff-visualizer": {
+    "ask": "Make the figures for my DE results.",
+    "file": "rnaseq-de output/",
+    "steps": ["Volcano", "Heatmap of top genes", "HTML report"],
+    "visual": "heatmap",
+    "settings": {
+      "rows": ["IL6", "CXCL8", "TNF", "SOX2", "MKI67", "CCND1"],
+      "cols": 8
+    },
+    "result": "Volcano plots, heatmaps and a report from existing results."
+  },
+  "dnasp": {
+    "ask": "Is this gene under selection?",
+    "file": "aligned.fasta",
+    "steps": ["Diversity and Tajima's D", "Linkage disequilibrium", "McDonald-Kreitman test"],
+    "visual": "table",
+    "settings": {
+      "cols": ["Statistic", "Value"],
+      "rows": [
+        ["Nucleotide diversity (π)", "0.0041"],
+        ["Tajima's D", "-2.13"],
+        ["Fu and Li's D*", "-2.51"],
+        ["MK neutrality index", "0.42"]
+      ],
+      "hl": [1]
+    },
+    "result": "DnaSP 6 statistics, checked against DnaSP's own output."
+  },
+  "drug-photo": {
+    "ask": "Is this pill right for me? [photo]",
+    "file": "pill_photo.jpg",
+    "steps": [
+      "Identify the medicine from the photo",
+      "Look up the drug in PharmGx single-drug mode",
+      "Combine with the genotype file"
+    ],
+    "visual": "cards",
+    "settings": {
+      "items": [["Sertraline 50 mg", "CAUTION", "CYP2C19 poor metaboliser: consider lower start dose"]]
+    },
+    "result": "A one-drug dosage card: standard, caution, avoid or insufficient data."
+  },
+  "drug-repurposing-screen": {
+    "ask": "Which approved drugs kill this cancer selectively?",
+    "file": "viability_screen/",
+    "steps": ["Plate QC (SSMD)", "Fit dose-response curves", "Rank selective hits"],
+    "visual": "curve",
+    "settings": {
+      "kind": "dose",
+      "series": ["Drug A", "Drug B", "Drug C"],
+      "x": "log dose",
+      "y": "viability"
+    },
+    "result": "A ranked repurposing table with selectivity and biomarkers."
+  },
+  "ena-fetch": {
+    "ask": "Get the reads for PRJEB12345.",
+    "file": "PRJEB12345",
+    "steps": ["Query the ENA Portal API", "List FASTQ links", "Write an nf-core samplesheet"],
+    "visual": "files",
+    "settings": {
+      "items": [
+        ["metadata.tsv", "8 KB"],
+        ["ERR1234567_1.fastq.gz", "1.2 GB"],
+        ["ERR1234567_2.fastq.gz", "1.2 GB"],
+        ["samplesheet.csv", "1 KB"]
+      ]
+    },
+    "result": "Run metadata, FASTQ links and a samplesheet."
+  },
+  "eqtl-catalogue-region-fetch": {
+    "ask": "Pull eQTL stats for SORT1 in liver.",
+    "file": "dataset + region",
+    "steps": ["Tabix query on the eQTL Catalogue", "Keep the window", "Harmonise columns"],
+    "visual": "manhattan",
+    "settings": {
+      "peaks": [1],
+      "zoom": true
+    },
+    "result": "A cis-eQTL slice ready for colocalisation."
+  },
+  "equity-scorer": {
+    "ask": "How diverse is this dataset?",
+    "file": "cohort.vcf",
+    "steps": ["Heterozygosity and FST", "PCA", "Composite HEIM score"],
+    "visual": "gauge",
+    "settings": {
+      "v": 41,
+      "label": "HEIM 41",
+      "items": [
+        ["Representation", 8],
+        ["Heterozygosity", 12],
+        ["Differentiation", 11],
+        ["Coverage", 10]
+      ]
+    },
+    "result": "A 0 to 100 HEIM equity score with its four parts shown."
+  },
+  "fastreer": {
+    "ask": "Make a tree straight from this VCF.",
+    "file": "samples.vcf",
+    "steps": ["Cosine distance between samples", "Write a PHYLIP matrix", "Cluster samples into a tree"],
+    "visual": "tree",
+    "settings": {
+      "leaves": ["S1", "S2", "S3", "S4", "S5", "S6", "S7"]
+    },
+    "result": "A Newick tree and a distance matrix."
+  },
+  "fine-mapping": {
+    "ask": "Which variant in this locus is causal?",
+    "file": "locus_sumstats.tsv + LD",
+    "steps": ["Run SuSiE", "Build 95% credible sets", "Compute PIPs"],
+    "visual": "pip",
+    "settings": {},
+    "result": "Credible sets with each variant's posterior inclusion probability."
+  },
+  "flow-bio": {
+    "ask": "Launch the RNA-seq pipeline on Flow.bio.",
+    "file": "FASTQ + credentials",
+    "steps": ["Sign in", "Upload samples", "Launch and check status"],
+    "visual": "flow",
+    "settings": {
+      "nodes": ["Upload", "Pipeline", "Running", "Done"]
+    },
+    "result": "Pipeline runs on Flow.bio."
+  },
+  "galaxy-bridge": {
+    "ask": "Find a Galaxy tool to trim adapters.",
+    "file": "task description",
+    "steps": ["Search 8,000+ tools", "Score by multiple signals", "Run on usegalaxy.org"],
+    "visual": "rank",
+    "settings": {
+      "items": ["Trimmomatic", "Cutadapt", "fastp", "Trim Galore!"],
+      "hl": 1
+    },
+    "result": "Tool picks and job results."
+  },
+  "genome-build-check": {
+    "ask": "Which reference build is this VCF on?",
+    "file": "synthetic_conflicting.vcf",
+    "steps": ["Read contig lengths and positions", "Weigh the evidence", "Name the build, or refuse"],
+    "visual": "table",
+    "settings": {
+      "cols": ["File", "Verdict"],
+      "rows": [
+        ["synthetic_conflicting.vcf", "conflicting"],
+        ["synthetic_no_contigs.vcf", "indeterminate"]
+      ],
+      "hl": [0]
+    },
+    "result": "A verdict and its evidence: header lengths say GRCh38, but positions run past its chromosome ends."
+  },
+  "genome-compare": {
+    "ask": "How similar is my genome to George Church's?",
+    "file": "my_23andme.txt",
+    "steps": ["Match shared SNPs with PGP-1", "Compute identity by state", "Estimate continental ancestry mix"],
+    "visual": "donut",
+    "settings": {
+      "items": [
+        ["European", 62],
+        ["East Asian", 18],
+        ["South Asian", 12],
+        ["African", 8]
+      ],
+      "centre": "IBS 0.71"
+    },
+    "result": "Genome similarity plus an ancestry composition chart."
+  },
+  "genome-match": {
+    "ask": "Score every pairing in this generation.",
+    "file": "genomebook_gen3/",
+    "steps": ["Load all genomes", "Score compatibility for each pair", "Rank the pairs"],
+    "visual": "rank",
+    "settings": {
+      "items": ["Ada × Ben", "Cleo × Dev", "Eve × Finn", "Gia × Hal"],
+      "hl": 0
+    },
+    "result": "Ranked pairings in a synthetic-genetics sandbox."
+  },
+  "geo-fetch": {
+    "ask": "Get the data for GSE185657.",
+    "file": "GSE185657",
+    "steps": ["Read series metadata", "List sample files", "Write an nf-core samplesheet"],
+    "visual": "files",
+    "settings": {
+      "items": [
+        ["metadata.tsv", "12 KB"],
+        ["GSM5620001_counts.txt.gz", "4.1 MB"],
+        ["GSM5620002_counts.txt.gz", "4.0 MB"],
+        ["samplesheet.csv", "2 KB"]
+      ]
+    },
+    "result": "metadata.tsv and a ready samplesheet."
+  },
+  "gi-annotation": {
+    "ask": "Predict the gene structure.",
+    "file": "contig.fasta",
+    "steps": ["Upload to the hosted model", "Predict exons and strand", "Build transcripts"],
+    "visual": "tracks",
+    "settings": {
+      "len": 100,
+      "feats": [
+        [8, 16, "e"],
+        [30, 38, "e"],
+        [52, 58, "e"],
+        [74, 90, "e"]
+      ],
+      "labels": ["Predicted exon"]
+    },
+    "result": "Predicted transcripts with exons and strand."
+  },
+  "gi-chromatin": {
+    "ask": "What chromatin marks does this sequence carry?",
+    "file": "enhancer.fasta",
+    "steps": ["Upload to the hosted model", "Predict 919 tracks", "Rank the strongest"],
+    "visual": "heatmap",
+    "settings": {
+      "rows": ["H3K27ac", "H3K4me1", "DNase", "CTCF", "POLR2A", "H3K27me3"],
+      "cols": 10
+    },
+    "result": "Track predictions for histone marks, DNase and TF binding."
+  },
+  "gi-enhancer": {
+    "ask": "Is this an active enhancer?",
+    "file": "windows.fasta",
+    "steps": ["Score each window with DeepSTARR", "Developmental and housekeeping", "Rank windows"],
+    "visual": "signal",
+    "settings": {
+      "label": "Enhancer activity",
+      "peaks": [0.45]
+    },
+    "result": "Enhancer activity per window."
+  },
+  "gi-expression": {
+    "ask": "How much is this gene expressed in liver?",
+    "file": "tss_region.fasta + \"liver\"",
+    "steps": ["Read the sequence around the TSS", "Predict expression for the cell type", "Return TPM"],
+    "visual": "bars",
+    "settings": {
+      "items": [
+        ["Liver", 142],
+        ["Kidney", 38],
+        ["Brain", 6],
+        ["Heart", 12]
+      ],
+      "unit": "TPM",
+      "hl": 0
+    },
+    "result": "Predicted TPM for the described cell type."
+  },
+  "gi-promoter": {
+    "ask": "Where are the promoters in this sequence?",
+    "file": "region.fasta",
+    "steps": ["Upload to the hosted model", "Score promoter probability", "Call regions"],
+    "visual": "signal",
+    "settings": {
+      "label": "Promoter probability",
+      "peaks": [0.22, 0.71]
+    },
+    "result": "Called promoter regions along the sequence."
+  },
+  "gi-splice": {
+    "ask": "Where are the splice sites?",
+    "file": "gene.fasta",
+    "steps": ["Upload to the hosted model", "Score donor and acceptor sites", "Call sites"],
+    "visual": "tracks",
+    "settings": {
+      "len": 100,
+      "feats": [
+        [10, 22, "e"],
+        [40, 50, "e"],
+        [70, 86, "e"]
+      ],
+      "splice": true,
+      "labels": ["Exon", "Splice site"]
+    },
+    "result": "Called donor and acceptor sites."
+  },
+  "gwas-catalog-region-fetch": {
+    "ask": "Pull GWAS stats around APOE.",
+    "file": "GCST + chr19 window",
+    "steps": ["Tabix query on the FTP", "Harmonise columns", "Save the slice"],
+    "visual": "manhattan",
+    "settings": {
+      "peaks": [19],
+      "zoom": true
+    },
+    "result": "A harmonised summary-statistics slice for the window."
+  },
+  "gwas-lookup": {
+    "ask": "What is known about rs429358?",
+    "file": "rsID: rs429358",
+    "steps": ["Query 8 databases at once", "GWAS Catalog, Open Targets, PheWebs, GTEx", "Merge into one report"],
+    "visual": "network",
+    "settings": {
+      "centre": "rs429358",
+      "nodes": ["GWAS Catalog", "Open Targets", "UKB PheWeb", "FinnGen", "BBJ", "GTEx", "dbSNP", "Ensembl"]
+    },
+    "result": "A unified association report: Alzheimer's, LDL and more, with sources."
+  },
+  "gwas-pipeline": {
+    "ask": "Run a GWAS on my cohort for LDL cholesterol.",
+    "file": "cohort.pgen + pheno.tsv",
+    "steps": ["PLINK2 QC", "REGENIE step 1 and 2", "Plot Manhattan and QQ"],
+    "visual": "manhattan",
+    "settings": {
+      "peaks": [1, 2, 19]
+    },
+    "result": "Summary statistics, lead variants and Manhattan and QQ plots."
+  },
+  "gwas-prs": {
+    "ask": "What is my polygenic risk score for type 2 diabetes?",
+    "file": "my_23andme.txt",
+    "steps": [
+      "Fetch PGS Catalog weights for the trait",
+      "Match the score's variants in the file",
+      "Sum the weighted alleles"
+    ],
+    "visual": "curve",
+    "settings": {
+      "kind": "dist",
+      "mark": 0.78,
+      "label": "Your score",
+      "x": "score in the reference population"
+    },
+    "result": "A raw score placed on a reference distribution. Show the percentile only after the applicability gate."
+  },
+  "gwas-sumstats-harmonize": {
+    "ask": "Make these three GWAS files line up.",
+    "file": "regenie.txt, plink.glm, metal.tbl",
+    "steps": ["Detect each format", "Align alleles to one reference", "Count every dropped variant"],
+    "visual": "funnel",
+    "settings": {
+      "steps": [
+        ["Variants read", 9204511],
+        ["Alleles aligned", 9081377],
+        ["Palindromic ambiguous dropped", 8960220],
+        ["Canonical table", 8960220]
+      ]
+    },
+    "result": "One canonical table per study and a QC report of every drop."
+  },
+  "hla-typing": {
+    "ask": "What are my HLA alleles?",
+    "file": "exome.vcf",
+    "steps": ["Read the HLA region", "Match against allele references", "Report two alleles per gene"],
+    "visual": "table",
+    "settings": {
+      "cols": ["Gene", "Allele 1", "Allele 2"],
+      "rows": [
+        ["HLA-A", "02:01", "24:02"],
+        ["HLA-B", "57:01", "35:01"],
+        ["HLA-C", "06:02", "04:01"]
+      ],
+      "hl": [1]
+    },
+    "result": "An HLA report (scaffold: thresholds still to be set)."
+  },
+  "igv-validator": {
+    "ask": "Are these tumour calls real?",
+    "file": "calls.vcf + tumour.bam",
+    "steps": ["Count read support per variant", "Compare tumour and normal", "Take one IGV snapshot per call"],
+    "visual": "pileup",
+    "settings": {},
+    "result": "A review page with a screenshot per call and an artefact flag where the reads disagree."
+  },
+  "illumina-bridge": {
+    "ask": "Import this DRAGEN run.",
+    "file": "dragen_export/",
+    "steps": ["Parse the sample sheet", "Pick the right VCFs", "Normalise QC metrics"],
+    "visual": "files",
+    "settings": {
+      "items": [
+        ["SampleSheet.csv", "parsed"],
+        ["sample1.hard-filtered.vcf.gz", "selected"],
+        ["sample1.mapping_metrics.csv", "normalised"],
+        ["manifest.json", "written"]
+      ]
+    },
+    "result": "A sample manifest ready for local follow-up."
+  },
+  "just-prs-mcp": {
+    "ask": "Score my whole genome for the traits with strong evidence.",
+    "file": "genome.vcf.gz",
+    "steps": ["Start the pinned just-prs MCP server", "Check marker coverage per score", "Keep only reliable scores"],
+    "visual": "table",
+    "settings": {
+      "cols": ["Trait", "Coverage", "Percentile", "Reliable"],
+      "rows": [
+        ["Coronary artery disease", "96%", "71st", "Yes"],
+        ["Type 2 diabetes", "94%", "58th", "Yes"],
+        ["Breast cancer", "61%", "not shown", "No"],
+        ["Atrial fibrillation", "92%", "83rd", "Yes"]
+      ],
+      "hl": [2]
+    },
+    "result": "Evidence-aware scores: absolute risk only where coverage and calibration are good enough."
+  },
+  "labstep": {
+    "ask": "What experiments did we run last week?",
+    "file": "Labstep query",
+    "steps": ["Connect to the notebook", "Read experiments and protocols", "List inventory used"],
+    "visual": "table",
+    "settings": {
+      "cols": ["Experiment", "Protocol", "Date"],
+      "rows": [
+        ["qPCR run 14", "qPCR SYBR", "14 Dec"],
+        ["Western blot 7", "WB standard", "16 Dec"],
+        ["RNA extraction", "PAXgene", "18 Dec"]
+      ]
+    },
+    "result": "Notebook records in one list."
+  },
+  "ld-1000g-region-compute": {
+    "ask": "Which neighbours are in LD with my lead SNP?",
+    "file": "lead variant + window",
+    "steps": ["Load 1000 Genomes, chosen ancestry", "Compute r² with every neighbour", "Write the table"],
+    "visual": "ld",
+    "settings": {},
+    "result": "An r² table coloured the way locus plots colour LD."
+  },
+  "lit-synthesizer": {
+    "ask": "Synthesise the literature on long-read sequencing in rare disease.",
+    "file": "search query",
+    "steps": ["Search PubMed and bioRxiv", "Group into themes", "Build the citation graph"],
+    "visual": "network",
+    "settings": {
+      "centre": "Review",
+      "nodes": ["Diagnostic yield", "Repeat expansions", "Structural variants", "Methylation", "Cost"]
+    },
+    "result": "A structured report and a citation graph."
+  },
+  "locuscompare-region-render": {
+    "ask": "Do the GWAS and eQTL signals share a cause?",
+    "file": "two summary-stat slices",
+    "steps": ["Align both studies", "Colour by LD with the lead", "Draw the 4-panel plot"],
+    "visual": "locus",
+    "settings": {},
+    "result": "A 4-panel LocusCompare plot: points on the diagonal suggest one shared variant."
+  },
+  "marker-dominance-mapper": {
+    "ask": "Map tumour, immune and stroma regions.",
+    "file": "spot_markers.csv",
+    "steps": ["Read 4 marker counts per spot", "Pick the dominant marker", "Draw the region map"],
+    "visual": "tissue",
+    "settings": {
+      "labels": ["Tumour", "Immune", "Stroma", "Proliferative"]
+    },
+    "result": "A region map SVG coloured by the dominant marker."
+  },
+  "mendelian-randomisation": {
+    "ask": "Does LDL cause heart disease?",
+    "file": "harmonised_instruments.json",
+    "steps": ["IVW, Egger, weighted median and mode", "Heterogeneity and pleiotropy checks", "Leave-one-out"],
+    "visual": "mr",
+    "settings": {},
+    "result": "Causal estimates from four methods, four plots and a STROBE-MR report."
+  },
+  "methylation-clock": {
+    "ask": "What is the epigenetic age of these samples?",
+    "file": "GSE40279",
+    "steps": ["Load methylation beta values", "Apply PyAging clocks", "Diagnostics"],
+    "visual": "scatter",
+    "settings": {
+      "xl": "Calendar age",
+      "yl": "Epigenetic age"
+    },
+    "result": "Predicted ages per sample with diagnostics."
+  },
+  "multiqc-reporter": {
+    "ask": "Gather all my QC into one report.",
+    "file": "qc_outputs/",
+    "steps": ["Find outputs from 100+ tools", "Run MultiQC", "Write a per-sample table"],
+    "visual": "qc",
+    "settings": {
+      "n": 12,
+      "flags": [[5, "warn", "High duplication"]]
+    },
+    "result": "One MultiQC HTML report plus a markdown table."
+  },
+  "ncbi-datasets": {
+    "ask": "Download the human BRCA1 gene and the SARS-CoV-2 genome.",
+    "file": "gene + taxon",
+    "steps": ["datasets download", "Unzip", "dataformat to tables"],
+    "visual": "files",
+    "settings": {
+      "items": [
+        ["BRCA1 gene.fna", "82 KB"],
+        ["BRCA1 annotation.gff3", "15 KB"],
+        ["SARS-CoV-2.fna", "30 KB"]
+      ]
+    },
+    "result": "FASTA, GFF and reports (instructions only today)."
+  },
+  "nfcore-rnaseq-wrapper": {
+    "ask": "Process this RNA-seq run.",
+    "file": "samplesheet.csv",
+    "steps": ["Strict preflight", "Run nf-core/rnaseq", "Collect counts and MultiQC"],
+    "visual": "flow",
+    "settings": {
+      "nodes": ["FASTQ", "Trim", "STAR", "Salmon", "Counts", "MultiQC"]
+    },
+    "result": "A counts matrix, MultiQC and provenance."
+  },
+  "nfcore-rnastructurome-wrapper": {
+    "ask": "Probe this RNA's structure.",
+    "file": "samplesheet.csv",
+    "steps": ["Guide the nf-core run", "Reactivities per base", "Fold structures"],
+    "visual": "seq",
+    "settings": {
+      "seq": "GGACUUCGGUCCAGGAUCCUGAAAGGAUC",
+      "marks": [
+        [3, 8, "loop"],
+        [17, 22, "loop"]
+      ],
+      "note": "GC content 55%   length 29 bases"
+    },
+    "result": "Per-base reactivities and structures (instructions only today)."
+  },
+  "nfcore-sarek-wrapper": {
+    "ask": "Call variants from these exome reads.",
+    "file": "samplesheet.csv",
+    "steps": ["Preflight checks", "Map, mark duplicates, recalibrate", "Call and annotate"],
+    "visual": "flow",
+    "settings": {
+      "nodes": ["FASTQ", "BWA-MEM", "Markdup", "BQSR", "HaplotypeCaller", "VEP"]
+    },
+    "result": "CRAMs and annotated VCFs ready for clinical skills."
+  },
+  "nfcore-scrnaseq-wrapper": {
+    "ask": "Process this 10x run.",
+    "file": "samplesheet.csv",
+    "steps": ["Preflight", "Run nf-core/scrnaseq", "Pick the best h5ad"],
+    "visual": "flow",
+    "settings": {
+      "nodes": ["FASTQ", "STARsolo", "Cell calling", "QC", "h5ad"]
+    },
+    "result": "An h5ad ready for single-cell analysis."
+  },
+  "nutrigx": {
+    "ask": "What does my DNA say about my diet?",
+    "file": "ancestry_dna.txt",
+    "steps": ["Find nutrition-related SNPs", "Score each nutrient pathway", "Turn scores into guidance"],
+    "visual": "bars",
+    "settings": {
+      "items": [
+        ["Folate (MTHFR)", 72],
+        ["Caffeine (CYP1A2)", 64],
+        ["Lactose (MCM6)", 20],
+        ["Vitamin D (GC)", 55],
+        ["Omega-3 (FADS1)", 38],
+        ["Saturated fat (APOA2)", 47]
+      ],
+      "unit": "/100",
+      "hl": 0
+    },
+    "result": "A nutrition report with a radar chart and a gene by nutrient heatmap."
+  },
+  "omics-target-evidence-mapper": {
+    "ask": "Gather the evidence on target PCSK9.",
+    "file": "gene: PCSK9",
+    "steps": ["UniProt and Open Targets", "PubMed and trials", "Merge into one evidence file"],
+    "visual": "network",
+    "settings": {
+      "centre": "PCSK9",
+      "nodes": ["UniProt", "Open Targets", "PubMed", "Trials", "GTEx", "Tractability"]
+    },
+    "result": "One evidence JSON and a report for research triage."
+  },
+  "organ-aging-studio": {
+    "ask": "Why is my kidney age high?",
+    "file": "olink_npx.csv",
+    "steps": ["Apply the kidney clock", "Break into per-protein contributions", "Rank the drivers"],
+    "visual": "bars",
+    "settings": {
+      "items": [
+        ["CST3", 3.1],
+        ["LTBP2", 2.2],
+        ["REN", 1.4],
+        ["SLC34A1", 0.9],
+        ["UMOD", -0.8]
+      ],
+      "unit": "years",
+      "hl": 0
+    },
+    "result": "Per-protein contributions that explain each organ age."
+  },
+  "pathway-enricher": {
+    "ask": "Which pathways are these genes in?",
+    "file": "gene_list.txt",
+    "steps": ["Query Enrichr", "KEGG, GO, Reactome, WikiPathways", "Rank by adjusted p"],
+    "visual": "bubble",
+    "settings": {
+      "items": [
+        ["Interferon signalling", 9],
+        ["Cytokine-cytokine receptor", 7],
+        ["JAK-STAT", 6],
+        ["Antigen presentation", 5],
+        ["NF-kB signalling", 4]
+      ]
+    },
+    "result": "Ranked pathways and a bubble chart."
+  },
+  "pharmgx-reporter": {
+    "ask": "Which of my medicines might my genes affect?",
+    "file": "my_23andme.txt",
+    "steps": [
+      "Read 31 drug-related SNPs",
+      "Call star alleles in 12 genes",
+      "Map to metaboliser status",
+      "Match 51 drugs to CPIC guidance"
+    ],
+    "visual": "cards",
+    "settings": {
+      "items": [
+        ["Clopidogrel", "AVOID", "CYP2C19 poor metaboliser"],
+        ["Codeine", "CAUTION", "CYP2D6 intermediate"],
+        ["Warfarin", "CAUTION", "CYP2C9 *1/*3, VKORC1 A/G"],
+        ["Simvastatin", "STANDARD", "SLCO1B1 normal function"],
+        ["Omeprazole", "STANDARD", "CYP2C19 guidance applied"]
+      ]
+    },
+    "result": "A drug-by-drug card: standard, caution or avoid, each tied to a CPIC guideline."
+  },
+  "phylogenetics-builder": {
+    "ask": "Build a tree from these sequences.",
+    "file": "sequences.fasta",
+    "steps": ["Align with MAFFT", "Trim and pick a model", "Infer with IQ-TREE2"],
+    "visual": "tree",
+    "settings": {
+      "leaves": ["SARS-CoV-2", "RaTG13", "Pangolin CoV", "SARS-CoV", "Bat SL-CoV", "MERS-CoV"]
+    },
+    "result": "A maximum-likelihood tree with support values and a figure."
+  },
+  "polars-bio": {
+    "ask": "Which variants fall in these regions?",
+    "file": "variants.vcf + regions.bed",
+    "steps": ["Read both files", "Overlap intervals", "Count per region"],
+    "visual": "tracks",
+    "settings": {
+      "len": 100,
+      "feats": [
+        [10, 30, "r"],
+        [45, 60, "r"],
+        [75, 90, "r"]
+      ],
+      "dots": true,
+      "labels": ["Region", "Variant"]
+    },
+    "result": "Overlap tables and a report, fast."
+  },
+  "pride-fetch": {
+    "ask": "Get proteomics project PXD012345.",
+    "file": "PXD012345",
+    "steps": ["Query PRIDE Archive", "List raw and result files", "Write a quantms SDRF"],
+    "visual": "files",
+    "settings": {
+      "items": [
+        ["metadata.tsv", "9 KB"],
+        ["sample01.raw", "1.8 GB"],
+        ["sdrf.tsv", "4 KB"]
+      ]
+    },
+    "result": "Project metadata and a quantms-ready SDRF."
+  },
+  "profile-report": {
+    "ask": "Put all my genetic results into one report.",
+    "file": "patient_profile.json",
+    "steps": ["Collect PharmGx, NutriGx and PRS results", "Merge into one profile", "Write the summary pages"],
+    "visual": "doc",
+    "settings": {
+      "title": "Your Genomic Profile",
+      "secs": [
+        "Medicines and your genes",
+        "Nutrition",
+        "Polygenic risk",
+        "Ancestry",
+        "What this report cannot tell you"
+      ]
+    },
+    "result": "One personal genomic profile, with every section traced to the skill that made it."
+  },
+  "proteomics-clock": {
+    "ask": "How old are my organs, by protein?",
+    "file": "olink_npx.csv",
+    "steps": ["Match clock proteins", "Apply organ clocks", "Report coverage"],
+    "visual": "organs",
+    "settings": {
+      "age": 54,
+      "items": [
+        ["Heart", 58],
+        ["Kidney", 63],
+        ["Liver", 51],
+        ["Brain", 55],
+        ["Immune", 49]
+      ]
+    },
+    "result": "Organ ages next to calendar age, with protein coverage."
+  },
+  "proteomics-de": {
+    "ask": "Which proteins change in my LFQ data?",
+    "file": "proteinGroups.txt",
+    "steps": ["Filter and log-transform", "Impute missing values", "t-test with s0-based FDR"],
+    "visual": "volcano",
+    "settings": {
+      "up": "HSPA5",
+      "down": "ALB"
+    },
+    "result": "DE results and plots from MaxQuant or DIA-NN output."
+  },
+  "protocols-io": {
+    "ask": "Find a protocol for RNA extraction from blood.",
+    "file": "keyword",
+    "steps": ["Search protocols.io", "Open the best match", "Return the steps"],
+    "visual": "steps",
+    "settings": {
+      "items": [
+        "Collect blood in PAXgene tube",
+        "Incubate 2 h at room temperature",
+        "Centrifuge and wash pellet",
+        "Proteinase K digestion",
+        "Column purification",
+        "DNase treatment and elution"
+      ]
+    },
+    "result": "The protocol's steps, ready to follow."
+  },
+  "prs-abstain": {
+    "ask": "Should we show this person's percentile?",
+    "file": "prs_results.json",
+    "steps": [
+      "Project the person onto reference PCs",
+      "Measure distance to the reference cloud",
+      "Decide: show or withhold"
+    ],
+    "visual": "pca",
+    "settings": {
+      "groups": ["Reference (EUR)", "AFR", "EAS"],
+      "hl": "This person",
+      "far": true
+    },
+    "result": "Percentile withheld: the person sits too far from the score's reference population."
+  },
+  "prs-applicability-gate": {
+    "ask": "Is this risk score valid for this person?",
+    "file": "prs_gate_input.json",
+    "steps": ["Check the score's development ancestry", "Check marker coverage and integrity", "Run 12 ordered rules"],
+    "visual": "gate",
+    "settings": {
+      "rules": [
+        ["Trait matches the score", "met"],
+        ["Markers present: 94%", "met"],
+        ["Ancestry within calibration", "not met"],
+        ["Absolute risk requested", "never"]
+      ],
+      "out": "RAW_ONLY",
+      "words": {
+        "title": "Decision",
+        "note": "percentile withheld"
+      }
+    },
+    "result": "SUPPORTED, RAW_ONLY or ABSTAIN, with reason codes and the full rule trace."
+  },
+  "pubmed-summariser": {
+    "ask": "Brief me on recent papers about GLP-1 and Alzheimer's.",
+    "file": "search term",
+    "steps": ["Search PubMed", "Keep full abstracts", "Write a cited briefing"],
+    "visual": "doc",
+    "settings": {
+      "title": "Briefing: GLP-1 and Alzheimer's",
+      "secs": ["12 papers, 2024 to 2026", "Trial results so far", "Mechanisms proposed", "Every line cited"]
+    },
+    "result": "A briefing where each claim links to its paper."
+  },
+  "rare-disease-rnaseq": {
+    "ask": "Which genes are switched off in this child's blood?",
+    "file": "counts.tsv + controls",
+    "steps": [
+      "Normalise against the control panel",
+      "Score each gene's outlier z",
+      "Keep dosage-sensitive disease genes"
+    ],
+    "visual": "outlier",
+    "settings": {
+      "gene": "MECP2",
+      "z": -5.8
+    },
+    "result": "A ranked list of expression outliers in disease genes."
+  },
+  "rare-high-impact-variants": {
+    "ask": "How many rare loss-of-function variants do I carry?",
+    "file": "annotated.vcf",
+    "steps": ["Keep carried variants", "Keep loss-of-function consequences", "Keep documented-rare frequency only"],
+    "visual": "bars",
+    "settings": {
+      "items": [
+        ["Stop gained", 6],
+        ["Frameshift", 4],
+        ["Splice donor/acceptor", 3],
+        ["Unknown frequency (not counted)", 9]
+      ],
+      "unit": "variants",
+      "hl": 3
+    },
+    "result": "Counts by consequence and frequency. Unknown frequency is never called rare."
+  },
+  "recombinator": {
+    "ask": "Simulate a child from these two genomes.",
+    "file": "parent_a.json + parent_b.json",
+    "steps": ["Recombine each chromosome", "Add new mutations", "Check disease loci"],
+    "visual": "tracks",
+    "settings": {
+      "len": 100,
+      "feats": [
+        [0, 38, "a"],
+        [38, 70, "b"],
+        [70, 100, "a"]
+      ],
+      "labels": ["From parent A", "From parent B"]
+    },
+    "result": "An offspring genome in a teaching sandbox."
+  },
+  "repro-enforcer": {
+    "ask": "Package this analysis so others can rerun it.",
+    "file": "finished analysis",
+    "steps": ["Write a Conda environment", "Write a Singularity definition", "Write a Nextflow pipeline"],
+    "visual": "code",
+    "settings": {
+      "lines": ["bundle/", "  environment.yml", "  container.def", "  main.nf", "  checksums.sha256"]
+    },
+    "result": "A reproducible bundle (instructions only today)."
+  },
+  "rnaseq-de": {
+    "ask": "What changes between treated and control?",
+    "file": "counts.tsv + metadata.csv",
+    "steps": ["QC and PCA", "Fit your design formula", "Contrast treated vs control"],
+    "visual": "volcano",
+    "settings": {
+      "up": "IL6",
+      "down": "SOX2"
+    },
+    "result": "A DE table with volcano, MA and PCA plots."
+  },
+  "sample-qc-triage": {
+    "ask": "Which samples should I drop?",
+    "file": "qc_metrics.csv",
+    "steps": ["Check sex against the form", "Check identity and contamination", "Check batch shift"],
+    "visual": "qc",
+    "settings": {
+      "n": 16,
+      "flags": [
+        [3, "fail", "Sex mismatch"],
+        [9, "warn", "Contamination 3.1%"],
+        [13, "fail", "Duplicate identity"]
+      ]
+    },
+    "result": "Per-sample flags with fixed thresholds."
+  },
+  "scrna-embedding": {
+    "ask": "Integrate these batches.",
+    "file": "batches.h5ad",
+    "steps": ["Train scVI", "Learn a batch-aware latent space", "Save X_scvi"],
+    "visual": "umap",
+    "settings": {
+      "clusters": ["Batch 1", "Batch 2", "Batch 3"],
+      "mix": true
+    },
+    "result": "An integrated h5ad where batches mix and cell types separate."
+  },
+  "scrna-embedding-audit": {
+    "ask": "Is this embedding better than PCA?",
+    "file": "integrated.h5ad",
+    "steps": ["Score biology conservation", "Score batch removal", "Compare with a PCA baseline"],
+    "visual": "table",
+    "settings": {
+      "cols": ["Metric", "PCA", "scVI", "Beats PCA"],
+      "rows": [
+        ["ARI", "0.61", "0.74", "Yes"],
+        ["Silhouette (label)", "0.52", "0.58", "Yes"],
+        ["kBET", "0.31", "0.69", "Yes"],
+        ["Graph connectivity", "0.88", "0.86", "No"]
+      ],
+      "hl": [3]
+    },
+    "result": "Per-metric verdicts against a PCA baseline."
+  },
+  "scrna-orchestrator": {
+    "ask": "Cluster and label the cells in this sample.",
+    "file": "pbmc.h5ad",
+    "steps": ["QC and doublets", "Cluster with Leiden", "Find markers, label with CellTypist"],
+    "visual": "umap",
+    "settings": {
+      "clusters": ["CD4 T", "CD8 T", "B cells", "NK", "Monocytes", "Platelets"]
+    },
+    "result": "Clusters, markers and figures."
+  },
+  "seq-wrangler": {
+    "ask": "Align these reads.",
+    "file": "reads.fastq.gz",
+    "steps": ["FastQC", "Trim", "Align with BWA, mark duplicates"],
+    "visual": "flow",
+    "settings": {
+      "nodes": ["FASTQ", "FastQC", "Trim", "BWA", "Markdup", "BAM"]
+    },
+    "result": "BAMs, QC and alignment stats."
+  },
+  "seqtk-downsample": {
+    "ask": "Shrink this FASTQ to 1 million reads.",
+    "file": "big_R1/R2.fastq.gz",
+    "steps": ["seqtk sample, seed 12345", "Keep pairs together", "Gzip out"],
+    "visual": "funnel",
+    "settings": {
+      "steps": [
+        ["Reads in", 48211904],
+        ["Reads out (seeded)", 1000000]
+      ]
+    },
+    "result": "A smaller, reproducible FASTQ pair."
+  },
+  "skill-builder": {
+    "ask": "Make me a new skill from this spec.",
+    "file": "new_skill.yaml",
+    "steps": ["Scaffold SKILL.md", "Write the script stub and tests", "Register in the CLI"],
+    "visual": "code",
+    "settings": {
+      "lines": [
+        "skills/my-skill/",
+        "  SKILL.md",
+        "  my_skill.py",
+        "  tests/test_my_skill.py",
+        "  demo/",
+        "catalog.json  (updated)"
+      ]
+    },
+    "result": "A conforming skill folder with tests."
+  },
+  "snp-phewas": {
+    "ask": "What else is rs7903146 associated with?",
+    "file": "rsID: rs7903146",
+    "steps": ["Read Pan-UKB, FinnGen and MVP", "Keep nulls as well as hits", "Judge replication"],
+    "visual": "forest",
+    "settings": {
+      "items": [
+        ["Type 2 diabetes", 1.38, 1.34, 1.42],
+        ["HbA1c", 1.12, 1.09, 1.15],
+        ["BMI", 0.98, 0.96, 1],
+        ["Gallstones", 1.06, 1, 1.12]
+      ]
+    },
+    "result": "A PheWAS table and a replication matrix across three biobanks."
+  },
+  "spatial-transcriptomics": {
+    "ask": "Analyse this Visium slide.",
+    "file": "spaceranger_outs/",
+    "steps": ["QC spots", "Cluster with Leiden", "Moran's I and neighbourhoods"],
+    "visual": "tissue",
+    "settings": {
+      "labels": ["Cortex", "Medulla", "Capsule", "Vessel"]
+    },
+    "result": "Spatial clusters, markers and spatially variable genes."
+  },
+  "struct-predictor": {
+    "ask": "Predict the structure of this protein.",
+    "file": "protein.yaml",
+    "steps": ["Run Boltz-2", "Score pLDDT per residue", "Score PAE"],
+    "visual": "structure",
+    "settings": {},
+    "result": "A structure file with confidence coloured per residue."
+  },
+  "target-validation-scorer": {
+    "ask": "Is KRAS G12D a good target for pancreatic cancer?",
+    "file": "target + disease",
+    "steps": ["Score 5 evidence areas", "Apply safety penalties", "Decide GO or NO-GO"],
+    "visual": "gauge",
+    "settings": {
+      "v": 78,
+      "label": "GO",
+      "items": [
+        ["Genetics", 18],
+        ["Expression", 16],
+        ["Tractability", 14],
+        ["Clinical", 17],
+        ["Literature", 13]
+      ]
+    },
+    "result": "A 0 to 100 score with a GO or NO-GO decision and its evidence trail."
+  },
+  "turingdb-graph": {
+    "ask": "Which drugs target genes linked to asthma?",
+    "file": "graph query",
+    "steps": ["Build the knowledge graph", "Query disease to gene to drug", "Version the result"],
+    "visual": "network",
+    "settings": {
+      "centre": "Asthma",
+      "nodes": ["IL5", "IL4R", "TSLP", "Mepolizumab", "Dupilumab", "Tezepelumab"]
+    },
+    "result": "A queried graph and a report."
+  },
+  "ukb-navigator": {
+    "ask": "Which UK Biobank fields cover sleep?",
+    "file": "question: sleep",
+    "steps": ["Embed the question", "Search 12,000+ fields", "Link related papers"],
+    "visual": "table",
+    "settings": {
+      "cols": ["Field", "Name", "Participants"],
+      "rows": [
+        ["1160", "Sleep duration", "501,000"],
+        ["1200", "Sleeplessness / insomnia", "502,000"],
+        ["1220", "Daytime dozing", "499,000"],
+        ["90004", "Accelerometer sleep", "103,000"]
+      ]
+    },
+    "result": "Matching fields and papers for your question."
+  },
+  "ukb-ppp-region-fetch": {
+    "ask": "Pull plasma protein QTLs for PCSK9.",
+    "file": "protein + ancestry + region",
+    "steps": ["Find the UKB-PPP file", "Slice the window", "Harmonise columns"],
+    "visual": "manhattan",
+    "settings": {
+      "peaks": [1],
+      "zoom": true
+    },
+    "result": "A pQTL slice ready for LocusCompare."
+  },
+  "variant-annotation": {
+    "ask": "Annotate and rank these variants.",
+    "file": "sample.vcf",
+    "steps": ["Query Ensembl VEP", "Add ClinVar and gnomAD", "Rank into priority tiers"],
+    "visual": "table",
+    "settings": {
+      "cols": ["Variant", "Gene", "Consequence", "ClinVar", "Tier"],
+      "rows": [
+        ["17:43094464 del", "BRCA1", "frameshift", "Pathogenic", "1"],
+        ["7:117559590 del", "CFTR", "inframe del", "Pathogenic", "1"],
+        ["2:47403191 G>A", "MSH2", "missense", "VUS", "2"],
+        ["1:155235252 C>T", "GBA1", "synonymous", "Benign", "4"]
+      ],
+      "hl": [0, 1]
+    },
+    "result": "An annotated table and a ranked report, top tier first."
+  },
+  "vcf-annotator": {
+    "ask": "What is the impact of each variant?",
+    "file": "sample.vcf",
+    "steps": ["Annotate with VEP", "Add ClinVar and gnomAD", "Sort by impact"],
+    "visual": "bars",
+    "settings": {
+      "items": [
+        ["HIGH", 4],
+        ["MODERATE", 37],
+        ["LOW", 112],
+        ["MODIFIER", 845]
+      ],
+      "unit": "variants",
+      "hl": 0
+    },
+    "result": "An impact-ranked report from HIGH to MODIFIER."
+  },
+  "wes-clinical-report-en": {
+    "ask": "Turn this exome report into a clinical PDF.",
+    "file": "wes_report.md",
+    "steps": ["Parse sections 1 to 7", "Lay out findings and PGx alerts", "Render the PDF"],
+    "visual": "doc",
+    "settings": {
+      "title": "Whole Exome Sequencing Report",
+      "secs": [
+        "Summary of findings",
+        "Pathogenic variants",
+        "Pharmacogenomic alerts",
+        "Recommended follow-up",
+        "Methods and limitations"
+      ]
+    },
+    "result": "A professional English clinical PDF."
+  },
+  "wgs-prs": {
+    "ask": "Take my raw genome reads to polygenic scores.",
+    "file": "sample_R1/R2.fastq.gz",
+    "steps": ["Call variants with nf-core/sarek", "QC the VCF", "Score with gwas-prs"],
+    "visual": "flow",
+    "settings": {
+      "nodes": ["FASTQ", "sarek", "VCF QC", "PRS", "Report"]
+    },
+    "result": "A VCF QC summary and a PRS report from raw reads."
+  },
+  "xena-tcga-gene-query": {
+    "ask": "Is TP53 linked to survival in breast cancer?",
+    "file": "gene + cancer type",
+    "steps": ["Tumour vs normal", "Correlations", "Survival split by expression"],
+    "visual": "curve",
+    "settings": {
+      "kind": "km",
+      "series": ["High expression", "Low expression"],
+      "x": "time (years)"
+    },
+    "result": "Tumour-normal, correlation and survival statistics."
+  }
+}

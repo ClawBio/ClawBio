@@ -1,0 +1,25 @@
+{
+  "$comment": "Known colour-vision failures of checks/cvd.mts, as scheme:a/b. Each badge and alert also shows its name as text (checked by the same script), so no meaning is lost; the colours themselves still need the palette change proposed in the reason. Remove an entry once tokens.css passes it: the check fails on unused waivers.",
+  "waivers": [
+    {
+      "pair": "light:tip/warning",
+      "reason": "VitePress Badge colours (tip and warning, mapped to --cb-accent, --cb-warn and --cb-danger) look alike under protanopia or deuteranopia. Every badge shows its name as text (MVP, Planned, Clear, Watch, P0), so no meaning is lost; the colours are the site's design."
+    },
+    {
+      "pair": "light:tip/danger",
+      "reason": "VitePress Badge colours (tip and danger, mapped to --cb-accent, --cb-warn and --cb-danger) look alike under protanopia or deuteranopia. Every badge shows its name as text (MVP, Planned, Clear, Watch, P0), so no meaning is lost; the colours are the site's design."
+    },
+    {
+      "pair": "dark:tip/warning",
+      "reason": "VitePress Badge colours (tip and warning, mapped to --cb-accent, --cb-warn and --cb-danger) look alike under protanopia or deuteranopia. Every badge shows its name as text (MVP, Planned, Clear, Watch, P0), so no meaning is lost; the colours are the site's design."
+    },
+    {
+      "pair": "light:danger/info",
+      "reason": "VitePress Badge colours (danger red and the neutral info) look alike under protanopia. Every badge shows its name as text, so no meaning is lost."
+    },
+    {
+      "pair": "dark:danger/info",
+      "reason": "VitePress Badge colours (danger red and the neutral info) look alike under protanopia. Every badge shows its name as text, so no meaning is lost."
+    }
+  ]
+}

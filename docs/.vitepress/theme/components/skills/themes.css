@@ -1,0 +1,50 @@
+/* fallow-ignore-file css-dead-surface -- the themes' names come from the skills' data (skill-graph.json) */
+
+/* The skills' twelve themes: --theme is a skill's colour in the graphs. */
+.medicines {
+  --theme: var(--cb-theme-medicines);
+}
+
+.variants {
+  --theme: var(--cb-theme-variants);
+}
+
+.risk {
+  --theme: var(--cb-theme-risk);
+}
+
+.lifestyle {
+  --theme: var(--cb-theme-lifestyle);
+}
+
+.trials {
+  --theme: var(--cb-theme-trials);
+}
+
+.cancer {
+  --theme: var(--cb-theme-cancer);
+}
+
+.evidence {
+  --theme: var(--cb-theme-evidence);
+}
+
+.causes {
+  --theme: var(--cb-theme-causes);
+}
+
+.activity {
+  --theme: var(--cb-theme-activity);
+}
+
+.microbes {
+  --theme: var(--cb-theme-microbes);
+}
+
+.sequence {
+  --theme: var(--cb-theme-sequence);
+}
+
+.lab {
+  --theme: var(--cb-theme-lab);
+}

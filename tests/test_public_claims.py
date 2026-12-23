@@ -58,6 +58,7 @@ PRIMACY = re.compile(
 )
 PRIMACY_ALLOWLIST_PREFIXES = (
     "slides/",  # London Bioinformatics Meetup deck, February 2026, as delivered
+    "docs/public/presentations/top-1-percent-ai-user/",  # the same deck, as docs.clawbio.ai serves it
     "docs/dorahacks-buidl-submission.md",  # submission text as filed, 5 March 2026
     "tests/test_public_claims.py",
 )

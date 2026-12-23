@@ -1,0 +1,790 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Front matter of the hand-written Markdown pages in docs/ (checks/front-matter.mts, as MDN checks its pages against front-matter-config.json). Generated pages are checked at their source. Unknown keys are errors: a misspelt key (titel:) silently does nothing in VitePress.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "$comment": "Talk titles run to 96 characters."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 200
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "$comment": "The repository file the page shows, which its edit link opens."
+    },
+    "layout": {
+      "enum": ["doc", "page", "home", false]
+    },
+    "outline": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        {
+          "const": "deep"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ]
+    },
+    "search": {
+      "type": "boolean"
+    },
+    "sidebar": {
+      "type": "boolean"
+    },
+    "prev": {
+      "description": "false: no link to the page before in the sidebar.",
+      "const": false
+    },
+    "aside": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "const": "left"
+        }
+      ]
+    },
+    "head": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 3,
+        "items": [
+          {
+            "enum": ["meta", "link", "script", "style"]
+          },
+          {
+            "type": "object"
+          },
+          {
+            "type": "string"
+          }
+        ]
+      }
+    },
+    "pageClass": {
+      "description": "cb-wide: the page as wide as the site (skill catalog, leaderboard, related projects). cb-home: full-width bands and no sidebar (with sections: true; the community page).",
+      "enum": ["cb-wide", "cb-home"]
+    },
+    "lang": {
+      "description": "The page's language when it is not the site's (en-GB): <html lang> (config.ts transformHtml).",
+      "enum": ["es"]
+    },
+    "sections": {
+      "description": "The page is laid out in full-width bands, one per ## heading (.vitepress/md-sections.ts).",
+      "const": true
+    },
+    "agents": {
+      "description": "Named beside each typed question: the agents and editors that run skills.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "prompt": {
+      "description": "The prompt box's labels (HelixHero).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["where", "ran", "pause", "play"],
+      "properties": {
+        "where": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ran": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pause": {
+          "type": "string",
+          "minLength": 1
+        },
+        "play": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "examples": {
+      "description": "What the prompt box types and the skyline lights up: the question, the skill that answers and its result.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ask", "skill", "result"],
+        "properties": {
+          "ask": {
+            "type": "string",
+            "minLength": 1
+          },
+          "skill": {
+            "type": "string",
+            "minLength": 1
+          },
+          "result": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "sources": {
+      "description": "The evidence sources that drift past (SourceBelt), each with a skill that reads it.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "text", "art", "link"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "art": {
+            "type": "string",
+            "minLength": 1
+          },
+          "link": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "herd": {
+      "description": "The contributor herd's words (ContributorHerd).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hint", "rex", "profile", "eaten", "feed", "meet"],
+      "properties": {
+        "hint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rex": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "eaten": {
+          "type": "string",
+          "minLength": 1
+        },
+        "feed": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meet": {
+          "type": "string",
+          "minLength": 1
+        },
+        "burst": {
+          "type": "string",
+          "minLength": 1
+        },
+        "guest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pause": {
+          "type": "string",
+          "minLength": 1
+        },
+        "play": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "install": {
+      "description": "The install line (InstallBar): each way with its command; one without a command is the prompt for an AI agent.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ways", "labels"],
+      "properties": {
+        "ways": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "command": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ways", "copy", "copied"],
+          "properties": {
+            "ways": {
+              "type": "string",
+              "minLength": 1
+            },
+            "copy": {
+              "type": "string",
+              "minLength": 1
+            },
+            "copied": {
+              "type": "string",
+              "minLength": 1
+            },
+            "prompt": {
+              "description": "The button in the first screen's box, which copies the prompt.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "broken": {
+      "description": "The landing page's notebook study: how many of a hundred are left at each step (NotebookField) and the text beside it (ScrollScene).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["left", "steps", "labels"],
+      "properties": {
+        "left": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "steps": {
+          "$ref": "#/$defs/steps"
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["going", "lost"],
+          "properties": {
+            "going": {
+              "type": "string",
+              "minLength": 1
+            },
+            "lost": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "same": {
+      "description": "The words of one skill's two runs (SameAnswer).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["labels", "answers"],
+      "properties": {
+        "labels": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["medicine", "first", "second", "match", "same", "differs"],
+          "properties": {
+            "medicine": {
+              "type": "string",
+              "minLength": 1
+            },
+            "first": {
+              "type": "string",
+              "minLength": 1
+            },
+            "second": {
+              "type": "string",
+              "minLength": 1
+            },
+            "match": {
+              "type": "string",
+              "minLength": 1
+            },
+            "same": {
+              "type": "string",
+              "minLength": 1
+            },
+            "differs": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "answers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["avoid", "caution", "standard", "indeterminate"],
+          "properties": {
+            "avoid": {
+              "type": "string",
+              "minLength": 1
+            },
+            "caution": {
+              "type": "string",
+              "minLength": 1
+            },
+            "standard": {
+              "type": "string",
+              "minLength": 1
+            },
+            "indeterminate": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "rule": {
+      "description": "One medicine's rule, from the gene to every agent's answer (DrugRule), and the text beside it (ScrollScene).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps", "medicine", "people", "file", "code", "agents", "answer"],
+      "properties": {
+        "steps": {
+          "$ref": "#/$defs/steps"
+        },
+        "medicine": {
+          "type": "string",
+          "minLength": 1
+        },
+        "people": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["gene", "result", "works"],
+            "properties": {
+              "gene": {
+                "type": "string",
+                "minLength": 1
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1
+              },
+              "works": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "agents": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "skyline": {
+      "description": "The key of the skills drawn as towers (SkillSkyline).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["demo", "none"],
+      "properties": {
+        "demo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "none": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "race": {
+      "description": "The commit race's words (ContributorRace).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["again", "commits"],
+      "properties": {
+        "again": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commits": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "motion": {
+      "description": "The pause button's two names (EventHero).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pause", "play"],
+      "properties": {
+        "pause": {
+          "type": "string",
+          "minLength": 1
+        },
+        "play": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "photo": {
+      "description": "The Events page's first photo (EventHero).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "alt", "width", "height"],
+      "properties": {
+        "src": {
+          "type": "string",
+          "minLength": 1
+        },
+        "alt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "next": {
+      "description": "false: no link to the page after in the sidebar. An object: the Events page's band when no event is coming (EventHero).",
+      "anyOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "text", "links"],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "links": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["text", "href"],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "href": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "wall": {
+      "description": "The past events' labels (EventWall).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["show", "all", "kinds", "guests", "more", "page", "online"],
+      "properties": {
+        "show": {
+          "type": "string",
+          "minLength": 1
+        },
+        "all": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kinds": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "guests": {
+          "type": "string",
+          "minLength": 1
+        },
+        "more": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "href"],
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "href": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "page": {
+          "type": "string",
+          "minLength": 1
+        },
+        "online": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "events": {
+      "description": "Past events (EventWall): what the page adds to one on Luma, or all of one that is not.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "poster"],
+        "properties": {
+          "kind": {
+            "enum": ["hackathon", "online", "meetup"]
+          },
+          "date": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lang": {
+            "enum": ["es"]
+          },
+          "place": {
+            "type": "string",
+            "minLength": 1
+          },
+          "guests": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "poster": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+              "word": {
+                "type": "string",
+                "minLength": 1
+              },
+              "dino": {
+                "description": "A name in theme/components/events/dinos.ts.",
+                "enum": [
+                  "rex",
+                  "trike29",
+                  "para36",
+                  "carno24",
+                  "anky39",
+                  "spino26",
+                  "allo17",
+                  "upright24",
+                  "raptor22",
+                  "dilo42",
+                  "brachio34"
+                ]
+              },
+              "photo": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ink": {
+                "enum": ["bright", "pale", "deep", "plain"]
+              }
+            }
+          },
+          "links": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["text", "href"],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "href": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "luma": {
+            "type": "string",
+            "minLength": 1
+          },
+          "starts": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "anyOf": [
+          {
+            "required": ["luma"]
+          },
+          {
+            "required": ["starts", "date", "title", "place", "links"]
+          }
+        ]
+      }
+    },
+    "ticket": {
+      "description": "The words of the next event's ticket (EventHero).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["register", "details", "online"],
+      "properties": {
+        "register": {
+          "type": "string",
+          "minLength": 1
+        },
+        "details": {
+          "type": "string",
+          "minLength": 1
+        },
+        "online": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "$defs": {
+    "steps": {
+      "description": "The steps of a ScrollScene: a large number or a few words, its text and an optional small line.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["figure", "text"],
+        "properties": {
+          "figure": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "features": {
+      "description": "Cards for VitePress' VPFeatures: each with a title, details and an optional link.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title"],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "linkText": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "patternProperties": {
+    "^(cards[0-9]*|cards_[a-z]+|stats(_[a-z]+)?|principles|numbers|explore|options)$": {
+      "$ref": "#/$defs/features"
+    }
+  }
+}

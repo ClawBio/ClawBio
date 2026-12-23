@@ -1,0 +1,487 @@
+/*
+ * ClawBio design tokens: the only file allowed to hold raw values. Stylelint
+ * (stylelint.config.mts) makes every other stylesheet read them through var(), and
+ * `npm run check:tokens` (checks/tokens.mts) checks this file's structure.
+ *
+ * Three layers:
+ * 1. Palette (--cb-palette-*): every raw colour, once. Nothing outside this file reads it.
+ * 2. Scales: spacing, type, radius, motion, sizes. Raw lengths, used directly.
+ * 3. Roles (--cb-bg, --cb-accent, ...): what the theme reads, set per scheme (:root is
+ *    light, .dark is dark). A role is var(--cb-palette-*), a tint of one
+ *    (color-mix(in srgb, var(--cb-palette-*) N%, transparent)), or an alias of
+ *    another role (var(--cb-role)) where two roles share a colour on purpose.
+ *
+ * The look is the 2026 redesign: near-black and white grounds, one green, square corners (2px),
+ * Geist for headings, Inter for text and Geist Mono for code. Each colour pair meets WCAG 2.2 AA.
+ *
+ * Every page, the ported clawbio.ai pages included, reads the same roles in both schemes.
+ *
+ * Breakpoints (CSS can't read custom properties in @media; checks/tokens.mts allows only
+ * these widths in `@media (width <= N)`): 680px (catalog controls), 768px (page columns side by side), 960px (VitePress' feature
+ * card grid), 1100px (catalog grid to two columns).
+ * @breakpoints 680px 768px 960px 1100px
+ */
+
+/* ---------- 1. palette and 2. scales: the same in both schemes ---------- */
+:root {
+  /* ---------- 1. palette ---------- */
+
+  /* neutrals, light to dark */
+  --cb-palette-white: #fff;
+  --cb-palette-gray-50: #f8f8f8;
+  --cb-palette-gray-75: #fafafa;
+  --cb-palette-gray-100: #f5f5f5;
+  --cb-palette-gray-200: #ededed;
+  --cb-palette-gray-250: #dadada;
+  --cb-palette-gray-300: #cacaca;
+  --cb-palette-gray-400: #a3a3a3;
+  --cb-palette-gray-450: #8f8f8f;
+  --cb-palette-gray-500: #7f7f7f;
+  --cb-palette-gray-550: #707070;
+  --cb-palette-gray-600: #585858;
+  --cb-palette-gray-650: #4d4d4d;
+  --cb-palette-gray-800: #2b2b2b;
+  --cb-palette-gray-850: #1f1f1f;
+  --cb-palette-gray-900: #141414;
+  --cb-palette-gray-925: #0f0f0f;
+  --cb-palette-gray-950: #0a0a0a;
+  --cb-palette-gray-975: #060606;
+
+  /* the green of the rex: accent on dark (400), on light (750), and their soft grounds */
+  --cb-palette-green-50: #e8fbeb;
+  --cb-palette-green-100: #e3f6e8;
+  --cb-palette-green-200: #abeeb8;
+  --cb-palette-green-300: #78e292;
+  --cb-palette-green-400: #48d373;
+  --cb-palette-green-600: #00853a;
+  --cb-palette-green-700: #137738;
+  --cb-palette-green-750: #007a33;
+  --cb-palette-green-900: #115629;
+  --cb-palette-green-950: #06210d;
+
+  /* status hues: amber (warning, intermediate), rose (danger, advanced), blue (info) */
+  --cb-palette-amber-100: #fdf0d2;
+  --cb-palette-amber-400: #f2bd68;
+  --cb-palette-amber-600: #b87300;
+  --cb-palette-amber-700: #7d4d00;
+  --cb-palette-amber-950: #2a1d05;
+  --cb-palette-rose-100: #fde8ed;
+  --cb-palette-rose-400: #f0738f;
+  --cb-palette-rose-700: #a81f47;
+  --cb-palette-rose-950: #2c0b14;
+  --cb-palette-blue-100: #e2f1fb;
+  --cb-palette-blue-400: #7cc4f0;
+  --cb-palette-blue-700: #0b5a86;
+  --cb-palette-blue-950: #06202f;
+
+  /* the skill themes' other hues (400 on dark, 700 on light), and a tissue stain's two pinks */
+  --cb-palette-violet-400: #c9a3f0;
+  --cb-palette-violet-700: #7a45b5;
+  --cb-palette-orange-400: #ff8a5c;
+  --cb-palette-orange-700: #b8461a;
+  --cb-palette-teal-400: #5fb3a8;
+  --cb-palette-teal-700: #1f7a70;
+  --cb-palette-pink-400: #e07ad0;
+  --cb-palette-pink-700: #a83a98;
+  --cb-palette-lime-400: #9fd36b;
+  --cb-palette-lime-700: #4f7d1c;
+  --cb-palette-indigo-400: #6f8cff;
+  --cb-palette-indigo-700: #3b55d9;
+  --cb-palette-stain-200: #e9c9dc;
+  --cb-palette-stain-700: #6b3f8f;
+
+  /* ---------- 2. scales ---------- */
+  --cb-font: 'Inter Variable', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cb-font-heading: 'Geist Variable', 'Geist Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cb-font-mono: 'Geist Mono Variable', ui-monospace, sfmono-regular, menlo, monospace;
+
+  /* root pages: the system monospace stack, the decks' SF Mono, and the marketplace's web fonts */
+  --cb-font-mono-sf: 'SF Mono', 'Fira Code', monospace;
+
+  /* Spacing: a 2px (0.125rem) grid; names are px at a 16px root. */
+  --cb-space-2: 0.125rem;
+  --cb-space-4: 0.25rem;
+  --cb-space-6: 0.375rem;
+  --cb-space-8: 0.5rem;
+  --cb-space-12: 0.75rem;
+  --cb-space-16: 1rem;
+  --cb-space-20: 1.25rem;
+  --cb-space-24: 1.5rem;
+  --cb-space-32: 2rem;
+  --cb-space-36: 2.25rem;
+  --cb-space-48: 3rem;
+
+  /* root pages: section padding (and 26/42/44px, which they use as written) */
+  --cb-space-64: 4rem;
+  --cb-space-96: 6rem;
+  --cb-space-section: clamp(4rem, 8vw, 6.5rem); /* above and below a landing page section */
+
+  /* root pages: spacings the hand-written pages set in rem, kept exact (named by their px size) */
+  --cb-space-2-4: 0.15rem;
+  --cb-space-3-2: 0.2rem;
+  --cb-space-4-8: 0.3rem;
+  --cb-space-6-4: 0.4rem;
+  --cb-space-9-6: 0.6rem;
+  --cb-space-11-2: 0.7rem;
+  --cb-space-12-8: 0.8rem;
+  --cb-space-19-2: 1.2rem;
+
+  /* Reading flow of long pages, exactly as docs.clawbio.ai's clawbio.css: these repeat per
+     paragraph or table row, so they stay off the grid rather than shift long pages. */
+  --cb-flow-paragraph: 1rem;
+  --cb-flow-block: 1.5rem;
+  --cb-flow-h3: 1.75rem;
+  --cb-flow-cell-y: 0.625rem;
+  --cb-flow-cell-x: 0.875rem;
+
+  /* Type: font sizes (names are px at a 16px root) */
+  --cb-font-size-12: 0.75rem;
+  --cb-font-size-graph: 0.6875rem; /* labels inside a drawing */
+  --cb-font-size-13: 0.8125rem;
+  --cb-font-size-14: 0.875rem;
+  --cb-font-size-16: 1rem;
+  --cb-font-size-15: 0.9375rem;
+  --cb-font-size-18: 1.125rem;
+  --cb-font-size-24: 1.5rem;
+  --cb-font-size-40: 2.5rem;
+  --cb-font-size-kbd: 0.85em;
+
+  /* root pages: the marketplace's small mono labels, card and deck sizes, and inline code */
+
+  /* root pages: font sizes the hand-written pages set in rem, kept exact (named by their px size) */
+  --cb-font-size-13-6: 0.85rem;
+  --cb-font-size-14-4: 0.9rem;
+  --cb-font-size-15-2: 0.95rem;
+  --cb-font-size-17-6: 1.1rem;
+  --cb-font-size-18-4: 1.15rem;
+  --cb-font-size-19-2: 1.2rem;
+  --cb-font-size-20-8: 1.3rem;
+  --cb-font-size-21-6: 1.35rem;
+  --cb-font-size-em-90: 0.9em;
+
+  /* root pages: fluid headings, named min px - vw - max px */
+  --cb-font-size-fluid-22-3vw-32: clamp(1.4rem, 3vw, 2rem);
+  --cb-font-size-fluid-32-5vw-51: clamp(2rem, 5vw, 3.2rem);
+  --cb-font-size-fluid-32-4vw-40: clamp(2rem, 4.4vw, 2.5rem);
+  --cb-font-size-poster: clamp(4rem, 9vw, 7.5rem);
+  --cb-font-size-hero: clamp(2.25rem, min(7vh, 9vw), 4.25rem);
+
+  /* line heights */
+  --cb-leading-hero: 1.06;
+  --cb-leading-tight: 1.15;
+  --cb-leading-title: 1.35;
+  --cb-leading-normal: 1.6;
+  --cb-leading-relaxed: 1.7;
+
+  /* root pages: line heights as written (x100) */
+  --cb-leading-170: 1.7;
+
+  /* font weights */
+  --cb-weight-regular: 400;
+  --cb-weight-semibold: 500;
+  --cb-weight-title: 500;
+  --cb-weight-bold: 600;
+  --cb-weight-extrabold: 600;
+
+  /* letter spacing */
+  --cb-tracking-heading: -0.03em;
+  --cb-tracking-step: 0.04em;
+  --cb-tracking-label: 0.05em;
+  --cb-tracking-meta: 0.08em;
+
+  /* root pages: tracking as written (x1000 em); the marketplace's px values over its font size */
+
+  /* radius */
+  --cb-radius-sm: 2px;
+  --cb-radius-md: 2px;
+  --cb-radius-lg: 2px;
+  --cb-radius-xl: 2px;
+  --cb-radius-2xl: 4px;
+  --cb-radius-full: 999px;
+
+  /* motion */
+  --cb-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* root pages: as written (marketplace entrance and ambient drift, deck slide fades) */
+  --cb-duration-300: 300ms;
+  --cb-duration-400: 400ms;
+  --cb-duration-500: 500ms;
+  --cb-duration-280: 280ms; /* a rex's two steps */
+  --cb-duration-1000: 1s; /* the prompt box's caret */
+  --cb-duration-belt: 70s; /* once round for the evidence sources */
+
+  /* tints: color-mix(in srgb, var(--cb-role) var(--cb-tint-N), transparent) on the root pages */
+  --cb-tint-6: 6%;
+  --cb-tint-8: 8%;
+  --cb-tint-12: 12%;
+  --cb-tint-15: 15%;
+  --cb-tint-20: 20%;
+
+  /* stacking on the root pages: sticky nav and deck controls (100), skip link (10), layers (1, 2) */
+  --cb-z-1: 1;
+  --cb-z-100: 100;
+
+  /* the marketplace badge's pulse fades to this ring */
+
+  /* sizes */
+  --cb-nav-height: 64px;
+  --cb-logo-height: 28px;
+  --cb-search-min: 8rem; /* the search box's label, so the box reads as a field */
+  --cb-target-min: 24px; /* WCAG 2.2 target size (minimum) */
+  --cb-control-height: 44px;
+  --cb-focus-width: 2px;
+  --cb-focus-offset: 2px;
+  --cb-page-max: 1440px;
+  --cb-viewport-height: 100dvh;
+  --cb-field-min: 16rem; /* a search box's smallest width before the filters wrap */
+  --cb-chip-row-min: 1.6em;
+  --cb-card-estimate: 420px; /* a catalog card's height before it renders (content-visibility) */
+  --cb-deck-max: 960px;
+  --cb-deck-progress: 3px;
+  --cb-deck-dot: 1.4rem;
+  --cb-deck-edge: 1.7rem;
+
+  /* lines and effects */
+  --cb-border-width: 1px;
+  --cb-border-width-2: 2px;
+  --cb-border-width-4: 4px;
+  --cb-underline-offset: 3px;
+  --cb-icon-external: 0.6875rem;
+
+  /* the landing page: its measure, the first screen, the evidence belts, the herd's pen and the race */
+  --cb-gutter: 24px;
+  --cb-measure-page: 1152px;
+  --cb-measure-wide: 1120px;
+  --cb-measure-prompt: 640px;
+  --cb-measure-video: 880px;
+  --cb-measure-lead: 640px;
+  --cb-measure-hero: 580px;
+  --cb-measure-h1: 960px;
+  --cb-measure-event: 500px;
+  --cb-event-hero: min(620px, 78vh); /* the Events page: its first screen, and its photos' height */
+  --cb-reel-height: clamp(240px, 34vw, 400px);
+  --cb-viewport-min: 100svh;
+  --cb-hero-top: clamp(40px, 8.5vh, 112px);
+  --cb-hero-bottom: clamp(150px, 24vh, 300px);
+  --cb-belt-height: 72px;
+  --cb-icon-pixel: 27px; /* 9 pixels of 3 */
+  --cb-pen-height: 380px;
+  --cb-rex-0: 28px; /* a contributor's rex, by commits (ContributorHerd.vue) */
+  --cb-rex-1: 34px;
+  --cb-rex-2: 42px;
+  --cb-rex-3: 54px;
+  --cb-rex-4: 72px;
+  --cb-rex-5: 104px;
+  --cb-lane-height: 64px;
+  --cb-lane-name: 10rem;
+  --cb-story-step: 70svh; /* a step of a scrolling scene (ScrollScene.vue) */
+  --cb-story-step-phone: 36svh; /* the same on a phone, where the next step shows below the one being read */
+  --cb-story-field: min(52svh, 480px); /* a scene's picture of notebooks (NotebookField.vue) */
+  --cb-story-field-phone: 32svh;
+  --cb-tile-height: 220px; /* a mosaic tile (PixelCards.vue) */
+
+  /* a skill's demo: the chat and its picture; the skill graph's card */
+  --cb-demo-height: 500px;
+  --cb-demo-visual: 250px;
+  --cb-graph-card: 20rem;
+  --cb-editor-height: 22rem; /* the landing page's install box and file view, and its list of files */
+  --cb-editor-files: 21rem;
+
+  /* a tutorial video (StepVideo.vue): the steps beside it, and a long prompt's box */
+  --cb-steps-list: 14.5rem;
+  --cb-steps-code: 6rem;
+
+  /* the community page: the herd's first screen, the year's events and the egg */
+  --cb-pen-tall: clamp(620px, calc(100svh - 128px), 820px);
+  --cb-stop-height: 480px;
+  --cb-stop-width: 5rem;
+  --cb-nest-max: 440px;
+}
+
+/* ---------- 3. roles: light ---------- */
+:root:not(.dark) {
+  --cb-bg: var(--cb-palette-white);
+  --cb-bg-alt: var(--cb-palette-gray-75);
+  --cb-bg-2: var(--cb-palette-gray-100);
+  --cb-bg-3: var(--cb-palette-gray-200);
+  --cb-raised: var(--cb-bg);
+  --cb-bg-code: var(--cb-bg-2);
+  --cb-border: var(--cb-palette-gray-250);
+  --cb-border-strong: var(--cb-palette-gray-450);
+  --cb-svg-bg: var(--cb-bg);
+  --cb-text: var(--cb-palette-gray-950);
+  --cb-text-body: var(--cb-palette-gray-800);
+  --cb-text-muted: var(--cb-palette-gray-650);
+  --cb-accent: var(--cb-palette-green-750);
+  --cb-accent-hover: var(--cb-palette-green-900);
+  --cb-accent-soft: var(--cb-palette-green-100);
+  --cb-accent-line: var(--cb-border-strong);
+  --cb-on-accent: var(--cb-bg);
+
+  /* what to press, and the bands that ask for it: black here, the green in the dark */
+  --cb-action: var(--cb-text);
+  --cb-action-hover: var(--cb-text-body);
+  --cb-on-action: var(--cb-bg);
+  --cb-band: var(--cb-text);
+  --cb-on-band: var(--cb-bg);
+  --cb-link: var(--cb-accent);
+  --cb-link-hover: var(--cb-accent-hover);
+  --cb-focus: var(--cb-accent);
+  --cb-nav-bg: var(--cb-bg);
+  --cb-input-border: var(--cb-palette-gray-600);
+
+  /* what is switched off or not chosen: a shape's fill, how strong it is, and how much of its own colour it keeps */
+  --cb-idle: var(--cb-border-strong);
+  --cb-dim: 1;
+  --cb-dim-hue: 0%;
+
+  /* status (alerts, benchmark pills) */
+  --cb-warn: var(--cb-palette-amber-700);
+  --cb-warn-soft: var(--cb-palette-amber-100);
+  --cb-danger: var(--cb-palette-rose-700);
+  --cb-danger-soft: var(--cb-palette-rose-100);
+  --cb-info: var(--cb-palette-blue-700);
+  --cb-info-soft: var(--cb-palette-blue-100);
+
+  /* badges: text / background */
+  --cb-intermediate-bg: var(--cb-warn-soft);
+  --cb-advanced-bg: var(--cb-danger-soft);
+
+  /* the landing page: the helix's five inks, faint to strong, and the rexes */
+  --cb-helix-1: var(--cb-palette-gray-550);
+  --cb-helix-2: var(--cb-palette-green-600);
+  --cb-helix-3: var(--cb-accent);
+  --cb-helix-4: var(--cb-text-body);
+  --cb-helix-5: var(--cb-text);
+  --cb-rex-deep: var(--cb-text);
+  --cb-rex-pale: var(--cb-helix-2);
+  --cb-crown: var(--cb-palette-amber-600);
+  --cb-pupil: var(--cb-bg);
+  --cb-eye: var(--cb-text);
+
+  /* the skills' twelve themes (SkillGraph.vue); the first ones also tell groups apart in a demo */
+  --cb-theme-medicines: var(--cb-accent);
+  --cb-theme-variants: var(--cb-danger);
+  --cb-theme-risk: var(--cb-warn);
+  --cb-theme-lifestyle: var(--cb-palette-violet-700);
+  --cb-theme-trials: var(--cb-info);
+  --cb-theme-cancer: var(--cb-palette-orange-700);
+  --cb-theme-evidence: var(--cb-text-muted);
+  --cb-theme-causes: var(--cb-palette-teal-700);
+  --cb-theme-activity: var(--cb-palette-pink-700);
+  --cb-theme-microbes: var(--cb-palette-lime-700);
+  --cb-theme-sequence: var(--cb-palette-indigo-700);
+  --cb-theme-lab: var(--cb-text-muted);
+
+  /* the demos' pictures (SkillDemo.vue): a dimmer green, a sheet of paper, a stained tissue */
+  --cb-accent-dim: var(--cb-helix-2);
+  --cb-paper: var(--cb-bg-3);
+  --cb-on-paper: var(--cb-text);
+  --cb-paper-mark: var(--cb-border-strong);
+  --cb-stain: var(--cb-palette-stain-200);
+  --cb-nucleus: var(--cb-palette-stain-700);
+}
+
+/* ---------- 3. roles: dark (the default) ---------- */
+.dark {
+  --cb-bg: var(--cb-palette-gray-950);
+  --cb-bg-alt: var(--cb-palette-gray-925);
+  --cb-bg-2: var(--cb-palette-gray-900);
+  --cb-bg-3: var(--cb-palette-gray-850);
+  --cb-raised: var(--cb-bg-2);
+  --cb-bg-code: var(--cb-palette-gray-975);
+  --cb-border: var(--cb-palette-gray-800);
+  --cb-border-strong: var(--cb-palette-gray-600);
+  --cb-svg-bg: var(--cb-palette-gray-50);
+  --cb-text: var(--cb-svg-bg);
+  --cb-text-body: var(--cb-palette-gray-300);
+  --cb-text-muted: var(--cb-palette-gray-400);
+  --cb-accent: var(--cb-palette-green-400);
+  --cb-accent-hover: var(--cb-palette-green-300);
+  --cb-accent-soft: var(--cb-palette-green-950);
+  --cb-accent-line: var(--cb-palette-green-900);
+  --cb-on-accent: var(--cb-bg-code);
+
+  /* what to press, and the bands that ask for it */
+  --cb-action: var(--cb-accent);
+  --cb-action-hover: var(--cb-accent-hover);
+  --cb-on-action: var(--cb-on-accent);
+  --cb-band: var(--cb-accent);
+  --cb-on-band: var(--cb-on-accent);
+  --cb-link: var(--cb-accent);
+  --cb-link-hover: var(--cb-accent-hover);
+  --cb-focus: var(--cb-accent);
+  --cb-nav-bg: var(--cb-bg);
+  --cb-input-border: var(--cb-palette-gray-500);
+
+  /* what is switched off or not chosen */
+  --cb-idle: var(--cb-bg-3);
+  --cb-dim: 0.2;
+  --cb-dim-hue: 100%;
+
+  /* status */
+  --cb-warn: var(--cb-palette-amber-400);
+  --cb-warn-soft: var(--cb-palette-amber-950);
+  --cb-danger: var(--cb-palette-rose-400);
+  --cb-danger-soft: var(--cb-palette-rose-950);
+  --cb-info: var(--cb-palette-blue-400);
+  --cb-info-soft: var(--cb-palette-blue-950);
+
+  /* badges: text / background */
+  --cb-intermediate-bg: var(--cb-warn-soft);
+  --cb-advanced-bg: var(--cb-danger-soft);
+
+  /* the landing page: the helix's five inks, faint to strong, and the rexes */
+  --cb-helix-1: var(--cb-accent-line);
+  --cb-helix-2: var(--cb-palette-green-700);
+  --cb-helix-3: var(--cb-accent);
+  --cb-helix-4: var(--cb-palette-green-200);
+  --cb-helix-5: var(--cb-palette-green-50);
+  --cb-rex-deep: var(--cb-helix-2);
+  --cb-rex-pale: var(--cb-helix-4);
+  --cb-crown: var(--cb-warn);
+  --cb-pupil: var(--cb-bg);
+  --cb-eye: var(--cb-text);
+
+  /* the skills' twelve themes (SkillGraph.vue); the first ones also tell groups apart in a demo */
+  --cb-theme-medicines: var(--cb-accent);
+  --cb-theme-variants: var(--cb-danger);
+  --cb-theme-risk: var(--cb-warn);
+  --cb-theme-lifestyle: var(--cb-palette-violet-400);
+  --cb-theme-trials: var(--cb-info);
+  --cb-theme-cancer: var(--cb-palette-orange-400);
+  --cb-theme-evidence: var(--cb-text-muted);
+  --cb-theme-causes: var(--cb-palette-teal-400);
+  --cb-theme-activity: var(--cb-palette-pink-400);
+  --cb-theme-microbes: var(--cb-palette-lime-400);
+  --cb-theme-sequence: var(--cb-palette-indigo-400);
+  --cb-theme-lab: var(--cb-input-border);
+
+  /* the demos' pictures (SkillDemo.vue): a dimmer green, a sheet of paper, a stained tissue */
+  --cb-accent-dim: var(--cb-helix-2);
+  --cb-paper: var(--cb-svg-bg);
+  --cb-on-paper: var(--cb-on-accent);
+  --cb-paper-mark: var(--cb-text-body);
+  --cb-stain: var(--cb-palette-stain-200);
+  --cb-nucleus: var(--cb-palette-stain-700);
+}
+
+/* What stands in until the site's fonts arrive (styles.css): Arial (or its twin on Linux), scaled to their widths and
+   heights, so no line breaks elsewhere when they do. */
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 105.33%;
+  ascent-override: 95.9%;
+  descent-override: 28.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 107.09%;
+  ascent-override: 90.6%;
+  descent-override: 22.4%;
+  line-gap-override: 0%;
+}

@@ -1,0 +1,29 @@
+[
+  ["/", "/", "home/index.md"],
+  ["/index.html", "/", "home/index.md"],
+  ["/skills.html", "/docs/skills/", "redirects/content.json"],
+  ["/benchmarks.html", "/benchmarks/", "redirects/content.json"],
+  ["/benchmarks/", "/benchmarks/", "home/benchmarks/index.md"],
+  ["/marketplace.html", "/docs/community/related-projects", "redirects/content.json"],
+  ["/marketplace/", "/docs/community/related-projects", "redirects/content.json"],
+  ["/workshop-30x-wgs.html", "/docs/tutorials/30x-wgs-workshop", "redirects/content.json"],
+  [
+    "/workshop-variant-interpretation.html",
+    "/docs/tutorials/variant-interpretation-workshop",
+    "redirects/content.json"
+  ],
+  ["/workshop-slides.html", "/workshop-slides/", "redirects/content.json"],
+  ["/workshop-slides/", "/workshop-slides/", "home/workshop-slides/index.md"],
+  ["/workshop-gwas-slides.html", "/workshop-gwas-slides/", "redirects/content.json"],
+  ["/workshop-gwas-slides/", "/workshop-gwas-slides/", "home/workshop-gwas-slides/index.md"],
+  ["/events/", "/events/", "home/events/index.md"],
+  ["/definitions/", "/definitions/", "home/definitions/index.md"],
+  ["/definitions/index.html", "/definitions/", "home/definitions/index.md"],
+  ["/releases/v0.7.0/", "/releases/v0.7.0/", "home/releases/v0.7.0/index.md"],
+  ["/releases/v0.7.0/index.html", "/releases/v0.7.0/", "home/releases/v0.7.0/index.md"],
+  [
+    "/join/slack/",
+    "https://join.slack.com/t/clawbioworkspace/shared_invite/zt-46i2vb0gl-k6XHMJdUWE48odbfmONGFg",
+    "redirect"
+  ]
+]

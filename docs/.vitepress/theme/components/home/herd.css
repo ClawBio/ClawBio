@@ -1,0 +1,219 @@
+/* The herd (ContributorHerd.vue): a pen of dotted grass with the rexes on it, and a bar under it. */
+.herd {
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  background: var(--cb-bg-2);
+}
+
+.pen {
+  /* Each rex has a z-index by its place, for this pen only. */
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  height: var(--cb-pen-height);
+}
+
+.ground {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--cb-accent-line) 11%, transparent 15%) 0 0 / var(--cb-space-12)
+    var(--cb-space-12);
+  cursor: pointer;
+  mask: linear-gradient(transparent 20%, var(--cb-text));
+}
+
+/* A herd with words over it fills the first screen, edge to edge. Its words and its bar line up with
+   the page's bands (.cb-section in styles.css). */
+.tall {
+  --herd-inset: max(var(--cb-gutter), calc((100% - var(--cb-measure-page)) / 2));
+
+  isolation: isolate;
+  position: relative;
+  border-width: 0 0 var(--cb-border-width);
+}
+
+.tall .pen {
+  height: var(--cb-pen-tall);
+}
+
+.tall .ground {
+  mask: linear-gradient(transparent 34%, var(--cb-text) 80%);
+}
+
+/* The rexes can be reached between the words. */
+.words {
+  position: absolute;
+  z-index: var(--cb-z-100);
+  top: var(--cb-space-48);
+  left: var(--herd-inset);
+  max-width: min(var(--cb-measure-lead), calc(100% - 2 * var(--cb-gutter)));
+  pointer-events: none;
+}
+
+.words > :deep(*) {
+  pointer-events: auto;
+}
+
+.words :deep(h1) {
+  margin-bottom: var(--cb-space-16);
+  font-size: var(--cb-font-size-hero);
+  line-height: var(--cb-leading-hero);
+}
+
+.words :deep(p) {
+  max-width: var(--cb-measure-hero);
+  font-size: var(--cb-font-size-18);
+}
+
+/* what a tap lands on */
+.walker {
+  cursor: pointer;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--cb-rex-1);
+  color: var(--cb-accent);
+}
+
+.pen .size-0 {
+  width: var(--cb-rex-0);
+}
+
+.pen .size-2 {
+  width: var(--cb-rex-2);
+}
+
+.pen .size-3 {
+  width: var(--cb-rex-3);
+}
+
+.pen .size-4 {
+  width: var(--cb-rex-4);
+}
+
+.pen .size-5 {
+  width: var(--cb-rex-5);
+}
+
+.pen .shade-1 {
+  color: var(--cb-accent-hover);
+}
+
+.pen .shade-2 {
+  color: var(--cb-rex-deep);
+}
+
+.pen .shade-3 {
+  color: var(--cb-rex-pale);
+}
+
+.body {
+  display: block;
+  transform-origin: bottom;
+}
+
+.body.flip {
+  transform: scaleX(-1);
+}
+
+/* A rex that ate a piece of the chromosome is larger for a while. */
+.evolved .body {
+  scale: 2;
+}
+
+/* the name over the rex that is pointed at */
+.walker:is(:hover, .met)::after {
+  position: absolute;
+  bottom: calc(100% + var(--cb-space-12));
+  left: 50%;
+  padding: var(--cb-space-2) var(--cb-space-8);
+  border-radius: var(--cb-radius-sm);
+  font-size: var(--cb-font-size-12);
+  white-space: nowrap;
+  color: var(--cb-bg);
+  background: var(--cb-text);
+  transform: translateX(-50%);
+  content: attr(data-name) / '';
+}
+
+.snack {
+  position: absolute;
+  top: 0;
+  left: 0;
+  fill: var(--cb-text);
+  width: var(--cb-space-19-2);
+  pointer-events: none;
+}
+
+.chromosome {
+  image-rendering: pixelated;
+  position: relative;
+  display: block;
+  pointer-events: none;
+}
+
+.snack[hidden] {
+  display: none;
+}
+
+.pen .one {
+  fill: var(--cb-crown);
+}
+
+.pen .two {
+  fill: var(--cb-accent);
+}
+
+.bar {
+  display: flex;
+  gap: var(--cb-space-16);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--cb-space-64);
+  padding: var(--cb-space-12) var(--cb-space-16);
+  border-top: var(--cb-border-width) solid var(--cb-border);
+}
+
+.tall .bar {
+  padding-inline: var(--herd-inset);
+  background: var(--cb-bg);
+}
+
+.bar p {
+  margin: 0;
+  font-size: var(--cb-font-size-14);
+  color: var(--cb-text-muted);
+}
+
+.bar b {
+  margin-inline-end: var(--cb-space-8);
+  font-weight: var(--cb-weight-regular);
+  color: var(--cb-warn);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  gap: var(--cb-space-8);
+}
+
+.buttons button {
+  flex: none;
+  min-height: var(--cb-space-36);
+  padding: 0 var(--cb-space-12);
+  border: var(--cb-border-width) solid var(--cb-border);
+  border-radius: var(--cb-radius-sm);
+  font-size: var(--cb-font-size-13);
+  color: var(--cb-text);
+}
+
+.buttons button:hover {
+  border-color: var(--cb-border-strong);
+}
+
+@media (width <= 680px) {
+  .bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

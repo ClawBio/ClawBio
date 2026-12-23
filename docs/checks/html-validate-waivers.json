@@ -1,0 +1,46 @@
+{
+  "$comment": "Findings html-validate reports that the site does not fix, each with its reason. Framework: markup that VitePress or a plugin renders (fixing it needs a forked theme component). Content: open findings in page content owned elsewhere. A waiver that matches nothing fails test:html.",
+  "waivers": [
+    {
+      "rule": "text-content",
+      "element": "<button title=\"Copy code\"[^>]*class=\"copy\"",
+      "reason": "Framework: VitePress' copy-code button is named by its title (\"Copy code\"), which the accessible-name algorithm uses; axe and Lighthouse accept it. Its name is checked in the browser by checks/e2e/apg.spec.ts."
+    },
+    {
+      "rule": "no-implicit-button-type",
+      "element": "<button title=\"Copy code\"[^>]*class=\"copy\"",
+      "reason": "Framework: VitePress' copy-code button, outside any form, so its default type has no effect."
+    },
+    {
+      "rule": "no-implicit-button-type",
+      "element": "class=\"plugin-tabs--tab\"",
+      "reason": "Framework: vitepress-plugin-tabs' tab buttons, outside any form."
+    },
+    {
+      "rule": "no-missing-references",
+      "element": "class=\"plugin-tabs--tab\"",
+      "reason": "Framework: vitepress-plugin-tabs renders only the selected panel, so an unselected tab's aria-controls names a panel that is not in the DOM until selected."
+    },
+    {
+      "rule": "attribute-misuse",
+      "element": "<link rel=\"preload stylesheet\"",
+      "reason": "Framework: VitePress emits rel=\"preload stylesheet\" as=\"style\"; html-validate reads only the first rel token. Valid HTML."
+    },
+    {
+      "rule": "prefer-native-element",
+      "element": "class=\"outline-title\"[^>]*role=\"heading\"",
+      "reason": "Framework: VitePress' \"On this page\" title is a div with role=heading aria-level=2."
+    },
+    {
+      "rule": "heading-level",
+      "message": "Multiple <h1> are not allowed",
+      "file": "\\.vitepress/dist/workshop-(gwas-)?slides/index\\.html$",
+      "reason": "Content: the workshop slide decks give every slide an <h1>, as the original decks did. Open finding."
+    },
+    {
+      "rule": "unique-landmark",
+      "element": "<footer class=\"(VPDocFooter|VPFooter)",
+      "reason": "Framework: VitePress' doc footer (prev/next) and site footer are unnamed <footer>s. axe passes landmark-no-duplicate-contentinfo, but IBM Equal Access reports both as contentinfo landmarks without unique names (waived in a11y-visual-waivers.json too). Naming them needs a VitePress theme override."
+    }
+  ]
+}

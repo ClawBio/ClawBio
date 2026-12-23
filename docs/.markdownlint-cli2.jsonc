@@ -1,0 +1,72 @@
+{
+  // Every hand-written page. Generated pages (skills/*.md; see .gitignore)
+  // are left out by "gitignore" below and linted at their source.
+  "globs": ["**/*.md"],
+  "ignores": [
+    // ClawBio's own documents (docs/*.md) and what is not on the site.
+    "!(index).md",
+    "talks",
+    "archive",
+    "node_modules",
+    ".vitepress/dist",
+    ".vitepress/cache",
+    // The two slide decks stay as they were written.
+    "home/workshop-slides/index.md",
+    "home/workshop-gwas-slides/index.md",
+  ],
+  // Generated pages (see .gitignore) are linted at their source, not here.
+  "gitignore": true,
+  "config": {
+    "default": true,
+    // Prettier owns line length.
+    "MD013": false,
+    // No inline HTML (site rule 3: the words are Markdown): only Vue components (VitePress' Badge,
+    // VPButton and VPFeatures, and the theme's own, in .vitepress/theme/components/),
+    // <script setup> and <template> slots, keys, and video embeds.
+    "MD033": {
+      "allowed_elements": [
+        "Badge",
+        "VPButton",
+        "VPFeatures",
+        "DataList",
+        "HelixHero",
+        "BenchHero",
+        "SourceBelt",
+        "EventHero",
+        "EventWall",
+        "ContributorHerd",
+        "ContributorRace",
+        "SkillGraph",
+        "EventTrail",
+        "HatchRex",
+        "PixelCards",
+        "InstallBar",
+        "RexCrowd",
+        "ScrollScene",
+        "NotebookField",
+        "SameAnswer",
+        "DrugRule",
+        "SkillSkyline",
+        "StepVideo",
+        "SlideDeck",
+        "Slide",
+        "script",
+        "template",
+        "kbd",
+        "video",
+        "source",
+        "track",
+        "iframe",
+      ],
+    },
+    "MD041": true,
+    // A heading may end in a full stop or an exclamation mark when it is a work's own title (the
+    // Presentations page's "Not users. Builders."); other trailing punctuation still fails.
+    "MD026": { "punctuation": ",;:" },
+    // Pages are assembled from parts (<!--@include: -->), so a #fragment often names a heading in
+    // another file; test:links checks every fragment against the built page instead.
+    "MD051": false,
+    // `title:` frontmatter sets the browser title only; the page H1 is the visible title.
+    "MD025": { "front_matter_title": "" },
+  },
+}

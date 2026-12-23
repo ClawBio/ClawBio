@@ -1,0 +1,24 @@
+/* The colours of a visitor's rex and of the crowd's groups (guest.ts). */
+.ink-green {
+  color: var(--cb-accent);
+}
+
+.ink-amber {
+  color: var(--cb-warn);
+}
+
+.ink-rose {
+  color: var(--cb-danger);
+}
+
+.ink-blue {
+  color: var(--cb-info);
+}
+
+.ink-violet {
+  color: var(--cb-theme-lifestyle);
+}
+
+.ink-orange {
+  color: var(--cb-theme-cancer);
+}

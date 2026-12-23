@@ -1,0 +1,383 @@
+{
+  "repo": "ClawBio/ClawBio",
+  "commit": "42b83cf",
+  "pages": [
+    {
+      "old": "index.html",
+      "built": "index.html",
+      "dropped": {
+        "View all 9 repos in the full marketplace →": "The ecosystem table left the landing page; it links to Related projects instead (there is no Marketplace page).",
+        "The MCP server introduced in v0.6.0 is deprecated as of v0.7.0 and will be removed in v0.8.0.": "The deprecation notice left the landing page; it is on the MCP reference page (docs/reference/mcp) and the v0.7.0 release page.",
+        "Existing clawbio mcp configurations keep working until then and print a notice on start.": "The deprecation notice left the landing page; it is on the MCP reference page (docs/reference/mcp) and the v0.7.0 release page.",
+        "Why, and how to migrate.": "The deprecation notice left the landing page; it is on the MCP reference page (docs/reference/mcp) and the v0.7.0 release page.",
+        "📅 Join the ClawBio community: follow the official calendar for hackathons, workshops, meetups and new events →": "Shortened: the button or the picture beside it says the same.",
+        "🚀 New in v0.7.0: the library installs as a Claude Code plugin or plain Agent Skills, and the headline skills write SHA-256 reproducibility bundles.": "The install tabs and the open skill folder in the editor section show it.",
+        "ClawBio is building a general-purpose agentic utility layer for bioinformatics.": "Shortened: the button or the picture beside it says the same.",
+        "Follow the official calendar to join hackathons, workshops and meetups where the community builds, tests and extends the platform.": "Shortened: the button or the picture beside it says the same.",
+        "NutriGx Advisor — community-contributed skill running locally on raw genetic data": "Shortened: the button or the picture beside it says the same.",
+        "Every ClawBio skill is a plain Agent Skills folder: a SKILL.md contract, the script that executes it, demo data and tests.": "The install tabs and the open skill folder in the editor section show it.",
+        "Claude Code installs the whole library as a plugin.": "The install tabs and the open skill folder in the editor section show it.",
+        "Cursor, VS Code, Codex, Zed and any other editor that reads Agent Skills load the folders from ~/.agents/skills/.": "The install tabs and the open skill folder in the editor section show it.",
+        "The runnable skills execute on your machine and hand back the report, the structured result, and a commands.sh with SHA-256 checksums, so the analysis can be replayed without the agent that produced it.": "The install tabs and the open skill folder in the editor section show it.",
+        "$ git clone repo && cd repo": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "# Reference data link is dead...": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "# Paths hardcoded to /home/jsmith/data/": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "Dependency hell & broken environments": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "Hardcoded paths & missing configs": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "AI hallucinates star alleles & outdated guidelines": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "No audit trail, no checksums": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "$ python skills/multiqc-reporter/multiqc_reporter.py --demo --output /tmp/multiqc_demo": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "✓ Replay command saved alongside outputs.": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "✓ Checksums available for verification.": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "# Or with natural language:": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "$ openclaw \"Profile my pharmacogenes\"": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "Many skills write a reproducibility/ bundle with replay commands, environment metadata, and output checksums.": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "Domain expertise, frozen into code": "The scrolling scene shows how an expert's rule becomes code that every agent runs.",
+        "ClawBio skills are domain experts' proven pipelines — executed correctly every time.": "The scrolling scene shows how an expert's rule becomes code that every agent runs.",
+        "Each skill is a self-contained directory (SKILL.md + Python scripts) that plugs into the orchestrator — or runs standalone.": "A tile with a picture and a few words says it.",
+        "Clone it, run it, build a skill, submit a PR.": "A tile with a picture and a few words says it.",
+        "The suite currently reports an overall FAIL: nutrigx-advisor regressed from 10/10 to 0/10.": "Read as every skill having failed; the tile keeps the regression and links to the leaderboard.",
+        "HEIM diversity metrics baked into the roadmap.": "A tile with a picture and a few words says it.",
+        "Public scientific-correctness leaderboard: 161/182 tests passing (88.5%) as of 26 Jul 2026, across 10 of 95 skills, every failure tagged.": "A tile with a picture and a few words says it.",
+        "AD ground truth (34 genes, 3 evidence tiers), mock API server for offline CI, swappable fine-mapping (ABF vs SuSiE), benchmark scorer with precision/recall/F1.": "A tile with a picture and a few words says it.",
+        "Powered by OpenClaw, the open agent platform that routes natural language to the right specialist skill.": "The scrolling scene shows a published study of notebooks that no longer run, and the band after it a real run and its replay.",
+        "ClawBio is the bioinformatics catalogue any OpenClaw-compatible agent can call.": "A tile with a picture and a few words says it.",
+        "Install with two commands: /plugin marketplace add ClawBio/ClawBio then /plugin install clawbio.": "A tile with a picture and a few words says it.",
+        "All skills instantly available.": "A tile with a picture and a few words says it.",
+        "tests · 161 / 182 publicly benchmarked passing": "The landing page has one short line to a skill; the skill's page has the full description.",
+        "Each skill includes demo data so you can try it immediately without your own files.": "The landing page has one short line to a skill; the skill's page has the full description.",
+        "Pharmacogenomic report from 23andMe/AncestryDNA: 12 genes, 31 SNPs, 51 drugs, CPIC guidelines.": "The landing page has one short line to a skill; the skill's page has the full description.",
+        "Personalised nutrition report from consumer genetic data: MTHFR, folate, vitamin D, caffeine, lactose, omega-3, and more.": "The landing page has one short line to a skill; the skill's page has the full description.",
+        "Federated variant lookup across 9 genomic databases: GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ), GTEx, eQTL Catalogue, and more.": "The landing page has one short line to a skill; the skill's page has the full description.",
+        "Calculate polygenic risk scores from DTC genetic data using curated PGS Catalog scores across 6 traits.": "The landing page has one short line to a skill; the skill's page has the full description.",
+        "Compute HEIM diversity and equity metrics from VCF or ancestry data: heterozygosity, FST, and population representation scores.": "The landing page has one short line to a skill; the skill's page has the full description.",
+        "more skills in the full skill directory · see which ones are publicly benchmarked →": "The landing page has one short line to a skill; the skill's page has the full description.",
+        "If you work with genomics, proteomics, metabolomics, imaging, or clinical data — wrap your pipeline as a skill.": "Shortened: the button or the picture beside it says the same.",
+        "📖 Read the contribution guide": "Shortened: the button or the picture beside it says the same.",
+        "fix(locuscompare): preserve single-cell eQTL study labels.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "LocusCompare labelled single-cell expression QTL studies as generic eQTLs because the bundled catalogue index discarded the official study type; study_type now threads through fetching and caching so sceQTL is used consistently in the exposure title, both scatter axes and the manifest.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "Verify reproducibility bundles with shared replay tests for five archive fetchers.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "ArrayExpress, BioStudies, ENA, GEO and PRIDE Fetch checked only the report and replayed with the development interpreter, hiding a dependency on PyYAML; a shared replay helper now restores just commands.sh, runs it from an unrelated directory with a dependency-free interpreter, and verifies every output and checksum against the original.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "Make BUSCO Assessor replay commands portable and verify the complete bundle.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "The saved BUSCO command failed when run from another directory because the script path was relative to the caller, and the manifest omitted both replay files; commands.sh is now portable and checksums.sha256 covers all eight demo files.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "PR #1203 (closes #1201) · merged · 13 December 2026": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "fix(variant-annotation): declare rest.ensembl.org as the host it fetches from.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "The Variant Annotation demo calls the live Ensembl VEP API without declaring the host in SKILL.md, so a --sandbox allow-list couldn't be built for it; the skill now declares rest.ensembl.org and is covered by the repository's host-declaration test.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "Make reproducibility bundles portable across ten skills.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "A run of ten mechanical PRs moved Pathway Enricher, the scRNA Orchestrator, five archive fetchers, the GWAS Pipeline, Diff Visualizer, six GI skills, Proteomics Clock, Polars Bio, Illumina Bridge and Struct Predictor onto the shared write_portable_commands_sh writer, so each skill's reproducibility/commands.sh replays from any directory instead of only the repo root.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "test(agent-evals): check pharmgx answers come from a skill run, not by hand.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "A live agent eval for the AGENTS.md rule that a skill which can't run must not be worked out by hand: with the rule removed from AGENTS.md, agents reading a synthetic genome worked out star alleles and phenotypes themselves in 5 of 5 trials; with the rule present, 0 of 5 did.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "Include the Diff Visualizer version in Markdown reports.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "Diff Visualizer's Markdown report left its version field blank even though result.json recorded it; the report now carries the same version string, backed by a regression test and an updated demo snapshot.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "fix(nutrigx): write complete reproducibility bundle after result.json.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "NutriGx wrote its reproducibility bundle before result.json, so not every output was checksummed, and its commands.sh replayed only from the repo root; the bundle now follows result.json, checksums every output, and replays from any directory via the shared portable writer.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "PR #1147 (closes #1146) · merged · 12 December 2026": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "docs(equity-scorer): clarify cohort VCF requirements.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "Equity Scorer's VCF input documentation suggested population labels could come from VCF metadata and omitted cohort, PCA and genotype-filtering requirements; SKILL.md now documents the actual --pop-map contract and adds a runnable plain-VCF example.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "PR #1182 (closes #1180) · merged · 12 December 2026": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "fix(affinity-proteomics): honor the requested FDR threshold.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "Affinity Proteomics ignored a custom FDR cutoff and always applied alpha 0.05 for significance, misclassifying results at other thresholds; the requested --fdr value is now passed through to the Benjamini–Hochberg correction.": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "PR #1186 (closes #1183) · merged · 12 December 2026": "The updates are a list of titles, each linked to its pull request, which has the details.",
+        "Install with pip, conda, as a Claude Code plugin, or as Agent Skills in any editor that reads them.": "The install tabs and the open skill folder in the editor section show it.",
+        "Every skill includes demo data.": "The install tabs and the open skill folder in the editor section show it.",
+        "# Option 3: Claude Code plugin": "The install tabs and the open skill folder in the editor section show it.",
+        "# Option 4: Agent Skills (Cursor, VS Code, Codex, Zed)": "The install tabs and the open skill folder in the editor section show it.",
+        "Dead links to reference data": "The section's introduction says it in a list.",
+        "ChatGPT and Claude are smart generalists.": "Shortened to one line under the heading; the picture below shows the rest.",
+        "Many skills export replay bundles with commands, environment metadata, and output checksums so runs can be rechecked without the original agent session.": "Shortened to one line under the heading; the picture below shows the rest.",
+        "contributors from labs around the world have shipped skills, fixes, and benchmarks into ClawBio.": "Shortened to one line under the heading; the picture below shows the rest.",
+        "Every skill is a piece of someone's domain expertise, frozen into reproducible code that any agent can call.": "Shortened to one line under the heading; the picture below shows the rest.",
+        "Open-source biology skill repos from Stanford, Imperial, and the community.": "Shortened to one line under the heading."
+      }
+    },
+    {
+      "old": "benchmarks.html",
+      "built": "benchmarks/index.html",
+      "dropped": {
+        "ClawBio is open source under the MIT License.": "The page's own footer; the site's shared footer carries the licence.",
+        "Numbers below are regenerated from clawbio_bench against the latest ClawBio commit, not from a static report.": "The introduction is kept short; the run's date, bench version and commit are in the tiles under the results' heading.",
+        "The suite reports an overall FAIL.": "Read as every skill having failed; the page shows each failing test instead.",
+        "The full scorecard, the bench commit, and every open remediation task are public.": "The introduction is kept to one sentence; the scorecard, the commit and the remediation plan are on the page itself."
+      }
+    },
+    {
+      "old": "definitions/index.html",
+      "built": "definitions/index.html",
+      "dropped": {
+        "ClawBio · clawbio.ai · GitHub · Benchmarks": "The page's own footer links; the site's shared footer carries them."
+      }
+    },
+    {
+      "old": "releases/v0.7.0/index.html",
+      "built": "releases/v0.7.0/index.html",
+      "dropped": {
+        "Written by Manuel Corpas, 3 September 2026. clawbio.ai · Changelog": "The page's last line ran into its own footer links: \"Written by Manuel Corpas, 3 September 2026.\" is on the page; the links are in the shared footer."
+      }
+    },
+    {
+      "old": "skills.html",
+      "built": "docs/skills/index.html"
+    },
+    {
+      "old": "marketplace.html",
+      "built": "docs/community/related-projects.html",
+      "dropped": {
+        "Click any column header to sort.": "The sortable, expandable table became a page of sections: every checklist is shown, nothing to click.",
+        "Click a row to expand the readiness checklist.": "The sortable, expandable table became a page of sections: every checklist is shown, nothing to click.",
+        "Bioinformatics-native AI agent skill library.": "The ClawBio row: ClawBio is the site itself, so its own entries are redundant.",
+        "Local-first genomic analysis with reproducibility bundles; the live catalogue is skills/catalog.json.": "The ClawBio row: ClawBio is the site itself, so its own entries are redundant.",
+        "Demo data & --demo flag": "The ClawBio row: ClawBio is the site itself, so its own entries are redundant.",
+        "Self-evolving agentic framework for bioinformatics.": "the-omics-os/lobster-local: the repository no longer exists on GitHub.",
+        "Modular platform with pluggable execution.": "the-omics-os/lobster-local: the repository no longer exists on GitHub.",
+        "Download → QC → Cluster → Annotate in one conversation.": "the-omics-os/lobster-local: the repository no longer exists on GitHub.",
+        "Bioinformatics agent for NGS analysis and drug design.": "pritampanda15/bioclaw: the repository no longer exists on GitHub.",
+        "Pipeline-oriented approach for next-generation sequencing workflows.": "pritampanda15/bioclaw: the repository no longer exists on GitHub.",
+        "Pharmacogenomics report — 12 genes, 31 SNPs, 51 drugs": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Nutrigenomics advisor — diet & nutrition genetics": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "HEIM genomic equity score — population representation": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "IBS genome comparison — vs George Church & ancestry": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Polygenic risk scores — PGS Catalog integration": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Federated variant query — 9 genomic databases": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "ClinPGx API — gene-drug pharmacogenomic lookup": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Single-cell RNA-seq pipeline — Scanpy + doublet removal": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Galaxy tool hub — search & run 8,000+ bioinformatics tools": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Unified personal genomic profile report": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "UK Biobank schema search — semantic field discovery": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Scientific figure digitization — extract data from plots": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Auto-router — routes queries to the right skill": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "PCA ancestry estimation — population structure": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Semantic similarity — disease neglect & research gaps": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Literature search — PubMed, bioRxiv, citation graphs": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "VEP / ClinVar / gnomAD variant annotation": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "AlphaFold / Boltz protein structure prediction": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Reproducibility — Nextflow, Singularity, Conda export": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Sequence QC — FASTQ, BAM, alignment, trimming": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Metagenomics profiling & community analysis": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Drug photo identification & pill matching": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Labstep ELN API — experiments, protocols, inventory": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Research findings & experiment sentiment analysis": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Qubit, TapeStation, qPCR data extraction": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Read lab data from OneDrive/SharePoint (read-only)": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Generate experiment summary .docx from lab data": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "Lab workflow orchestration — routes to sub-skills": "The ClawBio Native Skills table: an old copy of the skill catalog; /docs/skills/ lists every skill.",
+        "BioSkill Marketplace — curated by ClawBio": "The page is now Related projects under Community."
+      }
+    },
+    {
+      "old": "workshop-slides.html",
+      "built": "workshop-slides/index.html"
+    },
+    {
+      "old": "workshop-gwas-slides.html",
+      "built": "workshop-gwas-slides/index.html"
+    }
+  ],
+  "docs": {
+    "$comment": "The old docs.clawbio.ai pages, by their Markdown in ClawBio/docs. Not compared here: the pages of past events that stay in the repository and are not built (UNBUILT in .vitepress/one-site.ts), docs/tutorials/30x-wgs-workshop.md and docs/tutorials/variant-interpretation-workshop.md (the site's workshop pages are the clawbio.ai workshop pages, compared above), docs/skills/index.md (the skill catalog is the clawbio.ai skills page, compared above), and the pages the site does not have (deployment/docker, private-cloud, railway, tutorials/telegram-bot, the Madrid talk script and a figures README).",
+    "repo": "ClawBio/docs",
+    "commit": "109a0e90af7462bf8836da0649dfe2d129fc38ed",
+    "pages": [
+      {
+        "old": "docs/contributing/author-journey.md",
+        "built": "docs/contributing/author-journey.html"
+      },
+      {
+        "old": "docs/contributing/framework-integration.md",
+        "built": "docs/contributing/framework-integration.html"
+      },
+      {
+        "old": "docs/contributing/index.md",
+        "built": "docs/contributing/index.html"
+      },
+      {
+        "old": "docs/deployment/index.md",
+        "built": "docs/deployment/index.html"
+      },
+      {
+        "old": "docs/index.md",
+        "built": "docs/index.html",
+        "dropped": {
+          "You will install one AI agent, then let the agent install ClawBio and run your first analysis for you.": "The prompt only installs ClawBio now; running a demo is left to the pages after it.",
+          "Copy the whole block into the agent and press Enter.": "The prompt only installs ClawBio now; running a demo is left to the pages after it.",
+          "The agent installs Python if you do not have it, installs ClawBio, runs a pharmacogenomics report on bundled demo data, and explains the result.": "The prompt only installs ClawBio now; running a demo is left to the pages after it.",
+          "Approve each action it proposes.": "The prompt only installs ClawBio now; running a demo is left to the pages after it.",
+          "In under two seconds after install, the PharmGx demo writes a report with CYP2D6, CYP2C19 and other drug-metabolism gene calls, a Markdown summary, and a reproducibility/ folder holding the exact commands, environment and SHA-256 checksums.": "The prompt only installs ClawBio now; running a demo is left to the pages after it.",
+          "The agent will walk you through it.": "The prompt only installs ClawBio now; running a demo is left to the pages after it.",
+          "From here you can ask it anything in English: \"run the GWAS PRS demo\", \"explain what a polygenic score is before you run it\", \"which of these skills works on my own 23andMe file\".": "The prompt only installs ClawBio now; running a demo is left to the pages after it.",
+          "Start here Try Conversational Genome ClawBio Home GitHub": "The old docs-home buttons are removed: the page itself now has the same links.",
+          "Run real genomics with an AI agent in about ten minutes.": "The old docs-home title block and its buttons are removed.",
+          "No coding experience needed.": "The old docs-home title block and its buttons are removed.",
+          "Build One Useful, Verifiable Skill": "The page it opened is not built any more; the Events page covers it.",
+          "Inspect and run rnaseq-de, check its evidence, test a failure and scope your own contribution.": "The page it opened is not built any more; the Events page covers it.",
+          "Includes slides and a team worksheet.": "The page it opened is not built any more; the Events page covers it.",
+          "ClawBio + Nebius Hackathon Berlin": "The page it opened is not built any more; the Events page covers it.",
+          "One day building agents that do real genomics, at Impact Hub Berlin.": "The page it opened is not built any more; the Events page covers it.",
+          "Free, lunch provided, Nebius credits for the best builds.": "The page it opened is not built any more; the Events page covers it.",
+          "Setup, tracks and running order.": "The page it opened is not built any more; the Events page covers it.",
+          "All ClawBio talks, workshops, and pitch decks in one place, newest first.": "The page it opened is not built any more; the Events page covers it.",
+          "Skill Library · SKILL.md Spec · Contributing · All Tutorials · Presentations": "The last link is Events, which replaced the Presentations page."
+        }
+      },
+      {
+        "old": "docs/hackathon/setup.md",
+        "built": "docs/tutorials/build-a-skill.html"
+      },
+      {
+        "old": "docs/hackathon/first-skill.md",
+        "built": "docs/tutorials/build-a-skill.html"
+      },
+      {
+        "old": "docs/hackathon/add-python.md",
+        "built": "docs/tutorials/build-a-skill.html"
+      },
+      {
+        "old": "docs/hackathon/submit.md",
+        "built": "docs/tutorials/build-a-skill.html"
+      },
+      {
+        "old": "docs/reference/cli.md",
+        "built": "docs/reference/cli.html"
+      },
+      {
+        "old": "docs/reference/mcp.md",
+        "built": "docs/reference/mcp.html"
+      },
+      {
+        "old": "docs/reference/security.md",
+        "built": "docs/reference/security.html"
+      },
+      {
+        "old": "docs/reference/skillmd-spec.md",
+        "built": "docs/reference/skillmd-spec.html"
+      },
+      {
+        "old": "docs/research/agentic-pgx-benchmark.md",
+        "built": "docs/research/agentic-pgx-benchmark.html"
+      },
+      {
+        "old": "docs/research/index.md",
+        "built": "docs/research/index.html",
+        "dropped": {
+          "Mendelian inheritance of behavioural traits in LLM agents.": "Genomebook is not on the site; its files stay in the repository (GENOMEBOOK/).",
+          "Simulated evolution across 100 generations with genetic drift, fitness selection, and social media behaviour.": "Genomebook is not on the site; its files stay in the repository (GENOMEBOOK/)."
+        }
+      },
+      {
+        "old": "docs/skills/equity-scorer.md",
+        "built": "docs/skills/equity-scorer.html"
+      },
+      {
+        "old": "docs/skills/galaxy-bridge.md",
+        "built": "docs/skills/galaxy-bridge.html"
+      },
+      {
+        "old": "docs/skills/genome-compare.md",
+        "built": "docs/skills/genome-compare.html"
+      },
+      {
+        "old": "docs/skills/gwas-lookup.md",
+        "built": "docs/skills/gwas-lookup.html"
+      },
+      {
+        "old": "docs/skills/gwas-prs.md",
+        "built": "docs/skills/gwas-prs.html"
+      },
+      {
+        "old": "docs/skills/illumina-bridge.md",
+        "built": "docs/skills/illumina-bridge.html"
+      },
+      {
+        "old": "docs/skills/nutrigx-advisor.md",
+        "built": "docs/skills/nutrigx.html"
+      },
+      {
+        "old": "docs/skills/pharmgx-reporter.md",
+        "built": "docs/skills/pharmgx-reporter.html"
+      },
+      {
+        "old": "docs/skills/rnaseq-de.md",
+        "built": "docs/skills/rnaseq-de.html"
+      },
+      {
+        "old": "docs/skills/scrna-orchestrator.md",
+        "built": "docs/skills/scrna-orchestrator.html"
+      },
+      {
+        "old": "docs/tutorials/agents-local-to-production.md",
+        "built": "docs/tutorials/agents-local-to-production.html"
+      },
+      {
+        "old": "docs/tutorials/apm.md",
+        "built": "docs/tutorials/apm.html"
+      },
+      {
+        "old": "docs/tutorials/ask-clawbio.md",
+        "built": "docs/tutorials/ask-clawbio.html"
+      },
+      {
+        "old": "docs/tutorials/build-a-skill.md",
+        "built": "docs/tutorials/build-a-skill.html"
+      },
+      {
+        "old": "docs/tutorials/context-management.md",
+        "built": "docs/tutorials/context-management.html"
+      },
+      {
+        "old": "docs/tutorials/conversational-genome.md",
+        "built": "docs/tutorials/conversational-genome.html"
+      },
+      {
+        "old": "docs/tutorials/github-education.md",
+        "built": "docs/tutorials/github-education.html"
+      },
+      {
+        "old": "docs/tutorials/index.md",
+        "built": "docs/tutorials/index.html",
+        "dropped": {
+          "Build One Useful, Verifiable Skill": "The workshop's page is not built any more; its slides are on the Events page.",
+          "Inspect and run rnaseq-de, check its evidence, test a failure and scope your own contribution.": "The workshop's page is not built any more; its slides are on the Events page.",
+          "Includes slides and a team worksheet.": "The workshop's page is not built any more; its slides are on the Events page."
+        }
+      },
+      {
+        "old": "docs/tutorials/journal-club-slides.md",
+        "built": "docs/tutorials/journal-club-slides.html"
+      },
+      {
+        "old": "docs/tutorials/making-agents.md",
+        "built": "docs/tutorials/making-agents.html"
+      },
+      {
+        "old": "docs/tutorials/penguins-analysis.md",
+        "built": "docs/tutorials/penguins-analysis.html"
+      },
+      {
+        "old": "docs/tutorials/rules.md",
+        "built": "docs/tutorials/rules.html"
+      },
+      {
+        "old": "docs/tutorials/run-your-first-skill.md",
+        "built": "docs/tutorials/run-your-first-skill.html"
+      },
+      {
+        "old": "docs/tutorials/setup.md",
+        "built": "docs/tutorials/setup.html",
+        "dropped": {
+          "Now paste this into the agent.": "The prompt only installs ClawBio now; running a demo is left to the pages after it.",
+          "It installs Python if you do not have it, installs ClawBio, runs a pharmacogenomics report on bundled public data, and explains it.": "The prompt only installs ClawBio now; running a demo is left to the pages after it.",
+          "Approve each action the agent proposes; that approval step is the safety rail, so read what it says before you say yes.": "The prompt only installs ClawBio now; running a demo is left to the pages after it.",
+          "The PharmGx demo runs in under two seconds and writes a Markdown report plus a reproducibility/ folder holding the exact commands, environment and SHA-256 checksums.": "The prompt only installs ClawBio now; running a demo is left to the pages after it.",
+          "Every ClawBio skill produces that bundle; it is how you show a reviewer what was run.": "The prompt only installs ClawBio now; running a demo is left to the pages after it."
+        }
+      },
+      {
+        "old": "docs/tutorials/single-cell-portal.md",
+        "built": "docs/tutorials/single-cell-portal.html"
+      },
+      {
+        "old": "docs/tutorials/tmux-sessions.md",
+        "built": "docs/tutorials/tmux-sessions.html"
+      }
+    ]
+  }
+}

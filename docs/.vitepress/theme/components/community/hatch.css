@@ -1,0 +1,148 @@
+/* The egg and its form (HatchRex.vue). */
+.hatch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cb-space-32) var(--cb-space-64);
+  align-items: center;
+  margin: var(--cb-space-32) 0;
+}
+
+.nest {
+  text-align: center;
+}
+
+.nest > svg {
+  overflow: visible;
+  width: 100%;
+  max-width: var(--cb-nest-max);
+  margin: 0 auto;
+}
+
+.nest svg svg {
+  overflow: visible;
+}
+
+.nest p {
+  margin: var(--cb-space-12) 0;
+  font-size: var(--cb-font-size-18);
+  color: var(--cb-text);
+}
+
+.next :deep(.cb-actions) {
+  justify-content: center;
+}
+
+.ground {
+  fill: var(--cb-accent-line);
+}
+
+.shell {
+  fill: var(--cb-text);
+}
+
+.spots {
+  fill: currentcolor;
+}
+
+form > label,
+legend {
+  display: block;
+  margin-bottom: var(--cb-space-6);
+  font-weight: var(--cb-weight-title);
+  color: var(--cb-text);
+}
+
+input {
+  width: 100%;
+  min-height: var(--cb-control-height);
+  padding: var(--cb-space-8) var(--cb-space-12);
+  border: var(--cb-border-width) solid var(--cb-input-border);
+  border-radius: var(--cb-radius-sm);
+  font-size: var(--cb-font-size-16);
+  color: var(--cb-text);
+  background: var(--cb-bg);
+}
+
+input::placeholder {
+  color: var(--cb-text-muted);
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cb-space-8);
+  margin: var(--cb-space-20) 0;
+}
+
+fieldset button {
+  height: var(--cb-control-height);
+  border: var(--cb-border-width) solid var(--cb-input-border);
+  border-radius: var(--cb-radius-sm);
+}
+
+.species {
+  display: grid;
+  place-items: center;
+  width: var(--cb-rex-4);
+  padding: var(--cb-space-4);
+  color: var(--cb-text-muted);
+  background: var(--cb-bg);
+}
+
+.species .rex {
+  height: var(--cb-space-32);
+}
+
+.colour {
+  width: var(--cb-control-height);
+  background: currentcolor;
+}
+
+fieldset button[aria-pressed='true'] {
+  outline: var(--cb-focus-width) solid var(--cb-text);
+  outline-offset: var(--cb-focus-offset);
+}
+
+.species[aria-pressed='true'] {
+  color: var(--cb-accent);
+}
+
+.submit {
+  min-height: var(--cb-control-height);
+  padding: 0 var(--cb-space-24);
+  border-radius: var(--cb-radius-sm);
+  font-weight: var(--cb-weight-title);
+  color: var(--cb-on-action);
+  background: var(--cb-action);
+}
+
+.submit:hover {
+  background: var(--cb-action-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .egg {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+
+  .egg.cracking {
+    animation: shake var(--cb-duration-300) infinite;
+  }
+}
+
+@keyframes shake {
+  25% {
+    transform: rotate(-7deg);
+  }
+
+  75% {
+    transform: rotate(7deg);
+  }
+}
+
+@media (width <= 768px) {
+  .hatch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

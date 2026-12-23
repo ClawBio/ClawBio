@@ -1,0 +1,14 @@
+node_modules/
+# What the build writes: the skill pages and their data (.vitepress/scripts/generate.mts), and the site.
+skills/*.md
+!skills/index.md
+.vitepress/generated/
+.vitepress/dist/
+.vitepress/cache/
+redirects-dist/
+.output/
+# Check and test reports.
+test-results/
+.cache/
+# The repository ignores every data/ folder; these are committed.
+!.vitepress/data/

@@ -1,0 +1,51 @@
+# Copy over ClawBio/docs/.github/workflows/deploy.yml at cutover (it replaces `mkdocs gh-deploy`).
+# docs.clawbio.ai then serves only redirects: one page per old MkDocs URL to the matching page
+# under clawbio.ai/docs/, and a 404.html that forwards any other path. The bundle is built by
+# the redirect step of ClawBio/ClawBio's single site build (docs/scripts/build.mts --only redirects)
+# and published to this repository's gh-pages branch with CNAME docs.clawbio.ai.
+name: Deploy docs.clawbio.ai redirects
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # push gh-pages
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: ClawBio/ClawBio
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      # Only the redirect step: it reads docs/.vitepress/data/legacy-urls.json and needs no
+      # dependencies beyond Node itself.
+      - name: Build the redirect bundle
+        working-directory: docs
+        run: node scripts/build.mts --only redirects
+
+      - name: Publish to gh-pages
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd docs/redirects-dist
+          test -f CNAME && grep -qx 'docs.clawbio.ai' CNAME
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "docs.clawbio.ai redirects from ClawBio/ClawBio@$(git -C ../.. rev-parse --short HEAD)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

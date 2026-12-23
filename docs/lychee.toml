@@ -1,0 +1,47 @@
+# lychee: external links in the built site (CI job links-external, blocking on 404 and 410).
+# Internal links, anchors and letter case are checked offline by checks/links.ts.
+
+# Only outside links: everything on the site itself is checked by checks/links.ts.
+scheme = ["https", "http"]
+exclude_all_private = true
+include_mail = false
+# Root-relative links resolve against the live origin, which is excluded below.
+base_url = "https://clawbio.ai/"
+
+# Retries with back-off before a link counts as broken.
+max_retries = 3
+retry_wait_time = 4
+timeout = 20
+max_concurrency = 16
+
+# A link fails only on 404 or 410 (gone), as in checks/live.mts: any other answer (403 from hosts
+# that refuse automated clients, 429 rate limits, 5xx blips) means the host is there.
+accept = ["100..=403", "405..=409", "411..=599"]
+
+user_agent = "Mozilla/5.0 (compatible; link-check)"
+
+exclude = [
+  # The site's own origin: covered offline by checks/links.ts.
+  '^https://clawbio\.ai',
+  '^https?://localhost',
+  # Refuse automated clients (403, login walls or bot checks): checked by hand.
+  '^https://(www\.)?linkedin\.com',
+  '^https://(www\.)?(x|twitter)\.com',
+  '^https://(www\.)?doi\.org',
+  '^https://(www\.)?researchgate\.net',
+  '^https://(www\.)?sciencedirect\.com',
+  '^https://(www\.)?nature\.com',
+  '^https://(www\.)?biorxiv\.org',
+  '^https://(www\.)?medrxiv\.org',
+  '^https://(www\.)?npmjs\.com',
+  '^https://(www\.)?reddit\.com',
+  '^https://(www\.)?instagram\.com',
+  '^https://(www\.)?facebook\.com',
+  '^https://(lu\.ma|luma\.com)',
+  # API endpoints shown in examples, not pages.
+  '^https://api\.',
+  # GitHub edit links and blob views for files that exist only on the default branch after merge.
+  '^https://github\.com/[^/]+/[^/]+/edit/',
+  # Fonts and analytics preconnect targets: not pages.
+  '^https://fonts\.(googleapis|gstatic)\.com',
+]

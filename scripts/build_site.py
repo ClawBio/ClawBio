@@ -1,12 +1,10 @@
-"""Fill index.html's live numbers at deploy (.github/workflows/pages.yml).
+"""The live numbers clawbio.ai shows: skills, demo and CLI counts, tests, stars, forks, contributors.
 
-Every live number on the page sits in `<span data-stat="KEY">N</span>`; this rewrites N
-from its source. The committed N is the fallback: if the GitHub lookup fails, the page
-keeps it. Benchmark figures are not filled here: bench_runs/latest/ is not refreshed by
-the weekly job (b52ac21a), so they stay hand-typed with their date and scope.
+The root pages compute them at build time in TypeScript (docs/.vitepress/data/site-facts.ts,
+the same counting rules); this Python copy feeds img/build_stats_hero.py, which renders the
+stats hero image.
 
-    python scripts/build_site.py          # rewrite index.html in place
-    python scripts/build_site.py --check  # print the facts, write nothing
+    python scripts/build_site.py --check  # print the facts
 """
 from __future__ import annotations
 
@@ -24,8 +22,6 @@ REPO = "ClawBio/ClawBio"
 sys.path.insert(0, str(ROOT / "scripts"))
 from generate_catalog import build_catalog
 
-KNOWN = {"stars", "forks", "contributors", "skills", "demo", "cli", "tests", "more_skills"}
-STAT = re.compile(r'(<span data-stat="([a-z_]+)">)[^<]*(</span>)')
 TEST_DEF = re.compile(r"^\s*def test_", re.MULTILINE)
 
 
@@ -65,34 +61,16 @@ def site_facts(github: Callable[[], dict[str, int]] = github_facts) -> dict[str,
     try:
         facts |= github()
     except (subprocess.CalledProcessError, OSError, ValueError, KeyError) as exc:
-        print(f"warning: GitHub lookup failed, keeping the page's stars, forks and "
+        print(f"warning: GitHub lookup failed, leaving out stars, forks and "
               f"contributors: {exc}", file=sys.stderr)
     return facts
 
 
-def render(page: str, facts: dict[str, int]) -> str:
-    """Fill each data-stat span from facts; a fact that is missing keeps the page's value."""
-    facts = {**facts, "more_skills": facts["skills"] - page.count('class="skill-card"')}
-
-    def fill(m: re.Match) -> str:
-        if m[2] not in KNOWN:
-            raise ValueError(f"index.html: unknown data-stat {m[2]!r}")
-        return m[1] + f"{facts[m[2]]:,}" + m[3] if m[2] in facts else m[0]
-
-    return STAT.sub(fill, page)
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true", help="print the facts, write nothing")
-    args = ap.parse_args()
-    facts = site_facts()
-    if args.check:
-        print(json.dumps(facts, indent=2))
-        return
-    page_path = ROOT / "index.html"
-    page_path.write_text(render(page_path.read_text(encoding="utf-8"), facts), encoding="utf-8")
-    print(f"index.html filled: {facts}")
+    ap.add_argument("--check", action="store_true", help="print the facts (the default)")
+    ap.parse_args()
+    print(json.dumps(site_facts(), indent=2))
 
 
 if __name__ == "__main__":
