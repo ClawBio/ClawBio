@@ -12,6 +12,7 @@ from typing import Any, cast
 
 import pytest
 import requests
+from hypothesis import example, given, strategies as st
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 _SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -251,6 +252,78 @@ def test_annotate_variants_success_missing_and_error(record_template, vep_entry)
     assert statuses["rsTest"] == "ok"
     assert statuses["rsMissing"] == "missing"
     assert statuses["rsError"] == "error"
+
+
+def _vep_region_response(variant_strings):
+    """Answer like the VEP region endpoint: echo each line as `input`, skip a line whose span is not its REF length."""
+    entries = []
+    for line in variant_strings:
+        chrom, start, end, alleles, _strand = line.split()
+        if int(end) - int(start) + 1 != len(alleles.split("/")[0]):
+            continue
+        entries.append(
+            {
+                "input": line,
+                "transcript_consequences": [
+                    {"gene_symbol": f"GENE_{chrom}_{start}", "consequence_terms": ["missense_variant"]}
+                ],
+            }
+        )
+    return entries
+
+
+def test_deletion_region_spans_the_reference_allele(record_template):
+    """VEP default format gives the end as start + REF length - 1.
+
+    https://www.ensembl.org/info/docs/tools/vep/vep_formats.html#default
+    """
+    record = {**record_template, "chrom": "chr7", "pos": 117559591, "ref": "TCTT", "alt": "T"}
+    assert va.build_vep_variant_string(record) == "7 117559591 117559594 TCTT/T +"
+
+
+@pytest.mark.parametrize(
+    ("ref", "alt", "allele_string"),
+    [("TGCG", "T", "GCG/-"), ("G", "GGG", "-/GG"), ("T", "A", "T/A")],
+)
+def test_frequency_is_read_for_the_allele_vep_reports(record_template, ref, alt, allele_string):
+    """`allele_string` values are the output of Ensembl VEP for these three input alleles."""
+    entry = {
+        "allele_string": allele_string,
+        "colocated_variants": [{"frequencies": {allele_string.split("/")[1]: {"gnomade": 0.0002}}}],
+    }
+    annotation = va.normalize_annotation({**record_template, "ref": ref, "alt": alt}, entry)
+    assert annotation["gnomad_af"] == pytest.approx(0.0002)
+    assert annotation["is_rare"] is True
+
+
+_ALLELES = st.text(alphabet="ACGT", min_size=1, max_size=6)
+
+
+@given(
+    alleles=st.lists(st.tuples(_ALLELES, _ALLELES), min_size=1, max_size=8),
+    dropped=st.sets(st.integers(0, 7)),
+)
+@example(alleles=[("G", "A"), ("TCTT", "T"), ("C", "T")], dropped=set())
+@example(alleles=[("G", "A"), ("C", "T"), ("A", "G")], dropped={0})
+def test_each_variant_keeps_its_own_annotation(alleles, dropped):
+    """An entry VEP leaves out marks that variant missing and moves no other annotation."""
+    records = [
+        {"input_id": f"rs{i}", "chrom": "1", "pos": 100 + 10 * i, "ref": ref, "alt": alt}
+        for i, (ref, alt) in enumerate(alleles)
+    ]
+
+    class FakeClient:
+        def annotate_batch(self, variant_strings, assembly="GRCh38"):
+            return _vep_region_response(
+                line for i, line in enumerate(variant_strings) if i not in dropped
+            )
+
+    annotations, failures, _ = va.annotate_variants(records, cast(Any, FakeClient()))
+
+    assert [row["gene"] for row in annotations] == [
+        "" if i in dropped else f"GENE_1_{record['pos']}" for i, record in enumerate(records)
+    ]
+    assert {row["input_id"] for row in failures} == {f"rs{i}" for i in dropped if i < len(records)}
 
 
 def test_vep_client_caches_and_retries(tmp_path, monkeypatch):
