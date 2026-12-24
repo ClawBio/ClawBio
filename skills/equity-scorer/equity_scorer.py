@@ -209,7 +209,8 @@ def load_population_map(
     If no map is provided, infer from sample ID prefixes (e.g., AFR_001 -> AFR).
     """
     if filepath and filepath.exists():
-        df = pd.read_csv(filepath)
+        # VCF sample IDs are strings; an inferred int column would never match them.
+        df = pd.read_csv(filepath, dtype=str)
         col_map = {}
         pop_found = False
         sid_found = False
