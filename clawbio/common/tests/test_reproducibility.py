@@ -13,6 +13,7 @@ from clawbio.common.checksums import sha256_file
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_commands_sh,
@@ -403,6 +404,22 @@ class TestWritePortableCommandsSh:
         assert result.returncode == 0, result.stderr
         assert b"\r" not in script.read_bytes()
         assert json.loads(result.stdout) == args
+
+    def test_only_explicit_shell_arguments_expand(self, tmp_path):
+        repo = self._checkout(tmp_path / "ClawBio")
+        out = tmp_path / "demo output"
+        command = ReproCommand(
+            Path("skills/example/example.py"),
+            ["--input", ReproShellArg('"$INPUT_FILE"'), "--label", "$INPUT_FILE",
+             "--output", ReproPath(out, anchor="output_dir")],
+        )
+        script = write_portable_commands_sh(out, command, repo_root=repo)
+        result = self._replay(script, cwd=tmp_path, CLAWBIO_ROOT=str(repo), INPUT_FILE="file one.csv")
+
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout) == [
+            "--input", "file one.csv", "--label", "$INPUT_FILE", "--output", str(out),
+        ]
 
 
 # ---------------------------------------------------------------------------

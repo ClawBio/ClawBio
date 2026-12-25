@@ -1292,5 +1292,8 @@ def test_replay_resolves_local_annotation_model(tmp_path, monkeypatch):
     command = module.build_repro_command(
         tmp_path, None, True, args, resolved_use_rep="", contrast_request=None,
     )
+    expected = str((tmp_path / "models/my model.pkl").resolve())
     value = command.args[command.args.index("--annotation-model") + 1]
-    assert shlex.split(value) == [str((tmp_path / "models/my model.pkl").resolve())]
+    assert value == expected
+    script = module.write_portable_commands_sh(tmp_path, command, repo_root=SKILL_DIR.parents[1])
+    assert shlex.quote(expected) in script.read_text()

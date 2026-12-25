@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shlex
 import sys
 import time
 import urllib.error
@@ -466,7 +465,7 @@ def replay_args(args: argparse.Namespace, output_dir: Path) -> list[str | ReproP
     """CLI arguments that reproduce this run. The API key is never recorded;
     replay reads it from UCSCXENA_API_KEY like the original run can."""
     out: list[str | ReproPath] = [
-        "--base-url", shlex.quote(args.base_url),
+        "--base-url", args.base_url,
         "--output", ReproPath(output_dir, anchor="output_dir"),
     ]
     if args.demo:
@@ -475,7 +474,7 @@ def replay_args(args: argparse.Namespace, output_dir: Path) -> list[str | ReproP
     for flag in ("gene", "gene2", "cancer"):
         value = getattr(args, flag, None)
         if value is not None:
-            out += [f"--{flag}", shlex.quote(value)]
+            out += [f"--{flag}", value]
     return out
 
 

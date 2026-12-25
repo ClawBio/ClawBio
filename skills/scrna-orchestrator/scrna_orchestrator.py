@@ -1273,7 +1273,7 @@ def build_repro_command(
     else:
         if input_path is None:
             raise ValueError("input_path is required when --demo is not used.")
-        parts.extend(["--input", shlex.quote(str(input_path.resolve()))])
+        parts.extend(["--input", str(input_path.resolve())])
     parts.extend(["--output", ReproPath(output_dir, "output_dir")])
     options = []
     if resolved_use_rep:
@@ -1311,7 +1311,7 @@ def build_repro_command(
             options.extend(["--contrast-clusterby", contrast_request["clusterby"]])
         options.extend(["--contrast-top-genes", str(contrast_request["top_genes"])])
 
-    parts.extend(shlex.quote(value) for value in options)
+    parts.extend(options)
     return ReproCommand(Path(__file__).resolve().relative_to(_PROJECT_ROOT), parts)
 
 

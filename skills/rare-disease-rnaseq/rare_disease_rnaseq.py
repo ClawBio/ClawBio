@@ -31,6 +31,7 @@ from clawbio.common.report import write_result_json
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -282,12 +283,12 @@ def write_report(
     (output_dir / "report.md").write_text("\n".join(lines))
 
 
-def _quoted_path(path: Path) -> str:
+def _quoted_path(path: Path) -> str | ReproShellArg:
     """A path for commands.sh: under $CLAWBIO_ROOT when inside the checkout, else absolute."""
     path = Path(path).expanduser().resolve()
     if path.is_relative_to(PROJECT_ROOT):
-        return f'"$CLAWBIO_ROOT"/{shlex.quote(path.relative_to(PROJECT_ROOT).as_posix())}'
-    return shlex.quote(str(path))
+        return ReproShellArg(f'"$CLAWBIO_ROOT"/{shlex.quote(path.relative_to(PROJECT_ROOT).as_posix())}')
+    return str(path)
 
 
 def write_reproducibility(output_dir: Path, args: argparse.Namespace, demo: bool) -> None:
@@ -309,7 +310,7 @@ def write_reproducibility(output_dir: Path, args: argparse.Namespace, demo: bool
     inputs_path = repro / "inputs.json"
     write_text_lf_atomic(inputs_path, json.dumps(inputs, indent=2) + "\n")
 
-    replay: list[str | ReproPath] = ["--demo"] if demo else []
+    replay: list[str | ReproPath | ReproShellArg] = ["--demo"] if demo else []
     if demo and args.seed != DEFAULT_SEED:
         replay += ["--seed", str(args.seed)]
     if not demo:

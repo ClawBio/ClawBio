@@ -1188,7 +1188,6 @@ def _build_argparser():
 
 
 def main():
-    import shlex
     import sys
 
     # Script runs as a file, not a package: make `clawbio.common` importable.
@@ -1254,7 +1253,7 @@ def main():
         replay = ["--report-dir", ReproPath(report_dir.resolve()),
                   "--logo-left", ReproPath(Path(args.logo_left).resolve()),
                   "--logo-right", ReproPath(Path(args.logo_right).resolve()),
-                  "--samples", shlex.quote(",".join(samples))]
+                  "--samples", ",".join(samples)]
     commands_path = write_portable_commands_sh(
         output_dir,
         ReproCommand(

@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shlex
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -530,7 +529,7 @@ def main() -> None:
     # Only non-default flags: the recipe should show what this run chose.
     filters: list[str] = []
     if args.search:
-        filters += ["--search", shlex.quote(args.search)]
+        filters += ["--search", args.search]
     if args.count != 20:
         filters += ["--count", str(args.count)]
 
