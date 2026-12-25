@@ -67,8 +67,8 @@ bash /tmp/multiqc_demo/reproducibility/commands.sh
 For scripts that use the shared reproducibility helpers, `commands.sh` is self-anchoring:
 
 - `OUTPUT_DIR` is derived from the location of `commands.sh`
-- `CLAWBIO_ROOT` defaults to the repository path recorded when the bundle was created
-- you can override `CLAWBIO_ROOT` if you are replaying from a different checkout
+- An explicit `CLAWBIO_ROOT` selects the checkout for replay.
+- If unset, the script looks for a directory containing `skills/`, first above the script and then from the current working directory upward.
 
 Example with an explicit checkout path:
 
@@ -116,6 +116,20 @@ When a skill was originally run with user-supplied files or directories:
 - expect the skill's external dependencies to be installed locally
 
 This matters for `multiqc-reporter` because non-demo runs depend on the original QC directories, and MultiQC itself must be installed before replay.
+
+## Write replay arguments
+
+Pass one value per item in `ReproCommand.args`. The [portable writer](../clawbio/common/reproducibility.py) quotes each string for Bash. Remove any caller-side `shlex.quote` around a plain argument, or the quote characters will reach the skill.
+
+| Python argument | Value received on replay |
+| --- | --- |
+| `"batch group"` | One argument containing the space |
+| `""` | One empty argument |
+| `"$INPUT_FILE"` | The literal text `$INPUT_FILE` |
+| `ReproShellArg('"$INPUT_FILE"')` | The value of the `INPUT_FILE` environment variable as one argument |
+| `ReproPath(output_dir, anchor="output_dir")` | The output directory of the replayed bundle |
+
+Use `ReproShellArg` only for shell expressions controlled by the skill. Keep user-supplied text in plain strings. For a path anchored to the checkout or output directory, use `ReproPath`.
 
 ## Test a generated bundle
 
