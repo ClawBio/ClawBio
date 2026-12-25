@@ -31,6 +31,7 @@ from clawbio.common.html_report import HtmlReportBuilder, write_html_report
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -2091,12 +2092,12 @@ def build_result_json(
     )
 
 
-def _replay_input(value: str) -> str:
+def _replay_input(value: str) -> str | ReproShellArg:
     path = Path(value).expanduser().resolve()
     # Quote literal path components separately from the checkout variable.
     if path.is_relative_to(PROJECT_ROOT):
-        return '"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(PROJECT_ROOT).as_posix())
-    return shlex.quote(path.as_posix())
+        return ReproShellArg('"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(PROJECT_ROOT).as_posix()))
+    return path.as_posix()
 
 
 def write_reproducibility(args: argparse.Namespace, output_dir: Path) -> None:

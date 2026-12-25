@@ -9,6 +9,18 @@ import sys
 from pathlib import Path
 
 import yaml
+from hypothesis import strategies as st
+
+
+# macOS can reject unassigned code points during fixture creation.
+replay_filenames = st.text(
+    st.characters(
+        exclude_categories=("Cs", "Cn") if sys.platform == "darwin" else ("Cs",),
+        exclude_characters="\x00/",
+    ),
+    min_size=1,
+    max_size=30,
+).filter(lambda name: name not in (".", ".."))
 
 
 def _verified_outputs(output: Path) -> dict[str, str]:

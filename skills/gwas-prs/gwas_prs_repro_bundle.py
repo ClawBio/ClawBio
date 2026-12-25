@@ -17,7 +17,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import shlex
 import sys
 from collections.abc import Iterable
 from datetime import datetime, timezone
@@ -32,6 +31,7 @@ from clawbio.common.checksums import sha256_file  # noqa: E402
 from clawbio.common.reproducibility import (  # noqa: E402
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -164,7 +164,7 @@ def _selection(args: Any) -> tuple[str, str | None]:
 
 
 def _repro_command(args: Any, output_dir: Path) -> ReproCommand:
-    command_args: list[str | ReproPath] = []
+    command_args: list[str | ReproPath | ReproShellArg] = []
     preflight: list[str] = []
     mode, value = _selection(args)
     if mode == "demo":
@@ -173,16 +173,16 @@ def _repro_command(args: Any, output_dir: Path) -> ReproCommand:
         preflight.append(
             ': "${INPUT_FILE:?Set INPUT_FILE to the genotype file used for this run}"'
         )
-        command_args.extend(["--input", '"${INPUT_FILE}"'])
+        command_args.extend(["--input", ReproShellArg('"${INPUT_FILE}"')])
         if mode == "panel_id":
-            command_args.extend(["--panel-id", shlex.quote(str(value))])
+            command_args.extend(["--panel-id", str(value)])
         elif mode == "pgs_id":
-            command_args.extend(["--pgs-id", shlex.quote(str(value))])
+            command_args.extend(["--pgs-id", str(value)])
         else:
             preflight.append(
                 ': "${TRAIT_QUERY:?Set TRAIT_QUERY to the trait used for this run}"'
             )
-            command_args.extend(["--trait", '"${TRAIT_QUERY}"'])
+            command_args.extend(["--trait", ReproShellArg('"${TRAIT_QUERY}"')])
 
     command_args.extend(
         [
@@ -195,7 +195,7 @@ def _repro_command(args: Any, output_dir: Path) -> ReproCommand:
             "--build",
             str(args.build),
             "--cache-dir",
-            '"${PGS_CACHE_DIR:-$HOME/.clawbio/pgs_cache}"',
+            ReproShellArg('"${PGS_CACHE_DIR:-$HOME/.clawbio/pgs_cache}"'),
         ]
     )
     if bool(args.no_cache):

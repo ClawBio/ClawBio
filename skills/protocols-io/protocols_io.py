@@ -20,7 +20,6 @@ import collections
 import itertools
 import json
 import os
-import shlex
 import sys
 import threading
 import time
@@ -505,21 +504,21 @@ def _write_reproducibility(args: argparse.Namespace, output_dir: Path, output_fi
     if getattr(args, "demo", False):
         parts.append("--demo")
     elif getattr(args, "search", None):
-        parts += ["--search", shlex.quote(args.search)]
+        parts += ["--search", args.search]
         if getattr(args, "filter", "public") != "public":
             parts += ["--filter", args.filter]
         if getattr(args, "peer_reviewed", None):
             parts.append("--peer-reviewed")
         if getattr(args, "published_on", None):
-            parts += ["--published-on", shlex.quote(args.published_on)]
+            parts += ["--published-on", args.published_on]
         if getattr(args, "page_size", 10) != 10:
             parts += ["--page-size", str(args.page_size)]
         if getattr(args, "page", 1) != 1:
             parts += ["--page", str(args.page)]
     elif getattr(args, "protocol", None):
-        parts += ["--protocol", shlex.quote(str(args.protocol))]
+        parts += ["--protocol", str(args.protocol)]
     elif getattr(args, "steps", None):
-        parts += ["--steps", shlex.quote(str(args.steps))]
+        parts += ["--steps", str(args.steps)]
     if getattr(args, "output", None):
         parts += ["--output", ReproPath(output_dir, "output_dir")]
 

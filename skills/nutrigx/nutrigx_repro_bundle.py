@@ -7,7 +7,6 @@ checksums.sha256, provenance.json
 """
 
 import json
-import shlex
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +19,7 @@ from clawbio.common.checksums import sha256_file  # noqa: E402
 from clawbio.common.reproducibility import (  # noqa: E402
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -49,9 +49,9 @@ def create_reproducibility_bundle(input_file: str, output_dir: str, panel_path: 
     preflight = [
         'INPUT_FILE="${INPUT_FILE:?set INPUT_FILE to your genetic data file}"',
     ]
-    cmd_args: list[str | ReproPath] = [
+    cmd_args: list[str | ReproPath | ReproShellArg] = [
         "--input",
-        '"$INPUT_FILE"',
+        ReproShellArg('"$INPUT_FILE"'),
         "--output",
         ReproPath(output_dir, anchor="output_dir"),
     ]
@@ -61,7 +61,7 @@ def create_reproducibility_bundle(input_file: str, output_dir: str, panel_path: 
         preflight.append(
             'PANEL_FILE="${PANEL_FILE:?set PANEL_FILE to the custom SNP panel used}"'
         )
-        cmd_args.extend(["--panel", '"$PANEL_FILE"'])
+        cmd_args.extend(["--panel", ReproShellArg('"$PANEL_FILE"')])
     for k in SAFE_ARG_KEYS:
         v = safe_args.get(k)
         if not v:
@@ -70,7 +70,7 @@ def create_reproducibility_bundle(input_file: str, output_dir: str, panel_path: 
         if isinstance(v, bool):
             cmd_args.append(flag)
         else:
-            cmd_args.extend([flag, shlex.quote(str(v))])
+            cmd_args.extend([flag, str(v)])
 
     commands_path = write_portable_commands_sh(
         output_dir,
