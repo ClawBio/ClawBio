@@ -286,15 +286,33 @@ def test_simvastatin_standard_for_normal_slco1b1():
     assert len(simva) == 1, "Simvastatin should be in standard list for SLCO1B1 Normal Function"
 
 
-def test_warfarin_avoid_for_high_vkorc1_sensitivity():
-    """Demo patient VKORC1 TT → High Warfarin Sensitivity → warfarin should be avoid."""
-    p = _profiles()
-    results = lookup_drugs(p)
-    warfarin = [d for d in results.get("avoid", []) if d["drug"].lower() == "warfarin"]
-    assert len(warfarin) == 1, "Warfarin should be in avoid list for High Warfarin Sensitivity"
+def test_demo_warfarin_caution_in_both_lookups():
+    profiles = _profiles()
+    results = lookup_drugs(profiles)
+    assert [key for key, drugs in results.items() for d in drugs if d["drug"] == "Warfarin"] == ["caution"]
+    assert lookup_single_drug("Warfarin", profiles)["classification"] == "caution"
 
 
 # ── get_warfarin_rec ──────────────────────────────────────────────────────────
+
+WARFARIN_GRID = json.loads(
+    (Path(__file__).parent / "fixtures" / "warfarin_grid.json").read_text(encoding="utf-8")
+)["expected"]
+
+
+@pytest.mark.parametrize("vkorc1,cyp2c9,expected", [
+    (genotype, diplotype, flag)
+    for genotype, row in WARFARIN_GRID.items()
+    for diplotype, flag in row.items()
+])
+def test_warfarin_grid(vkorc1, cyp2c9, expected):
+    """FDA label Table 1 combinations, interpreted using CPIC warfarin (Johnson et al., 2017)."""
+    profiles = {
+        "CYP2C9": {"phenotype": call_phenotype("CYP2C9", cyp2c9)},
+        "VKORC1": {"phenotype": call_phenotype("VKORC1", vkorc1)},
+    }
+    assert get_warfarin_rec(profiles)[0] == expected
+
 
 def test_get_warfarin_rec_returns_tuple():
     """get_warfarin_rec must always return a (classification, note) tuple."""
@@ -312,13 +330,13 @@ def test_get_warfarin_rec_standard():
     assert note is None
 
 
-def test_get_warfarin_rec_avoid_high_vkorc1():
+def test_get_warfarin_rec_caution_high_vkorc1():
     profiles = {
         "CYP2C9": {"phenotype": "Normal Metabolizer"},
         "VKORC1": {"phenotype": "High Warfarin Sensitivity"},
     }
     cls, note = get_warfarin_rec(profiles)
-    assert cls == "avoid"
+    assert cls == "caution"
     assert note is None
 
 
@@ -363,7 +381,7 @@ def test_lookup_drugs_warfarin_note_field_when_indeterminate():
 def test_lookup_drugs_warfarin_no_note_when_avoid():
     """When warfarin is avoid (no note), the 'note' key should be absent."""
     profiles = {
-        "CYP2C9": {"phenotype": "Normal Metabolizer"},
+        "CYP2C9": {"phenotype": "Poor Metabolizer"},
         "VKORC1": {"phenotype": "High Warfarin Sensitivity"},
     }
     # Merge with full profiles so non-warfarin lookups don't KeyError
@@ -1454,15 +1472,11 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | Category | Count |
 |----------|-------|
 | Standard dosing | 31 |
-| Use with caution | 10 |
-| Avoid / use alternative | 1 |
+| Use with caution | 11 |
+| Avoid / use alternative | 0 |
 | Insufficient data | 17 |
 
 ### Actionable Alerts
-
-**AVOID / USE ALTERNATIVE:**
-
-- **Warfarin** (Coumadin) [CYP2C9+VKORC1]
 
 **USE WITH CAUTION:**
 
@@ -1471,6 +1485,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 - **Flurbiprofen** (Ansaid) [CYP2C9]
 - **Piroxicam** (Feldene) [CYP2C9]
 - **Meloxicam** (Mobic) [CYP2C9]
+- **Warfarin** (Coumadin) [CYP2C9+VKORC1]
 - **Efavirenz** (Sustiva) [CYP2B6]
 - **Methotrexate** (Rheumatrex / Trexall) [MTHFR]
 - **Ibuprofen** (Advil / Motrin) [CYP2C9]
@@ -1535,7 +1550,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 
 | Drug | Brand | Class | Gene | Status |
 |------|-------|-------|------|--------|
-| Warfarin | Coumadin | Anticoagulant | CYP2C9+VKORC1 | AVOID |
 | Celecoxib | Celebrex | NSAID | CYP2C9 | CAUTION |
 | Efavirenz | Sustiva | Antiretroviral | CYP2B6 | CAUTION |
 | Flurbiprofen | Ansaid | NSAID | CYP2C9 | CAUTION |
@@ -1546,6 +1560,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | Naproxen | Aleve / Naprosyn | NSAID | CYP2C9 | CAUTION |
 | Phenytoin | Dilantin | Antiepileptic | CYP2C9 | CAUTION |
 | Piroxicam | Feldene | NSAID | CYP2C9 | CAUTION |
+| Warfarin | Coumadin | Anticoagulant | CYP2C9+VKORC1 | CAUTION |
 | Atazanavir | Reyataz | Antiretroviral | UGT1A1 | INDETERMINATE - INSUFFICIENT DATA |
 | Azathioprine | Imuran | Immunosuppressant | TPMT | INDETERMINATE - INSUFFICIENT DATA |
 | Capecitabine | Xeloda | Antineoplastic | DPYD | INDETERMINATE - INSUFFICIENT DATA |
@@ -1651,8 +1666,8 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
     "genes_profiled": 13,
     "drugs_assessed": 59,
     "drugs_standard": 31,
-    "drugs_caution": 10,
-    "drugs_avoid": 1,
+    "drugs_caution": 11,
+    "drugs_avoid": 0,
     "drugs_indeterminate": 17,
     "clinpgx_enriched": 0
   },
@@ -1968,6 +1983,13 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
           "classification": "caution"
         },
         {
+          "drug": "Warfarin",
+          "brand": "Coumadin",
+          "class": "Anticoagulant",
+          "gene": "CYP2C9+VKORC1",
+          "classification": "caution"
+        },
+        {
           "drug": "Efavirenz",
           "brand": "Sustiva",
           "class": "Antiretroviral",
@@ -2003,15 +2025,7 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
           "classification": "caution"
         }
       ],
-      "avoid": [
-        {
-          "drug": "Warfarin",
-          "brand": "Coumadin",
-          "class": "Anticoagulant",
-          "gene": "CYP2C9+VKORC1",
-          "classification": "avoid"
-        }
-      ],
+      "avoid": [],
       "indeterminate": [
         {
           "drug": "Clopidogrel",

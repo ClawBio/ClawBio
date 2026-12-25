@@ -9,7 +9,7 @@ ClawBio's demo data comes from a **real human genome**: the 23andMe genotype of 
 
 Synthetic test data can only exercise the happy path. A real genome contains the messy reality of consumer genotyping: missing SNPs, heterozygous calls across multiple pharmacogenes, and combinations that produce genuinely actionable clinical alerts.
 
-In Manuel's case, the combination of **VKORC1 TT** (high warfarin sensitivity) and **CYP2C9 \*1/\*2** (intermediate metabolizer) triggers an **AVOID** recommendation for warfarin — the most commonly prescribed anticoagulant worldwide. This is exactly the kind of finding that pharmacogenomic testing is designed to catch.
+In the demo, **VKORC1 TT** (high warfarin sensitivity) and **CYP2C9 \*1/\*2** (intermediate metabolism) give warfarin a **CAUTION** flag. This flags the result for clinical review. It does not establish a contraindication or specify a dose.
 
 ## Download the full genome
 
@@ -47,7 +47,7 @@ Out of the ~600,000 SNPs in a typical 23andMe file, ClawBio's PharmGx reporter f
 python clawbio.py run pharmgx --demo
 ```
 
-This runs the PharmGx reporter against the 21 PGx SNPs extracted from the Corpasome. The output includes a warfarin AVOID alert, gene profile table, and drug summary for 51 medications across 12 pharmacogenes.
+The report includes a warfarin **CAUTION** alert, a gene profile table and a drug summary.
 
 ## Run PharmGx with your own genotype file
 
