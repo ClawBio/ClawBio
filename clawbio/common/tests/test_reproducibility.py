@@ -394,6 +394,7 @@ class TestWritePortableCommandsSh:
     @example(["--batch-key", "batch group", "--empty", ""])
     @example(["--query", "a; b & $HOME *", "it's \"quoted\"", "α β"])
     @example(["a\rb", "a\r\nb"])
+    @example(["\U00062207", "\U00018cd6", "\U00018d1f"])
     def test_literal_arguments_round_trip_through_bash(self, tmp_path_factory, args):
         root = tmp_path_factory.mktemp("replay")
         repo = self._checkout(root / "ClawBio")

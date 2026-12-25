@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 from hypothesis import HealthCheck, example, given, settings
-from hypothesis import strategies as st
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 SCRIPT = SKILL_DIR / "seq_wrangler.py"
@@ -19,6 +18,7 @@ sys.path.insert(0, str(SKILL_DIR))
 import seq_wrangler as sw  # noqa: E402
 
 from clawbio.common.checksums import sha256_file  # noqa: E402
+from clawbio.common.tests.replay import replay_filenames  # noqa: E402
 
 TOOLS = ("samtools", "bwa", "bowtie2", "minimap2", "fastqc", "fastp", "multiqc")
 
@@ -141,16 +141,11 @@ def test_samplesheet_run_records_the_sheet(tmp_path: Path) -> None:
     assert inputs["samplesheet"] == {"file": "samples.csv", "sha256": sha256_file(sheet)}
 
 
-# Any POSIX file name: no NUL or "/". "\r" is left out because the shared LF
-# writer behind commands.sh rewrites it to "\n" (clawbio/common/textio.py).
-_name = st.text(st.characters(blacklist_categories=("Cs",), blacklist_characters="\x00/\r"),
-                min_size=1, max_size=30).filter(lambda s: s not in (".", ".."))
-
-
 @settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
-@given(r1=_name, index=_name)
+@given(r1=replay_filenames, index=replay_filenames)
 # The old commands.sh pasted paths unquoted, so shell syntax in a name ran on replay.
 @example(r1="s R1>x;$(touch y)'\"`.fq", index="--aligner")
+@example(r1="split\rlines.fq", index="reference\r\nindex")
 def test_replay_hands_paths_back_unchanged(tmp_path_factory, r1: str, index: str) -> None:
     root = tmp_path_factory.mktemp("prop")
     out = root / "out"

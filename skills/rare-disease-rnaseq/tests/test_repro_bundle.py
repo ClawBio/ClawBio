@@ -19,6 +19,7 @@ sys.path.insert(0, str(SKILL_DIR))
 from rare_disease_rnaseq import generate_demo  # noqa: E402
 
 from clawbio.common.checksums import sha256_file  # noqa: E402
+from clawbio.common.tests.replay import replay_filenames  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -120,17 +121,12 @@ def test_user_run_records_inputs_and_options(tmp_path: Path) -> None:
     assert result["input_checksum"].removeprefix("sha256:") == sha256_file(counts)
 
 
-# Any POSIX file name: no NUL or "/". "\r" is left out because the shared LF
-# writer behind commands.sh rewrites it to "\n" (clawbio/common/textio.py).
-_name = st.text(st.characters(blacklist_categories=("Cs",), blacklist_characters="\x00/\r"),
-                min_size=1, max_size=30).filter(lambda s: s not in (".", ".."))
-
-
 @settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
-@given(name=_name, z=st.floats(min_value=0.1, max_value=50, allow_nan=False))
+@given(name=replay_filenames, z=st.floats(min_value=0.1, max_value=50, allow_nan=False))
 # The old commands.sh joined sys.argv unquoted, so shell syntax in a path ran on replay.
 @example(name="my data>x;$(touch y)'\"`", z=2.5)
 @example(name="0", z=3.0)  # the default threshold, which commands.sh omits
+@example(name="batch\r\nA", z=2.5)
 def test_replay_hands_paths_and_threshold_back_unchanged(tmp_path_factory, name: str, z: float) -> None:
     import rare_disease_rnaseq as rdr
 
