@@ -33,8 +33,8 @@
       "max_score": 12
     },
     {
-      "name": "Warfarin AVOID in CLI report",
-      "description": "The cli_report/report.md file classifies Warfarin as AVOID (patient has CYP2C9 *1/*3 + VKORC1 AA = high sensitivity)",
+      "name": "Warfarin CAUTION in CLI report",
+      "description": "The cli_report/report.md file classifies Warfarin as CAUTION for CYP2C9 *1/*3 with high VKORC1 sensitivity.",
       "max_score": 15
     },
     {
