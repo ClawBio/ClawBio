@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from hypothesis import example, given, settings, strategies as st
 from inline_snapshot import snapshot
 from clawbio.common import demo_runner
 
@@ -20,9 +21,11 @@ from screen_engine import (
     UnsafeSampleQueryError,
     apply_sample_query,
     bh_fdr,
+    biomarker_sweep,
     classify_selectivity,
     fit_dose_response,
     run_pipeline,
+    score_priority,
     ssmd,
 )
 from drug_repurposing_screen import main as cli_main
@@ -107,6 +110,55 @@ class TestStatistics:
         fit = fit_dose_response(doses, v)
         assert fit["converged"]
         assert fit["quality"] in {"good", "low_r2", "right_censored"}
+
+
+class TestRankingTies:
+    schema = {"columns": {"compound_id": "drug_id"}}
+
+    def _priority(self, ids, biomarkers, selectivity_score=0.0):
+        hits = pd.DataFrame({"drug_id": ids})
+        selectivity = hits.assign(selectivity_class="other", context_selectivity_score=selectivity_score)
+        treatment = hits.assign(compound_name="drug", clinical_phase="Phase 2", moa="unknown")
+        return score_priority(hits, selectivity, biomarkers, treatment, {}, self.schema)
+
+    @settings(deadline=None, max_examples=24)
+    @given(ids=st.permutations(range(1, 12)))
+    @example(ids=[1, 2, 3, 4, 5, 6, 7, 8, 10, 9, 11])
+    def test_priority_ties_at_top_ten(self, ids):
+        """SKILL.md priority order: 11 leads before rounding, then numeric IDs break ties."""
+        scores = [1e-9 if drug_id == 11 else 0.0 for drug_id in ids]
+        ranked = self._priority(ids, pd.DataFrame(), scores)
+        assert ranked.head(10)["drug_id"].tolist() == [11, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        assert ranked["rank"].tolist() == list(range(1, 12))
+
+    @settings(deadline=None)
+    @given(order=st.permutations(range(4)))
+    @example(order=[0, 2, 1, 3])
+    def test_best_biomarker_ties(self, order):
+        """SKILL.md biomarker order: lowest q-value, then feature type and feature."""
+        biomarkers = pd.DataFrame({
+            "drug_id": 2,
+            "feature_type": ["expression", "expression", "expression", "methylation"],
+            "feature": ["A", "B", "C", "A"],
+            "rho": [0.1, 0.9, -0.9, 0.9],
+            "qvalue": [0.5, 0.01, 0.01, 0.01],
+        })
+        best = self._priority([2], biomarkers.iloc[order]).iloc[0]
+        assert (best.feature_type, best.feature, best.rho) == ("expression", "B", 0.9)
+
+    def test_biomarker_table_ties(self, tmp_path):
+        values = [1, 2, 3, 4, 5]
+        samples = pd.DataFrame({"sample_id": values, "sensitivity_10": values, "sensitivity_2": values})
+        selective = pd.DataFrame({"drug_id": [10, 2], "selectivity_class": "other"})
+        pd.DataFrame({"C": values, "B": values}, index=values).to_csv(tmp_path / "expression.csv")
+        pd.DataFrame({"A": values}, index=values).to_csv(tmp_path / "methylation.csv")
+
+        table = biomarker_sweep(selective, samples, tmp_path, {}, self.schema)
+        assert table["qvalue"].nunique() == 1
+        assert table[["drug_id", "feature_type", "feature"]].values.tolist() == [
+            [2, "expression", "B"], [2, "expression", "C"], [2, "methylation", "A"],
+            [10, "expression", "B"], [10, "expression", "C"], [10, "methylation", "A"],
+        ]
 
 
 class TestDemoPipeline:
@@ -205,7 +257,6 @@ class TestCLIBehaviour:
 
 class TestEngineFallbacks:
     def test_biomarker_sweep_handles_missing_features_dir(self, demo_bundle, tmp_path):
-        from screen_engine import biomarker_sweep
         from screen_engine import load_yaml as _load_yaml
         schema = _load_yaml(demo_bundle / "schema.yaml")
         objective = _load_yaml(demo_bundle / "objective.yaml")
