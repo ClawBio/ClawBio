@@ -124,6 +124,12 @@ python clawbio.py run pharmgx --demo
 
 Expected output: A multi-section report covering 12 gene profiles with metaboliser phenotypes, a 51-drug recommendation table (bucketed into AVOID / CAUTION / STANDARD / INSUFFICIENT), and a warfarin special alert (multi-gene CYP2C9 + VKORC1 interaction).
 
+The demo flags warfarin as **CAUTION**. High VKORC1 sensitivity alone does
+not imply avoidance. For classifiable results, PharmGx reserves **AVOID**
+for CYP2C9 poor metabolism, where [CPIC (2017)](https://files.cpicpgx.org/data/guideline/publication/warfarin/2017/warfarin.pdf#page=15)
+discusses considering an alternative. These flags are for review and do not
+calculate a dose or establish a contraindication.
+
 ## Genes Covered
 
 CYP2C19, CYP2D6, CYP2C9, VKORC1, SLCO1B1, DPYD, TPMT, UGT1A1, CYP3A5, CYP2B6, NUDT15, CYP1A2

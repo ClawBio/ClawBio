@@ -1472,15 +1472,11 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | Category | Count |
 |----------|-------|
 | Standard dosing | 31 |
-| Use with caution | 10 |
-| Avoid / use alternative | 1 |
+| Use with caution | 11 |
+| Avoid / use alternative | 0 |
 | Insufficient data | 17 |
 
 ### Actionable Alerts
-
-**AVOID / USE ALTERNATIVE:**
-
-- **Warfarin** (Coumadin) [CYP2C9+VKORC1]
 
 **USE WITH CAUTION:**
 
@@ -1489,6 +1485,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 - **Flurbiprofen** (Ansaid) [CYP2C9]
 - **Piroxicam** (Feldene) [CYP2C9]
 - **Meloxicam** (Mobic) [CYP2C9]
+- **Warfarin** (Coumadin) [CYP2C9+VKORC1]
 - **Efavirenz** (Sustiva) [CYP2B6]
 - **Methotrexate** (Rheumatrex / Trexall) [MTHFR]
 - **Ibuprofen** (Advil / Motrin) [CYP2C9]
@@ -1553,7 +1550,6 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 
 | Drug | Brand | Class | Gene | Status |
 |------|-------|-------|------|--------|
-| Warfarin | Coumadin | Anticoagulant | CYP2C9+VKORC1 | AVOID |
 | Celecoxib | Celebrex | NSAID | CYP2C9 | CAUTION |
 | Efavirenz | Sustiva | Antiretroviral | CYP2B6 | CAUTION |
 | Flurbiprofen | Ansaid | NSAID | CYP2C9 | CAUTION |
@@ -1564,6 +1560,7 @@ The following clinically relevant pharmacogenomic genes are **not included** in 
 | Naproxen | Aleve / Naprosyn | NSAID | CYP2C9 | CAUTION |
 | Phenytoin | Dilantin | Antiepileptic | CYP2C9 | CAUTION |
 | Piroxicam | Feldene | NSAID | CYP2C9 | CAUTION |
+| Warfarin | Coumadin | Anticoagulant | CYP2C9+VKORC1 | CAUTION |
 | Atazanavir | Reyataz | Antiretroviral | UGT1A1 | INDETERMINATE - INSUFFICIENT DATA |
 | Azathioprine | Imuran | Immunosuppressant | TPMT | INDETERMINATE - INSUFFICIENT DATA |
 | Capecitabine | Xeloda | Antineoplastic | DPYD | INDETERMINATE - INSUFFICIENT DATA |
@@ -1669,8 +1666,8 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
     "genes_profiled": 13,
     "drugs_assessed": 59,
     "drugs_standard": 31,
-    "drugs_caution": 10,
-    "drugs_avoid": 1,
+    "drugs_caution": 11,
+    "drugs_avoid": 0,
     "drugs_indeterminate": 17,
     "clinpgx_enriched": 0
   },
@@ -1986,6 +1983,13 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
           "classification": "caution"
         },
         {
+          "drug": "Warfarin",
+          "brand": "Coumadin",
+          "class": "Anticoagulant",
+          "gene": "CYP2C9+VKORC1",
+          "classification": "caution"
+        },
+        {
           "drug": "Efavirenz",
           "brand": "Sustiva",
           "class": "Antiretroviral",
@@ -2021,15 +2025,7 @@ python pharmgx_reporter.py --input demo_patient.txt --output report
           "classification": "caution"
         }
       ],
-      "avoid": [
-        {
-          "drug": "Warfarin",
-          "brand": "Coumadin",
-          "class": "Anticoagulant",
-          "gene": "CYP2C9+VKORC1",
-          "classification": "avoid"
-        }
-      ],
+      "avoid": [],
       "indeterminate": [
         {
           "drug": "Clopidogrel",

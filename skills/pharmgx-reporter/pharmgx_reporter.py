@@ -1423,7 +1423,7 @@ def get_warfarin_rec(profiles):
 
     if cyp2c9_normal and vkorc1_normal:
         return "standard", None
-    elif "poor" in cyp2c9.lower() or "high" in vkorc1.lower():
+    elif "poor" in cyp2c9.lower():
         return "avoid", None
     else:
         return "caution", None
