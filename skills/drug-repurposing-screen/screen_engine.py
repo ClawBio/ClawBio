@@ -486,6 +486,10 @@ def compute_selectivity(
     return pd.DataFrame(rows)
 
 
+def _sort_biomarkers(biomarkers: pd.DataFrame, compound_col: str) -> pd.DataFrame:
+    return biomarkers.sort_values(["qvalue", compound_col, "feature_type", "feature"])
+
+
 def biomarker_sweep(
     selectivity_df: pd.DataFrame,
     sample_info: pd.DataFrame,
@@ -538,7 +542,7 @@ def biomarker_sweep(
         return pd.DataFrame(columns=[compound_col, "feature", "feature_type", "rho", "pvalue", "qvalue"])
     out = pd.DataFrame(results)
     out["qvalue"] = bh_fdr(out["pvalue"].values)
-    return out.sort_values("qvalue")
+    return _sort_biomarkers(out, compound_col)
 
 
 def score_priority(
@@ -564,7 +568,7 @@ def score_priority(
     df = df.merge(meta, on=compound_col, how="left")
 
     bio_best = (
-        biomarkers.sort_values("qvalue")
+        _sort_biomarkers(biomarkers, compound_col)
         .groupby(compound_col)
         .first()
         .reset_index()[[compound_col, "feature", "feature_type", "rho", "qvalue"]]
@@ -588,7 +592,7 @@ def score_priority(
         + w_mech * mech_score
         + w_pheno * 0.5
     )
-    df = df.sort_values("priority", ascending=False)
+    df = df.sort_values(["priority", compound_col], ascending=[False, True])
     df["rank"] = np.arange(1, len(df) + 1)
     return df
 
