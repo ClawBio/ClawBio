@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 112,
+  "skill_count": 113,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -1753,6 +1753,52 @@
       ],
       "chaining_partners": [],
       "license": "GPL-3.0",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
+      "name": "figure-forensics",
+      "cli_alias": "figure-forensics",
+      "description": "Find overlapping microscopy fields within and across figures in a local PDF or open-access PMC paper. Review original images, page locations and alignment measurements.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run figure-forensics --demo",
+      "dependencies": [
+        "python>=3.12",
+        "numpy",
+        "pillow",
+        "scipy",
+        "opencv-python-headless",
+        "pypdfium2"
+      ],
+      "tags": [
+        "image-forensics",
+        "microscopy",
+        "research-integrity",
+        "duplication"
+      ],
+      "trigger_keywords": [
+        "check manuscript PDF before submission",
+        "image duplication",
+        "overlapping micrographs",
+        "check histology images",
+        "same panel reused across figures",
+        "repeated fluorescence fields"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
       "model_license": "",
       "data_license": ""
     },

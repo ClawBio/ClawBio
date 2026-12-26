@@ -122,6 +122,12 @@ prs-abstain = [
     "reportlab>=5.1.0,<6",
     "pillow>=13.0.0,<14",
 ]
+figure-forensics = [
+    # SIFT for the cross-figure check (shared_regions), which must survive resizing.
+    "opencv-python-headless>=5.1.0.95",
+    # Figures embedded in a paper's open-access PDFs (--input DOI, PMID or PMCID).
+    "pypdfium2>=5",  # extract native images and render their printed pages
+]
 
 [tool.uv]
 # glimix-core (a hard dependency of sushie) requires liknorm, and liknorm 2.0.0

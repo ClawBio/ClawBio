@@ -79,6 +79,28 @@ def test_run_skill_passes_absolute_relative_input_to_subprocess(monkeypatch, tmp
     assert captured["cwd"] == str(PROJECT_ROOT / "skills" / "nfcore-sarek-wrapper")
 
 
+def test_run_skill_passes_an_identifier_input_through_unchanged(monkeypatch, tmp_path):
+    """A skill whose --input is a paper identifier (input_is_identifier) gets it verbatim, not as a file path."""
+    captured: dict[str, object] = {}
+
+    class Proc:
+        returncode = 0
+        stdout = ""
+        stderr = ""
+
+    def fake_run(cmd, capture_output, text, timeout, cwd, env=None):
+        captured["cmd"] = cmd
+        return Proc()
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(clawbio_runner.subprocess, "run", fake_run)
+    result = clawbio_runner.run_skill(skill_name="figure-forensics", input_path="10.1234/example.5678",
+                                      output_dir=str(tmp_path / "out"))
+    assert result["success"] is True
+    cmd = captured["cmd"]
+    assert cmd[cmd.index("--input") + 1] == "10.1234/example.5678"
+
+
 def _run_gwas(monkeypatch, tmp_path, returncode, stderr="boom"):
     class Proc:
         stdout = ""
