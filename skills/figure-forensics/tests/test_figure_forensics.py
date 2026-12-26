@@ -753,7 +753,7 @@ def test_demo_finds_rotated_field(tmp_path):
 @needs_cv2
 @pytest.mark.demo_snapshot
 def test_demo_output_matches_snapshot(tmp_path):
-    assert demo_runner.demo_outputs("figure-forensics", tmp_path) == snapshot({'report.md': """\
+    assert demo_runner.demo_outputs("figure-forensics", tmp_path, float_digits=12) == snapshot({'report.md': """\
 # Figure Forensics
 
 demo (synthetic figures)
@@ -841,22 +841,22 @@ Measurements exclude likely bright lettering on dark backgrounds and dark letter
         "detector": "grey",
         "channels": {
           "red": {
-            "r": 0.9817310494018984,
-            "control": 0.02806037418434498,
+            "r": 0.981731049402,
+            "control": 0.0280603741843,
             "valid": 41359,
             "total": 43056,
             "min_shift_valid": 37283
           },
           "green": {
-            "r": 0.9798652160083244,
-            "control": 0.03238588482085424,
+            "r": 0.979865216008,
+            "control": 0.0323858848209,
             "valid": 41408,
             "total": 43056,
             "min_shift_valid": 37328
           },
           "blue": {
-            "r": 0.9764785264508098,
-            "control": 0.03270346637566867,
+            "r": 0.976478526451,
+            "control": 0.0327034663757,
             "valid": 41412,
             "total": 43056,
             "min_shift_valid": 37332

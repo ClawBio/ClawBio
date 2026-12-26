@@ -316,14 +316,14 @@ def expected_view(a, b, match, left, right):
         return cx, cy, (r-x)*sx, (t-y)*sy, next(iter(labels)) if len(labels) == 1 else None
 
     if not left.get("box") or not right.get("box"):
-        return
+        return None
     x, y, w, h, label = position(a, match["region_a"], left)
     u, v, width, height, other = position(b, match["region_b"], right)
     if label and other and label.casefold() != other.casefold():
         match["different_labels"] = [label, other]
-        return
+        return None
     if match["mirrored"] or abs(match["angle"]) > 2:
-        return
+        return None
     cues = set(left.get("cues", ())) & set(right.get("cues", ()))
     crops = [im[j:t, i:r] for im, (i,j,r,t) in ((a, match["region_a"]), (b, match["region_b"]))]
     def drawing(im):
@@ -333,7 +333,7 @@ def expected_view(a, b, match, left, right):
     if "drawing" in cues and all(drawing(im) for im in crops):
         return "illustration"
     if not left.get("page_image") or left["page_image"] != right.get("page_image"):
-        return
+        return None
     zoom = max(match["scale"], 1/match["scale"])
     same_image = match["image_a"] == match["image_b"]
     if zoom > 2:
@@ -355,7 +355,7 @@ def expected_view(a, b, match, left, right):
     # A boxed inset can sit at a corner of a larger field, off its centre line.
     inset = "inset" in cues and same_image
     if not inset and not aligned:
-        return
+        return None
     if "magnification" in cues and zoom >= 1.4:
         return "magnification"
     if "channels" in cues and .95 <= match["scale"] <= 1.05 and match["image_a"] == match["image_b"]:
@@ -367,6 +367,7 @@ def expected_view(a, b, match, left, right):
         if any(r is not None and r >= .85 for r in corr) and any(
                 (r is None or r < .8) and abs(m-n) >= 15 for r,m,n in zip(corr,*means)):
             return "channels"
+    return None
 
 
 def _panel_boxes(plane, region, vertical):
