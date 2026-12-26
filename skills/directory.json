@@ -945,6 +945,27 @@
       ]
     },
     {
+      "name": "figure-forensics",
+      "slug": "figure-forensics",
+      "license": "MIT",
+      "description": "Find overlapping microscopy fields within and across figures in a local PDF or open-access PMC paper. Review original images, page locations and alignment measurements.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "check manuscript PDF before submission",
+        "image duplication",
+        "overlapping micrographs",
+        "check histology images",
+        "same panel reused across figures",
+        "repeated fluorescence fields"
+      ],
+      "tags": [
+        "image-forensics",
+        "microscopy",
+        "research-integrity",
+        "duplication"
+      ]
+    },
+    {
       "name": "fine-mapping",
       "slug": "fine-mapping",
       "license": "MIT",

@@ -351,6 +351,14 @@ SKILLS = {
         "allowed_extra_flags": set(),
         "accepts_genotypes": False,
     },
+    "figure-forensics": {
+        "script": SKILLS_DIR / "figure-forensics" / "figure_forensics.py",
+        "demo_args": ["--demo"],
+        "description": "Find overlapping microscopy fields in a local PDF or open-access PMC paper",
+        "allowed_extra_flags": set(),
+        "accepts_genotypes": False,
+        "input_is_identifier": True,
+    },
     "seqtk-downsample": {
         "script": SKILLS_DIR / "seqtk-downsample" / "seqtk_downsample.py",
         "demo_args": ["--demo"],
@@ -1855,11 +1863,14 @@ def _run_skill(
 
     # If --profile is given, resolve the input file from the profile
     resolved_input = input_path
-    if resolved_input:
+    # Resolve manuscript paths before switching to the skill directory. Keep identifiers intact.
+    local_pdf = (skill_name == "figure-forensics" and resolved_input
+                 and resolved_input.lower().endswith(".pdf") and "://" not in resolved_input)
+    if resolved_input and (local_pdf or not skill_info.get("input_is_identifier")):
         input_candidate = Path(resolved_input).expanduser()
         if not input_candidate.is_absolute():
             input_candidate = Path.cwd() / input_candidate
-        resolved_input = str(input_candidate.resolve())
+        resolved_input = str(input_candidate if local_pdf else input_candidate.resolve())
     if profile_path and not input_path and not demo:
         if str(CLAWBIO_DIR) not in sys.path:
             sys.path.insert(0, str(CLAWBIO_DIR))
