@@ -882,6 +882,7 @@ def aggregate_cluster_annotations(
                     4,
                 ),
                 "annotation_model": model_name,
+                "tied_with": "; ".join(winning_labels[1:]),
             }
         )
 
@@ -1144,9 +1145,10 @@ def render_report(
         lines.append("- Summary table: `tables/cluster_annotations.csv`")
         lines.append("")
         for row in annotation_table.itertuples(index=False):
+            tie_note = f", tied with {row.tied_with}" if row.tied_with else ""
             lines.append(
                 f"- Cluster `{row.cluster}` -> **{row.predicted_cell_type}** "
-                f"(support={row.support_fraction:.2f}, mean_confidence={row.mean_confidence:.2f})"
+                f"(support={row.support_fraction:.2f}, mean_confidence={row.mean_confidence:.2f}{tie_note})"
             )
 
     dataset_summary = contrast_summaries["dataset"]

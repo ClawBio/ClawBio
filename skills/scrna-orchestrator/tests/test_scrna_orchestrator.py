@@ -1068,6 +1068,7 @@ def test_celltypist_annotation_pipeline_writes_cluster_summary(
         "support_fraction",
         "mean_confidence",
         "annotation_model",
+        "tied_with",
     ]
     assert set(ann["predicted_cell_type"]).issubset({"T cell", "B cell", "Myeloid"})
     payload = json.loads((output_dir / "result.json").read_text())
