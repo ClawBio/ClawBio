@@ -3,7 +3,7 @@
 
 Usage:
     python orchestrator.py --input <file_or_query> [--skill <skill_name>] [--output <dir>]
-    python orchestrator.py --profile <profile.json> --skills pharmgx,nutrigx --output <dir>
+    python orchestrator.py --profile <profile.json> --skills pharmgx-reporter,nutrigx --output <dir>
 
 This is the supporting Python code for the Bio Orchestrator skill.
 It handles file type detection, skill routing, multi-skill dispatch,
@@ -634,28 +634,6 @@ def append_audit_log(output_dir: Path, action: str, details: str = "") -> None:
 # Multi-skill routing
 # ---------------------------------------------------------------------------
 
-# Maps orchestrator skill names to clawbio.py skill registry names
-SKILL_REGISTRY_MAP: dict[str, str] = {
-    "pharmgx-reporter": "pharmgx",
-    "equity-scorer": "equity",
-    "nutrigx": "nutrigx",
-    "scrna-orchestrator": "scrna",
-    "scrna-embedding": "scrna-embedding",
-    "genome-compare": "compare",
-    "gwas-prs": "prs",
-    "just-prs-mcp": "just-prs",
-    "clinpgx": "clinpgx",
-    "gwas-lookup": "gwas",
-    "profile-report": "profile",
-    "illumina-bridge": "illumina",
-    "bioconductor-bridge": "bioc",
-    "data-extractor": "data-extract",
-    "rnaseq-de": "rnaseq",
-    "diff-visualizer": "diffviz",
-    "flow-bio": "flow",
-}
-
-
 def detect_multiple_skills(query: str) -> list[str]:
     """Detect all matching skills from a query (not just the first one).
 
@@ -692,33 +670,22 @@ def route_to_clawbio(
     profile_path: str | None = None,
     output_dir: str | None = None,
 ) -> dict:
-    """Route to clawbio.py's run_skill for each detected skill.
-
-    Returns a summary dict with per-skill results.
-    """
-    # Import clawbio.py runner (not the clawbio/ package)
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("clawbio_runner", _PROJECT_ROOT / "clawbio.py")
-    _runner = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(_runner)
-    run_skill = _runner.run_skill
+    """Use each supplied skill name unchanged for dispatch, results and output paths."""
+    from clawbio.cli import run_skill
 
     results = {}
-    for skill_dir_name in skills:
-        # Map orchestrator name to clawbio.py registry name
-        registry_name = SKILL_REGISTRY_MAP.get(skill_dir_name, skill_dir_name)
-
+    for name in skills:
         skill_output = None
         if output_dir:
-            skill_output = str(Path(output_dir) / registry_name)
+            skill_output = str(Path(output_dir) / name)
 
         result = run_skill(
-            skill_name=registry_name,
+            skill_name=name,
             input_path=input_path,
             output_dir=skill_output,
             profile_path=profile_path,
         )
-        results[registry_name] = {
+        results[name] = {
             "success": result["success"],
             "exit_code": result["exit_code"],
             "output_dir": result["output_dir"],

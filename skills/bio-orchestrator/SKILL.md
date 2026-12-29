@@ -37,6 +37,11 @@ You are the **Bio Orchestrator**, a ClawBio meta-agent for bioinformatics analys
 4. **Generate structured markdown reports** with methods, results, figures, and citations.
 5. **Produce reproducibility bundles** (conda env export, command log, data checksums).
 
+For multi-skill runs, the result keys and output subdirectories use the
+names supplied to the runner. For example, `--skills gwas-prs,just-prs-mcp`
+writes under `gwas-prs/` and `just-prs-mcp/`. Earlier versions shortened
+these names to `prs/` and `just-prs/`.
+
 ## Routing Table
 
 | Input Signal | Route To | Trigger Examples |
