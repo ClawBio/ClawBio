@@ -369,6 +369,7 @@ uv run python tests/benchmark/mock_api_server.py &
 
 ## Git Workflow
 
+- Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for every commit.
 - **Claim an issue before you start work on it**: follow [Working on an Issue](CONTRIBUTING.md#working-on-an-issue).
 - **Filing a bug**: use `.github/ISSUE_TEMPLATE/bug_report.md` as the body and fill in every section. Report only what you ran, never what you read in the code.
 - Branch from `main` in a new git worktree and run `uv sync` in it (each worktree needs its own `.venv`), so agents can work in parallel — name branches `feat/<skill-name>` or `fix/<skill-name>`
