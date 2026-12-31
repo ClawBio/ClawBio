@@ -13,6 +13,22 @@ metadata:
   - scrna
   - volcano
   - heatmap
+  runtime:
+    alias: diffviz
+    description: "Differential expression visualizer (bulk RNA-seq + scRNA downstream figure/report pack)"
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --mode
+    - --counts
+    - --metadata
+    - --adata
+    - --top-genes
+    - --label-top
+    - --padj-threshold
+    - --lfc-threshold
+    - --min-basemean
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:
