@@ -195,6 +195,16 @@ Expected output:
 - For every cluster in `--contrast-clusterby` and every unordered pair of observed groups in `--contrast-groupby`, run the same Wilcoxon contrast on the cluster subset
 - Skip cluster/comparison pairs where either side has fewer than 2 cells, and report the skipped count
 
+## Gotchas
+
+- You may be tempted to report `--contrast-groupby condition` as differential expression
+  between conditions. Do not. Dataset-level and within-cluster Wilcoxon tests treat cells
+  as independent replicates. Cells from the same donor are correlated (pseudoreplication),
+  so use these p-values only for exploratory marker rankings. For condition-level inference,
+  verify the sample and donor identifiers, sum raw counts per sample within each cell type
+  (pseudobulk), and test across independent donors using a design that accounts for pairing
+  where applicable.
+
 ## Example Queries
 
 - "Run standard QC and clustering on my h5ad file"
