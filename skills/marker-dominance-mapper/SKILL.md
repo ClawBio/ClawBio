@@ -36,6 +36,12 @@ metadata:
       description: Synthetic six-spot marker expression table
   endpoints:
     cli: python skills/marker-dominance-mapper/marker_dominance_mapper.py --input {input_file} --output {output_dir}
+  runtime:
+    alias: marker-map
+    description: "Marker dominance mapper (marker-based spot regions + SVG map)"
+    demo_args:
+    - --demo
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

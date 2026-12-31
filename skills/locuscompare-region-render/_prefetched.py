@@ -272,6 +272,7 @@ class PrefetchedEQTLClient:
     # figure then says "QTL" instead of assuming gene expression.
     quant_method: str | None = None
     notes: list[str] = field(default_factory=list)
+    study_type: str | None = None
 
     def fetch_region(
         self,
@@ -336,6 +337,7 @@ class PrefetchedEQTLClient:
                 study_label=self.study_label,
                 tissue_label=self.tissue_label,
                 quant_method=self.quant_method,
+                study_type=self.study_type,
             ),
             notes=notes,
         )

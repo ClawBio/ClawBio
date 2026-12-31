@@ -46,6 +46,12 @@ metadata:
       description: Synthetic file with header text only
   endpoints:
     cli: python skills/genome-build-check/genome_build_check.py --input {input} --output {output_dir}
+  runtime:
+    alias: genome-build-check
+    description: "Which build is a human VCF on (GRCh37/GRCh38)? Evidence-based, refuses to guess"
+    demo_args:
+    - --demo
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

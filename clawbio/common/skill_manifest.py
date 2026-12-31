@@ -101,9 +101,9 @@ def read_skill_manifest(path: str | Path) -> SkillManifest:
 
 # ---- metadata.runtime: how `clawbio run` launches the skill ----------------------------------
 
-# shortcut: only the fields pharmgx-reporter uses; add the rest of a SKILLS entry's fields as skills that use them move.
-_BOOLS = ("accepts_genotypes", "summary_default")
-_MODE_KEYS = frozenset({"description", "demo_args", "api_module", "allowed_extra_flags", *_BOOLS})
+_BOOLS = ("accepts_genotypes", "summary_default", "no_input_required")
+_FLAG_SETS = ("allowed_extra_flags", "allowed_extra_flags_with_several_values")
+_MODE_KEYS = frozenset({"description", "demo_args", "api_module", *_FLAG_SETS, *_BOOLS})
 RUNTIME_KEYS = _MODE_KEYS | {"alias", "modes"}
 
 
@@ -114,7 +114,7 @@ def _runtime_entry(block: dict, where: str, skill_dir: Path, script: Path, descr
         raise SkillManifestError(f"{where} has unknown keys: {', '.join(unknown)}")
     entry: dict[str, Any] = {"script": script, "demo_args": [], "description": description}
     for key, value in block.items():
-        if key == "allowed_extra_flags":
+        if key in _FLAG_SETS:
             if not isinstance(value, list) or not all(isinstance(f, str) and f.startswith("--") for f in value):
                 raise SkillManifestError(f"{where}.{key} must be a list of flags spelled --name")
             entry[key] = set(value)
@@ -135,6 +135,8 @@ def _runtime_entry(block: dict, where: str, skill_dir: Path, script: Path, descr
         else:
             entry[key] = value
     entry.setdefault("allowed_extra_flags", set())  # INT-001: no extra flags unless listed
+    if not entry.get("allowed_extra_flags_with_several_values", set()) <= entry["allowed_extra_flags"]:
+        raise SkillManifestError(f"{where}.allowed_extra_flags_with_several_values must be a subset of allowed_extra_flags")
     return entry
 
 

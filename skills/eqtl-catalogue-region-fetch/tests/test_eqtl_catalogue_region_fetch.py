@@ -545,7 +545,7 @@ def test_cache_key_carries_the_file_class_the_table_lists_and_the_table_release(
     from eqtl_catalogue_region_fetch import _cache_key, DATASET_INDEX_RELEASE
     cfg = {"dataset_id": "QTD000584", "chromosome": "1", "start_bp": 108_770_000, "end_bp": 109_770_000}
     key = _cache_key(cfg)
-    assert key.endswith(f"__all__index-{DATASET_INDEX_RELEASE}__rows-checked__rsid-collapsed.json"), key
+    assert key.endswith(f"__all__index-{DATASET_INDEX_RELEASE}__rows-checked__rsid-collapsed__study-type.json"), key
     assert _cache_key({**cfg, "file_class": "cc"}) != key
     unknown = _cache_key({**cfg, "dataset_id": "QTD999999"})
     assert "__unresolved__" in unknown
@@ -802,7 +802,7 @@ def test_a_window_cached_before_the_collapse_is_not_served(client_with_metadata,
     from eqtl_catalogue_region_fetch import _fetch_with_cache, _cache_key, _region_result_from_cache
     cfg = {"dataset_id": "QTD000266", "chromosome": "1", "start_bp": 109_270_000, "end_bp": 109_280_000}
     key = _cache_key(cfg, client_with_metadata.dataset_index_path)
-    stale_name = key.replace("__rsid-collapsed.json", ".json")
+    stale_name = key.replace("__rsid-collapsed__study-type.json", ".json")
     assert stale_name != key
     dup = [_rv("1_100_T_TA", rsid="rs1"), _rv("1_100_T_TA", rsid="rs2")]
     stale_payload = {
@@ -942,3 +942,34 @@ def test_cli_writes_no_bundle_when_the_fetch_fails(patched_pysam, tmp_path):
     out = tmp_path / "out"
     assert main(["--input", str(cfg), "--output", str(out), "--no-cache"]) == 2
     assert not (out / "reproducibility").exists()
+
+
+@pytest.mark.parametrize("dataset,expected", [("QTD000606", "single-cell"), ("QTD000266", "bulk")])
+@needs_pysam
+def test_study_type_survives_fetch_and_cache(dataset, expected, patched_pysam):
+    from eqtl_catalogue_region_fetch import _region_result_from_cache
+    patched_pysam["tbx"] = _mock_tabix([_row_str()])
+    result = EQTLCatalogueClient().fetch_region(
+        dataset_id=dataset, chromosome="1", start_bp=108774968, end_bp=109774968,
+    )
+    assert getattr(result.release, "study_type", None) == expected
+    restored = _region_result_from_cache(result.to_dict())
+    assert restored.release.study_type == expected
+
+
+def test_legacy_cache_without_study_type_is_unknown():
+    from eqtl_catalogue_region_fetch import _region_result_from_cache
+    result = _region_result_from_cache({"dataset_id": "legacy", "chromosome": "1",
+        "region_start_bp": 1, "region_end_bp": 2, "n_variants": 0, "variants": [], "release": {}})
+    assert result.release.study_type is None
+
+
+def test_study_type_table_matches_its_provenance():
+    import json
+    import hashlib
+    provenance = json.loads(DATASET_INDEX_PATH.with_suffix(".provenance.json").read_text())
+    assert hashlib.sha256(DATASET_INDEX_PATH.read_bytes()).hexdigest() == provenance["sha256"]
+    rows = load_dataset_index(DATASET_INDEX_PATH)
+    counts = {kind: sum(row["study_type"] == kind for row in rows.values())
+              for kind in ("bulk", "single-cell")}
+    assert counts == provenance["study_type_source"]["counts"] == {"bulk": 591, "single-cell": 167}

@@ -344,13 +344,6 @@ SKILLS = {
         "allowed_extra_flags": set(),
         "accepts_genotypes": False,
     },
-    "genome-build-check": {
-        "script": SKILLS_DIR / "genome-build-check" / "genome_build_check.py",
-        "demo_args": ["--demo"],
-        "description": "Which build is a human VCF on (GRCh37/GRCh38)? Evidence-based, refuses to guess",
-        "allowed_extra_flags": set(),
-        "accepts_genotypes": False,
-    },
     "seqtk-downsample": {
         "script": SKILLS_DIR / "seqtk-downsample" / "seqtk_downsample.py",
         "demo_args": ["--demo"],
@@ -470,14 +463,6 @@ SKILLS = {
         },
         "accepts_genotypes": False,
     },
-    "compare": {
-        "script": SKILLS_DIR / "genome-compare" / "genome_compare.py",
-        "demo_args": ["--demo"],
-        "description": "Genome comparator (IBS vs George Church + ancestry estimation)",
-        "allowed_extra_flags": {"--no-figures", "--aims-panel", "--reference"},
-        "summary_default": True,
-        "accepts_genotypes": True,
-    },
     "prs-abstain": {
         "script": SKILLS_DIR / "prs-abstain" / "prs_abstain.py",
         "demo_args": ["--demo"],
@@ -507,17 +492,6 @@ SKILLS = {
             "--limit",
             "--timeout-seconds",
         },
-        "accepts_genotypes": False,
-    },
-    "pubmed-summariser": {
-        "script": SKILLS_DIR / "pubmed-summariser" / "pubmed_summariser.py",
-        "demo_args": ["--demo"],
-        "description": "PubMed briefing with complete abstracts and optional OpenAI/Ollama summaries",
-        "allowed_extra_flags": {
-            "--query", "--max-results", "--summary-method", "--provider", "--model",
-            "--base-url", "--llm-timeout", "--summary-max-tokens", "--model-params",
-        },
-        "no_input_required": True,
         "accepts_genotypes": False,
     },
     "clinpgx": {
@@ -564,14 +538,6 @@ SKILLS = {
         "demo_args": ["--demo"],
         "description": "Unified personal genomic profile report",
         "allowed_extra_flags": {"--profile"},
-        "no_input_required": True,
-        "accepts_genotypes": False,
-    },
-    "galaxy": {
-        "script": SKILLS_DIR / "galaxy-bridge" / "galaxy_bridge.py",
-        "demo_args": ["--demo"],
-        "description": "Galaxy tool discovery and execution (8,000+ bioinformatics tools)",
-        "allowed_extra_flags": {"--search", "--list-categories", "--tool-details", "--run", "--max-results"},
         "no_input_required": True,
         "accepts_genotypes": False,
     },
@@ -1017,20 +983,6 @@ SKILLS = {
         "no_input_required": True,
         "accepts_genotypes": False,
     },
-    "rdoutlier": {
-        "script": SKILLS_DIR / "rare-disease-rnaseq" / "rare_disease_rnaseq.py",
-        "demo_args": ["--demo"],
-        "description": "Rare-disease blood RNA-seq outlier detection (NGRL-style: cases vs control panel + disease-gene filter)",
-        "allowed_extra_flags": {
-            "--counts",
-            "--cases",
-            "--controls",
-            "--panel",
-            "--z-threshold",
-            "--output",
-            "--seed",
-        },
-    },
     "methylation": {
         "script": SKILLS_DIR / "methylation-clock" / "methylation_clock.py",
         "demo_args": ["--demo"],
@@ -1044,23 +996,6 @@ SKILLS = {
             "--skip-epicv2-aggregation",
             "--verbose",
         },
-    },
-    "diffviz": {
-        "script": SKILLS_DIR / "diff-visualizer" / "diff_visualizer.py",
-        "demo_args": ["--demo"],
-        "description": "Differential expression visualizer (bulk RNA-seq + scRNA downstream figure/report pack)",
-        "allowed_extra_flags": {
-            "--mode",
-            "--counts",
-            "--metadata",
-            "--adata",
-            "--top-genes",
-            "--label-top",
-            "--padj-threshold",
-            "--lfc-threshold",
-            "--min-basemean",
-        },
-        "accepts_genotypes": False,
     },
     "arrayexpress-fetch": {
         "script": SKILLS_DIR / "arrayexpress-fetch" / "arrayexpress_fetch.py",
@@ -1258,35 +1193,6 @@ SKILLS = {
         "no_input_required": True,
         "accepts_genotypes": False,
     },
-    "flow": {
-        "script": SKILLS_DIR / "flow-bio" / "flow_bio.py",
-        "demo_args": ["--demo"],
-        "description": "Flow.bio API bridge (pipelines, samples, projects, executions)",
-        "allowed_extra_flags": {
-            "--login", "--username", "--password", "--token", "--url",
-            "--pipelines", "--samples", "--projects", "--executions",
-            "--organisms", "--sample-types", "--data",
-            "--pipeline", "--sample", "--execution",
-            "--metadata-attributes",
-            "--pipeline-detail", "--sample-detail", "--execution-detail",
-            "--search", "--search-samples", "--upload-sample", "--name", "--sample-type",
-            "--reads1", "--reads2", "--organism", "--project",
-            "--run-pipeline", "--run-samples", "--run-data", "--run-params",
-            "--genome", "--json",
-        },
-        # Every flag here must also be in allowed_extra_flags: this set only
-        # marks which allowed flags take one or more values (argparse nargs="+").
-        "allowed_extra_flags_with_several_values": {"--search-samples"},
-        "no_input_required": True,
-        "accepts_genotypes": False,
-    },
-    "crispr-triage": {
-        "script": SKILLS_DIR / "crispr-screen-triage" / "crispr_screen_triage.py",
-        "demo_args": ["--demo"],
-        "description": "CRISPR screen triage (deterministic guide-level hit ranking)",
-        "allowed_extra_flags": set(),
-        "accepts_genotypes": False,
-    },
     "deepspot-m": {
         "script": SKILLS_DIR / "deepspot-m" / "deepspot_m.py",
         "demo_args": ["--demo"],
@@ -1301,13 +1207,6 @@ SKILLS = {
             "--allow-download",
         },
         "allowed_extra_flags_without_values": {"--skip-background", "--allow-download"},
-        "accepts_genotypes": False,
-    },
-    "marker-map": {
-        "script": SKILLS_DIR / "marker-dominance-mapper" / "marker_dominance_mapper.py",
-        "demo_args": ["--demo"],
-        "description": "Marker dominance mapper (marker-based spot regions + SVG map)",
-        "allowed_extra_flags": set(),
         "accepts_genotypes": False,
     },
     "fastreer": {
@@ -2334,7 +2233,7 @@ def main():
     run_parser.add_argument("--demo", action="store_true", help="Run with demo data")
     run_parser.add_argument("--input", dest="input_path", help="Path to input file")
     run_parser.add_argument("--output", dest="output_dir", help="Output directory")
-    run_parser.add_argument("--profile", dest="profile_path", metavar="PROFILE", help="Execution backend profile or comma-separated nf-core profile list for pipeline skills, or path to patient profile JSON for genomics skills")
+    run_parser.add_argument("--profile", dest="profile_path", metavar="PROFILE", help="Execution backend profile or comma-separated nf-core profile list for pipeline skills, PRS curation profile (curated or all) for just-prs, or path to patient profile JSON for genomics skills")
     run_parser.add_argument(
         "--timeout", type=int, default=300, help="Timeout in seconds (default: 300)"
     )
@@ -2800,7 +2699,8 @@ def main():
         if args.skill == "scrnaseq-pipeline" and _is_scrnaseq_backend_profile(getattr(args, "profile_path", None)):
             skill_backend_profile = args.profile_path
             args.profile_path = None
-        elif args.skill in {"rnaseq-pipeline", "sarek-pipeline"} and getattr(args, "profile_path", None) is not None:
+        # just-prs's own --profile picks the PRS curation scope (curated|all), not a patient profile.
+        elif args.skill in {"rnaseq-pipeline", "sarek-pipeline", "just-prs"} and getattr(args, "profile_path", None) is not None:
             skill_backend_profile = args.profile_path
             args.profile_path = None
 

@@ -75,7 +75,7 @@ DATASET_INDEX_RELEASE = "r7"
 # Declared so a change in the bundled table's shape fails at load, not as empty fields.
 DATASET_INDEX_COLUMNS = (
     "study_id", "dataset_id", "study_label", "sample_group", "tissue_id", "tissue_label",
-    "condition_label", "sample_size", "quant_method", "file_class",
+    "condition_label", "sample_size", "quant_method", "file_class", "study_type",
 )
 DEFAULT_TIMEOUT_S = 120.0
 # Respect EBI's recommended ≥2 s inter-request delay during cohort-wide tabix
@@ -109,6 +109,8 @@ class EQTLCatalogueRelease:
     condition_label: str | None = None    # e.g. "Influenza_6h"
     sample_group: str | None = None       # e.g. "monocyte_IAV"
     quant_method: str | None = None       # e.g. "ge" — see QUANT_METHOD_LABELS
+
+    study_type: str | None = None       # authoritative catalogue metadata: bulk / single-cell
 
     @property
     def quant_method_label(self) -> str:
@@ -504,7 +506,7 @@ class EQTLCatalogueClient:
         """Metadata for one dataset, from the bundled index.
 
         Keys: `study_id`, `study_label`, `sample_group`, `tissue_id`, `tissue_label`,
-        `condition_label`, `sample_size`, `quant_method`, `file_class`, plus
+        `condition_label`, `sample_size`, `quant_method`, `file_class`, `study_type`, plus
         `dataset_release` (the index's release tag). Raises
         `EQTLCatalogueDatasetNotFound` for an id the index does not carry.
         """
@@ -665,6 +667,7 @@ class EQTLCatalogueClient:
             condition_label=meta_obj.get("condition_label"),
             sample_group=meta_obj.get("sample_group"),
             quant_method=meta_obj.get("quant_method"),
+            study_type=meta_obj.get("study_type"),
         )
         return RegionResult(
             dataset_id=dataset_id,
@@ -832,6 +835,7 @@ def main(argv: list[str] | None = None) -> int:
         "study_id_requested": cfg.get("study_id"),
         "release": {
             "study_label": result.release.study_label,
+            "study_type": result.release.study_type,
             "tissue_label": result.release.tissue_label,
             "condition_label": result.release.condition_label,
             "sample_group": result.release.sample_group,
@@ -1020,7 +1024,8 @@ def _cache_key(cfg: dict, index_path: Path = DATASET_INDEX_PATH) -> str:
     skipped with a note instead of failing the fetch: such an entry can hold a partial
     window, and serving it would bypass `EQTLCatalogueSchemaError`. The
     `rsid-collapsed` segment retires every entry written before duplicate rsID rows
-    were collapsed: such an entry repeats variants."""
+    were collapsed: such an entry repeats variants. The `study-type` segment retires
+    entries written before bulk/single-cell metadata was preserved."""
     chrom = str(cfg["chromosome"]).lstrip("chr")
     mt = cfg.get("molecular_trait_id") or "_all"
     fc = cfg.get("file_class")
@@ -1028,7 +1033,7 @@ def _cache_key(cfg: dict, index_path: Path = DATASET_INDEX_PATH) -> str:
         row = load_dataset_index(index_path).get(str(cfg["dataset_id"]))
         fc = (row or {}).get("file_class") or "unresolved"
     return (f"{cfg['dataset_id']}__{mt}__chr{chrom}_{int(cfg['start_bp'])}_{int(cfg['end_bp'])}"
-            f"__{str(fc).lower()}__index-{DATASET_INDEX_RELEASE}__rows-checked__rsid-collapsed.json")
+            f"__{str(fc).lower()}__index-{DATASET_INDEX_RELEASE}__rows-checked__rsid-collapsed__study-type.json")
 
 
 def _fetch_with_cache(*, client, cfg: dict, cache_dir: Path | None) -> "RegionResult":
@@ -1063,6 +1068,7 @@ def _region_result_from_cache(d: dict) -> "RegionResult":
         condition_label=rel.get("condition_label"),
         sample_group=rel.get("sample_group"),
         quant_method=rel.get("quant_method"),
+        study_type=rel.get("study_type"),
     )
     variants = [
         RegionVariant(

@@ -374,7 +374,8 @@ def test_clawbio_run_bioc_recommend_smoke(tmp_path: Path) -> None:
 
 
 def test_bio_orchestrator_routes_bioc_queries() -> None:
-    source = (PROJECT_ROOT / "skills" / "bio-orchestrator" / "orchestrator.py").read_text(encoding="utf-8")
-    assert '"bioconductor": "bioconductor-bridge"' in source
-    assert '"which bioconductor package": "bioconductor-bridge"' in source
-    assert '"bioconductor-bridge": "bioc"' in source
+    import runpy
+
+    router = runpy.run_path(str(PROJECT_ROOT / "skills" / "bio-orchestrator" / "orchestrator.py"))
+    for query in ("bioconductor", "which bioconductor package"):
+        assert router["detect_skill_from_query"](query) == "bioconductor-bridge"

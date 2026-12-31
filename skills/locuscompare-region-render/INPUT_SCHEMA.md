@@ -182,3 +182,12 @@ User-supplied TSVs from any other source are first-class citizens: provide a pat
 ## Versioning
 
 The schema itself is versioned in the file header via a `# locuscompare-schema-version: 1.0` comment line. v1 is locked once the upstream PR lands; future versions bump the integer for breaking changes (column rename, semantics change), the minor for additive changes (new optional columns).
+
+## Study type for pre-fetched exposure files
+
+In the run config, set `exposure.study_type` to `single-cell` or `bulk` when
+known from the source metadata. This is a config field, not a TSV column.
+Together with `exposure.quant_method: ge`, `single-cell` labels the exposure and
+scatter axes as `sceQTL`. Omit it when unknown; the skill does not infer study
+type from study names or tissue labels. Other values are rejected. Catalogue
+fetches obtain study type from the bundled official release-7 metadata.

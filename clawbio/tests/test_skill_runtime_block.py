@@ -1,7 +1,6 @@
 """A skill's `clawbio run` settings can live in its SKILL.md, under `metadata.runtime`.
 
-Trial on pharmgx-reporter: its two SKILLS entries (pharmgx, drugphoto) moved out of
-clawbio/cli.py into its SKILL.md, and the CLI and the catalog must see the same entries.
+The CLI and catalog must see the same entries, including aliases for different modes.
 """
 from __future__ import annotations
 
@@ -140,4 +139,38 @@ def test_any_unknown_key_is_refused(tmp_path_factory, key):
     """A misspelt key must fail loudly, not leave the default in place."""
     folder = _skill(tmp_path_factory.mktemp("s"), f"alias: toy\n{key}: 1")
     with pytest.raises(SkillManifestError, match="unknown keys"):
+        runtime_entries(folder)
+
+
+@pytest.mark.parametrize(("folder", "alias"), [
+    ("rare-disease-rnaseq", "rdoutlier"),
+    ("diff-visualizer", "diffviz"),
+    ("genome-build-check", "genome-build-check"),
+    ("marker-dominance-mapper", "marker-map"),
+    ("pubmed-summariser", "pubmed-summariser"),
+    ("galaxy-bridge", "galaxy"),
+    ("crispr-screen-triage", "crispr-triage"),
+    ("flow-bio", "flow"),
+])
+def test_cli_uses_manifest_registration(folder, alias):
+    [(name, entry)] = runtime_entries(REPO / "skills" / folder)
+    assert name == cli.resolve_skill_name(folder) == alias
+    assert entry == cli.SKILLS[alias]
+    assert entry["demo_args"] == ["--demo"]
+
+
+def test_flow_search_can_still_take_multiple_values_without_input():
+    entry = cli.SKILLS["flow"]
+    assert entry["no_input_required"] is True
+    assert entry["allowed_extra_flags_with_several_values"] == {"--search-samples"}
+
+
+@pytest.mark.parametrize("setting", [
+    "no_input_required: 1",
+    "allowed_extra_flags_with_several_values: --search",
+    "allowed_extra_flags_with_several_values: [--undeclared]",
+])
+def test_invalid_run_settings_are_rejected(tmp_path, setting):
+    folder = _skill(tmp_path, f"alias: toy\n{setting}")
+    with pytest.raises(SkillManifestError):
         runtime_entries(folder)

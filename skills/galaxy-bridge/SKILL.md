@@ -15,6 +15,19 @@ metadata:
   - genomics
   - proteomics
   - metagenomics
+  runtime:
+    alias: galaxy
+    description: "Galaxy tool discovery and execution (8,000+ bioinformatics tools)"
+    demo_args:
+    - --demo
+    allowed_extra_flags:
+    - --search
+    - --list-categories
+    - --tool-details
+    - --run
+    - --max-results
+    no_input_required: true
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:

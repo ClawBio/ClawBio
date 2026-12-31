@@ -66,7 +66,7 @@ PGX_SNPS = {
     # VKORC1
     "rs9923231":  {"gene": "VKORC1", "allele": "-1639G>A", "effect": "decreased_expression"},
     # SLCO1B1
-    "rs4149056":  {"gene": "SLCO1B1", "allele": "*5", "effect": "decreased_function"},
+    "rs4149056":  {"gene": "SLCO1B1", "allele": "*5", "effect": "no_function"},
     # DPYD
     "rs3918290":  {"gene": "DPYD", "allele": "*2A",  "effect": "no_function"},
     "rs55886062": {"gene": "DPYD", "allele": "*13",  "effect": "no_function"},
@@ -191,7 +191,7 @@ GENE_DEFS = {
         "type": "genotype",
         "rsid": "rs4149056",
         "variants": {
-            "rs4149056": {"allele": "*5", "alt": "C", "effect": "decreased_function"},
+            "rs4149056": {"allele": "*5", "alt": "C", "effect": "no_function"},
         },
         "phenotypes": {
             "Normal Function":       ["TT"],
@@ -1121,7 +1121,7 @@ def detect_reference_genome(positions: dict) -> str | None:
     return best
 
 
-def parse_file(path):
+def parse_file(path, *, missing_warfarin=None):
     """Parse a genetic data file and extract PGx-relevant SNPs.
 
     Uses the shared parser from clawbio.common.parsers for file reading and
@@ -1144,6 +1144,11 @@ def parse_file(path):
     positions = genotypes_to_positions(records)
     # Normalize genotypes to uppercase for PGx matching
     snps = {rsid: gt.upper() for rsid, gt in snps.items() if gt and gt not in ("--", "00")}
+
+    if missing_warfarin is not None:
+        # CPIC warfarin (2017), p. 16. Check coverage before filtering to the calling panel.
+        sites = {"rs28371686": "*5", "rs9332131": "*6", "rs7900194": "*8", "rs28371685": "*11"}
+        missing_warfarin.extend(allele for rsid, allele in sites.items() if rsid not in snps)
 
     # Detect reference genome
     ref_genome = detect_reference_genome(positions)
@@ -1251,14 +1256,21 @@ def call_diplotype(gene, pgx_snps):
     # and must not take a chromosome copy ahead of them.
     detected.sort(key=lambda v: {"no_function": 0, "normal_function": 2}.get(v["effect"], 1))
 
-    # Phase ambiguity detection: if 2+ heterozygous (copies==1) variants are
-    # detected and at least one has no_function effect, the cis/trans phase
-    # assignment from unphased DTC data can change the clinical phenotype.
-    # Flag as Indeterminate only in this clinically significant scenario.
+    # Phase ambiguity detection: if a no_function variant is heterozygous
+    # (copies==1) together with another heterozygous no/decreased-function
+    # variant, flag as Indeterminate. For most genes cis vs trans changes the
+    # phenotype here (e.g. CYP2C19 *2/*3 PM vs *1/(*2+*3) IM); for some pairs
+    # (e.g. CYP2D6 *4 + *10) both phases give the same phenotype, but a
+    # no_function allele with another no/decreased-function heterozygous
+    # variant is still withheld.
+    # A no_function allele paired with a normal/increased-function allele
+    # gives the same phenotype in cis or trans, so it takes the CPIC
+    # diplotype call (e.g. CYP2C19 *2/*17 -> Intermediate Metabolizer).
     het_variants = [v for v in detected if v["copies"] == 1]
     if len(het_variants) >= 2:
-        has_no_function = any(v["effect"] == "no_function" for v in het_variants)
-        if has_no_function:
+        reduced = [v for v in het_variants if v["effect"] in ("no_function", "decreased_function")]
+        has_no_function = any(v["effect"] == "no_function" for v in reduced)
+        if has_no_function and len(reduced) >= 2:
             allele_desc = " + ".join(f"{v['allele']}({v['rsid']})" for v in het_variants)
             return f"Indeterminate (phase ambiguity: {allele_desc})"
 
@@ -1276,7 +1288,47 @@ def call_diplotype(gene, pgx_snps):
     a1 = a1_parts[0] if a1_parts else gdef["ref"]
     a2 = a2_parts[0] if a2_parts else gdef["ref"]
     alleles = sorted([a1, a2])
+    # A call released from the phase rule is written in CPIC star order
+    # (*2/*17, not *17/*2). Other diplotypes keep their existing labels.
+    if _released_phase_pair(gene, pgx_snps):
+        alleles = sorted(alleles, key=lambda a: int(a.lstrip("*")))
     return "/".join(alleles)
+
+
+def _released_phase_pair(gene, pgx_snps):
+    """Return (no-function, other) variants when the gene's genotype is exactly one
+    heterozygous no-function allele plus one heterozygous normal/increased-function
+    allele: unphased, but the phenotype is the same in cis or trans. Else None."""
+    gdef = GENE_DEFS.get(gene, {})
+    if gdef.get("type") or "variants" not in gdef:
+        return None
+    detected = []
+    for rsid, vdef in gdef["variants"].items():
+        if rsid in pgx_snps:
+            copies = pgx_snps[rsid]["genotype"].count(vdef["alt"].upper())
+            if copies:
+                detected.append({"rsid": rsid, "allele": vdef["allele"],
+                                 "copies": copies, "effect": vdef["effect"]})
+    if len(detected) != 2 or any(v["copies"] != 1 for v in detected):
+        return None
+    no_fn = [v for v in detected if v["effect"] == "no_function"]
+    other = [v for v in detected if v["effect"] in ("normal_function", "increased_function")]
+    if len(no_fn) == 1 and len(other) == 1:
+        return no_fn[0], other[0]
+    return None
+
+
+def _phase_note(gene, pgx_snps, profiles):
+    """One-line cis/trans caveat for a call released by _released_phase_pair, else None."""
+    if profiles.get(gene, {"diplotype": "Indeterminate"})["diplotype"].startswith("Indeterminate"):
+        return None
+    pair = _released_phase_pair(gene, pgx_snps)
+    if pair is None:
+        return None
+    a, b = sorted((v["allele"] for v in pair), key=lambda x: int(x.lstrip("*")))
+    return (f"{gene} {a}/{b}: genotype data cannot tell whether {a} and {b} are in cis or trans; "
+            f"in cis the alleles would be {GENE_DEFS[gene]['ref']} plus a no-function haplotype "
+            f"carrying both. The reported phenotype is the same either way.")
 
 
 # CPIC DPYD activity values per allele and phenotype bands
@@ -1928,6 +1980,11 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
     for gene_sym, full_name, dip, pheno in _out_of_panel:
         lines.append(f"| {gene_sym} | {full_name} | {dip} | {pheno} |")
     lines.append("")
+    for gene in GENE_DEFS:
+        note = _phase_note(gene, pgx_snps, profiles)
+        if note:
+            lines.append("**Phase note**: " + note.replace("*", "\\*"))
+            lines.append("")
 
     # Detected variants
     lines.append("## Detected Variants")
@@ -1968,10 +2025,10 @@ def generate_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_result
     lines.append("## Methods")
     lines.append("")
     lines.append("- **Tool**: ClawBio PharmGx Reporter v0.2.0")
-    lines.append("- **SNP panel**: 31 pharmacogenomic variants across 12 genes")
+    lines.append(f"- **SNP panel**: {len(PGX_SNPS)} pharmacogenomic variants across {len(GENE_DEFS)} genes")
     lines.append("- **Star allele calling**: Simplified DTC-compatible algorithm (single-SNP per allele)")
     lines.append("- **Phenotype assignment**: CPIC-based diplotype-to-phenotype mapping")
-    lines.append("- **Drug guidelines**: 51 drugs from CPIC (cpicpgx.org), simplified for DTC context")
+    lines.append(f"- **Drug guidelines**: {len(GUIDELINES)} drugs in the lookup table, simplified for DTC context")
     lines.append("")
 
     # Reproducibility
@@ -2031,7 +2088,8 @@ def _drug_links_html(gene_str, gene_rsid_map):
     return '<span class="gene-links">' + "<br>".join(lines) + "</span>" if lines else "&mdash;"
 
 
-def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_results, clinpgx_enrichment=None):
+def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_results,
+                         clinpgx_enrichment=None, *, missing_warfarin=()):
     """Build a self-contained HTML report using HtmlReportBuilder."""
     import html as _html
 
@@ -2072,6 +2130,10 @@ def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_r
         ("\u26a0\ufe0f", f"{n_cau} drug(s) requiring caution",
          "Dose adjustments or alternatives may be recommended.", "caution"),
     ])
+
+    if missing_warfarin:
+        alleles = " or ".join(filter(None, [", ".join(missing_warfarin[:-1]), missing_warfarin[-1]]))
+        b.add_paragraph(f"Warfarin · The input file has no results for CYP2C9 {alleles}.")
 
     # ── Data quality warnings ──
     unknown_pheno = [g for g, p in profiles.items()
@@ -2170,6 +2232,10 @@ def generate_html_report(input_path, fmt, total_snps, pgx_snps, profiles, drug_r
         + "\n".join(gene_rows_html)
         + "</tbody></table></div>"
     )
+    for gene in GENE_DEFS:
+        note = _phase_note(gene, pgx_snps, profiles)
+        if note:
+            gene_table_html += f"<p><strong>Phase note</strong>: {_html.escape(note)}</p>"
     b.add_details("Gene Profiles (click to expand)", gene_table_html)
 
     # ── Detected variants (collapsible) ──
@@ -2279,7 +2345,8 @@ def main():
 
     # Parse
     print(f"Parsing: {args.input}")
-    fmt, total_snps, pgx_snps, ref_genome = parse_file(args.input)
+    missing_warfarin = []
+    fmt, total_snps, pgx_snps, ref_genome = parse_file(args.input, missing_warfarin=missing_warfarin)
     print(f"  Format: {fmt}")
     print(f"  Total SNPs: {total_snps}")
     print(f"  PGx SNPs found: {len(pgx_snps)}/{len(PGX_SNPS)}")
@@ -2418,7 +2485,7 @@ def main():
     # Generate HTML report
     html_content = generate_html_report(
         args.input, fmt, total_snps, pgx_snps, profiles, drug_results,
-        clinpgx_enrichment=clinpgx_enrichment or None,
+        clinpgx_enrichment=clinpgx_enrichment or None, missing_warfarin=missing_warfarin,
     )
     html_path = write_html_report(outdir, "report.html", html_content)
 

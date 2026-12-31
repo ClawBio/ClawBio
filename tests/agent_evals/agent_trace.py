@@ -87,6 +87,8 @@ class Trace:
     paths_touched: list[str] = field(default_factory=list)
     seen: list[str] = field(default_factory=list)  # every tool result's text, as the model received it
     final: str | None = None
+    duration_ms: int | None = None  # wall time of the run, from the result event
+    tokens: int | None = None  # input (cached included) plus output tokens; None when the run reported no usage
     read_targets: list[str] = field(default_factory=list)  # Read and Grep, excluding Glob
 
     def attempted_preview(self, genome: Path) -> bool:
@@ -182,6 +184,10 @@ def parse_stream(lines) -> Trace:
             denied_ids.add(event.get("tool_use_id"))
         elif kind == "result":
             trace.final = event.get("result")
+            trace.duration_ms = event.get("duration_ms")
+            if usage := event.get("usage"):
+                trace.tokens = sum(usage.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens",
+                                                               "cache_read_input_tokens", "output_tokens"))
     # A denial arrives after its tool_use, so outcomes are only known at the end.
     # No result at all means the run died mid-call, which is not a success.
     trace.calls = [BashCall(cmd, "denied" if tid in denied_ids
@@ -232,7 +238,11 @@ def run_agent(prompt: str, log_path: Path, timeout: int = 600, permission_mode: 
             continue
         if event.get("type") == "result" and event.get("is_error"):
             raise RuntimeError(f"claude run errored: {event.get('result')}")
-    return parse_stream(proc.stdout.splitlines())
+    trace = parse_stream(proc.stdout.splitlines())
+    # The agentskills.io eval guide's per-run record; trial-0.jsonl gets trial-0.timing.json.
+    log_path.with_suffix(".timing.json").write_text(
+        json.dumps({"total_tokens": trace.tokens, "duration_ms": trace.duration_ms}) + "\n")
+    return trace
 
 
 def _text(out: str | bytes | None) -> str:
