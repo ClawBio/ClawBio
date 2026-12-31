@@ -78,6 +78,20 @@ def test_load_population_map_from_csv():
     assert "EUR" in pops
 
 
+def test_load_population_map_matches_numeric_sample_ids(tmp_path):
+    """VCF sample IDs are text, so all-digit IDs in the map must stay text."""
+    from hypothesis import example, given, strategies as st
+
+    pop_map_csv = tmp_path / "map.csv"
+
+    @given(st.lists(st.text("0123456789", min_size=1, max_size=8), min_size=1, unique=True))
+    @example(["1000001", "0007"])
+    def check(samples):
+        pop_map_csv.write_text("sample_id,population\n" + "".join(f"{s},AFR\n" for s in samples))
+        assert load_population_map(pop_map_csv, samples) == dict.fromkeys(samples, "AFR")
+    check()
+
+
 def test_load_population_map_infers_from_ids():
     samples = ["AFR_001", "EUR_002", "EAS_003"]
     pop_map = load_population_map(None, samples)
