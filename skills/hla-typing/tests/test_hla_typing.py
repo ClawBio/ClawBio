@@ -131,3 +131,37 @@ def test_demo_outputs_do_not_record_the_checkout_path(tmp_path):
     outputs = demo_runner.demo_outputs("hla-typing", tmp_path)
     leaks = [name for name, text in outputs.items() if str(demo_runner.PROJECT_ROOT) in text]
     assert leaks == []
+
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    from inline_snapshot import snapshot
+
+    assert demo_runner.demo_outputs("hla-typing", tmp_path) == snapshot({'report.md': """\
+# Hla Typing Report
+
+**Input**: demo_input.txt
+**Variants processed**: 5
+**Findings**: 0
+
+## Results
+
+| Locus | Finding | Confidence |
+|-------|---------|------------|
+| - | No findings (skeleton implementation) | - |
+
+## Summary
+
+Analysis completed on 5 variants. 0 findings reported.
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
+""", 'result.json': """\
+{
+  "skill": "hla-typing",
+  "version": "0.1.0",
+  "source": "demo_input.txt",
+  "variants_processed": 5,
+  "findings": [],
+  "status": "skeleton"
+}\
+"""})
