@@ -4980,7 +4980,8 @@
       "has_demo": true,
       "demo_command": "python skills/vcf-annotator/vcf_annotator.py --demo",
       "dependencies": [
-        "python>=3.12"
+        "python>=3.12",
+        "pyyaml"
       ],
       "tags": [
         "vcf",
