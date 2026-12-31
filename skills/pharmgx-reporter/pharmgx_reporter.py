@@ -66,7 +66,7 @@ PGX_SNPS = {
     # VKORC1
     "rs9923231":  {"gene": "VKORC1", "allele": "-1639G>A", "effect": "decreased_expression"},
     # SLCO1B1
-    "rs4149056":  {"gene": "SLCO1B1", "allele": "*5", "effect": "decreased_function"},
+    "rs4149056":  {"gene": "SLCO1B1", "allele": "*5", "effect": "no_function"},
     # DPYD
     "rs3918290":  {"gene": "DPYD", "allele": "*2A",  "effect": "no_function"},
     "rs55886062": {"gene": "DPYD", "allele": "*13",  "effect": "no_function"},
@@ -191,7 +191,7 @@ GENE_DEFS = {
         "type": "genotype",
         "rsid": "rs4149056",
         "variants": {
-            "rs4149056": {"allele": "*5", "alt": "C", "effect": "decreased_function"},
+            "rs4149056": {"allele": "*5", "alt": "C", "effect": "no_function"},
         },
         "phenotypes": {
             "Normal Function":       ["TT"],
