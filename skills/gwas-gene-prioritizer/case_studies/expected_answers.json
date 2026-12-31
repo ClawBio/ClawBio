@@ -1,0 +1,10 @@
+{
+  "case_b_adcy5": {
+    "expected_gene": "ADCY5"
+  },
+  "case_b_stard10": {
+    "expected_gene": "STARD10",
+    "nearest_expected": "ARAP1"
+  },
+  "_note": "Written before any real run (2026-12-05). Read ONLY by validate_case_b.py after ranking; never passed to the prioritiser."
+}

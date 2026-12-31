@@ -1,0 +1,4 @@
+gene_id	log2fc	padj
+SYNG0002	1	0.001
+SYNG0005	1	0.001
+SYNG0006	-1	0.001
