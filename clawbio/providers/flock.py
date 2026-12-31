@@ -100,7 +100,7 @@ class FlockRouter:
             max_tokens=256,
         )
 
-        content = response.choices[0].message.content.strip()
+        content = (response.choices[0].message.content or "").strip()
 
         # Parse JSON response — handle markdown code fences
         if content.startswith("```"):
