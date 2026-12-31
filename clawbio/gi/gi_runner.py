@@ -26,6 +26,7 @@ import requests
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -499,23 +500,24 @@ def _write_report(
 def _write_bundle(task: str, args: argparse.Namespace, input_path: Path, api_base: str) -> None:
     """Record the CLI request without serializing credentials or the sequence."""
     output = args.output
-    # Quote each literal ourselves: the shared writer accepts shell fragments.
-    options = []
+    options: list[str | ReproPath | ReproShellArg] = []
     if args.demo or args.input_file is None:
         options.append("--demo")
     else:
         path = input_path.absolute()
         root = Path(__file__).resolve().parents[2]
         if path.is_relative_to(root):
-            source = '"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(root).as_posix())
+            source: str | ReproShellArg = ReproShellArg(
+                '"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(root).as_posix())
+            )
         else:
-            source = shlex.quote(str(path))
+            source = str(path)
         options.extend(["--input", source])
     if args.model:
-        options.append(shlex.quote(f"--model={args.model}"))
+        options.append(f"--model={args.model}")
     if task == "expression":
         if args.description is not None:
-            options.append(shlex.quote(f"--description={args.description}"))
+            options.append(f"--description={args.description}")
         if args.tss_index is not None:
             options.extend(["--tss-index", str(args.tss_index)])
 
@@ -524,7 +526,7 @@ def _write_bundle(task: str, args: argparse.Namespace, input_path: Path, api_bas
         [*options, "--output", ReproPath(output, "output_dir")],
     )
     if api_base:
-        command.args.extend(["--base-url", shlex.quote(api_base)])
+        command.args.extend(["--base-url", api_base])
     else:
         command.preflight.append(': "${GI_BASE_URL:?Set GI_BASE_URL to the original private endpoint}"')
     script = write_portable_commands_sh(output, command)

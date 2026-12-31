@@ -11,7 +11,6 @@ from pathlib import Path
 
 import pytest
 from hypothesis import HealthCheck, example, given, settings
-from hypothesis import strategies as st
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL_DIR))
@@ -19,6 +18,7 @@ sys.path.insert(0, str(SKILL_DIR))
 import metagenomics_profiler as mp  # noqa: E402
 
 from clawbio.common.checksums import sha256_file  # noqa: E402
+from clawbio.common.tests.replay import replay_filenames  # noqa: E402
 
 SCRIPT = SKILL_DIR / "metagenomics_profiler.py"
 
@@ -145,16 +145,11 @@ def test_pipeline_bundle_records_inputs_and_options(tmp_path: Path) -> None:
     assert str(tmp_path) not in (out / "reproducibility" / "checksums.sha256").read_text()
 
 
-# Any POSIX file name: no NUL or "/". "\r" is left out because the shared LF
-# writer behind commands.sh rewrites it to "\n" (clawbio/common/textio.py).
-_name = st.text(st.characters(blacklist_categories=("Cs",), blacklist_characters="\x00/\r"),
-                min_size=1, max_size=30).filter(lambda s: s not in (".", ".."))
-
-
 @settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
-@given(r1=_name, db=_name)
+@given(r1=replay_filenames, db=replay_filenames)
 # The old commands.sh pasted paths unquoted, so shell syntax in a name ran on replay.
 @example(r1="s R1>x;$(touch y)'\"`.fq", db="db dir")
+@example(r1="split\rlines.fq", db="db\r\ndir")
 def test_replay_hands_paths_back_unchanged(tmp_path_factory, r1: str, db: str) -> None:
     root = tmp_path_factory.mktemp("prop")
     out = root / "out"

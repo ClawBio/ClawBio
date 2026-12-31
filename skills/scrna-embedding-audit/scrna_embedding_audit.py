@@ -13,7 +13,6 @@ import argparse
 import importlib.util
 import json
 import platform
-import shlex
 import sys
 import time
 from importlib import metadata
@@ -29,6 +28,7 @@ from clawbio.common.checksums import sha256_file
 from clawbio.common.report import skill_version
 from clawbio.common.reproducibility import (
     ReproCommand,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -831,7 +831,7 @@ def _write_repro_bundle(
         )
         args += [
             "--input",
-            '"${INPUT_PATH}"',
+            ReproShellArg('"${INPUT_PATH}"'),
             "--expected-input-sha256",
             input_identity["sha256"],
         ]
@@ -842,10 +842,10 @@ def _write_repro_bundle(
         if value is True:
             args.append(flag)
         elif isinstance(value, list):
-            args += [flag, shlex.quote(",".join(map(str, value)))]
+            args += [flag, ",".join(map(str, value))]
         else:
-            args += [flag, shlex.quote(str(value))]
-    args += ["--output", '"${REPLAY_OUTPUT:-$OUTPUT_DIR/replay}"']
+            args += [flag, str(value)]
+    args += ["--output", ReproShellArg('"${REPLAY_OUTPUT:-$OUTPUT_DIR/replay}"')]
     write_portable_commands_sh(
         output_dir,
         ReproCommand(

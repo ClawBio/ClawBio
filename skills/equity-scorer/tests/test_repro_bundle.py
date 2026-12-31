@@ -10,6 +10,8 @@ The bundle must honour the contract in docs/reproducibility.md:
 and a byte-identical replay produces an identical checksums.sha256.
 """
 
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -168,7 +170,7 @@ def test_out_of_repo_inputs_do_not_leak_paths(tmp_path):
 
     external = tmp_path / "cohort data"
     external.mkdir()
-    vcf = external / "my cohort.vcf"
+    vcf = external / "my $LOT cohort.vcf"
     pop_map = external / "my map.csv"
     shutil.copy(DEMO_VCF, vcf)
     shutil.copy(DEMO_MAP, pop_map)
@@ -178,11 +180,17 @@ def test_out_of_repo_inputs_do_not_leak_paths(tmp_path):
     content = (out / "reproducibility" / "commands.sh").read_text()
 
     assert str(external) not in content
-    assert '"$INPUT_DIR/my cohort.vcf"' in content
-    assert '"$POP_MAP_DIR/my map.csv"' in content
     # Replay must fail loudly if the variables are unset, not guess a path.
     assert "${INPUT_DIR:?" in content
     assert "${POP_MAP_DIR:?" in content
+
+    subprocess.run(
+        ["bash", str(out / "reproducibility" / "commands.sh")],
+        cwd=tmp_path,
+        env=dict(os.environ, PYTHON=sys.executable, CLAWBIO_ROOT=str(PROJ),
+                 INPUT_DIR=str(external), POP_MAP_DIR=str(external), LOT="B"),
+        check=True,
+    )
 
 
 def test_sha256_file_matches_known_digest(tmp_path):

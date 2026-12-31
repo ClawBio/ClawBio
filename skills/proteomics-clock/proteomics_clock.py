@@ -33,6 +33,7 @@ from clawbio.common.report import Dataset, skill_version, write_result_json
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -410,17 +411,17 @@ def write_reproducibility(
     fold: int, convert_mortality_to_years: bool, age_column: str | None, verbose: bool,
 ) -> None:
     if demo:
-        args = ["--demo"]
+        args: list[str | ReproPath | ReproShellArg] = ["--demo"]
     elif input_path.is_relative_to(_PROJECT_ROOT):
         relative = input_path.relative_to(_PROJECT_ROOT).as_posix()
-        args = ["--input", '"$CLAWBIO_ROOT"/' + shlex.quote(relative)]
+        args = ["--input", ReproShellArg('"$CLAWBIO_ROOT"/' + shlex.quote(relative))]
     else:
-        args = ["--input", shlex.quote(input_path.as_posix())]
+        args = ["--input", input_path.as_posix()]
     args.extend([
         "--output", ReproPath(output_dir, "output_dir"),
-        "--organs=" + shlex.quote(",".join(organs)),
+        f"--organs={','.join(organs)}",
         "--generation", generation, "--fold", str(fold),
-        "--age-column=" + shlex.quote(age_column or ""),
+        f"--age-column={age_column or ''}",
     ])
     if not convert_mortality_to_years:
         args.append("--no-convert-mortality")

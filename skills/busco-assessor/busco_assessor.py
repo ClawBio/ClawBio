@@ -533,7 +533,7 @@ def write_reproducibility_bundle(
 
     command = ReproCommand(
         Path(__file__).resolve().relative_to(_PROJECT_ROOT),
-        [*map(shlex.quote, options), "--output", ReproPath(output_dir, "output_dir")],
+        [*options, "--output", ReproPath(output_dir, "output_dir")],
     )
     if live_context:
         command.preflight.append(f"export CLAWBIO_BUSCO_REPLAY={shlex.quote(live_context)}")

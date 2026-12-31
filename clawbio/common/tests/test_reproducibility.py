@@ -6,11 +6,14 @@ from pathlib import Path
 from unittest.mock import patch, MagicMock
 
 import pytest
+from hypothesis import example, given, settings
+from hypothesis import strategies as st
 
 from clawbio.common.checksums import sha256_file
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_commands_sh,
@@ -280,7 +283,7 @@ class TestWritePortableCommandsSh:
         """A minimal ClawBio checkout whose skill script prints its arguments."""
         script = root / "skills" / "example" / "example.py"
         script.parent.mkdir(parents=True)
-        script.write_text("import sys\nprint(' '.join(sys.argv[1:]))\n")
+        script.write_text("import json, sys\nprint(json.dumps(sys.argv[1:]))\n")
         return root
 
     @staticmethod
@@ -330,7 +333,7 @@ class TestWritePortableCommandsSh:
         result = self._replay(commands_sh, cwd=repo / "skills")
 
         assert result.returncode == 0, result.stderr
-        assert result.stdout.strip() == "--demo"
+        assert json.loads(result.stdout) == ["--demo"]
 
     def test_replay_finds_the_checkout_above_the_bundle(self, tmp_path):
         repo = self._checkout(tmp_path / "ClawBio")
@@ -384,6 +387,40 @@ class TestWritePortableCommandsSh:
         assert 'SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"' in text
         assert 'OUTPUT_DIR="$(dirname "$SCRIPT_DIR")"' in text
         assert '"${PYTHON:-python3}" "$CLAWBIO_ROOT/skills/example/example.py" --demo' in text
+
+    @settings(max_examples=30, deadline=None)
+    @given(st.lists(st.text(st.characters(exclude_categories=("Cs",), exclude_characters="\x00"),
+                            max_size=24), min_size=1, max_size=5))
+    @example(["--batch-key", "batch group", "--empty", ""])
+    @example(["--query", "a; b & $HOME *", "it's \"quoted\"", "α β"])
+    @example(["a\rb", "a\r\nb"])
+    @example(["\U00062207", "\U00018cd6", "\U00018d1f"])
+    def test_literal_arguments_round_trip_through_bash(self, tmp_path_factory, args):
+        root = tmp_path_factory.mktemp("replay")
+        repo = self._checkout(root / "ClawBio")
+        command = ReproCommand(Path("skills/example/example.py"), args)
+        script = write_portable_commands_sh(root / "out", command, repo_root=repo)
+        result = self._replay(script, cwd=root, CLAWBIO_ROOT=str(repo))
+
+        assert result.returncode == 0, result.stderr
+        assert b"\r" not in script.read_bytes()
+        assert json.loads(result.stdout) == args
+
+    def test_only_explicit_shell_arguments_expand(self, tmp_path):
+        repo = self._checkout(tmp_path / "ClawBio")
+        out = tmp_path / "demo output"
+        command = ReproCommand(
+            Path("skills/example/example.py"),
+            ["--input", ReproShellArg('"$INPUT_FILE"'), "--label", "$INPUT_FILE",
+             "--output", ReproPath(out, anchor="output_dir")],
+        )
+        script = write_portable_commands_sh(out, command, repo_root=repo)
+        result = self._replay(script, cwd=tmp_path, CLAWBIO_ROOT=str(repo), INPUT_FILE="file one.csv")
+
+        assert result.returncode == 0, result.stderr
+        assert json.loads(result.stdout) == [
+            "--input", "file one.csv", "--label", "$INPUT_FILE", "--output", str(out),
+        ]
 
 
 # ---------------------------------------------------------------------------

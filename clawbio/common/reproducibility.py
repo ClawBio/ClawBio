@@ -2,13 +2,14 @@
 
 Provides write_checksums, write_environment_yml, write_commands_sh,
 write_conda_lock, write_ro_crate (RO-Crate 1.1), and portable-bundle helpers
-(ReproPath, ReproCommand, write_portable_commands_sh), all writing into
-<output_dir>/reproducibility/.
+(ReproPath, ReproShellArg, ReproCommand, write_portable_commands_sh), all
+writing into <output_dir>/reproducibility/.
 """
 
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -37,15 +38,28 @@ class ReproPath:
         self.path = Path(self.path)
 
 
+@dataclass(frozen=True)
+class ReproShellArg:
+    """A trusted shell expression that must expand at replay time.
+
+    Quote any literal part separately, e.g. ``'"$INPUT_DIR"/' + shlex.quote(name)``.
+    Pass user-supplied values as plain strings instead.
+    """
+
+    value: str
+
+
 @dataclass
 class ReproCommand:
     """Structured representation of a reproducibility command.
 
     Used by write_portable_commands_sh to generate a portable commands.sh.
+    Each string in ``args`` is one literal argument. Use ``ReproShellArg`` for
+    shell expressions that must expand during replay.
     """
 
     script_path: Path
-    args: list[Union[str, ReproPath]] = field(default_factory=list)
+    args: list[Union[str, ReproPath, ReproShellArg]] = field(default_factory=list)
     comment: str = ""
     preflight: list[str] = field(default_factory=list)
 
@@ -110,9 +124,12 @@ def write_portable_commands_sh(
 
     repo_root_resolved = Path(repo_root).resolve() if repo_root else None
 
-    def render_arg(arg: str | ReproPath) -> str:
+    def render_arg(arg: str | ReproPath | ReproShellArg) -> str:
+        if isinstance(arg, ReproShellArg):
+            return arg.value
         if not isinstance(arg, ReproPath):
-            return arg
+            # Keep literal carriage returns out of the script's LF normalisation.
+            return r"$'\r'".join(shlex.quote(part) for part in arg.split("\r"))
         p = arg.path
         if arg.anchor in ("repo_root", "auto") and repo_root_resolved is not None:
             try:

@@ -45,6 +45,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -228,18 +229,19 @@ def _local_path(value: str) -> Path:
     return path.parent.resolve() / path.name
 
 
-def _input_arg(value: str) -> str:
-    """Quote literal paths separately from the checkout variable."""
-    if "://" in value:
-        return shlex.quote(value)
-    path = _local_path(value)
-    if path.is_relative_to(PROJECT_ROOT):
-        return '"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(PROJECT_ROOT).as_posix())
-    return shlex.quote(path.as_posix())
+def _flag_arg(flag: str, key: str, value) -> str | ReproShellArg:
+    """Format a --flag=value token, keeping checkout paths anchored to $CLAWBIO_ROOT."""
+    if key in PATH_OPTIONS and "://" not in str(value):
+        path = _local_path(str(value))
+        if path.is_relative_to(PROJECT_ROOT):
+            rel = shlex.quote(path.relative_to(PROJECT_ROOT).as_posix())
+            return ReproShellArg(f'{flag}="$CLAWBIO_ROOT"/{rel}')
+        return f"{flag}={path.as_posix()}"
+    return f"{flag}={value}"
 
 
 def write_reproducibility(args, out_dir: Path, outputs=()) -> None:
-    parts = ["--demo"] if args.demo else [args.subcommand]
+    parts: list[str | ReproPath | ReproShellArg] = ["--demo"] if args.demo else [args.subcommand]
     for key, value in vars(args).items():
         if key in ("subcommand", "demo", "output") or value is None or value is False:
             continue
@@ -249,8 +251,7 @@ def write_reproducibility(args, out_dir: Path, outputs=()) -> None:
         if value is True:
             parts.append(flag)
         else:
-            literal = _input_arg(value) if key in PATH_OPTIONS else shlex.quote(str(value))
-            parts.append(f"{flag}={literal}")
+            parts.append(_flag_arg(flag, key, value))
     parts.extend(["--output", ReproPath(out_dir, "output_dir")])
     command = ReproCommand(Path(__file__).resolve().relative_to(PROJECT_ROOT), parts)
     script = write_portable_commands_sh(out_dir, command)

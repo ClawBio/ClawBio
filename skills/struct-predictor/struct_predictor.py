@@ -37,7 +37,7 @@ from struct_predictor_core.predict import run_boltz, run_openfold3
 from struct_predictor_core.confidence import extract_confidence
 from struct_predictor_core.report import ENGINES, generate_report
 from clawbio.common.reproducibility import (
-    ReproCommand, ReproPath, write_checksums, write_environment_yml, write_portable_commands_sh,
+    ReproCommand, ReproPath, ReproShellArg, write_checksums, write_environment_yml, write_portable_commands_sh,
 )
 
 # ---------------------------------------------------------------------------
@@ -160,11 +160,13 @@ def run_struct_prediction(
 
 def _write_bundle(output_dir: Path, input_label: str, demo: bool, backend: str) -> None:
     if demo:
-        args = ["--demo"]
+        args: list[str | ReproPath | ReproShellArg] = ["--demo"]
     else:
         source = Path(input_label)
-        quoted = shlex.quote(source.as_posix())
-        args = ["--input", quoted if source.is_absolute() else '"$CLAWBIO_ROOT"/' + quoted]
+        if source.is_absolute():
+            args = ["--input", source.as_posix()]
+        else:
+            args = ["--input", ReproShellArg('"$CLAWBIO_ROOT"/' + shlex.quote(source.as_posix()))]
     args.extend(["--backend", backend, "--output", ReproPath(output_dir, "output_dir")])
     command = ReproCommand(Path(__file__).resolve().relative_to(_PROJECT_ROOT), args)
     write_portable_commands_sh(output_dir, command)

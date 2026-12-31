@@ -18,7 +18,6 @@ import csv
 import json
 import os
 import sys
-import shlex
 from datetime import datetime
 from pathlib import Path
 
@@ -307,12 +306,12 @@ def generate_report(query: str, matches: list[dict], output_dir: Path,
         env_name="clawbio-ukb-navigator",
         pip_deps=["chromadb", "voyageai"],
     )
-    args = ["--demo"] if is_demo else ["--query", shlex.quote(query)]
+    args = ["--demo"] if is_demo else ["--query", query]
     # Only non-default flags: the recipe should show what this run chose.
     if n_results is not None and n_results != DEFAULT_N_RESULTS:
         args += ["--n-results", str(n_results)]
     if db_path is not None and str(db_path) != str(DEFAULT_DB_PATH):
-        args += ["--db-path", shlex.quote(str(db_path))]
+        args += ["--db-path", str(db_path)]
     args.append("--output")
     write_portable_commands_sh(
         output_dir,

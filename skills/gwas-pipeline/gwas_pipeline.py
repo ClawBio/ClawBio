@@ -40,6 +40,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -621,10 +622,10 @@ def _write_result_json(
     )
 
 
-def _input_arg(path: Path) -> str:
+def _input_arg(path: Path) -> str | ReproShellArg:
     if path.is_relative_to(PROJECT_ROOT):
-        return '"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(PROJECT_ROOT).as_posix())
-    return shlex.quote(path.as_posix())
+        return ReproShellArg('"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(PROJECT_ROOT).as_posix()))
+    return path.as_posix()
 
 
 def _write_reproducibility(
@@ -744,7 +745,7 @@ def run_pipeline(
         args = ["--demo"]
     else:
         args = ["--bed", _input_arg(bed_prefix), "--pheno", _input_arg(pheno_file),
-                "--trait-type", trait_type, "--trait", shlex.quote(trait_name)]
+                "--trait-type", trait_type, "--trait", trait_name]
         if bgen_file is not None:
             args.extend(["--bgen", _input_arg(bgen_file)])
         if covar_file:

@@ -19,7 +19,6 @@ import argparse
 import contextlib
 import importlib.util
 import io
-import shlex
 import sys
 import urllib.parse
 from pathlib import Path
@@ -234,7 +233,7 @@ def write_bundle(output_dir: Path, *, script: Path, env_name: str,
     # Entry points live at skills/<name>/<script> in both checkouts and wheels.
     command = ReproCommand(
         script.relative_to(script.parents[2]),
-        [*map(shlex.quote, _without_output(argv)), "--output", ReproPath(output_dir, "output_dir")],
+        [*_without_output(argv), "--output", ReproPath(output_dir, "output_dir")],
     )
     commands_sh = write_portable_commands_sh(output_dir, command)
     environment_yml = write_environment_yml(

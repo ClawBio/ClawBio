@@ -43,6 +43,7 @@ from clawbio.common.checksums import sha256_file
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -841,13 +842,13 @@ def _write_reproducibility_bundle(
     }
     write_text_lf_atomic(repro_dir / "inputs.json", json.dumps(inputs, indent=2) + "\n")
 
-    args: list[str | ReproPath] = ["--demo"] if demo else ["--input"]
+    args: list[str | ReproPath | ReproShellArg] = ["--demo"] if demo else ["--input"]
     if not demo:
         if input_file.is_relative_to(repo_root):
             relative = input_file.relative_to(repo_root).as_posix()
-            args.append(f'"$CLAWBIO_ROOT"/{shlex.quote(relative)}')
+            args.append(ReproShellArg(f'"$CLAWBIO_ROOT"/{shlex.quote(relative)}'))
         else:
-            args.append(shlex.quote(str(input_file)))
+            args.append(str(input_file))
     if ancestry_override is not None:
         args.extend(["--ancestry", ancestry_override])
     args.extend(["--output", ReproPath(output_dir, "output_dir")])

@@ -652,3 +652,32 @@ def test_orchestrator_routes_embedding_keywords_to_new_skill():
     skill, hint = module.detect_skill_with_hint_from_query("Run scvi and then find markers on my h5ad")
     assert skill == "scrna-embedding"
     assert "two-step advanced scRNA workflow" in hint
+
+
+def test_replay_preserves_label_and_batch_names(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(SKILL_DIR))
+    import scrna_embedding as embedding
+
+    out = tmp_path / "embedding out"
+    command = embedding.repro_command_for_bundle(
+        out, input_source=None, is_demo=True, method="scanvi",
+        layer="raw counts", batch_key="batch group", labels_key="cell type ($1)",
+        unlabeled_category="unlabeled 'unknown'", min_genes=200, min_cells=3,
+        max_mt_pct=20.0, n_top_hvg=2000, latent_dim=10, max_epochs=20,
+        n_neighbors=15, random_state=0, accelerator="auto",
+    )
+    script = embedding.write_portable_commands_sh(out, command, repo_root=REPO_ROOT)
+    entry = tmp_path / command.script_path
+    entry.parent.mkdir(parents=True)
+    entry.write_text("import json, sys\nprint(json.dumps(sys.argv))\n")
+    result = subprocess.run(
+        ["bash", str(script)], cwd=tmp_path, capture_output=True, text=True, check=True,
+        env=dict(os.environ, CLAWBIO_ROOT=str(tmp_path), PYTHON=sys.executable),
+    )
+    monkeypatch.setattr(sys, "argv", json.loads(result.stdout))
+    replay = embedding.parse_args()
+    assert replay.batch_key == "batch group"
+    assert replay.layer == "raw counts"
+    assert replay.labels_key == "cell type ($1)"
+    assert replay.unlabeled_category == "unlabeled 'unknown'"
+    assert Path(replay.output) == out

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import shlex
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -414,9 +413,9 @@ def main() -> None:
     write_json(evidence_path, evidence)
     write_text(report_path, report)
     write_json(metadata_path, metadata)
-    query_args = ["--demo"] if args.demo else ["--gene", shlex.quote(args.gene)]
+    query_args = ["--demo"] if args.demo else ["--gene", args.gene]
     if not args.demo and args.disease:
-        query_args += ["--disease", shlex.quote(args.disease)]
+        query_args += ["--disease", args.disease]
     commands_path = write_portable_commands_sh(
         output_dir,
         ReproCommand(

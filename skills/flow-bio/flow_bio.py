@@ -18,7 +18,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shlex
 import sys
 import time
 from datetime import datetime, timezone
@@ -1412,7 +1411,7 @@ def main():
             output_dir.mkdir(parents=True, exist_ok=True)
             write_result_json(output_dir, "search", {"query": args.search, "results": results, "flow_url": base_url})
             write_report(output_dir, "search", {"query": args.search, "results": results, "flow_url": base_url})
-            write_reproducibility(output_dir, ["--search", shlex.quote(args.search)], base_url)
+            write_reproducibility(output_dir, ["--search", args.search], base_url)
         return
 
     # --- Search samples by metadata ---
@@ -1467,7 +1466,7 @@ def main():
             write_result_json(output_dir, "search_samples", {"filters": filters, "count": count, "samples": samples, "flow_url": base_url})
             write_report(output_dir, "search_samples", {"filters": filters, "count": count, "samples": samples, "flow_url": base_url})
             cmd_filters = [
-                shlex.quote(f"{k}={v}") for k, v in filters.items() if k != "full_metadata"
+                f"{k}={v}" for k, v in filters.items() if k != "full_metadata"
             ]
             write_reproducibility(output_dir, ["--search-samples", *cmd_filters], base_url)
         return
@@ -1495,12 +1494,12 @@ def main():
             write_result_json(output_dir, "upload", {"upload_result": result, "flow_url": base_url})
             cmd = [
                 "--upload-sample",
-                "--name", shlex.quote(args.name),
-                "--sample-type", shlex.quote(args.sample_type),
-                "--reads1", shlex.quote(str(args.reads1)),
+                "--name", args.name,
+                "--sample-type", args.sample_type,
+                "--reads1", str(args.reads1),
             ]
             if args.reads2:
-                cmd += ["--reads2", shlex.quote(str(args.reads2))]
+                cmd += ["--reads2", str(args.reads2)]
             write_reproducibility(output_dir, cmd, base_url)
         return
 

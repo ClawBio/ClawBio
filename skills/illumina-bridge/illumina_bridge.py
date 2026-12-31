@@ -24,6 +24,7 @@ from clawbio.common.report import (
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -225,11 +226,11 @@ def write_sample_manifest(output_dir: Path, sample_rows: list[dict[str, str]]) -
     return manifest_path
 
 
-def _input_arg(path: Path) -> str:
+def _input_arg(path: Path) -> str | ReproShellArg:
     """Keep the checkout portable and quote user-controlled path components literally."""
     if path.is_relative_to(_PROJECT_ROOT):
-        return '"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(_PROJECT_ROOT).as_posix())
-    return shlex.quote(path.as_posix())
+        return ReproShellArg('"$CLAWBIO_ROOT"/' + shlex.quote(path.relative_to(_PROJECT_ROOT).as_posix()))
+    return path.as_posix()
 
 
 def write_reproducibility_bundle(
@@ -257,9 +258,9 @@ def write_reproducibility_bundle(
         "--output", ReproPath(output_dir, "output_dir"),
     ])
     if ica_project_id:
-        args.append("--ica-project-id=" + shlex.quote(ica_project_id))
+        args.append(f"--ica-project-id={ica_project_id}")
     if ica_run_id:
-        args.append("--ica-run-id=" + shlex.quote(ica_run_id))
+        args.append(f"--ica-run-id={ica_run_id}")
 
     preflight = ['export ILLUMINA_REPLAY_DIR="$OUTPUT_DIR"']
     if metadata_provider == "ica":

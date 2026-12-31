@@ -34,6 +34,7 @@ from clawbio.common.report import DISCLAIMER, write_result_json
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -858,16 +859,16 @@ def _write_reproducibility_bundle(
 ) -> None:
     """Record the input identity and a portable replay of report synthesis."""
     repo_root = _PROJECT_ROOT.resolve()
-    args: list[str | ReproPath] = ["--demo"] if demo else ["--profile"]
+    args: list[str | ReproPath | ReproShellArg] = ["--demo"] if demo else ["--profile"]
     if not demo:
         if profile_path is None:
             raise ValueError("A profile path is required for non-demo replay.")
         profile_path = profile_path.resolve()
         if profile_path.is_relative_to(repo_root):
             relative = profile_path.relative_to(repo_root).as_posix()
-            args.append(f'"$CLAWBIO_ROOT"/{shlex.quote(relative)}')
+            args.append(ReproShellArg(f'"$CLAWBIO_ROOT"/{shlex.quote(relative)}'))
         else:
-            args.append(shlex.quote(str(profile_path)))
+            args.append(str(profile_path))
     args.extend(["--output", ReproPath(output_dir, "output_dir")])
     write_portable_commands_sh(
         output_dir,

@@ -33,6 +33,7 @@ from clawbio.common.checksums import sha256_file  # noqa: E402
 from clawbio.common.reproducibility import (  # noqa: E402
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -913,18 +914,18 @@ TOOL_PREFLIGHT = [
 ]
 
 
-def _quoted_path(value: str) -> str:
+def _quoted_path(value: str) -> str | ReproShellArg:
     """A path for commands.sh: under $CLAWBIO_ROOT when inside the checkout, else absolute."""
     path = Path(value).expanduser().resolve()
     if path.is_relative_to(_PROJECT_ROOT):
-        return f'"$CLAWBIO_ROOT"/{shlex.quote(path.relative_to(_PROJECT_ROOT).as_posix())}'
-    return shlex.quote(str(path))
+        return ReproShellArg(f'"$CLAWBIO_ROOT"/{shlex.quote(path.relative_to(_PROJECT_ROOT).as_posix())}')
+    return str(path)
 
 
-def _replay_args(args: argparse.Namespace, output_dir: Path, is_demo: bool) -> list[str | ReproPath]:
+def _replay_args(args: argparse.Namespace, output_dir: Path, is_demo: bool) -> list[str | ReproPath | ReproShellArg]:
     if is_demo:
         return ["--demo", "--output", ReproPath(output_dir, anchor="output_dir")]
-    replay: list[str | ReproPath] = []
+    replay: list[str | ReproPath | ReproShellArg] = []
     for flag, value in (("--r1", args.r1), ("--r2", args.r2), ("--input", args.input)):
         if value:
             replay += [flag, _quoted_path(value)]

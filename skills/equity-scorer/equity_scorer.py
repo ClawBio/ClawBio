@@ -19,6 +19,7 @@ from __future__ import annotations
 from pathlib import Path
 import argparse
 import json
+import shlex
 import sys
 from collections import Counter, OrderedDict
 from datetime import datetime, timezone
@@ -41,6 +42,7 @@ from clawbio.common.report import write_result_json, DISCLAIMER as _DISCLAIMER
 from clawbio.common.reproducibility import (
     ReproCommand,
     ReproPath,
+    ReproShellArg,
     write_checksums,
     write_environment_yml,
     write_portable_commands_sh,
@@ -105,11 +107,8 @@ def _repro_input_arg(
         value.relative_to(output_dir.resolve())
         return ReproPath(value, anchor="output_dir")
     except ValueError:
-        preflight.append(
-            ': "${%s:?Set %s to the directory containing %s}"'
-            % (var_name, var_name, value.name)
-        )
-        return '"$%s/%s"' % (var_name, value.name)
+        preflight.append(': "${%s:?Set %s to the input directory}"' % (var_name, var_name))
+        return ReproShellArg(f'"${var_name}"/{shlex.quote(value.name)}')
 
 
 def _write_repro_bundle(

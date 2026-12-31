@@ -20,7 +20,6 @@ import html
 import importlib.util
 import json
 import math
-import shlex
 import sys
 from datetime import datetime, timezone
 from importlib.metadata import version
@@ -206,7 +205,6 @@ def _write_outputs(output_dir: Path, query: str, papers: list[dict], config: dic
     )
     # Record effective settings rather than relying on model/endpoint env vars
     # or a query file that may no longer be present when replayed.
-    # write_portable_commands_sh does not quote plain strings, so quote them here.
     command = ["--query", query, "--output", ReproPath(output_dir, anchor="output_dir"),
                "--max-results", str(max_results), "--summary-method", config["method"]]
     if config["method"] == "llm":
@@ -217,7 +215,7 @@ def _write_outputs(output_dir: Path, query: str, papers: list[dict], config: dic
             command.extend(["--summary-max-tokens", str(config["max_output_tokens"])])
     command_path = write_portable_commands_sh(output_dir, ReproCommand(
         script_path=Path("skills/pubmed-summariser/pubmed_summariser.py"),
-        args=[arg if isinstance(arg, ReproPath) else shlex.quote(arg) for arg in command],
+        args=command,
         comment="Replays this PubMed search; PubMed results may have changed since.",
     ))
     deps = [f"requests=={version('requests')}"]
