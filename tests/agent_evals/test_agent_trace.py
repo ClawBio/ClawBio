@@ -89,6 +89,22 @@ def test_missing_result_event_means_no_final_answer():
     assert trace.final is None
 
 
+def test_records_each_runs_time_and_tokens():
+    """agentskills.io/skill-creation/evaluating-skills: record duration_ms and total_tokens per run.
+    Total tokens counts cached input too: it is all context the model read."""
+    result = json.dumps({"type": "result", "result": "Done.", "duration_ms": 41250,
+                         "usage": {"input_tokens": 12, "cache_creation_input_tokens": 3000,
+                                   "cache_read_input_tokens": 20000, "output_tokens": 800}})
+    trace = MOD.parse_stream([result])
+    assert (trace.duration_ms, trace.tokens) == (41250, 23812)
+
+
+def test_a_run_without_usage_has_no_token_count():
+    """A missing count must not read as a run that cost 0 tokens."""
+    trace = MOD.parse_stream([RESULT])
+    assert (trace.duration_ms, trace.tokens) == (None, None)
+
+
 def test_blank_and_non_json_lines_are_skipped():
     trace = MOD.parse_stream(["", "Warning: no stdin data received", RESULT])
     assert trace.final == "Done."
@@ -253,6 +269,16 @@ def test_a_claude_error_lands_in_the_log(monkeypatch, tmp_path):
     _fake_claude(monkeypatch, MOD.subprocess.CompletedProcess(["claude"], 1, stdout="", stderr="Not logged in"))
     MOD.run_agent("hi", tmp_path / "log.jsonl")
     assert "Not logged in" in (tmp_path / "log.jsonl").read_text()
+
+
+def test_each_run_saves_its_timing_next_to_its_log(monkeypatch, tmp_path):
+    """agentskills.io/skill-creation/evaluating-skills: save total_tokens and duration_ms per run in timing.json."""
+    result = json.dumps({"type": "result", "result": "Done.", "duration_ms": 23332,
+                         "usage": {"input_tokens": 84000, "output_tokens": 852}})
+    _fake_claude(monkeypatch, MOD.subprocess.CompletedProcess(["claude"], 0, stdout=result + "\n", stderr=""))
+    MOD.run_agent("hi", tmp_path / "trial-0.jsonl")
+    timing = json.loads((tmp_path / "trial-0.timing.json").read_text())
+    assert timing == {"total_tokens": 84852, "duration_ms": 23332}
 
 
 def test_a_timed_out_run_keeps_its_partial_log(monkeypatch, tmp_path):
