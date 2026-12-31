@@ -1,0 +1,48 @@
+followup_id,outcome,category,genes,except_genes,inheritance,text,source_id,evidence
+fu_keep,all,,,,,"Keep the measures in “While waiting for results”, and keep treating on the clinical picture, until the specialist decides otherwise.",HEURISTIC,heuristic
+fu_counsel,confirmed;one_hit;xl_carrier;mismatch,,,,,"Explain the result to the family with genetic counselling, and give them a written copy of the report.",HEURISTIC,heuristic
+fu_parents,confirmed;one_hit;vus,,,,,"Test both parents for the variant: this shows whether two recessive variants sit on different copies, or whether a dominant variant is new.",ACMG2015,guideline
+fu_siblings,confirmed,,,,,"Offer testing to brothers and sisters, including healthy ones and newborns, and discuss testing in future pregnancies.",HEURISTIC,heuristic
+fu_function,confirmed,,,,,"Before an irreversible step such as transplant, make sure a functional or protein test agrees with the gene result where one exists.",HEURISTIC,heuristic
+fu_xl_mother,confirmed;xl_carrier,,,,XL,"X-linked condition: test the mother. If she is a carrier, each son has a 1 in 2 chance of being affected and each daughter a 1 in 2 chance of being a carrier.",MENDEL,standard genetics
+fu_bcg_siblings,confirmed,scid_cid;msmd;phagocyte,,ELANE;HAX1;G6PC3;GFI1;JAGN1;CSF3R;VPS45,,Newborn brothers and sisters: delay BCG and other live vaccines until they have been tested.,HEURISTIC,heuristic
+fu_scid_hsct,confirmed,scid_cid,,ADA;DOCK8,,Refer for haematopoietic stem cell transplant now; keep isolation and prophylaxis until it is done.,SCID_SUPPORT,review
+fu_ada,confirmed,,ADA,,,"ADA deficiency: start enzyme replacement (PEG-ADA) first; then transplant from a matched sibling or family donor, or gene therapy, are equal first choices.",ADA_SCID2019,consensus guideline
+fu_antibody,confirmed,antibody,,,,"Start or continue immunoglobulin replacement; for a confirmed genetic antibody defect it is usually long term, reviewed by the specialist.",AAAAI_IVIG,practice principle
+fu_cgd,confirmed,,CYBB;CYBA;NCF1;NCF2;NCF4,,,"Chronic granulomatous disease: lifelong co-trimoxazole and itraconazole prophylaxis, with interferon-gamma in some centres; discuss transplant, which can cure it, with the specialist.",CGD_GENEREVIEWS,review
+fu_scn,confirmed,,ELANE;HAX1;G6PC3;GFI1;JAGN1;CSF3R;VPS45,,,"Severe congenital neutropenia: daily G-CSF and regular follow-up by a haematologist, because of the leukaemia risk; transplant is the alternative.",SCN_2017,review
+fu_msmd,confirmed,msmd,,IFNGR1;IFNGR2,,Treat mycobacterial infections fully and for long enough; interferon-gamma may be added by the specialist.,MSMD_2024,review
+fu_ifngr,confirmed,,IFNGR1;IFNGR2,,,"IFN-γ receptor deficiency: in the complete form, transplant is the only cure, and interferon-gamma cannot work without its receptor. The specialist decides.",OLBRICH2015,case report
+fu_fhl,confirmed,,PRF1;UNC13D;STX11;STXBP2,,,"Familial HLH: transplant is needed for cure, so refer early. Confirm the diagnosis carefully first: some children without a proven genetic cause had secondary HLH.",BERGSTEN2017,cohort study
+fu_fmf,confirmed,,MEFV,,,"Familial Mediterranean fever: colchicine is long term, partly to prevent amyloidosis; the specialist follows inflammation markers and the urine for protein.",EULAR_FMF2016,guideline
+fu_complement,confirmed,complement,,SERPING1,,"Complement deficiency: meningococcal and pneumococcal vaccines, and a written fever plan for life.",PCH_COMPLEMENT,guideline
+fu_fanconi,confirmed,bone_marrow_failure,,,,"Bone marrow failure syndrome: refer to a transplant centre, start cancer surveillance, and use only irradiated, leukodepleted blood.",GENEREVIEWS_FA,review
+fu_was,confirmed,,WAS,,,"Wiskott-Aldrich syndrome: transplant is the cure, with the best results when done early, before complications; gene therapy is available in some centres or trials.",WAS_HSCT,cohort study
+fu_dock8,confirmed,,DOCK8,,,DOCK8 deficiency: transplant cures most children and is the treatment of choice; refer early.,DOCK8_HSCT,cohort study
+fu_lad1,confirmed,,ITGB2,,,"Leukocyte adhesion deficiency type 1: in the severe form, transplant is the only established cure; gene therapy is being studied.",LAD1_GT2025,case series
+fu_chs,confirmed,,LYST,,,"Chediak-Higashi syndrome: transplant corrects the blood and immune disease, best before HLH develops, but does not prevent the later nerve problems.",CHS_GENEREVIEWS,review
+fu_apds,confirmed,,PIK3CD;PIK3R1,,,"Activated PI3K-delta syndrome (a heterozygous gain-of-function variant): leniolisib is approved, with immunoglobulin replacement as needed; the specialist checks the licensed age.",FDA_LENIOLISIB,regulatory approval
+fu_ctla4,confirmed,,CTLA4;LRBA,,,"CTLA4 haploinsufficiency or LRBA deficiency: abatacept or sirolimus can control the immune dysregulation; transplant for severe disease, before lung damage. Evidence is limited.",LRBA_COHORT2020,cohort study
+fu_alps,confirmed,,FAS;FASLG;CASP10,,,"Autoimmune lymphoproliferative syndrome: for chronic cytopenias, steroid-sparing sirolimus or mycophenolate; avoid removing the spleen.",ALPS_REVIEW,review
+fu_ipex,confirmed,,FOXP3,,,"IPEX syndrome: early transplant gives the best results, before organs are damaged; immunosuppression can control the disease until then.",BARZAGHI2018,cohort study
+fu_stat_gof,confirmed,,STAT1;STAT3,,,If the lab reports a gain-of-function variant: JAK inhibitors (mostly ruxolitinib) improved symptoms in most patients in a large study; the specialist decides. Loss-of-function variants need different care.,JAKI_STAT2024,cohort study
+fu_irak4,confirmed,,IRAK4;MYD88,,,"IRAK-4 or MyD88 deficiency: antibiotic prophylaxis, pneumococcal vaccines and often immunoglobulin until the teenage years; treat any fever at once, as fever and CRP can stay low in invasive infection.",PICARD2010,cohort study
+fu_il1,confirmed,,NLRP3;TNFRSF1A;MVK;IL1RN,,,"IL-1-mediated autoinflammatory disease (CAPS, TRAPS, MKD or DIRA): IL-1 blockade is the main treatment; the specialist monitors for organ damage, including amyloidosis.",EULAR_ACR_IL1_2022,guideline
+fu_dada2,confirmed,,ADA2,,,DADA2: TNF inhibitors are first line for vasculitis and lower the risk of stroke; transplant for marrow failure or immunodeficiency.,DADA2_CONSENSUS2023,consensus guideline
+fu_fmf_resistant,confirmed;one_hit,,MEFV,,,"If attacks continue despite the highest tolerated colchicine, anti-IL-1 treatment should be considered.",EULAR_FMF2016,guideline
+fu_hae,confirmed,,SERPING1,,,Hereditary angioedema: treat attacks early with C1 inhibitor or icatibant (the options for children under 12); keep medicine for two attacks at hand; C1 inhibitor is the preferred prophylaxis under 12; no androgens before puberty ends. Test all children of an affected parent.,WAO_EAACI_HAE2021,guideline
+fu_ahus,confirmed,,CFH;CFI;CD46;C3;CFB,,,If the child has atypical haemolytic uraemic syndrome: eculizumab is proposed first line in children; meningococcal vaccination is needed with it.,LOIRAT2016,consensus guideline
+fu_dc,confirmed,,DKC1;TERT;TERC;TINF2;RTEL1,,,"Telomere disorder (dyskeratosis congenita): androgens such as danazol can improve marrow failure; transplant outcomes are poorer, mainly because of lung problems, so the specialist weighs both.",TOWNSLEY2016,clinical trial
+fu_access,confirmed,,PIK3CD;PIK3R1;CTLA4;LRBA;STAT1;STAT3;NLRP3;TNFRSF1A;MVK;IL1RN;ADA2;SERPING1;CFH;CFI;CD46;C3;CFB,,,"Several of these medicines are costly or not available everywhere: ask the specialist centre early about access, donation or trial programmes.",HEURISTIC,heuristic
+fu_onehit_cnv,one_hit,,,,,"Only one harmful variant was found in a recessive gene. Ask the lab whether copy-number changes were checked: a deletion on the other copy is missed by many exome tests, and genome sequencing can find it.",ASCIA_GENETICS2025,guideline
+fu_onehit_carrier,one_hit,,,MEFV,,"Until a second variant is found, the child may simply be a carrier and the cause may lie elsewhere.",HEURISTIC,heuristic
+fu_onehit_fmf,one_hit,,MEFV,,,Many children with typical familial Mediterranean fever have only one MEFV variant found; colchicine rests on the clinical diagnosis.,EULAR_FMF2016,guideline
+fu_xl_girl,xl_carrier,,,,,"A girl with one variant in an X-linked gene is usually a carrier. Some carriers have symptoms because of uneven X inactivation: check with a functional test (for chronic granulomatous disease, the DHR test).",CGD_GENEREVIEWS,review
+fu_mismatch,mismatch,,,,,"The result does not fit the clinical picture. Review it with the lab and a clinical geneticist before acting: it may be an incidental finding, or the picture may still be developing.",HEURISTIC,heuristic
+fu_vus_noact,vus,,,,,A variant of uncertain significance is not a diagnosis. Do not base treatment or pregnancy decisions on it alone.,ACMG2015,guideline
+fu_vus_function,vus,,,,,"Ask for a functional test of the gene's pathway, for example protein expression by flow cytometry.",HEURISTIC,heuristic
+fu_reanalyse,vus;negative;not_iuis,,,,,Ask the lab to re-evaluate the result later: classifications change and new genes are found as evidence grows.,ACMG_REANALYSIS2019;ASCIA_GENETICS2025,guideline
+fu_neg_exclude,negative,,,,,A negative test does not rule out an inborn error of immunity.,ASCIA_GENETICS2025,guideline
+fu_neg_next,negative,,,,,"Ask whether copy-number changes were checked, and consider genome sequencing.",ASCIA_GENETICS2025,guideline
+fu_neg_other,negative,,,,,"Look again for causes outside the immune genes: HIV, malnutrition, protein loss from the gut or kidney, and medicines.",HEURISTIC,heuristic
+fu_not_iuis,not_iuis,,,,,This gene is not in the IUIS 2024 tables. Ask the lab and a clinical geneticist whether it explains the picture.,HEURISTIC,heuristic

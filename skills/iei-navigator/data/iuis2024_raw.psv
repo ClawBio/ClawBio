@@ -1,0 +1,571 @@
+# IUIS 2024 genotypic classification, Tables 1-9, transcribed from Poli et al. J Hum Immun 2025
+# https://pmc.ncbi.nlm.nih.gov/articles/PMC12829761/ (read 5 December 2026).
+# Columns: table|subtable|disease|gene_as_printed|inheritance_as_printed. Blank inheritance = not printed (merged cell).
+# Table 10 (phenocopies) is excluded: they are somatic or autoantibody conditions, not germline genes.
+# Where the paper prints no disease name (PRIM1, PTPN2, RIPK1 colitis, CCR2, TRIM22, DUT, second IL6ST row), "<GENE> deficiency" is used.
+1|1|γc deficiency (common gamma chain SCID, CD132 deficiency)|IL2RG|XL
+1|1|JAK3 deficiency|JAK3|AR
+1|1|IL-7Rα deficiency|IL7R|AR
+1|1|CD45 deficiency|PTPRC|AR
+1|1|CD3δ deficiency|CD3D|AR
+1|1|CD3ε deficiency|CD3E|AR
+1|1|CD3ζ deficiency|CD247|AR
+1|1|Coronin-1A deficiency|CORO1A|AR
+1|1|LAT deficiency|LAT|AR
+1|1|SLP76 deficiency|LCP2|AR
+1|2|RAG deficiency|RAG1|AR
+1|2|RAG deficiency|RAG2|
+1|2|DCLRE1C (Artemis) deficiency|DCLRE1C|AR
+1|2|DNA-PKcs deficiency|PRKDC|AR
+1|2|Cernunnos/XLF deficiency|NHEJ1|AR
+1|2|DNA ligase IV deficiency|LIG4|AR
+1|2|ADA deficiency|ADA|AR
+1|2|AK2 defect|AK2|AR
+1|2|Activated RAC2 defect|RAC2|AD GOF
+1|2|NUDCD3 deficiency|NUDCD3|AR
+1|3|CD40 ligand (CD154) deficiency|CD40LG|XL
+1|3|CD40 deficiency|CD40|AR
+1|3|ICOS deficiency|ICOS|AR
+1|3|ICOSL deficiency|ICOSLG|AR
+1|3|CD3γ deficiency|CD3G|AR
+1|3|CD8 deficiency|CD8A|AR
+1|3|ZAP-70 deficiency (ZAP70 LOF)|ZAP70|AR
+1|3|ZAP-70 combined hypomorphic and activating mutations|ZAP70|AR (LOF/GOF)
+1|3|MHC class I deficiency|TAP1|AR
+1|3|MHC class I deficiency|TAP2|AR
+1|3|MHC class I deficiency|TAPBP|AR
+1|3|MHC class I deficiency|B2M|AR
+1|3|MHC class II deficiency group A, B, C, D|CIITA|AR
+1|3|MHC class II deficiency group A, B, C, D|RFXANK|AR
+1|3|MHC class II deficiency group A, B, C, D|RFX5|AR
+1|3|MHC class II deficiency group A, B, C, D|RFXAP|AR
+1|3|IKAROS deficiency|IKZF1|AD DN
+1|3|DOCK8 deficiency|DOCK8|AR
+1|3|DOCK2 deficiency|DOCK2|AR
+1|3|Polymerase δ deficiency|POLD1|AR
+1|3|Polymerase δ deficiency|POLD2|
+1|3|Polymerase δ deficiency|POLD3|AR
+1|3|PRIM1 deficiency|PRIM1|AR
+1|3|RHOH deficiency|RHOH|AR
+1|3|STK4 deficiency|STK4|AR
+1|3|TCRα deficiency|TRAC|AR
+1|3|LCK deficiency|LCK|AR
+1|3|ITK deficiency|ITK|AR
+1|3|MALT1 deficiency|MALT1|AR
+1|3|CARD11 deficiency|CARD11|AR LOF
+1|3|BCL10 deficiency|BCL10|AR
+1|3|IL-21 deficiency|IL21|AR
+1|3|IL-21R deficiency|IL21R|AR
+1|3|OX40 deficiency|TNFRSF4|AR
+1|3|IKBKB deficiency|IKBKB|AR
+1|3|NIK deficiency|MAP3K14|AR
+1|3|RelB deficiency|RELB|AR
+1|3|Moesin deficiency|MSN|XL
+1|3|TFRC deficiency|TFRC|AR
+1|3|c-Rel deficiency|REL|AR
+1|3|FCHO1 deficiency|FCHO1|AR
+1|3|PAX1 deficiency|PAX1|AR
+1|3|ITPKB deficiency|ITPKB|AR
+1|3|SASH3 deficiency|SASH3|XL
+1|3|MAN2B2 deficiency|MAN2B2|AR
+1|3|COPG1 deficiency|COPG1|AR
+1|3|HELIOS deficiency|IKZF2|AD AR
+1|3|IKKα deficiency|CHUK|AR
+1|3|IRF4 multimorphic (IRF4 R95T)|IRF4|AD-neomorph
+1|3|Primary antibody deficiency/CID due to IRF4 variants|IRF4|AD-neomorph
+1|3|NFATC1 deficiency|NFATC1|AR
+1|3|FOXI3 haploinsufficiency|FOXI3|AD
+1|3|PSMB10-associated OS|PSMB10|AD
+2|1|Wiskott–Aldrich syndrome (WAS LOF)|WAS|XL
+2|1|WIP deficiency|WIPF1|AR
+2|1|Arp2/3-mediated filament branching defect|ARPC1B|AR
+2|1|IKZF2 DN (ICHAD syndrome)|IKZF2|AD
+2|2|Ataxia–telangiectasia|ATM|AR
+2|2|Nijmegen breakage syndrome|NBN|AR
+2|2|Bloom syndrome|BLM|AR
+2|2|Immunodeficiency with centromeric instability and facial anomalies (ICF)|DNMT3B|AR
+2|2|Immunodeficiency with centromeric instability and facial anomalies (ICF)|ZBTB24|AR
+2|2|Immunodeficiency with centromeric instability and facial anomalies (ICF)|CDCA7|AR
+2|2|Immunodeficiency with centromeric instability and facial anomalies (ICF)|HELLS|AR
+2|2|PMS2 deficiency|PMS2|AR
+2|2|RNF168 deficiency (RIDDLE syndrome)|RNF168|AR
+2|2|MCM4 deficiency|MCM4|AR
+2|2|X-linked reticulate pigmentary disorder (POLA1 deficiency)|POLA1|XL
+2|2|POLE1 deficiency (FILS syndrome)|POLE1|AR
+2|2|POLE2 deficiency|POLE2|AR
+2|2|Ligase I deficiency|LIG1|AR
+2|2|NSMCE3 deficiency|NSMCE3|AR
+2|2|ERCC6L2 (Hebo deficiency)|ERCC6L2|AR
+2|2|GINS1 deficiency|GINS1|AR
+2|2|MCM10 deficiency|MCM10|AR
+2|2|GINS4 deficiency|GINS4|AR
+2|2|Rothmund–Thomson syndrome|RECQL4|AR
+2|3|DiGeorge/velocardiofacial syndrome (22q11.2 deletion)|Large deletion (3 Mb) typically in chromosome 22 (TBX1)|AD
+2|3|DiGeorge/velocardiofacial syndrome (sporadic)|Unknown|Sporadic
+2|3|TBX1 deficiency|TBX1|AD
+2|3|CHARGE syndrome|CHD7|AD
+2|3|CHARGE syndrome|SEMA3E|AD
+2|3|Winged-helix nude FOXN1 deficiency|FOXN1|AR
+2|3|FOXN1 haploinsufficiency or GOF|FOXN1|AD
+2|3|Chromosome 10p13-p14 DS|Del10p13-p14|AD
+2|4|Cartilage hair hypoplasia (CHH)|RMRP|AR
+2|4|Schimke immuno-osseous dysplasia|SMARCAL1|AR
+2|4|MYSM1 deficiency|MYSM1|AR
+2|4|MOPD1 deficiency (Roifman syndrome)|RNU4ATAC|AR
+2|4|Immunoskeletal dysplasia with neurodevelopmental abnormalities (EXTL3 deficiency)|EXTL3|AR
+2|5|AD-HIES STAT3 deficiency (Job syndrome)|STAT3|AD LOF (dominant negative)
+2|5|IL-6 receptor deficiency|IL6R|AR
+2|5|IL-6 signal transducer (IL-6ST) partial deficiency|IL6ST|AR
+2|5|IL-6ST deficiency (OMIM 619752)|IL6ST|AD
+2|5|IL-6ST complete deficiency|IL6ST|AR
+2|5|ZNF341 deficiency (AR-HIES)|ZNF341|AR
+2|5|ERBIN deficiency|ERBIN|AD
+2|5|Loeys–Dietz syndrome (TGFBR deficiency)|TGFBR1|AD
+2|5|Loeys–Dietz syndrome (TGFBR deficiency)|TGFBR2|
+2|5|Loeys–Dietz syndrome (TGFBR deficiency)|SMAD3|
+2|5|Comel–Netherton syndrome|SPINK5|AR
+2|5|PGM3 deficiency|PGM3|AR
+2|5|CARD11 deficiency (heterozygous DN)|CARD11|AD LOF
+2|5|STAT6 GOF|STAT6|AD GOF
+2|6|Transcobalamin 2 deficiency|TCN2|AR
+2|6|SLC46A1/PCFT deficiency causing hereditary folate malabsorption|SLC46A1|AR
+2|6|Methylenetetrahydrofolate dehydrogenase 1 (MTHFD1) deficiency|MTHFD1|AR
+2|6|SLC19A1 deficiency causing hereditary folate malabsorption|SLC19A1|AR
+2|7|EDA-ID due to NEMO/IKBKG deficiency|IKBKG|XL
+2|7|EDA-ID due to IKBA GOF mutation|NFKBIA|AD GOF
+2|7|EDA-ID due to IKBKB GOF mutation|IKBKB|AD GOF
+2|8|ORAI-1 deficiency|ORAI1|AR
+2|8|STIM1 deficiency|STIM1|AR
+2|8|CRACR2A deficiency|CRACR2A|AR
+2|8|ITPR3 deficiency|ITPR3|AR
+2|9|Purine nucleoside phosphorylase (PNP) deficiency|PNP|AR
+2|9|Immunodeficiency with multiple intestinal atresias|TTC7A|AR
+2|9|Trichohepatoenteric syndrome|TTC37|AR
+2|9|Trichohepatoenteric syndrome|SKIV2L|
+2|9|VODI|SP110|AR
+2|9|BCL11B deficiency|BCL11B|AD
+2|9|EPG5 deficiency (Vici syndrome)|EPG5|AR
+2|9|HOIL1 deficiency|RBCK1|AR
+2|9|HOIP deficiency|RNF31|AR
+2|9|Hennekam lymphangiectasia–lymphedema syndrome|CCBE1|AR
+2|9|Hennekam lymphangiectasia–lymphedema syndrome|FAT4|AR
+2|9|Activating de novo mutations in NFE2L2|NFE2L2|AD
+2|9|STAT5B deficiency|STAT5B|AR
+2|9|STAT5B deficiency (dominant negative)|STAT5B|AD
+2|9|Kabuki syndrome (types 1 and 2)|KMT2D|AD
+2|9|Kabuki syndrome (types 1 and 2)|KDM6A|XL (females may be affected)
+2|9|KMT2A deficiency (Wiedemann–Steiner syndrome)|KMT2A|AD
+2|9|DIAPH1 deficiency|DIAPH1|AR
+2|9|AIOLOS deficiency|IKZF3|AD
+2|9|CD28 deficiency|CD28|AR
+2|9|SGPL1 deficiency|SGPL1|AR
+2|9|PTCRA deficiency|PTCRA|AR
+2|9|FLT3L deficiency|FLT3LG|AR
+2|9|Chromosome 11q DS (Jacobsen syndrome)|11q23del|AD
+3|1|BTK deficiency, X-linked agammaglobulinemia|BTK|XL
+3|1|μ heavy chain deficiency|IGHM|AR
+3|1|λ5 deficiency|IGLL1|AR
+3|1|Igα deficiency|CD79A|AR
+3|1|Igβ deficiency|CD79B|AR
+3|1|BLNK deficiency|BLNK|AR
+3|1|p110δ deficiency|PIK3CD|AR
+3|1|p85 deficiency|PIK3R1|AR
+3|1|E47 transcription factor deficiency|TCF3|AD
+3|1|E47 transcription factor deficiency|TCF3|AR
+3|1|SLC39A7 (ZIP7) deficiency|SLC39A7|AR
+3|1|Hoffman syndrome/TOP2B deficiency|TOP2B|AD
+3|1|FNIP1 deficiency|FNIP1|AR
+3|1|PU1 deficiency|SPI1|AD
+3|1|PAX5 deficiency|PAX5|AR
+3|2|Activated p110δ syndrome (APDS)|PIK3CD GOF|AD
+3|2|Activated p110δ syndrome (APDS)|PIK3R1|AD
+3|2|PTEN deficiency (LOF)|PTEN|AD
+3|2|CD19 deficiency|CD19|AR
+3|2|CD81 deficiency|CD81|AR
+3|2|CD20 deficiency|MS4A1|AR
+3|2|CD21 deficiency|CR2|AR
+3|2|TACI deficiency|TNFRSF13B|AR or AD
+3|2|BAFF receptor deficiency|TNFRSF13C|AR
+3|2|TWEAK deficiency|TNFSF12|AD
+3|2|TRNT1 deficiency|TRNT1|AR
+3|2|NFKB1 deficiency|NFKB1|AD
+3|2|NFKB2 deficiency|NFKB2|AD
+3|2|IKAROS deficiency|IKZF1|AD (haploinsufficiency)
+3|2|IRF2BP2 deficiency|IRF2BP2|AD
+3|2|ATP6AP1 deficiency|ATP6AP1|XL
+3|2|ARHGEF1 deficiency|ARHGEF1|AR
+3|2|SH3KBP1 (CIN85) deficiency|SH3KBP1|XL
+3|2|SEC61A1 deficiency|SEC61A1|AD
+3|2|RAC2 deficiency|RAC2|AR
+3|2|Mannosyl-oligosaccharide glucosidase deficiency|MOGS|AR
+3|2|PIK3CG deficiency|PIK3CG|AR
+3|2|BOB1 deficiency|POU2AF1|AR
+3|2|KARS1 deficiency|KARS1|AR
+3|2|PI4KA deficiency|PI4KA|AR
+3|3|AID deficiency|AICDA|AR
+3|3|UNG deficiency|UNG|AR
+3|3|INO80 deficiency|INO80|AR
+3|3|MSH6 deficiency|MSH6|AR
+3|3|CTNNBL1 deficiency|CTNNBL1|AR
+3|3|APRIL deficiency|TNFSF13|AR
+3|4|Kappa chain deficiency|IGKC|AR
+3|4|CARD11 GOF|CARD11|AD GOF
+4|1|Perforin deficiency (FHL2)|PRF1|AR
+4|1|UNC13D/Munc13-4 deficiency (FHL3)|UNC13D|AR
+4|1|Syntaxin 11 deficiency (FHL4)|STX11|AR
+4|1|STXBP2/Munc18-2 deficiency (FHL5)|STXBP2|AR or AD
+4|1|FAAP24 deficiency|FAAP24|AR
+4|1|SLC7A7 deficiency|SLC7A7|AR
+4|1|RHOG deficiency|RHOG|AR
+4|1|DPP9 deficiency|DPP9|AR
+4|2|Chediak–Higashi syndrome|LYST|AR
+4|2|Griscelli syndrome, type 2|RAB27A|AR
+4|2|Hermansky–Pudlak syndrome, type 2|AP3B1|AR
+4|2|Hermansky–Pudlak syndrome, type 10|AP3D1|AR
+4|2|CEBPE multimorphic|CEBPE|AR GOF
+4|3|IPEX, immune dysregulation, polyendocrinopathy, enteropathy X-linked|FOXP3|XL
+4|3|CD25 deficiency|IL2RA|AR
+4|3|CD122 deficiency|IL2RB|AR
+4|3|CTLA4 haploinsufficiency (ALPS-V)|CTLA4|AD
+4|3|LRBA deficiency|LRBA|AR
+4|3|DEF6 deficiency|DEF6|AR
+4|3|NBEAL2 deficiency|NBEAL2|AR
+4|3|STAT3 GOF|STAT3|AD GOF
+4|3|BACH2 deficiency|BACH2|AD
+4|3|FERMT1 deficiency|FERMT1|AR
+4|3|IKAROS GOF|IKZF1|AD GOF
+4|4|APECED (APS-1)|AIRE|AR or AD
+4|4|ITCH deficiency|ITCH|AR
+4|4|Tripeptidyl peptidase II deficiency|TPP2|AR
+4|4|JAK1 GOF|JAK1|AD GOF
+4|4|Prolidase deficiency|PEPD|AR
+4|4|SOCS1 haploinsufficiency|SOCS1|AD
+4|4|PD-1 deficiency|PDCD1|AR
+4|4|PD-L1 deficiency|CD274|AR
+4|4|TLR7 monogenic lupus|TLR7|AD GOF
+4|4|UNC93B1 monogenic lupus|UNC93B1|AD GOF
+4|4|TRAF3 haploinsufficiency|TRAF3|AD haploinsufficiency
+4|4|CBLB deficiency|CBLB|AR
+4|4|PLCG1 GOF disease|PLCG1|AD
+4|4|SH2B3 deficiency|SH2B3|AR
+4|4|NCKAP1L deficiency|NCKAP1L|AR
+4|4|ARPC5 deficiency|ARPC5|AR
+4|4|NFAT1 deficiency|NFATC2|AR
+4|4|LACC1 deficiency|LACC1|AR
+4|4|IRE1α deficiency|ERN1|AD
+4|4|GIMAP6 deficiency|GIMAP6|AR
+4|4|PTPN2 deficiency|PTPN2|AD
+4|5|IL-10 deficiency|IL10|AR
+4|5|IL-10R deficiency|IL10RA|AR
+4|5|IL-10R deficiency|IL10RB|AR
+4|5|NFAT5 haploinsufficiency|NFAT5|AD
+4|5|TGFB1 deficiency|TGFB1|AR
+4|5|RIPK1 deficiency|RIPK1|AR
+4|5|ELF4 deficiency|ELF4|XL
+4|5|DOCK11 deficiency|DOCK11|XL
+4|5|iRHOM deficiency|RHBDF2|AR
+4|6|ALPS-FAS|FAS/TNFRSF6|AD
+4|6|ALPS-FASLG|FASLG/TNFSF6|AD/AR
+4|6|ALPS-Caspase 10|CASP10|AD
+4|6|ALPS-Caspase 8|CASP8|AR
+4|6|FADD deficiency|FADD|AR
+4|7|SAP deficiency (XLP1)|SH2D1A|XL
+4|7|XIAP deficiency (XLP2)|XIAP|XL
+4|7|CD27 deficiency|CD27|AR
+4|7|CD70 deficiency|CD70|AR
+4|7|CTPS1 deficiency|CTPS1|AR
+4|7|CD137 deficiency (41BB)|TNFRSF9|AR
+4|7|TNFSF9 (CD137L) deficiency|TNFSF9|AR
+4|7|RASGRP1 deficiency|RASGRP1|AR
+4|7|RLTPR deficiency|CARMIL2|AR
+4|7|X-linked magnesium EBV and neoplasia (XMEN)|MAGT1|XL
+4|7|PRKCD deficiency|PRKCD|AR
+4|7|TET2 deficiency|TET2|AR
+4|7|IL-27RA deficiency|IL27RA|AR
+5|1|Elastase deficiency (SCN1)|ELANE|AD
+5|1|GFI1 deficiency (SCN2)|GFI1|AD
+5|1|HAX1 deficiency (Kostmann disease) (SCN3)|HAX1|AR
+5|1|G6PC3 deficiency (SCN4)|G6PC3|AR
+5|1|VPS45 deficiency (SCN5)|VPS45|AR
+5|1|Glycogen storage disease type 1b|SLC37A4/G6PT1|AR
+5|1|X-linked neutropenia/myelodysplasia|WAS|XL GOF
+5|1|P14/LAMTOR2 deficiency|LAMTOR2|AR
+5|1|Barth syndrome (3-methylglutaconic aciduria type II)|TAZ|XL
+5|1|Cohen syndrome|VPS13B|AR
+5|1|Clericuzio syndrome (poikiloderma with neutropenia)|USB1|AR
+5|1|JAGN1 deficiency|JAGN1|AR
+5|1|3-Methylglutaconic aciduria|CLPB|AD/AR
+5|1|G-CSF receptor deficiency|CSF3R|AR
+5|1|SMARCD2 deficiency|SMARCD2|AR
+5|1|CEBPE deficiency|CEBPE|AR
+5|1|Shwachman–Diamond syndrome|SBDS|AR
+5|1|Shwachman–Diamond syndrome|DNAJC21|AR
+5|1|Shwachman–Diamond syndrome|EFL1|AR
+5|1|HYOU1 deficiency|HYOU1|AR
+5|1|SRP54 deficiency|SRP54|AD
+5|1|CXCR2 deficiency|CXCR2|AR
+5|1|DBF4 deficiency|DBF4|AR
+5|1|SRP19/SRPRA deficiency|SRP19|AR
+5|1|SRP19/SRPRA deficiency|SRPRA|
+5|2|Leukocyte adhesion deficiency type 1 (LAD1)|ITGB2|AR
+5|2|Leukocyte adhesion deficiency type 2 (LAD2)|SLC35C1|AR
+5|2|Leukocyte adhesion deficiency type 3 (LAD3)|FERMT3|AR
+5|2|Rac2 deficiency|RAC2|AD LOF
+5|2|β-Actin deficiency|ACTB|AD
+5|2|Localized juvenile periodontitis|FPR1|AR
+5|2|Papillon–Lefèvre syndrome|CTSC|AR
+5|2|WDR1 deficiency|WDR1|AR
+5|2|Cystic fibrosis|CFTR|AR
+5|2|Neutropenia with combined immune deficiency due to MKL1 deficiency|MAP3K9/MKL1|AR
+5|2|CCR2 deficiency|CCR2|AR
+5|3|X-linked chronic granulomatous disease (CGD), gp91phox|CYBB|XL
+5|3|AR CGD|CYBA|AR
+5|3|AR CGD|CYBC1|
+5|3|AR CGD|NCF1|
+5|3|AR CGD|NCF2|
+5|3|AR CGD|NCF4|
+5|3|G6PD deficiency class I|G6PD|XL
+5|4|Pulmonary alveolar proteinosis|CSF2RA|XL (biallelic mutations in pseudoautosomal gene)
+5|4|Pulmonary alveolar proteinosis|CSF2RB|AR
+6|1|IL-12 and IL-23 receptor β1 chain deficiency|IL12RB1|AR
+6|1|IL-12p40 (IL-12 and IL-23) deficiency|IL12B|AR
+6|1|IL-12Rβ2 deficiency|IL12RB2|AR
+6|1|IL-23R deficiency|IL23R|AR
+6|1|IFN-γ receptor deficiency|IFNGR1|AR
+6|1|IFN-γ receptor deficiency|IFNGR1|AD
+6|1|IFN-γ receptor deficiency|IFNGR2|AR
+6|1|STAT1 deficiency|STAT1|AD LOF
+6|1|Macrophage gp91phox deficiency Q231P and T178P|CYBB|XL
+6|1|IRF8 deficiency|IRF8|AD
+6|1|IRF8 deficiency|IRF8|AR
+6|1|SPPL2a deficiency|SPPL2A|AR
+6|1|TYK2 deficiency|TYK2|AR
+6|1|ISG15 deficiency|ISG15|AR
+6|1|RORγt deficiency|RORC|AR
+6|1|JAK1 deficiency|JAK1|AR LOF
+6|1|T-bet deficiency|TBX21|AR
+6|1|IFN-γ deficiency|IFNG|AR
+6|1|IRF1 deficiency|IRF1|AR
+6|1|MCTS1 deficiency|MCTS1|XLR
+6|2|EVER1 deficiency|TMC6|AR
+6|2|EVER2 deficiency|TMC8|
+6|2|CIB1 deficiency|CIB1|
+6|2|WHIM syndrome|CXCR4|AD GOF
+6|3|STAT1 deficiency|STAT1|AR LOF
+6|3|STAT2 deficiency|STAT2|AR
+6|3|IRF9 deficiency|IRF9|AR
+6|3|IRF7 deficiency|IRF7|AR
+6|3|IFNAR1 deficiency|IFNAR1|AR
+6|3|IFNAR2 deficiency|IFNAR2|AR
+6|3|CD16 deficiency|FCGR3A|AR
+6|3|MDA5 deficiency|IFIH1|AR LOF
+6|3|NOS2 deficiency|NOS2|AR
+6|3|ZNFX1 deficiency|ZNFX1|AR
+6|3|RNA polymerase III deficiency|POLR3A|AD
+6|3|RNA polymerase III deficiency|POLR3C|AD
+6|3|RNA polymerase III deficiency|POLR3F|AD
+6|3|MIS-C|OAS1|AR
+6|3|MIS-C|OAS2|AR
+6|3|MIS-C|RNASEL|AR
+6|4|TLR3 deficiency|TLR3|AD
+6|4|TLR3 deficiency|TLR3|AR
+6|4|UNC93B1 deficiency|UNC93B1|AR
+6|4|TRAF3 deficiency|TRAF3|AD
+6|4|TRIF deficiency|TICAM1|AD
+6|4|TRIF deficiency|TICAM1|AR
+6|4|TBK1 deficiency|TBK1|AD
+6|4|IRF3 deficiency|IRF3|AD
+6|4|DBR1 deficiency|DBR1|AR
+6|4|SNORA31 deficiency|SNORA31|AD
+6|4|ATG4A deficiency|ATG4|AD
+6|4|MAP1LC3B2 deficiency|MAP1LC3B2|
+6|4|RIPK3 deficiency|RIPK3|AR
+6|4|GTF3A deficiency|GTF3A|AR
+6|4|IKBKE deficiency|IKBKE|AD
+6|5|CARD9 deficiency|CARD9|AR
+6|6|IL-17RA deficiency|IL17RA|AR
+6|6|IL-17RC deficiency|IL17RC|AR
+6|6|IL-17F deficiency|IL17F|AD
+6|6|STAT1 GOF|STAT1|AD GOF
+6|6|ACT1 deficiency|TRAF3IP2|AR
+6|6|JNK1 haploinsufficiency|MAPK8|AD
+6|7|IRAK4 deficiency|IRAK4|AR
+6|7|MyD88 deficiency|MYD88|AR
+6|7|Systemic autoinflammation splenomegaly and anemia (NASA)|IRAK4|AR
+6|7|IRAK1 deficiency|IRAK1|XL
+6|7|TIRAP deficiency|TIRAP|AR
+6|7|TLR7 deficiency|TLR7|XL
+6|7|TLR8 GOF|TLR8|XL/somatic mutations
+6|7|MD2 deficiency|LY96|AR
+6|7|TLR4 deficiency|TLR4|AR
+6|8|Isolated congenital asplenia (ICA)|RPSA|AD
+6|8|Isolated congenital asplenia (ICA)|HMOX|AR
+6|8|Trypanosomiasis|APOL1|AD
+6|8|Acute liver failure due to NBAS deficiency|NBAS|AR
+6|8|Acute necrotizing encephalopathy|RANBP2|AD
+6|8|Osteopetrosis|CLCN7|AR/AD
+6|8|Osteopetrosis|SNX10|AR
+6|8|Osteopetrosis|OSTM1|AR
+6|8|Osteopetrosis|PLEKHM1|AR
+6|8|Osteopetrosis|TCIRG1|AR
+6|8|Osteopetrosis|TNFRSF11A|AR
+6|8|Osteopetrosis|TNFSF11|AR
+6|8|Hidradenitis suppurativa|NCSTN|AD
+6|8|Hidradenitis suppurativa|PSEN|AD
+6|8|Hidradenitis suppurativa|PSENEN|AD
+6|9|IRF4 haploinsufficiency|IRF4|AD
+6|9|IL-18BP deficiency|IL18BP|AR
+6|9|GATA2 deficiency|GATA2|AD
+7|1|STING-associated vasculopathy, infantile-onset (SAVI)|TMEM173|AD
+7|1|ADA2 deficiency|ADA2|AR
+7|1|TREX1 deficiency, Aicardi–Goutières syndrome 1 (AGS1)|TREX1|AR
+7|1|RNASEH2B deficiency, AGS2|RNASEH2B|AR
+7|1|RNASEH2C deficiency, AGS3|RNASEH2C|AR
+7|1|RNASEH2A deficiency, AGS4|RNASEH2A|AR
+7|1|SAMHD1 deficiency, AGS5|SAMHD1|AR
+7|1|ADAR1 deficiency, AGS6|ADAR1|AR
+7|1|Aicardi–Goutières syndrome 7 (AGS7)|IFIH1|AD GOF
+7|1|DNase II deficiency|DNASE2|AR
+7|1|LSM11 deficiency|LSM11|AR
+7|1|RNU7-1 deficiency|RNU7-1|AR
+7|1|ARF1 deficiency|ARF1|AD
+7|1|Pediatric SLE due to DNASE1L3 deficiency|DNASE1L3|AR
+7|1|Spondyloenchondrodysplasia with immune dysregulation (SPENCD)|ACP5|AR
+7|1|USP18 deficiency|USP18|AR
+7|1|OAS1 GOF|OAS1|AD GOF
+7|1|CDC42 deficiency|CDC42|AD
+7|1|STAT2 loss of negative regulation|STAT2|AR
+7|1|ATAD3A deficiency|ATAD3A|AD/AR
+7|1|RELA haploinsufficiency|RELA|AD
+7|1|RELA interferonopathy|RELA|AD DN
+7|2|Familial Mediterranean fever (FMF)|MEFV|AR LOF
+7|2|PAPA syndrome|PSTPIP1|AD
+7|2|Mevalonate kinase deficiency (hyper-IgD syndrome)|MVK|AR
+7|2|PMVK deficiency|PMVK|AR
+7|2|Muckle–Wells syndrome|NLRP3|AD GOF
+7|2|Keratitis fugax hereditaria|NLRP3|AD GOF
+7|2|Familial cold autoinflammatory syndrome 2|NLRP12|AD GOF
+7|2|NLRC4-MAS (macrophage-activating syndrome)|NLRC4|AD GOF
+7|2|Familial cold autoinflammatory syndrome 4 (APLAID)|PLCG2|AD GOF/LOF
+7|2|Autoinflammation with arthritis and dyskeratosis (NLRP1 deficiency)|NLRP1|AR
+7|2|NLRP1 GOF|NLRP1|AD GOF
+7|2|Autoinflammation with episodic fever and lymphadenopathy/CRIA|RIPK1|AD
+7|2|Majeed syndrome|LPIN2|AR
+7|3|TNF receptor–associated periodic syndrome (TRAPS)|TNFRSF1A|AD
+7|3|Blau syndrome|NOD2|AD
+7|3|ADAM17 deficiency|ADAM17|AR
+7|3|DIRA (deficiency of the interleukin-1 receptor antagonist)|IL1RN|AR
+7|3|Loss of IL-1R1 sensitivity to IL-Ra (LIRSA/CRMO3)|IL-1R1|AD
+7|3|DITRA (deficiency of IL-36 receptor antagonist)|IL36RN|AR
+7|3|Histiocytosis-lymphadenopathy plus syndrome/H syndrome|SLC29A3|AR
+7|3|CAMPS (CARD14-mediated psoriasis)|CARD14|AD
+7|3|Cherubism|SH3BP2|AD
+7|3|PRAAS-CANDLE|PSMB8|AR and AD
+7|3|PRAAS-CANDLE|PSMG2|AR
+7|3|PRAAS-CANDLE|PSMB10|AR
+7|3|PRAAS-CANDLE|PSMB9|AR or digenic or DN
+7|3|PRAAS-CANDLE|PSMB4|AR or digenic
+7|3|PRAID|POMP|AD
+7|3|PSMB9 deficiency (G156D)|PSMB9|AD (DN LOF)
+7|3|Autoinflammation with neurodevelopmental disease|PSMD12|AR
+7|3|COPA syndrome|COPA|AD
+7|3|Otulipenia/ORAS|OTULIN|AR/AD
+7|3|Dominant negative OTULIN-related autoinflammatory syndrome|OTULIN|AD
+7|3|OTULIN haploinsufficiency|OTULIN|AD
+7|3|Haploinsufficiency of A20/HA20|TNFAIP3|AD
+7|3|AP1S3 deficiency|AP1S3|AR
+7|3|ALPI deficiency|ALPI|AR
+7|3|TRIM22 deficiency|TRIM22|AR
+7|3|T-cell lymphoma subcutaneous panniculitis-like (TIM3 deficiency)|HAVCR2|AR
+7|3|C2orf69 deficiency|C2orf69|AR
+7|3|SYK GOF|SYK|AD GOF
+7|3|HCK GOF|HCK|AD GOF
+7|3|NEMO exon 5 deletion|IKBKG|XL
+7|3|TBK1 deficiency|TBK1|AR
+7|3|ROSAH|ALPK1|AD
+7|3|LYN GOF (SAIDV)|LYN|AD GOF
+7|3|SHARPIN deficiency|SHARPIN|AR
+7|3|Disabling pansclerotic morphea of childhood|STAT4|AD GOF
+8|1|C1q deficiency|C1QA|AR
+8|1|C1q deficiency|C1QB|AR
+8|1|C1q deficiency|C1QC|AR
+8|1|C1r deficiency|C1R|AR
+8|1|C1r periodontal Ehlers–Danlos|C1R|AD GOF
+8|1|C1s deficiency|C1S|AR
+8|1|C1s periodontal Ehlers–Danlos|C1S|AD GOF
+8|1|Complete C4 deficiency|C4A+C4B|AR
+8|1|C2 deficiency|C2|AR
+8|1|C3 deficiency (LOF)|C3|AR
+8|1|C3 GOF|C3|AD GOF
+8|1|C5 deficiency|C5|AR
+8|1|C6 deficiency|C6|AR
+8|1|C7 deficiency|C7|AR
+8|1|C8α deficiency|C8A|AR
+8|1|C8γ deficiency|C8G|AR
+8|1|C8β deficiency|C8B|AR
+8|1|C9 deficiency|C9|AR
+8|1|MASP2 deficiency|MASP2|AR
+8|1|Ficolin-3 deficiency|FCN3|AR
+8|1|C1 inhibitor deficiency|SERPING1|AD/AR
+8|1|Factor B GOF|CFB|AD GOF
+8|1|Factor B deficiency|CFB|AR
+8|1|Factor D deficiency|CFD|AR
+8|1|Properdin deficiency|CFP|XL
+8|1|Factor I deficiency|CFI|AR
+8|1|Factor H deficiency|CFH|AR or AD
+8|1|Factor H–related protein deficiencies|CFHR1|AR or AD
+8|1|Factor H–related protein deficiencies|CFHR2|
+8|1|Factor H–related protein deficiencies|CFHR3|
+8|1|Factor H–related protein deficiencies|CFHR4|
+8|1|Factor H–related protein deficiencies|CFHR5|
+8|1|Thrombomodulin deficiency|THBD|AD
+8|1|Membrane cofactor protein (CD46) deficiency|CD46|AD/AR
+8|1|Membrane attack complex inhibitor (CD59) deficiency|CD59|AR
+8|1|CD55 deficiency (CHAPLE disease)|CD55|AR
+9|1|Fanconi anemia type A|FANCA|AR
+9|1|Fanconi anemia type B|FANCB|XLR
+9|1|Fanconi anemia type C|FANCC|AR
+9|1|Fanconi anemia type D1|BRCA2|AR
+9|1|Fanconi anemia type D2|FANCD2|AR
+9|1|Fanconi anemia type E|FANCE|AR
+9|1|Fanconi anemia type F|FANCF|AR
+9|1|Fanconi anemia type G|FANCG/XRCC9|AR
+9|1|Fanconi anemia type I|FANCI|AR
+9|1|Fanconi anemia type J|BRIP1|AR
+9|1|Fanconi anemia type L|FANCL|AR
+9|1|Fanconi anemia type M|FANCM|AR
+9|1|Fanconi anemia type N|PALB2|AR
+9|1|Fanconi anemia type O|RAD51C|AR
+9|1|Fanconi anemia type P|SLX4|AR
+9|1|Fanconi anemia type Q|ERCC4|AR
+9|1|Fanconi anemia type R|RAD51|AR
+9|1|Fanconi anemia type S|BRCA1|AR
+9|1|Fanconi anemia type T|UBE2T|AR
+9|1|Fanconi anemia type U|XRCC2|AR
+9|1|Fanconi anemia type V|MAD2L2|AR
+9|1|Fanconi anemia type W|RFWD3|AR
+9|1|MIRAGE syndrome|SAMD9|AD GOF
+9|1|Ataxia–pancytopenia syndrome|SAMD9L|AD GOF
+9|1|DKCX1|DKC1|XL
+9|1|DKCA1|TERC|AD
+9|1|DKCA2|TERT|AD/AR
+9|1|DKCA3|TINF2|AD
+9|1|DKCA4|RTEL1|AD
+9|1|DKCA5|TINF2|AD
+9|1|DKCA6|ACD|AD
+9|1|DKCB1|NOP10/NOLA3|AR
+9|1|DKCB2|NHP2/NOLA2|AR
+9|1|DKCB3|WRAP53|AR
+9|1|DKCB4|TERT|AR
+9|1|DKCB5|RTEL1|AR
+9|1|DKCB6|PARN|AR
+9|1|DKCB7|ACD|AR
+9|1|BMFS1 (SRP72 deficiency)|SRP72|AD
+9|1|BMFS2|ERCC6L2|AR
+9|1|BMFS5|TP53|AD
+9|1|Coats plus syndrome|STN1|AR
+9|1|Coats plus syndrome|CTC1|AR
+9|1|MECOM deficiency|MECOM|AD
+9|1|Dyskeratosis congenita, Høyeraal–Hreidarsson syndrome|DCLRE1B|AR
+9|1|DUT deficiency|DUT|AR
+9|1|Nijmegen breakage syndrome–like disorder|RAD50|AR

@@ -1,0 +1,53 @@
+# IEI Navigator patient file. Copy, fill in, and run:
+#   python3 iei_navigator.py --input my_patient.yaml --labs my_labs.csv --lang fr,ar --output out/
+# Never put names or hospital numbers here: use a study code.
+
+id: STUDY-0001
+age_months: 8            # required
+sex: male                # male or female
+country: Kenya
+consanguinity: true      # true, false or unknown
+features:
+  # Uncomment every sign the child has. Unknown IDs are reported and ignored.
+  # - recurrent_otitis                   # Four or more new ear infections within one year
+  # - recurrent_sinusitis                # Two or more serious sinus infections within one year
+  # - antibiotics_no_effect              # Two or more months on antibiotics with little effect
+  # - recurrent_pneumonia                # Two or more pneumonias within one year
+  # - failure_to_thrive                  # Failure of an infant to gain weight or grow normally
+  # - deep_abscesses                     # Recurrent deep skin or organ abscesses
+  # - persistent_thrush                  # Persistent thrush in mouth or fungal infection on skin
+  # - iv_antibiotics                     # Need for intravenous antibiotics to clear infections
+  # - deep_seated_infections             # Two or more deep-seated infections including septicaemia
+  # - family_history_pid                 # Family history of primary immunodeficiency
+  # - sibling_infant_death               # Sibling or close relative died in infancy of infection or unexplained illness
+  # - chronic_diarrhoea                  # Chronic or persistent diarrhoea in infancy
+  # - bcg_complication                   # Complication at or after BCG (regional lymphadenitis or disseminated BCG)
+  # - mycobacterial_infection            # Severe or recurrent mycobacterial or salmonella infection
+  # - delayed_cord_separation            # Umbilical cord separation after 21 days of life
+  # - eczema_low_platelets               # Eczema with low platelet count and bleeding in a boy
+  # - congenital_heart_hypocalcaemia     # Conotruncal heart defect or neonatal hypocalcaemia
+  # - hlh_features                       # Prolonged fever with enlarged spleen and low counts in two or more blood cell lines (HLH picture)
+  # - partial_albinism                   # Partial albinism (silvery-grey hair or unusually light skin) with infections or HLH
+  # - infantile_colitis                  # Severe colitis or perianal disease starting in infancy
+  # - ipex_picture                       # Severe enteropathy with diabetes or eczema in the first months of life
+  # - lymphoproliferation_cytopenias     # Long-lasting lymph node or spleen enlargement with autoimmune low blood counts
+  # - severe_ebv                         # Severe, prolonged or fatal EBV infection in the child or a male relative
+  # - candidiasis_endocrine              # Chronic candidiasis with low parathyroid or adrenal function
+  # - hsv_encephalitis                   # Herpes simplex encephalitis in childhood
+  # - invasive_pyogenic_low_crp          # Invasive pneumococcal or staphylococcal infection with little fever or CRP rise, before age 2
+  # - chronic_mucocutaneous_candidiasis  # Chronic or recurrent candidiasis of skin, nails or mouth beyond infancy
+  # - invasive_fungal                    # Invasive or deep fungal infection (for example candida meningitis or deep dermatophytosis)
+  # - extensive_warts                    # Extensive or persistent warts (HPV)
+  # - severe_viral_infection             # Life-threatening viral infection, or severe illness after a live viral vaccine
+  # - asplenia                           # Absent spleen or Howell-Jolly bodies on the blood film, with invasive pneumococcal infection
+  # - periodic_fever                     # Recurrent fever attacks of about 12 to 72 hours with abdominal, chest or joint pain, well between attacks
+  # - neonatal_rash_fever                # Hive-like rash with fever from birth or early infancy
+  # - early_stroke_vasculitis            # Childhood stroke, livedo or vasculitis with fever
+  # - chilblains_neuro                   # Chilblain-like skin lesions with neurological disease or brain calcification
+  # - neisserial_infection               # Invasive meningococcal infection, especially recurrent or of an uncommon serogroup
+  # - angioedema_no_hives                # Recurrent swelling of skin or bowel without hives
+  # - childhood_lupus                    # Lupus-like disease starting in childhood
+  # - atypical_hus                       # Atypical haemolytic uraemic syndrome
+  # - pancytopenia                       # Low counts in all three blood cell lines, or aplastic anaemia
+  # - fanconi_features                   # Short stature, thumb or forearm anomalies, or café-au-lait or pale skin patches
+  # - dkc_features                       # Nail dystrophy, lacy skin pigmentation or oral leukoplakia

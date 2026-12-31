@@ -1,0 +1,5 @@
+pattern,b_cells,nk_cells,genes,nk_not_stated,source_id
+T−B+NK−,normal,low,IL2RG;JAK3,,IUIS2024
+T−B+NK+,normal,normal,IL7R;CD3D;CD3E;CD247,PTPRC;CORO1A,IUIS2024
+T−B−NK+,low,normal,RAG1;RAG2;DCLRE1C;PRKDC;NHEJ1;LIG4,AK2;RAC2;NUDCD3,IUIS2024
+T−B−NK−,low,low,ADA,AK2;RAC2;NUDCD3,IUIS2024

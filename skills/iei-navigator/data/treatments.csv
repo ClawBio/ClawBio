@@ -1,0 +1,15 @@
+treatment_id,label,care_ids
+antibiotics,Antibiotics for an infection,general_infections
+antibiotic_prophylaxis,Antibiotic prophylaxis,antibody_bridge
+cotrimoxazole,Co-trimoxazole (Pneumocystis prophylaxis),scid_pjp_ig;phagocyte_cgd
+antifungal,Antifungal treatment or prophylaxis,scid_antifungal;phagocyte_cgd
+immunoglobulin,Immunoglobulin replacement (IVIG or SCIG),scid_pjp_ig;antibody_igrt
+transfusion,Blood transfusion (red cells or platelets),bmf_blood
+antimycobacterial,Anti-mycobacterial treatment (TB or BCG),scid_bcg;msmd_treat
+isolation,Protective isolation or care at home,scid_isolation
+formula_feeds,Formula feeds instead of breast milk,scid_cmv
+antiretroviral,Antiretroviral therapy,
+nutrition,Nutritional rehabilitation (feeding programme),
+gcsf,G-CSF,phagocyte_gcsf
+hlh_treatment,HLH-directed treatment (specialist centre),hlh_treat
+colchicine,Colchicine,fmf_colchicine

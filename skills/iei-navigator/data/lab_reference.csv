@@ -1,0 +1,54 @@
+analyte,age_min_months,age_max_months,sex,low,high,basis,source_id
+ALC,0,2,,3.4,7.6,10th–90th centile,SHEARER2003
+ALC,3,5,,3.9,9.0,10th–90th centile,SHEARER2003
+ALC,6,11,,3.4,9.0,10th–90th centile,SHEARER2003
+ALC,12,23,,3.6,8.9,10th–90th centile,SHEARER2003
+ALC,24,71,,2.3,5.4,10th–90th centile,SHEARER2003
+ALC,72,143,,1.9,3.7,10th–90th centile,SHEARER2003
+ALC,144,215,,1.4,3.3,10th–90th centile,SHEARER2003
+ANC,0,11,,1.0,,lower limit,PCH_NEUTROPENIA
+ANC,12,215,,1.5,,lower limit,PCH_NEUTROPENIA
+PLT,0,215,,140,450,laboratory range,ABPATH_CBC
+HB,0,0,,100,,HLH-2004 cut-off; no WHO cut-off under 6 months,HLH2004
+HB,1,5,,90,,HLH-2004 cut-off; no WHO cut-off under 6 months,HLH2004
+HB,6,23,,105,,WHO anaemia cut-off,WHO_HB2024
+HB,24,59,,110,,WHO anaemia cut-off,WHO_HB2024
+HB,60,143,,115,,WHO anaemia cut-off,WHO_HB2024
+HB,144,179,,120,,WHO anaemia cut-off,WHO_HB2024
+HB,180,215,female,120,,WHO anaemia cut-off,WHO_HB2024
+HB,180,215,male,130,,WHO anaemia cut-off,WHO_HB2024
+CD3,0,2,,2.5,5.5,10th–90th centile,SHEARER2003
+CD3,3,5,,2.5,5.6,10th–90th centile,SHEARER2003
+CD3,6,11,,1.9,5.9,10th–90th centile,SHEARER2003
+CD3,12,23,,2.1,6.2,10th–90th centile,SHEARER2003
+CD3,24,71,,1.4,3.7,10th–90th centile,SHEARER2003
+CD3,72,143,,1.2,2.6,10th–90th centile,SHEARER2003
+CD3,144,215,,1,2.2,10th–90th centile,SHEARER2003
+CD4,0,2,,1.6,4,10th–90th centile,SHEARER2003
+CD4,3,5,,1.8,4,10th–90th centile,SHEARER2003
+CD4,6,11,,1.4,4.3,10th–90th centile,SHEARER2003
+CD4,12,23,,1.3,3.4,10th–90th centile,SHEARER2003
+CD4,24,71,,0.7,2.2,10th–90th centile,SHEARER2003
+CD4,72,143,,0.65,1.5,10th–90th centile,SHEARER2003
+CD4,144,215,,0.53,1.3,10th–90th centile,SHEARER2003
+CD8,0,2,,0.56,1.7,10th–90th centile,SHEARER2003
+CD8,3,5,,0.59,1.6,10th–90th centile,SHEARER2003
+CD8,6,11,,0.5,1.7,10th–90th centile,SHEARER2003
+CD8,12,23,,0.62,2,10th–90th centile,SHEARER2003
+CD8,24,71,,0.49,1.3,10th–90th centile,SHEARER2003
+CD8,72,143,,0.37,1.1,10th–90th centile,SHEARER2003
+CD8,144,215,,0.33,0.92,10th–90th centile,SHEARER2003
+CD19,0,2,,0.3,2,10th–90th centile,SHEARER2003
+CD19,3,5,,0.43,3,10th–90th centile,SHEARER2003
+CD19,6,11,,0.61,2.6,10th–90th centile,SHEARER2003
+CD19,12,23,,0.72,2.6,10th–90th centile,SHEARER2003
+CD19,24,71,,0.39,1.4,10th–90th centile,SHEARER2003
+CD19,72,143,,0.27,0.86,10th–90th centile,SHEARER2003
+CD19,144,215,,0.11,0.57,10th–90th centile,SHEARER2003
+NK,0,2,,0.17,1.1,10th–90th centile,SHEARER2003
+NK,3,5,,0.17,0.83,10th–90th centile,SHEARER2003
+NK,6,11,,0.16,0.95,10th–90th centile,SHEARER2003
+NK,12,23,,0.18,0.92,10th–90th centile,SHEARER2003
+NK,24,71,,0.13,0.72,10th–90th centile,SHEARER2003
+NK,72,143,,0.1,0.48,10th–90th centile,SHEARER2003
+NK,144,215,,0.07,0.48,10th–90th centile,SHEARER2003

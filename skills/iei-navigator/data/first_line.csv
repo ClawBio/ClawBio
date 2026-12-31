@@ -1,0 +1,8 @@
+order_id,test,when,resource,source_id
+fl_fbc,"Full blood count with differential (absolute lymphocyte, neutrophil and eosinophil counts; platelet size)",always,fbc,ESID2012
+fl_ig,"IgG, IgA, IgM and IgE",always,ig,ESID2012
+fl_hiv,"HIV test",hiv_not_known,hiv,ESID2012
+fl_albumin,"Albumin and total protein (part of the CMP), to look for protein loss",always,biochem,ESID2012;PATEL2019
+fl_urine,"Urine dipstick for protein, to look for protein loss through the kidneys",always,biochem,ESID2012;PATEL2019
+fl_subsets,"Lymphocyte subsets (CD3, CD4, CD8, CD19, CD16/56) now, in parallel with the other tests",scid_picture,flow,ESID2012
+fl_stool,"Stool microscopy and culture, including Giardia and Cryptosporidium",chronic_diarrhoea,micro,ESID2012

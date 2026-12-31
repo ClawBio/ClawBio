@@ -1,0 +1,43 @@
+feature_id,label,warning_sign,scid_cid,syndromic_cid,antibody,phagocyte,msmd,dysregulation,innate,autoinflammatory,complement,bone_marrow_failure,source_id
+recurrent_otitis,Four or more new ear infections within one year,yes,0,0,2,0,0,0,0,0,0,0,JMF
+recurrent_sinusitis,Two or more serious sinus infections within one year,yes,0,0,2,0,0,0,0,0,0,0,JMF
+antibiotics_no_effect,Two or more months on antibiotics with little effect,yes,1,0,2,0,0,0,0,0,0,0,JMF
+recurrent_pneumonia,Two or more pneumonias within one year,yes,1,0,2,0,0,0,0,0,0,0,JMF
+failure_to_thrive,Failure of an infant to gain weight or grow normally,yes,3,1,0,0,1,0,0,0,0,0,JMF;MSD_SCID
+deep_abscesses,Recurrent deep skin or organ abscesses,yes,0,0,0,3,0,0,0,0,0,0,JMF
+persistent_thrush,Persistent thrush in mouth or fungal infection on skin,yes,3,1,0,0,0,0,0,0,0,0,JMF;MSD_SCID
+iv_antibiotics,Need for intravenous antibiotics to clear infections,yes,1,0,1,1,0,0,0,0,0,0,JMF
+deep_seated_infections,Two or more deep-seated infections including septicaemia,yes,1,0,1,2,1,0,0,0,0,0,JMF
+family_history_pid,Family history of primary immunodeficiency,yes,1,1,1,1,1,0,0,0,0,0,JMF;SUBBARAYAN2011
+sibling_infant_death,Sibling or close relative died in infancy of infection or unexplained illness,no,3,0,0,0,1,0,0,0,0,0,HEURISTIC
+chronic_diarrhoea,Chronic or persistent diarrhoea in infancy,no,2,0,1,0,0,0,0,0,0,0,MSD_SCID
+bcg_complication,Complication at or after BCG (regional lymphadenitis or disseminated BCG),no,2,0,0,2,3,0,0,0,0,0,IUIS2024_PHENO
+mycobacterial_infection,Severe or recurrent mycobacterial or salmonella infection,no,1,0,0,1,3,0,0,0,0,0,IUIS2024_PHENO
+delayed_cord_separation,Umbilical cord separation after 21 days of life,no,0,0,0,3,0,0,0,0,0,0,HEIMALL2026
+eczema_low_platelets,Eczema with low platelet count and bleeding in a boy,no,0,3,0,0,0,0,0,0,0,0,IUIS2024
+congenital_heart_hypocalcaemia,Conotruncal heart defect or neonatal hypocalcaemia,no,0,3,0,0,0,0,0,0,0,0,IUIS2024
+hlh_features,Prolonged fever with enlarged spleen and low counts in two or more blood cell lines (HLH picture),no,0,0,0,0,0,4,0,0,0,0,HLH2004;IUIS2024
+partial_albinism,Partial albinism (silvery-grey hair or unusually light skin) with infections or HLH,no,0,0,0,1,0,3,0,0,0,0,IUIS2024
+infantile_colitis,Severe colitis or perianal disease starting in infancy,no,0,0,0,0,0,3,0,0,0,0,IUIS2024
+ipex_picture,Severe enteropathy with diabetes or eczema in the first months of life,no,0,0,0,0,0,3,0,0,0,0,IUIS2024
+lymphoproliferation_cytopenias,Long-lasting lymph node or spleen enlargement with autoimmune low blood counts,no,0,0,0,0,0,3,0,0,0,0,IUIS2024
+severe_ebv,"Severe, prolonged or fatal EBV infection in the child or a male relative",no,0,0,0,0,0,3,0,0,0,0,IUIS2024
+candidiasis_endocrine,Chronic candidiasis with low parathyroid or adrenal function,no,0,0,0,0,0,3,1,0,0,0,IUIS2024
+hsv_encephalitis,Herpes simplex encephalitis in childhood,no,0,0,0,0,0,0,3,0,0,0,IUIS2024;TLR3_2011
+invasive_pyogenic_low_crp,"Invasive pneumococcal or staphylococcal infection with little fever or CRP rise, before age 2",no,0,0,0,0,0,0,3,0,0,0,IUIS2024;IRAK4_2010
+chronic_mucocutaneous_candidiasis,"Chronic or recurrent candidiasis of skin, nails or mouth beyond infancy",no,0,0,0,0,0,0,3,0,0,0,IUIS2024
+invasive_fungal,Invasive or deep fungal infection (for example candida meningitis or deep dermatophytosis),no,0,0,0,1,0,0,3,0,0,0,IUIS2024
+extensive_warts,Extensive or persistent warts (HPV),no,0,0,0,0,0,0,3,0,0,0,IUIS2024
+severe_viral_infection,"Life-threatening viral infection, or severe illness after a live viral vaccine",no,1,0,0,0,0,0,2,0,0,0,IUIS2024
+asplenia,"Absent spleen or Howell-Jolly bodies on the blood film, with invasive pneumococcal infection",no,0,0,0,0,0,0,3,0,0,0,IUIS2024
+periodic_fever,"Recurrent fever attacks of about 12 to 72 hours with abdominal, chest or joint pain, well between attacks",no,0,0,0,0,0,0,0,4,0,0,LIVNEH1997;IUIS2024
+neonatal_rash_fever,Hive-like rash with fever from birth or early infancy,no,0,0,0,0,0,0,0,3,0,0,IUIS2024
+early_stroke_vasculitis,"Childhood stroke, livedo or vasculitis with fever",no,0,0,0,0,0,0,0,3,0,0,IUIS2024
+chilblains_neuro,Chilblain-like skin lesions with neurological disease or brain calcification,no,0,0,0,0,0,0,0,3,0,0,IUIS2024
+neisserial_infection,"Invasive meningococcal infection, especially recurrent or of an uncommon serogroup",no,0,0,0,0,0,0,0,0,4,0,IUIS2024;COMPLEMENT_UK2022
+angioedema_no_hives,Recurrent swelling of skin or bowel without hives,no,0,0,0,0,0,0,0,0,3,0,IUIS2024
+childhood_lupus,Lupus-like disease starting in childhood,no,0,0,0,0,0,0,0,1,3,0,IUIS2024
+atypical_hus,Atypical haemolytic uraemic syndrome,no,0,0,0,0,0,0,0,0,3,0,IUIS2024
+pancytopenia,"Low counts in all three blood cell lines, or aplastic anaemia",no,0,0,0,0,0,0,0,0,0,4,IUIS2024
+fanconi_features,"Short stature, thumb or forearm anomalies, or café-au-lait or pale skin patches",no,0,0,0,0,0,0,0,0,0,3,GENEREVIEWS_FA;IUIS2024
+dkc_features,"Nail dystrophy, lacy skin pigmentation or oral leukoplakia",no,0,0,0,0,0,0,0,0,0,3,GENEREVIEWS_DC;IUIS2024

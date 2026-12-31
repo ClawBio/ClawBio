@@ -1,0 +1,13 @@
+# SYNTHETIC demo patient. Not a real person.
+id: SYNTH-SCID-01
+age_months: 5
+sex: female
+country: Nigeria
+consanguinity: yes
+bcg_given: yes
+features:
+  - sibling_infant_death
+  - persistent_thrush
+  - chronic_diarrhoea
+  - failure_to_thrive
+  - bcg_complication

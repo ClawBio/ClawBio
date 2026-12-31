@@ -1,0 +1,13 @@
+test,value,unit
+ALC,850,cells/uL
+ANC,2.1,10^9/L
+PLT,310,10^9/L
+HB,105,g/L
+IgG,1.2,g/L
+IgA,0.05,g/L
+IgM,0.10,g/L
+CD3,30,cells/uL
+CD4,20,cells/uL
+CD8,10,cells/uL
+CD19,10,cells/uL
+NK,760,cells/uL
