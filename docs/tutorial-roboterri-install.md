@@ -62,7 +62,7 @@ The bot you'll build:
 - **Slash commands**: `/start`, `/list`, and `/demo` are Telegram bot commands
   handled by `python-telegram-bot`'s `CommandHandler`. They are separate from the
   repository's [`commands/`](../commands/) directory, which contains
-  agent-facing slash-command workflows such as `/analyse` and `/run-demo`.
+  agent-facing slash-command workflows such as `/analyse` and `/new-skill`.
 
 ---
 
