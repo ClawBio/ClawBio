@@ -908,7 +908,7 @@ def _plan_legacy_fallback(
     project_root: Path,
 ) -> SkillExecutionPlan:
     skill = requested_skill or _infer_legacy_skill(text) or "auto"
-    input_path, profile_path = _attachment_paths(attachments)
+    input_path = _attachment_path(attachments)
     extra_args: list[str] = []
     if skill == "prs":
         trait = _extract_attachment_value(attachments, "trait")
@@ -936,8 +936,6 @@ def _plan_legacy_fallback(
     )
     if accepted_demo:
         argv.append("--demo")
-    elif skill in ("profile", "prs") and profile_path:
-        argv.extend(["--profile", profile_path])
     elif input_path:
         argv.extend(["--input", input_path])
     elif skill in ("clinpgx", "gwas") and extra_args:
@@ -952,7 +950,7 @@ def _plan_legacy_fallback(
             skill=skill,
             intent_id="legacy_fallback",
             confidence=CONFIDENCE_LOW,
-            reason="No intent descriptor matched and no input/profile was available.",
+            reason="No intent descriptor matched and no input was available.",
             requested_skill=requested_skill,
             requested_mode=requested_mode,
             warnings=[warning],
@@ -1341,15 +1339,13 @@ def _as_string_list(value: Any) -> list[str]:
     return [str(value)]
 
 
-def _attachment_paths(attachments: list) -> tuple[str | None, str | None]:
+def _attachment_path(attachments: list) -> str | None:
     input_path = None
-    profile_path = None
     for item in attachments:
         if not isinstance(item, dict):
             continue
         input_path = input_path or item.get("path") or item.get("input_path")
-        profile_path = profile_path or item.get("profile_path")
-    return input_path, profile_path
+    return input_path
 
 
 def _extract_attachment_value(attachments: list, key: str) -> str | None:

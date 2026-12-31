@@ -71,17 +71,24 @@ def test_demo_records_its_input_and_complete_reproducibility_bundle(tmp_path):
 
 
 def test_profile_replays_safely_after_relocating_output(tmp_path):
-    profile_path = tmp_path / "patient's profile $(touch REPLAY_MARKER).json"
-    shutil.copyfile(SKILL_DIR / "tests" / "fixtures" / "mock_profile.json", profile_path)
-    original_bytes = profile_path.read_bytes()
+    source = tmp_path / "sample's results $(touch REPLAY_MARKER)"
+    fixture = json.loads((SKILL_DIR / "tests/fixtures/mock_profile.json").read_text())
+    envelope = fixture["skill_results"]["pharmgx"]["data"]
+    result_path = source / "pharmgx/result.json"
+    result_path.parent.mkdir(parents=True)
+    result_path.write_text(json.dumps(envelope))
+    original_bytes = result_path.read_bytes()
     output_dir = tmp_path / "original output"
-    _run_cli(["--profile", str(profile_path), "--output", str(output_dir)], tmp_path)
+    _run_cli(["--input", str(source), "--output", str(output_dir)], tmp_path)
 
+    canonical = json.dumps({"skill_results": {"pharmgx": {"data": envelope}}},
+                           sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    digest = hashlib.sha256(canonical.encode()).hexdigest()
     inputs = json.loads((output_dir / "reproducibility" / "inputs.json").read_text())
     assert inputs == {
-        "input_sha256": _sha256(profile_path),
-        "input_kind": "profile-file",
-        "checksum_kind": "file-bytes",
+        "input_sha256": digest,
+        "input_kind": "skill-results",
+        "checksum_kind": "canonical-json",
     }
     _assert_output_checksums(output_dir)
 
@@ -100,23 +107,30 @@ def test_profile_replays_safely_after_relocating_output(tmp_path):
     assert replay.returncode == 0, replay.stderr
     assert not (tmp_path / "REPLAY_MARKER").exists()
     assert not (tmp_path / "OUTPUT_MARKER").exists()
-    assert profile_path.read_bytes() == original_bytes
+    assert result_path.read_bytes() == original_bytes
     original = json.loads((output_dir / "result.json").read_text())
     repeated = json.loads((relocated / "result.json").read_text())
     for key in ("summary", "data", "input_checksum"):
         assert repeated[key] == original[key]
-    assert repeated["input_checksum"] == f"sha256:{_sha256(profile_path)}"
+    assert repeated["input_checksum"] == f"sha256:{digest}"
     assert (relocated / "profile_report.md").read_text() == (output_dir / "profile_report.md").read_text()
     _assert_output_checksums(relocated)
 
 
-def test_repo_profile_uses_checkout_relative_replay_path(tmp_path):
-    profile_path = SKILL_DIR / "tests" / "fixtures" / "mock_profile.json"
-    output_dir = tmp_path / "repo profile"
-    _run_cli(["--profile", str(profile_path), "--output", str(output_dir)], tmp_path)
-    commands = (output_dir / "reproducibility" / "commands.sh").read_text()
-    assert '"$CLAWBIO_ROOT"/skills/profile-report/tests/fixtures/mock_profile.json' in commands
-    assert str(profile_path) not in commands
+def test_repo_results_use_checkout_relative_replay_path(tmp_path, monkeypatch):
+    import profile_report as pr
+
+    monkeypatch.setattr(pr, "_PROJECT_ROOT", tmp_path)
+    source = tmp_path / "results"
+    (source / "pharmgx").mkdir(parents=True)
+    fixture = json.loads((SKILL_DIR / "tests/fixtures/mock_profile.json").read_text())
+    (source / "pharmgx/result.json").write_text(json.dumps(fixture["skill_results"]["pharmgx"]["data"]))
+    output_dir = tmp_path / "repo results"
+    monkeypatch.setattr(sys, "argv", ["profile_report.py", "--input", str(source), "--output", str(output_dir)])
+    pr.main()
+    commands = (output_dir / "reproducibility/commands.sh").read_text()
+    assert '"$CLAWBIO_ROOT"/results' in commands
+    assert str(source) not in commands
     _assert_output_checksums(output_dir)
 
 
@@ -142,6 +156,7 @@ def test_generated_demo_hashes_effective_profile_without_claiming_file_identity(
     monkeypatch.setattr(pr, "_PROJECT_ROOT", demo_root)
     monkeypatch.setattr(pr, "datetime", FrozenDatetime)
     profile = pr.build_demo_profile()
+    assert set(profile["skill_results"]) == {"prs", "compare"}
     canonical = json.dumps(profile, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     expected_digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     output_dir = tmp_path / "generated output"

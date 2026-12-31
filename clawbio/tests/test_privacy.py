@@ -288,11 +288,11 @@ def test_a_flag_that_sends_data_away_never_rides_along_with_a_sealed_run(flag):
 @example(name="sandbox")
 def test_only_allowlisted_flags_ride_along_with_a_sealed_run(name):
     flag = f"--{name}"
-    assert privacy.is_sealed_run(f"{_SEALED} {flag}") == (flag in {"--input", "--demo", "--profile", "--sealed", "--sandbox"})
+    assert privacy.is_sealed_run(f"{_SEALED} {flag}") == (flag in {"--input", "--demo", "--sealed", "--sandbox"})
 
 
 def test_every_allowlisted_flag_keeps_a_run_sealed():
-    assert privacy.is_sealed_run("python clawbio.py run pharmgx --input=/tmp/s.vcf --profile /tmp/p.json --sealed")
+    assert not privacy.is_sealed_run("python clawbio.py run pharmgx --input=/tmp/s.vcf --profile /tmp/p.json --sealed")
     assert privacy.is_sealed_run("python clawbio.py run pharmgx --demo --sealed")
     assert privacy.is_sealed_run("python clawbio.py run pharmgx --input /tmp/s.vcf --sealed --sandbox")
 

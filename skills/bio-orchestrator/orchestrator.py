@@ -3,7 +3,7 @@
 
 Usage:
     python orchestrator.py --input <file_or_query> [--skill <skill_name>] [--output <dir>]
-    python orchestrator.py --profile <profile.json> --skills pharmgx,nutrigx --output <dir>
+    python orchestrator.py --input <genome.txt> --skills pharmgx,nutrigx --output <dir>
 
 This is the supporting Python code for the Bio Orchestrator skill.
 It handles file type detection, skill routing, multi-skill dispatch,
@@ -689,7 +689,6 @@ def detect_multiple_skills(query: str) -> list[str]:
 def route_to_clawbio(
     skills: list[str],
     input_path: str | None = None,
-    profile_path: str | None = None,
     output_dir: str | None = None,
 ) -> dict:
     """Route to clawbio.py's run_skill for each detected skill.
@@ -716,7 +715,6 @@ def route_to_clawbio(
             skill_name=registry_name,
             input_path=input_path,
             output_dir=skill_output,
-            profile_path=profile_path,
         )
         results[registry_name] = {
             "success": result["success"],
@@ -737,7 +735,6 @@ def main() -> None:
     parser.add_argument("--input", "-i", help="Input file path or natural language query")
     parser.add_argument("--skill", "-s", help="Force a specific skill (bypasses auto-detection)")
     parser.add_argument("--skills", help="Comma-separated list of skills to run (multi-skill mode)")
-    parser.add_argument("--profile", "-p", help="Path to patient profile JSON (enables profile-aware dispatch)")
     parser.add_argument("--output", "-o", default=".", help="Output directory for reports")
     parser.add_argument("--list-skills", action="store_true", help="List available skills")
     parser.add_argument("--multi", action="store_true", help="Detect and run all matching skills (not just first)")
@@ -759,7 +756,6 @@ def main() -> None:
         results = route_to_clawbio(
             skills=skill_list,
             input_path=args.input,
-            profile_path=args.profile,
             output_dir=args.output,
         )
         print(json.dumps(results, indent=2))
@@ -778,7 +774,7 @@ def main() -> None:
         )
         return
 
-    if not args.input and not args.profile:
+    if not args.input:
         parser.print_help()
         sys.exit(1)
 
@@ -809,7 +805,6 @@ def main() -> None:
                 results = route_to_clawbio(
                     skills=skills,
                     input_path=args.input if input_path and input_path.exists() else None,
-                    profile_path=args.profile,
                     output_dir=args.output,
                 )
                 print(json.dumps(results, indent=2))
@@ -913,8 +908,6 @@ def main() -> None:
     }
     if routing_hint:
         result["routing_hint"] = routing_hint
-    if args.profile:
-        result["profile"] = args.profile
     print(json.dumps(result, indent=2))
 
     # Log the routing

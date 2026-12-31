@@ -3792,8 +3792,8 @@
     {
       "name": "profile-report",
       "cli_alias": "profile",
-      "description": "Unified personal genomic profile report — reads a PatientProfile JSON and synthesizes all skill results into a single \"Your Genomic Profile\" document.",
-      "version": "0.1.0",
+      "description": "Unified personal genomic profile report — combines skill results from one run directory into a single \"Your Genomic Profile\" document.",
+      "version": "0.2.0",
       "status": "mvp",
       "maturity_tier": "cli-registered",
       "maturity_evidence": {

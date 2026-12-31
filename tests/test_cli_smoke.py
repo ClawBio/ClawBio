@@ -79,9 +79,13 @@ def test_run_help_exits_zero():
     assert result.returncode == 0, result.stderr
 
 
-def test_upload_help_exits_zero():
+def test_patient_profile_commands_are_retired():
     result = _run("upload", "--help")
-    assert result.returncode == 0, result.stderr
+    assert result.returncode == 2
+    assert "invalid choice" in result.stderr
+    result = _run("run", "pharmgx", "--profile", "old.json")
+    assert result.returncode == 2
+    assert "Use --input" in result.stderr
 
 
 def test_version_flag_prints_version_and_exits_zero():

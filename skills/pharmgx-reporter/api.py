@@ -1,7 +1,7 @@
 """Importable API for the pharmgx-reporter skill.
 
 Provides a programmatic interface that other skills (e.g. bio-orchestrator)
-and the PatientProfile system can call without shelling out to the CLI.
+and other local callers can call without shelling out to the CLI.
 
 Usage (from project root)::
 

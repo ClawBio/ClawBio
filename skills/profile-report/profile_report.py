@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Profile Report — unified personal genomic profile report generator.
 
-Reads a PatientProfile JSON and synthesizes all skill results into a single
+Reads skill result files from one run directory and synthesizes a single
 human-readable markdown document. No re-computation — presentation only.
 
 Usage:
-    python profile_report.py --profile <profile.json> --output <dir>
+    python profile_report.py --input <results_dir> --output <dir>
     python profile_report.py --demo --output <dir>
 """
 
@@ -44,7 +44,7 @@ from clawbio.common.textio import write_text_lf_atomic
 # Constants
 # ---------------------------------------------------------------------------
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 ALL_SKILLS = ["pharmgx", "nutrigx", "prs", "compare"]
 
 # Cross-domain gene mapping: genes that appear in multiple skill contexts
@@ -73,33 +73,48 @@ CROSS_DOMAIN_GENES = {
 
 
 # ---------------------------------------------------------------------------
-# Profile loader
+# Result loader
 # ---------------------------------------------------------------------------
 
 
-def load_profile(profile_path: str | Path) -> dict:
-    """Load and validate a PatientProfile JSON file.
+def load_results(root: Path) -> dict:
+    """Collect per-skill envelopes from a single input, in pipeline order."""
+    if not root.is_dir():
+        raise ValueError("Expected a results directory from full-profile or individual skills")
+    summary = root / "pipeline_summary.json"
+    statuses = None
+    if summary.exists():
+        pipeline = json.loads(summary.read_text())
+        if not isinstance(pipeline, dict) or not isinstance(pipeline.get("results"), dict):
+            raise ValueError("Invalid pipeline summary")
+        statuses = pipeline["results"]
 
-    Returns the raw profile dict with keys: metadata, genotypes, ancestry, skill_results.
-    Raises ValueError if the file is missing or invalid.
-    """
-    path = Path(profile_path)
-    if not path.exists():
-        raise ValueError(f"Profile not found: {path}")
+    results = {}
+    checksums = set()
+    for alias in ALL_SKILLS:
+        path = root / alias / "result.json"
+        if statuses is not None:
+            status = statuses.get(alias)
+            if not isinstance(status, dict) or status.get("success") is not True:
+                continue  # Ignore files left by older runs of failed or absent skills.
+        elif not path.exists():
+            continue
+        envelope = json.loads(path.read_text())
+        expected = {"prs": "gwas-prs", "compare": "genome-compare"}.get(alias, alias)
+        if (not isinstance(envelope, dict) or envelope.get("skill") != expected
+                or not isinstance(envelope.get("data"), dict)):
+            raise ValueError(f"Invalid {alias}/result.json for {expected}")
+        checksum = envelope.get("input_checksum")
+        if not isinstance(checksum, str) or not checksum.startswith("sha256:") or not checksum[7:]:
+            raise ValueError(f"Missing input checksum for {alias}")
+        checksums.add(checksum)
+        results[alias] = {"data": envelope}
 
-    data = json.loads(path.read_text())
-
-    # Validate minimum structure
-    if "metadata" not in data:
-        raise ValueError("Profile missing 'metadata' section")
-    if "genotypes" not in data:
-        raise ValueError("Profile missing 'genotypes' section")
-
-    # Ensure skill_results exists
-    if "skill_results" not in data:
-        data["skill_results"] = {}
-
-    return data
+    if not results:
+        raise ValueError("No successful skill results found")
+    if len(checksums) != 1:
+        raise ValueError("Input checksums differ across skills. Use results from one input.")
+    return {"skill_results": results}
 
 
 def get_completed_skills(profile: dict) -> list[str]:
@@ -294,7 +309,7 @@ def render_pharmgx_section(profile: dict) -> str:
     if not pgx:
         return _missing_section(
             "Pharmacogenomics",
-            "Run `clawbio.py run pharmgx --profile <your_profile.json>` to generate pharmacogenomic results.",
+            "Run `clawbio.py run pharmgx --input <genome.txt> --output <results_dir>/pharmgx` to generate pharmacogenomic results.",
         )
 
     lines = ["## Pharmacogenomics", ""]
@@ -355,7 +370,7 @@ def render_prs_section(profile: dict) -> str:
     if not prs:
         return _missing_section(
             "Polygenic Risk Scores",
-            "Run `clawbio.py run prs --profile <your_profile.json>` to calculate polygenic risk scores.",
+            "Run `clawbio.py run prs --input <genome.txt> --panel-id <panel> --output <results_dir>/prs` to calculate polygenic risk scores.",
         )
 
     lines = ["## Polygenic Risk Scores", ""]
@@ -438,7 +453,7 @@ def render_nutrigx_section(profile: dict) -> str:
     if not nutrigx:
         return _missing_section(
             "Nutrigenomics",
-            "Run `clawbio.py run nutrigx --profile <your_profile.json>` to generate nutrigenomic results.",
+            "Run `clawbio.py run nutrigx --input <genome.txt> --output <results_dir>/nutrigx` to generate nutrigenomic results.",
         )
 
     lines = ["## Nutrigenomics", ""]
@@ -479,7 +494,7 @@ def render_ancestry_section(profile: dict) -> str:
     if not compare:
         return _missing_section(
             "Ancestry & Relatedness",
-            "Run `clawbio.py run compare --profile <your_profile.json>` to generate ancestry results.",
+            "Run `clawbio.py run compare --input <genome.txt> --output <results_dir>/compare` to generate ancestry results.",
         )
 
     lines = ["## Ancestry & Relatedness", ""]
@@ -557,9 +572,6 @@ def render_ancestry_section(profile: dict) -> str:
 
 def generate_profile_report(profile: dict) -> str:
     """Combine all sections into a unified profile report."""
-    meta = profile.get("metadata", {})
-    patient_id = meta.get("patient_id", "Unknown")
-    genotype_count = len(profile.get("genotypes", {}))
     completed = get_completed_skills(profile)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
@@ -567,7 +579,7 @@ def generate_profile_report(profile: dict) -> str:
     lines = [
         "# Your Genomic Profile",
         "",
-        f"**Patient ID**: {patient_id}  |  **Date**: {now}  |  **SNPs**: {genotype_count}",
+        f"**Date**: {now}",
         f"**Skills completed**: {', '.join(completed) if completed else 'none'} ({len(completed)} of {len(ALL_SKILLS)})",
         "",
         "---",
@@ -597,8 +609,8 @@ def generate_profile_report(profile: dict) -> str:
         "## Methods",
         "",
         "This report was generated by the ClawBio Profile Report skill (v{version}). "
-        "Results are synthesized from previously computed skill outputs stored in the "
-        "PatientProfile JSON. No re-computation was performed.".format(version=VERSION),
+        "Results are synthesized from previously computed skill outputs. "
+        "No re-computation was performed.".format(version=VERSION),
         "",
         "**Skills used**:",
     ])
@@ -652,24 +664,12 @@ def build_demo_profile() -> dict:
     """Build a demo profile with synthetic results from all 4 skills.
 
     Uses the pre-built demo_full_profile.json if available, otherwise
-    constructs one from DEMO001.json + synthetic PRS/compare data.
+    uses generated synthetic results.
     """
     demo_path = _SCRIPT_DIR / "demo_full_profile.json"
     if demo_path.exists():
         return json.loads(demo_path.read_text())
 
-    # Fallback: try DEMO001.json
-    demo001 = _PROJECT_ROOT / "profiles" / "DEMO001.json"
-    if demo001.exists():
-        profile = json.loads(demo001.read_text())
-        # Add synthetic PRS if missing
-        if "prs" not in profile.get("skill_results", {}):
-            profile["skill_results"]["prs"] = _synthetic_prs()
-        if "compare" not in profile.get("skill_results", {}):
-            profile["skill_results"]["compare"] = _synthetic_compare()
-        return profile
-
-    # Minimal fallback
     return _minimal_demo_profile()
 
 
@@ -832,20 +832,7 @@ def _synthetic_compare() -> dict:
 
 def _minimal_demo_profile() -> dict:
     """Construct a minimal demo profile when no source files exist."""
-    profile = {
-        "metadata": {
-            "patient_id": "DEMO001",
-            "input_file": "demo_patient.txt",
-            "checksum": "demo",
-            "upload_date": datetime.now(timezone.utc).isoformat(),
-        },
-        "genotypes": {f"rs{i}": {"chrom": "1", "pos": i * 1000, "genotype": "AG"} for i in range(1, 31)},
-        "ancestry": None,
-        "skill_results": {},
-    }
-    profile["skill_results"]["prs"] = _synthetic_prs()
-    profile["skill_results"]["compare"] = _synthetic_compare()
-    return profile
+    return {"skill_results": {"prs": _synthetic_prs(), "compare": _synthetic_compare()}}
 
 
 # ---------------------------------------------------------------------------
@@ -854,20 +841,20 @@ def _minimal_demo_profile() -> dict:
 
 
 def _write_reproducibility_bundle(
-    output_dir: Path, profile_path: Path | None, inputs: dict[str, str], *, demo: bool,
+    output_dir: Path, source_path: Path | None, inputs: dict[str, str], *, demo: bool,
 ) -> None:
     """Record the input identity and a portable replay of report synthesis."""
     repo_root = _PROJECT_ROOT.resolve()
-    args: list[str | ReproPath] = ["--demo"] if demo else ["--profile"]
+    args: list[str | ReproPath] = ["--demo"] if demo else ["--input"]
     if not demo:
-        if profile_path is None:
-            raise ValueError("A profile path is required for non-demo replay.")
-        profile_path = profile_path.resolve()
-        if profile_path.is_relative_to(repo_root):
-            relative = profile_path.relative_to(repo_root).as_posix()
+        if source_path is None:
+            raise ValueError("A results directory is required for non-demo replay.")
+        source_path = source_path.resolve()
+        if source_path.is_relative_to(repo_root):
+            relative = source_path.relative_to(repo_root).as_posix()
             args.append(f'"$CLAWBIO_ROOT"/{shlex.quote(relative)}')
         else:
-            args.append(shlex.quote(str(profile_path)))
+            args.append(shlex.quote(str(source_path)))
     args.extend(["--output", ReproPath(output_dir, "output_dir")])
     write_portable_commands_sh(
         output_dir,
@@ -895,54 +882,54 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Profile Report — unified personal genomic profile report",
     )
-    parser.add_argument(
-        "--profile", "-p",
-        help="Path to PatientProfile JSON file",
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--input", "-i", type=Path,
+        help="Directory containing <skill>/result.json files from the same input",
     )
     parser.add_argument(
         "--output", "-o",
         default=".",
         help="Output directory for report files (default: current directory)",
     )
-    parser.add_argument(
+    source.add_argument(
         "--demo",
         action="store_true",
         help="Run with demo data (synthetic full profile)",
     )
     args = parser.parse_args()
 
-    if not args.demo and not args.profile:
-        parser.error("Provide --profile <path> or --demo")
-
-    # Load profile
     if args.demo:
         print("Loading demo profile...")
         profile = build_demo_profile()
         demo_file = _SCRIPT_DIR / "demo_full_profile.json"
-        profile_path = demo_file if demo_file.exists() else None
+        source_path = demo_file if demo_file.exists() else None
     else:
-        print(f"Loading profile: {args.profile}")
-        profile = load_profile(args.profile)
-        profile_path = Path(args.profile).resolve()
+        source_path = args.input.resolve()
+        try:
+            profile = load_results(source_path)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        if Path(args.output).resolve() in {(source_path / name).resolve() for name in ALL_SKILLS}:
+            parser.error("Choose an output directory separate from skill results")
 
-    if profile_path is not None:
+    if args.demo and source_path is not None:
         inputs = {
-            "input_sha256": sha256_file(profile_path),
-            "input_kind": "demo-file" if args.demo else "profile-file",
+            "input_sha256": sha256_file(source_path),
+            "input_kind": "demo-file",
             "checksum_kind": "file-bytes",
         }
     else:
         canonical = json.dumps(profile, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         inputs = {
             "input_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
-            "input_kind": "generated-demo",
+            "input_kind": "generated-demo" if args.demo else "skill-results",
             "checksum_kind": "canonical-json",
         }
 
     # Generate report
     completed = get_completed_skills(profile)
-    patient_id = profile.get("metadata", {}).get("patient_id", "Unknown")
-    print(f"Patient: {patient_id} | Skills completed: {completed}")
+    print(f"Skills completed: {completed}")
 
     report_md = generate_profile_report(profile)
 
@@ -960,10 +947,8 @@ def main() -> None:
         skill="profile-report",
         version=VERSION,
         summary={
-            "patient_id": patient_id,
             "skills_completed": completed,
             "skills_total": len(ALL_SKILLS),
-            "genotype_count": len(profile.get("genotypes", {})),
         },
         data={
             "report_file": "profile_report.md",
@@ -973,7 +958,7 @@ def main() -> None:
         input_checksum=inputs["input_sha256"],
     )
     print(f"Result JSON written: {out_dir / 'result.json'}")
-    _write_reproducibility_bundle(out_dir, profile_path, inputs, demo=args.demo)
+    _write_reproducibility_bundle(out_dir, source_path, inputs, demo=args.demo)
     print("Done.")
 
 

@@ -64,9 +64,9 @@ GENOMIC_EXTENSIONS = (".vcf", ".vcf.gz", ".fastq", ".fastq.gz", ".fq", ".fq.gz",
 WITHHELD = "[withheld by clawbio-privacy: genomic data is not shown to the model]"
 
 # The only flags a sealed run may carry, spelled in full: the sealed note's `run <skill> --input <path> --sealed`,
-# plus the demo, a local PatientProfile, and --sandbox, which only takes network and writes away.
+# plus the demo and --sandbox, which only takes network and writes away.
 # Add one only for a real sealed use, and only if it never sends data away.
-SEALED_RUN_FLAGS = frozenset({"--input", "--demo", "--profile", "--sealed", "--sandbox"})
+SEALED_RUN_FLAGS = frozenset({"--input", "--demo", "--sealed", "--sandbox"})
 
 _GENOMIC_EXT_RE = re.compile(r"\S+?(" + "|".join(re.escape(e) for e in GENOMIC_EXTENSIONS) + r")\b", re.I)
 _RSID_RE = re.compile(r"\brs\d{3,}\b")

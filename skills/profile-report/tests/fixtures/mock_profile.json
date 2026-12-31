@@ -1,16 +1,4 @@
 {
-  "metadata": {
-    "patient_id": "TEST001",
-    "input_file": "test_patient.txt",
-    "checksum": "abc123",
-    "upload_date": "2026-01-01T00:00:00+00:00"
-  },
-  "genotypes": {
-    "rs762551": {"chrom": "15", "pos": 75041917, "genotype": "AC", "allele1": "A", "allele2": "C"},
-    "rs3892097": {"chrom": "22", "pos": 42524947, "genotype": "TT", "allele1": "T", "allele2": "T"},
-    "rs4244285": {"chrom": "10", "pos": 96541616, "genotype": "AG", "allele1": "A", "allele2": "G"}
-  },
-  "ancestry": null,
   "skill_results": {
     "pharmgx": {
       "run_at": "2026-01-01T00:00:00+00:00",
