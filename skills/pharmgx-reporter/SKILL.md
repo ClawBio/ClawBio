@@ -92,7 +92,7 @@ deliberately, so the shipped demo exercises the GRCh37 path.
 
 1. **Parse**: Read raw genetic data, auto-detect format (23andMe vs AncestryDNA)
 2. **Extract**: Pull 31 PGx SNPs across 12 genes from the genotype file
-3. **Call**: Determine star alleles and metaboliser phenotypes per gene
+3. **Call**: Infer star alleles and metaboliser phenotypes per gene. The panel does not measure phase.
 4. **Lookup**: Match each gene's phenotype to CPIC drug recommendations (AVOID / CAUTION / STANDARD / INSUFFICIENT)
 5. **Report**: Generate `report.md` with gene profile table, drug summary, and clinical alerts
 

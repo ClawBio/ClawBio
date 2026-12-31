@@ -62,7 +62,7 @@ PGX_SNPS = {
     "rs28371725": {"gene": "CYP2D6", "allele": "*41", "effect": "decreased_function"},
     # CYP2C9
     "rs1799853":  {"gene": "CYP2C9", "allele": "*2", "effect": "decreased_function"},
-    "rs1057910":  {"gene": "CYP2C9", "allele": "*3", "effect": "decreased_function"},
+    "rs1057910":  {"gene": "CYP2C9", "allele": "*3", "effect": "no_function"},
     # VKORC1
     "rs9923231":  {"gene": "VKORC1", "allele": "-1639G>A", "effect": "decreased_expression"},
     # SLCO1B1
@@ -161,7 +161,7 @@ GENE_DEFS = {
         "ref": "*1",
         "variants": {
             "rs1799853": {"allele": "*2", "alt": "T", "effect": "decreased_function"},
-            "rs1057910": {"allele": "*3", "alt": "C", "effect": "decreased_function"},
+            "rs1057910": {"allele": "*3", "alt": "C", "effect": "no_function"},
         },
         "phenotypes": {
             "Normal Metabolizer":       ["*1/*1"],
@@ -1246,17 +1246,22 @@ def call_diplotype(gene, pgx_snps):
             return f"{gdef['ref']}/{gdef['ref']}"
         return f"{gdef['ref']}/{gdef['ref']} ({len(tested)}/{len(gene_rsids)} SNPs tested)"
 
+    # Keep the existing CYP2C9 panel inference independent of the clinical
+    # effect label. Preserve marker order and the inferred *2/*3 pair.
+    cyp2c9_pair = gene == "CYP2C9" and {v["rsid"] for v in detected} == {"rs1799853", "rs1057910"}
+
     # no_function first; normal_function (e.g. CYP2D6 *2 / rs16947) last. Decreased-function
     # alleles such as CYP2D6 *10 and *41 sit on a *2 backbone, so the *2 marker is also present
     # and must not take a chromosome copy ahead of them.
-    detected.sort(key=lambda v: {"no_function": 0, "normal_function": 2}.get(v["effect"], 1))
+    if not cyp2c9_pair:
+        detected.sort(key=lambda v: {"no_function": 0, "normal_function": 2}.get(v["effect"], 1))
 
     # Phase ambiguity detection: if 2+ heterozygous (copies==1) variants are
     # detected and at least one has no_function effect, the cis/trans phase
     # assignment from unphased DTC data can change the clinical phenotype.
     # Flag as Indeterminate only in this clinically significant scenario.
     het_variants = [v for v in detected if v["copies"] == 1]
-    if len(het_variants) >= 2:
+    if len(het_variants) >= 2 and not cyp2c9_pair:
         has_no_function = any(v["effect"] == "no_function" for v in het_variants)
         if has_no_function:
             allele_desc = " + ".join(f"{v['allele']}({v['rsid']})" for v in het_variants)
