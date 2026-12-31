@@ -386,7 +386,7 @@
           <li><strong>Factor V Leiden</strong> (rs6025): carrier for thrombophilia risk</li>
           <li><strong>HFE C282Y</strong> (rs1800562): carrier for hereditary haemochromatosis</li>
           <li><strong>CFTR deltaF508</strong> (rs113993960): carrier for cystic fibrosis</li>
-          <li><strong>VKORC1 + CYP2C9</strong>: warfarin sensitivity (AVOID standard dose)</li>
+          <li><strong>VKORC1 + CYP2C9</strong>: warfarin sensitivity (CAUTION)</li>
           <li><strong>MTHFR C677T</strong> (rs1801133): folate metabolism variant</li>
           <li><strong>APOE e3/e4</strong>: elevated Alzheimer's risk factor</li>
         </ul>
@@ -543,7 +543,7 @@
       <div class="slide" data-num="Step 4">
         <h3>Pharmacogenomic interpretation (5 minutes)</h3>
         <p>The <code>clinpgx</code> skill maps the annotated variants to CPIC drug recommendations. The key output is a gene-by-gene metaboliser profile and a drug recommendation table.</p>
-        <p style="margin-top:0.6rem;">The warfarin finding is the highlight of this step: the combination of VKORC1 TT (high sensitivity) and CYP2C9 *1/*2 (intermediate metaboliser) triggers an <strong>AVOID or significantly reduce dose</strong> recommendation. Without genotyping, a standard dose could cause dangerous bleeding.</p>
+        <p style="margin-top:0.6rem;">The demo reports <strong>CAUTION</strong> for warfarin with VKORC1 TT (high sensitivity) and CYP2C9 *1/*2 (intermediate metabolism).</p>
       </div>
 
       <div class="slide" data-num="Step 5">
@@ -624,8 +624,8 @@
       <div class="slide" data-num="Finding 4">
         <h3>Warfarin: CYP2C9 + VKORC1 <span class="badge badge-drug">Tier 2</span></h3>
         <p><strong>Genes:</strong> CYP2C9 (*1/*2, intermediate metaboliser) + VKORC1 (rs9923231 TT, high sensitivity).<br>
-        <strong>Clinical meaning:</strong> This combination means warfarin is metabolised more slowly than average AND the drug target is more sensitive. Standard dosing would cause dangerously high drug levels and serious bleeding risk.<br>
-        <strong>CPIC recommendation:</strong> AVOID standard dose. Use pharmacogenomic-guided dosing algorithm or consider alternative anticoagulants (DOACs).<br>
+        <strong>Clinical meaning:</strong> This combination is associated with greater warfarin sensitivity and slower metabolism.<br>
+        <strong>PharmGx flag:</strong> CAUTION. The <a href="https://files.cpicpgx.org/data/guideline/publication/warfarin/2017/warfarin.pdf#page=15">CPIC guideline</a> discusses dosing algorithms that use clinical and genetic information. High sensitivity alone does not establish a contraindication.<br>
         <strong>Why this matters:</strong> Warfarin has a narrow therapeutic window. Too little means clotting; too much means haemorrhage. This is the textbook example of pharmacogenomics saving lives.</p>
       </div>
 

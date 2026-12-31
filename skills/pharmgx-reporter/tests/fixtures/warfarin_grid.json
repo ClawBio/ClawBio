@@ -1,0 +1,12 @@
+{
+  "grid_source": "FDA warfarin sodium label, revised June 2026, Table 1 (VKORC1 -1639G>A rows, CYP2C9 columns)",
+  "grid_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=545ec40d-2db1-4581-b3ec-ce195e5f5400",
+  "guideline": "CPIC warfarin guideline, Johnson et al., 2017 update, recommendations for adults",
+  "guideline_url": "https://files.cpicpgx.org/data/guideline/publication/warfarin/2017/warfarin.pdf#page=15",
+  "interpretation": "These are PharmGx flags, not FDA dose ranges. Only poor CYP2C9 metabolism flags consideration of an alternative. The reference combination is standard. Other combinations flag caution.",
+  "expected": {
+    "GG": {"*1/*1": "standard", "*1/*2": "caution", "*1/*3": "caution", "*2/*2": "caution", "*2/*3": "avoid", "*3/*3": "avoid"},
+    "AG": {"*1/*1": "caution",  "*1/*2": "caution", "*1/*3": "caution", "*2/*2": "caution", "*2/*3": "avoid", "*3/*3": "avoid"},
+    "AA": {"*1/*1": "caution",  "*1/*2": "caution", "*1/*3": "caution", "*2/*2": "caution", "*2/*3": "avoid", "*3/*3": "avoid"}
+  }
+}
