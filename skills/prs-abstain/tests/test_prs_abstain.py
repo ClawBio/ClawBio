@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -2265,12 +2267,64 @@ class TestRound24ManuelReview:
         assert sd is not None and sd > 0
 
 
+class TestReportReproducibility:
+    """Reports point to commands.sh, which replays a run made outside the repo."""
+
+    def test_relative_inputs_outside_the_repo_replay_from_commands_sh(self, tmp_path, monkeypatch):
+        import prs_abstain as pa
+
+        work = tmp_path / "work"
+        elsewhere = tmp_path / "elsewhere"
+        work.mkdir()
+        elsewhere.mkdir()
+        for name in ("demo_query_individuals.csv", "demo_reference_pcs.csv", "demo_prs_results.json"):
+            shutil.copy(EXAMPLES / name, work / name)
+        monkeypatch.chdir(work)
+        assert pa.main(["--individuals", "demo_query_individuals.csv",
+                        "--reference-panel", "demo_reference_pcs.csv",
+                        "--prs-results", "demo_prs_results.json",
+                        "--output", "out", "--no-figures", "--no-pdf"]) == 0
+
+        out = work / "out"
+        for name in ("report.md", "report_technical.md"):
+            text = (out / name).read_text(encoding="utf-8")
+            assert "bash reproducibility/commands.sh" in text
+            assert "prs_abstain.py" not in text, f"{name} rebuilds the command itself"
+
+        decisions = out / "tables" / "decisions.csv"
+        expected = decisions.read_text()
+        decisions.unlink()
+        # commands.sh calls `python`: make that this interpreter.
+        monkeypatch.setenv("PATH", str(Path(sys.executable).parent), prepend=os.pathsep)
+        r = subprocess.run(["bash", str(out / "reproducibility" / "commands.sh")],
+                           cwd=elsewhere, capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        assert decisions.read_text() == expected
+
+
+def test_all_timestamps_are_iso_8601_utc(tmp_path, monkeypatch):
+    import pdf_report
+    import prs_abstain as pa
+
+    subtitles = []
+    monkeypatch.setattr(pdf_report, "markdown_to_pdf",
+                        lambda md, pdf, title, subtitle, **kw: subtitles.append(subtitle))
+    assert pa.main(["--demo", "--output", str(tmp_path), "--no-figures"]) == 0
+    iso = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00"
+    assert re.search(rf"^\*\*Generated\*\*: {iso}  $", (tmp_path / "report.md").read_text(), re.M)
+    assert re.search(rf"^\*Generated {iso} by ", (tmp_path / "report_clinician.md").read_text(), re.M)
+    assert re.search(rf"\*\*Generated\*\* {iso}$", (tmp_path / "report_technical.md").read_text(), re.M)
+    assert re.fullmatch(iso, json.loads((tmp_path / "result.json").read_text())["generated"])
+    assert len(subtitles) == 2
+    assert all(re.search(rf"\|  {iso}$", s) for s in subtitles)
+
+
 @pytest.mark.demo_snapshot
 def test_demo_output_matches_snapshot(tmp_path):
     assert demo_runner.demo_outputs("prs-abstain", tmp_path) == snapshot({'report.md': """\
 # PRS Abstention Gate Report
 
-**Generated**: <TIMESTAMP> UTC  \n\
+**Generated**: <TIMESTAMP>  \n\
 **Skill**: prs-abstain v0.4.0  \n\
 **Individuals assessed**: 3
 
@@ -2372,8 +2426,10 @@ Applied in order. The first failing check decides the verdict.
 
 ## Reproducibility
 
+The exact command for this run is in `reproducibility/commands.sh`. From this report's folder:
+
 ```bash
-python skills/prs-abstain/prs_abstain.py --demo --output <OUTPUT_DIR>
+bash reproducibility/commands.sh
 ```
 
 ---
@@ -2382,7 +2438,7 @@ python skills/prs-abstain/prs_abstain.py --demo --output <OUTPUT_DIR>
 """, 'report_clinician.md': """\
 # Polygenic score review — summary for clinicians
 
-*Generated <TIMESTAMP> UTC by prs-abstain v0.4.0*
+*Generated <TIMESTAMP> by prs-abstain v0.4.0*
 
 ## What this document is
 
