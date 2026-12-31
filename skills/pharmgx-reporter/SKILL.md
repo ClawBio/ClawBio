@@ -136,9 +136,11 @@ Antiplatelet, opioids, statins, anticoagulants, PPIs, antidepressants (TCAs, SSR
 
 ```
 output_directory/
-├── report.md              # Full pharmacogenomic report
-├── report.html            # HTML version of the report
+├── report.md              # Pharmacogenomic report; no per-SNP genotypes (agents read this)
+├── report.html            # HTML version of the report, with the per-SNP genotype table
 ├── result.json            # Machine-readable gene profiles + drug recommendations
+├── tables/
+│   └── detected_variants.tsv  # Per-SNP rsID, gene, star allele, genotype, effect
 └── reproducibility/
     ├── commands.sh        # Exact command to reproduce this run
     ├── environment.yml    # Conda environment (standard library only)
@@ -153,6 +155,7 @@ output_directory/
 ## Safety
 
 - **Local-first**: Genetic data never leaves the machine
+- **Genotypes stay out of report.md**: per-SNP genotypes go to `tables/detected_variants.tsv` and `report.html`, so an agent explaining `report.md` does not receive them. Agents: do not open those two files
 - **Disclaimer**: Every report includes the ClawBio medical disclaimer
 - **CPIC-grounded**: All gene–drug mappings trace to published CPIC guidelines
 - **No hallucinated associations**: Only the 31 validated SNPs are used
