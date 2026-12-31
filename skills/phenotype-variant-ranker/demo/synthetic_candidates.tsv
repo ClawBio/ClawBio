@@ -1,0 +1,10 @@
+# Synthetic candidate list for the phenotype-variant-ranker demo. Not a real patient; variant IDs are placeholders.
+gene	variant	consequence
+CFTR	SYN-0001	missense_variant
+STXBP1	SYN-0002	frameshift_variant
+PCDH19	SYN-0003	missense_variant
+KCNT1	SYN-0004	missense_variant
+OR4F5	SYN-0005	synonymous_variant
+ASPM	SYN-0006	stop_gained
+FOXL2	SYN-0007	missense_variant
+TSC2	SYN-0008	splice_donor_variant

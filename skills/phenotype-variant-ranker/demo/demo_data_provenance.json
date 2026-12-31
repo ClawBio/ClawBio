@@ -1,0 +1,31 @@
+{
+  "note": "Demo slices of three pinned public files, so --demo runs offline. Rebuild with demo/build_demo_bundle.py --full-data-dir <dir>. Table rows are copied unchanged (plus source_line, the row's 1-based line number in the full file, header = line 1); the ontology slice and term statistics are derived.",
+  "files": {
+    "demo_phenomix_subset.tsv": {
+      "source_url": "https://github.com/neurogenomics/MSTExplorer/releases/download/v0.1.10/phenomix_results.tsv.gz",
+      "release": "v0.1.10",
+      "source_sha256": "f9c0deaf2c82c8a6ffdbf5993908606daec9b8e1effb07aedb7f11fb0c038a13",
+      "content": "rows with hpo_id in the four demo terms; columns ctd, model_id, hpo_id, CellType, estimate, p, q",
+      "citation": "Schilder BM, Murphy KB, Dash H, et al. Cell type-specific contextualisation of the human phenome: towards the systematic treatment of all rare diseases. Genome Med. 2026. doi:10.1186/s13073-026-01692-0"
+    },
+    "demo_genes_to_phenotype_subset.tsv": {
+      "source_url": "https://github.com/obophenotype/human-phenotype-ontology/releases/download/v2026-09-01/genes_to_phenotype.txt",
+      "release": "v2026-09-01",
+      "source_sha256": "507a17bff9c49e6329fbd88b1f91734fa7e9fdea5c06304044c0892eb6ab248c",
+      "content": "all rows for the eight demo genes, all columns, plus source_line",
+      "citation": "Gargano MA, et al. The Human Phenotype Ontology in 2024: phenotypes around the world. Nucleic Acids Res. 2024;52(D1):D1333-D1346. doi:10.1093/nar/gkad1005"
+    },
+    "demo_hpo_subset.tsv": {
+      "source_url": "https://github.com/obophenotype/human-phenotype-ontology/releases/download/v2026-09-01/hp.obo",
+      "release": "v2026-09-01",
+      "source_sha256": "93dace952fcb3ec4728818857f6ba76bc2d5312f4d83266519b8694b8e798f22",
+      "content": "derived: the four demo terms and all their descendants, with names and is_a parents inside that set",
+      "citation": "Gargano MA, et al. Nucleic Acids Res. 2024;52(D1):D1333-D1346. doi:10.1093/nar/gkad1005"
+    },
+    "demo_term_stats.json": {
+      "derived_from": ["hp.obo v2026-09-01", "genes_to_phenotype.txt v2026-09-01"],
+      "content": "derived: per demo term, genes annotated to it or a descendant (rows with zero frequency left out), IC = -ln(genes / total_genes), and genes matching all four terms"
+    }
+  },
+  "built_on": "2026-12-05"
+}

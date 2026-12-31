@@ -470,6 +470,17 @@ SKILLS = {
         },
         "accepts_genotypes": False,
     },
+    "phenotype-variant-ranker": {
+        "script": SKILLS_DIR / "phenotype-variant-ranker" / "phenotype_variant_ranker.py",
+        "demo_args": ["--demo"],
+        "description": "Phenotype Variant Ranker (rank candidate variants by the proband's HPO terms, with evidence lines, cell types per phenotype and a cannot-decide list)",
+        "allowed_extra_flags": {
+            "--hpo",
+            "--q-max",
+            "--cache-dir",
+        },
+        "accepts_genotypes": False,
+    },
     "compare": {
         "script": SKILLS_DIR / "genome-compare" / "genome_compare.py",
         "demo_args": ["--demo"],

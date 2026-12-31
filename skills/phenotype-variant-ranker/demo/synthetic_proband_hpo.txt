@@ -1,0 +1,5 @@
+# Synthetic proband for the phenotype-variant-ranker demo. Not a real patient.
+HP:0001250	Seizure
+HP:0001263	Global developmental delay
+HP:0000252	Microcephaly
+HP:0001252	Hypotonia

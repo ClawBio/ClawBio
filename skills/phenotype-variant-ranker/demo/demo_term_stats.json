@@ -1,0 +1,26 @@
+{
+  "genes_matching_all_terms": 793,
+  "terms": {
+    "HP:0000252": {
+      "genes": 1431,
+      "ic": 1.304984253849217,
+      "name": "Microcephaly"
+    },
+    "HP:0001250": {
+      "genes": 2092,
+      "ic": 0.9252372082208543,
+      "name": "Seizure"
+    },
+    "HP:0001252": {
+      "genes": 1959,
+      "ic": 0.9909236154611272,
+      "name": "Hypotonia"
+    },
+    "HP:0001263": {
+      "genes": 2063,
+      "ic": 0.939196520334416,
+      "name": "Global developmental delay"
+    }
+  },
+  "total_genes": 5277
+}

@@ -1,0 +1,2 @@
+# Keep demo inputs, data slices and snapshots byte-identical on every OS (checksums and demo snapshots depend on it).
+* text eol=lf
