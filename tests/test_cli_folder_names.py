@@ -92,15 +92,13 @@ def test_nfcore_help_shortcut_accepts_folder_name(captured_run, monkeypatch):
     assert captured_run["cmd"][1] == str(cli.SKILLS["sarek-pipeline"]["script"])
 
 
-def test_orchestrator_routes_a_folder_name_it_does_not_map(captured_run, tmp_path):
-    # route_to_clawbio passes names missing from its SKILL_REGISTRY_MAP straight to run_skill.
+def test_orchestrator_preserves_folder_result_key(captured_run, tmp_path):
     import importlib.util
 
     path = cli.SKILLS_DIR / "bio-orchestrator" / "orchestrator.py"
     spec = importlib.util.spec_from_file_location("orchestrator_under_test", path)
     orchestrator = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(orchestrator)
-    assert "nfcore-sarek-wrapper" not in orchestrator.SKILL_REGISTRY_MAP
 
     results = orchestrator.route_to_clawbio(["nfcore-sarek-wrapper"], output_dir=str(tmp_path))
 

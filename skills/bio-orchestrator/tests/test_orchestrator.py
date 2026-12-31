@@ -10,7 +10,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from orchestrator import (
     EXTENSION_MAP,
     KEYWORD_MAP,
-    SKILL_REGISTRY_MAP,
     SKILLS_DIR,
     detect_skill_from_file,
     detect_skill_from_tabular_header,
@@ -232,17 +231,29 @@ class TestListAvailableSkills:
 
 
 # ---------------------------------------------------------------------------
-# SKILL_REGISTRY_MAP validation
+# Multi-skill dispatch
 # ---------------------------------------------------------------------------
 
-class TestSkillRegistryMap:
-    def test_all_keys_are_valid_skills(self):
-        available = list_available_skills()
-        for key in SKILL_REGISTRY_MAP:
-            assert key in available, f"Registry key '{key}' is not a valid skill directory"
+def test_dispatch_preserves_supplied_names(monkeypatch, tmp_path):
+    from clawbio import cli
+    from orchestrator import route_to_clawbio
 
-    def test_just_prs_maps_to_runner_alias(self):
-        assert SKILL_REGISTRY_MAP["just-prs-mcp"] == "just-prs"
+    calls = []
+
+    def capture(skill_name, output_dir, **kwargs):
+        calls.append((skill_name, Path(output_dir).name))
+        return {"success": True, "exit_code": 0, "output_dir": output_dir, "files": []}
+
+    monkeypatch.setattr(cli, "run_skill", capture)
+    results = route_to_clawbio(
+        ["just-prs-mcp", "nfcore-sarek-wrapper", "bioconductor-bridge"], output_dir=str(tmp_path)
+    )
+    assert calls == [
+        ("just-prs-mcp", "just-prs-mcp"),
+        ("nfcore-sarek-wrapper", "nfcore-sarek-wrapper"),
+        ("bioconductor-bridge", "bioconductor-bridge"),
+    ]
+    assert list(results) == [output for _, output in calls]
 
 
 # ---------------------------------------------------------------------------
