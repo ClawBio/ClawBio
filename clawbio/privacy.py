@@ -87,7 +87,7 @@ _SAVED_AT_RE = re.compile(r"saved at: ([^\]\n]+)\]")
 # A relative output/ path, or a ClawBio run folder (lowercase <skill>_YYYYMMDD_HHMMSS, unlike Android's
 # IMG_YYYYMMDD_HHMMSS) reached after `cd output`.
 # shortcut: blocks every relative output/, not only ClawBio's; the terminal's cwd is not visible here. Upgrade if the host exposes it.
-_RELATIVE_OUTPUT_RE = re.compile(r"(?<![\w/~.\\-])(?:\.[\\/])?output[\\/]|\b[a-z][a-z0-9_-]*_\d{8}_\d{6}\b")
+_RELATIVE_OUTPUT_RE = re.compile(r"(?<![\w/~.-])(?:\.[\\/])?output[\\/]|\b[a-z][a-z0-9_-]*_\d{8}_\d{6}\b")
 
 
 def is_genomic_text(text: str) -> bool:

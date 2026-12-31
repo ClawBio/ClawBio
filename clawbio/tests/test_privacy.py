@@ -453,6 +453,7 @@ def test_windows_drive_and_unc_paths_are_extracted_and_checked(monkeypatch):
     r"type E:\ClawBio\output\pharmgx\report.md",
     r"type E:\..\ClawBio\output\pharmgx\report.md",
     r"dir E:\ClawBio",
+    r"cat \output/report.md",
 ])
 def test_windows_output_paths_are_refused(command):
     assert privacy.check_command(command, [r"E:\ClawBio"])
