@@ -234,6 +234,14 @@ The skill can be applied even without the Python script by following these steps
 6. **Biomarker sweep:** Spearman rho per (compound, feature); BH-FDR across all (compound, feature) pairs in the same feature type.
 7. **Priority score:** `priority = w_sel * context_selectivity_score + w_bio * (1 - q_best) + w_phase * phase_map[clinical_phase] + w_mech * mech_indicator + w_pheno * 0.5`, weights from `objective.priority_weights`.
 
+**Ranking and ties**
+
+Sort biomarkers by `qvalue`, the compound ID column from the schema, `feature_type`, and `feature`, all ascending.
+The first row for each compound supplies its best biomarker.
+
+Rank compounds by unrounded `priority` in descending order. Break exact ties by ascending compound ID using the column's original data type.
+Assign consecutive ranks starting at 1. Ties do not extend the top 10 in the report or the top 20 in `result.json`.
+
 **Key thresholds / parameters** (all overridable via schema / objective):
 
 - SSMD cutoff: `1.5` (medium-stringency Z'-equivalent for low-replicate panels)
