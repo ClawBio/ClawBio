@@ -188,6 +188,8 @@ Expected output:
 6. **Optional annotation**:
 - Run local CellTypist on normalized/log1p full-gene expression
 - Aggregate per-cell predictions to cluster-level majority labels with support and confidence
+- `mean_confidence` averages only the cells with the reported label
+- If several labels share the top count, report the first alphabetically and list the others in `tied_with`
 7. **Optional dataset-level contrasts**:
 - For every unordered pair of observed groups in `--contrast-groupby`, run `scanpy.tl.rank_genes_groups(..., groups=[group1], reference=group2, method="wilcoxon", pts=True)`
 - Export full statistics and top genes by score per pairwise comparison
@@ -263,6 +265,7 @@ output_directory/
 - **Disclaimer**: Reports include the ClawBio medical disclaimer.
 - **Input guardrails**: Rejects processed-like matrices to reduce invalid biological inferences.
 - **Annotation caution**: CellTypist labels are **putative** and model-dependent, not definitive biology.
+- **Tied labels**: You will want to use the reported label of a tied cluster as is. Do not. It was picked alphabetically, so check the markers first.
 - **Model downloads**: Runtime CellTypist model downloads are intentionally disabled.
 - **Reproducibility**: Writes command/environment/checksum bundle.
 
