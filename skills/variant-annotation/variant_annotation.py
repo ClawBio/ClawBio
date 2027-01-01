@@ -351,7 +351,8 @@ def batch_variants(
 def build_vep_variant_string(record: dict[str, Any]) -> str:
     chrom = str(record["chrom"]).removeprefix("chr")
     pos = int(record["pos"])
-    return f"{chrom} {pos} {pos} {record['ref']}/{record['alt']} +"
+    end = pos + len(record["ref"]) - 1
+    return f"{chrom} {pos} {end} {record['ref']}/{record['alt']} +"
 
 
 def consequence_rank(term: str) -> int:
@@ -650,7 +651,9 @@ def normalize_annotation(
 ) -> dict[str, Any]:
     best = choose_best_annotation(entry)
     clinvar = extract_clinvar_fields(entry)
-    freqs = extract_frequency_fields(entry, record["alt"])
+    # VEP trims indels (TCTT/T becomes CTT/-) and keys frequencies by the trimmed allele.
+    vep_alt = entry.get("allele_string", "").split("/")[-1] or record["alt"]
+    freqs = extract_frequency_fields(entry, vep_alt)
     all_consequences = collect_consequences(entry)
     clinvar_bucket = classify_clinvar_bucket(clinvar["clinvar_significance"])
     picked_impact_tier = impact_tier(best["impact"])
@@ -743,8 +746,11 @@ def annotate_variants(
                 annotations.append(placeholder_annotation(record, "error", message))
             continue
 
-        for index, record in enumerate(batch):
-            if index >= len(response):
+        # VEP leaves out variants it cannot parse, so positions do not line up.
+        entries = {entry.get("input"): entry for entry in response}
+        for record, variant_string in zip(batch, variant_strings):
+            entry = entries.get(variant_string)
+            if entry is None:
                 message = "VEP response did not include an annotation for this variant"
                 failures.append(
                     {
@@ -758,7 +764,7 @@ def annotate_variants(
                 )
                 annotations.append(placeholder_annotation(record, "missing", message))
                 continue
-            annotations.append(normalize_annotation(record, response[index]))
+            annotations.append(normalize_annotation(record, entry))
 
     metadata = {
         "assembly": assembly,
