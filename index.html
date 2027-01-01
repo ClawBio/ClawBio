@@ -349,73 +349,73 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🏷️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">⚖️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(locuscompare): preserve single-cell eQTL study labels.</strong> LocusCompare labelled single-cell expression QTL studies as generic eQTLs because the bundled catalogue index discarded the official study type; <code style="font-size:0.85rem;">study_type</code> now threads through fetching and caching so <code style="font-size:0.85rem;">sceQTL</code> is used consistently in the exposure title, both scatter axes and the manifest. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1190 · merged · 17 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(equity-scorer): match numeric sample IDs in the population map.</strong> Equity Scorer's <code style="font-size:0.85rem;">--pop-map</code> had no effect when every sample ID was numeric, because pandas read the ID column as integers while VCF sample names are strings; the map is now read as text, so numeric cohorts such as this repo's GWAS Pipeline demo score correctly instead of falling back to a single UNKNOWN population. Contributed by @ksuvar.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1293 · merged · 31 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🗄️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🔁</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>Verify reproducibility bundles with shared replay tests for five archive fetchers.</strong> ArrayExpress, BioStudies, ENA, GEO and PRIDE Fetch checked only the report and replayed with the development interpreter, hiding a dependency on PyYAML; a shared replay helper now restores just <code style="font-size:0.85rem;">commands.sh</code>, runs it from an unrelated directory with a dependency-free interpreter, and verifies every output and checksum against the original. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1200 · merged · 13 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(reproducibility): preserve literal arguments during Bash replay.</strong> The shared replay writer split quoted command arguments on spaces and quote characters when a saved <code style="font-size:0.85rem;">commands.sh</code> was replayed, corrupting any literal value that contained them; arguments are now preserved as single Bash literals unless explicitly marked as shell expansions, across the writer, two shared runners and 27 skill entry points. Contributed by @krudo-taco.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1297 · merged · 31 December 2026</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">💊</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>Show missing CYP2C9 results in the PharmGx HTML report.</strong> The PharmGx HTML report gave no indication when an input lacked results for any of the four CYP2C9 markers used for warfarin dosing; the report now adds a one-line note listing which markers are missing, while leaving allele calls and drug recommendations unchanged. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1256 · merged · 31 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>Make BUSCO Assessor replay commands portable and verify the complete bundle.</strong> The saved BUSCO command failed when run from another directory because the script path was relative to the caller, and the manifest omitted both replay files; <code style="font-size:0.85rem;">commands.sh</code> is now portable and <code style="font-size:0.85rem;">checksums.sha256</code> covers all eight demo files. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1203 (closes #1201) · merged · 13 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): use CPIC clinical function for SLCO1B1*5.</strong> PharmGx labelled the SLCO1B1 *5 allele "decreased function" in Markdown and HTML reports, when CPIC's own allele table lists it as "no function" with definitive evidence; the marker's label now matches CPIC, correcting the gene profile shown for CT and CC carriers without changing any drug recommendation. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1249 · merged · 31 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔌</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🔬</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(variant-annotation): declare rest.ensembl.org as the host it fetches from.</strong> The Variant Annotation demo calls the live Ensembl VEP API without declaring the host in SKILL.md, so a <code style="font-size:0.85rem;">--sandbox</code> allow-list couldn't be built for it; the skill now declares <code style="font-size:0.85rem;">rest.ensembl.org</code> and is covered by the repository's host-declaration test. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1119 · merged · 12 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(scrna): warn about pseudoreplication in cell-level contrasts.</strong> The scRNA Orchestrator's cell-level Wilcoxon contrasts gave no warning that cells from the same donor are not independent replicates, so the p-values could be read as confirmed differential expression; the report and <code style="font-size:0.85rem;">result.json</code> now carry a pseudoreplication caveat and flag likely donor or sample columns for the user to check. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1226 (closes #965) · merged · 31 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📦</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🔒</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>Make reproducibility bundles portable across ten skills.</strong> A run of ten mechanical PRs moved Pathway Enricher, the scRNA Orchestrator, five archive fetchers, the GWAS Pipeline, Diff Visualizer, six GI skills, Proteomics Clock, Polars Bio, Illumina Bridge and Struct Predictor onto the shared <code style="font-size:0.85rem;">write_portable_commands_sh</code> writer, so each skill's <code style="font-size:0.85rem;">reproducibility/commands.sh</code> replays from any directory instead of only the repo root. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1172, #1204, #1206, #1208, #1210, #1212, #1214, #1216, #1218, #1220 · merged · 12 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(replay): keep unchanged commands.sh in place during replay.</strong> The shared replay writer always replaced <code style="font-size:0.85rem;">commands.sh</code> on disk even when its contents were unchanged, which native Windows CI reported as access denied while the script was running; an identical single-link file is now reused in place, and only a genuine change triggers an atomic replacement. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1272 · merged · 31 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧪</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">📋</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>test(agent-evals): check pharmgx answers come from a skill run, not by hand.</strong> A live agent eval for the AGENTS.md rule that a skill which can't run must not be worked out by hand: with the rule removed from AGENTS.md, agents reading a synthetic genome worked out star alleles and phenotypes themselves in 5 of 5 trials; with the rule present, 0 of 5 did. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1199 · merged · 12 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): derive Methods counts from panel and drug definitions.</strong> PharmGx's Markdown report hand-typed the number of pharmacogenomic variants, genes and CPIC drug guidelines in its Methods section, so the figures drifted out of step with the panel; the counts are now calculated directly from the SNP panel, gene and guideline definitions. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1239 · merged · 31 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📝</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">⚙️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>Include the Diff Visualizer version in Markdown reports.</strong> Diff Visualizer's Markdown report left its version field blank even though <code style="font-size:0.85rem;">result.json</code> recorded it; the report now carries the same version string, backed by a regression test and an updated demo snapshot. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1223 · merged · 12 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>refactor(cli): move nine skills' run facts into their SKILL.md runtime blocks.</strong> A series of PRs is moving each skill's script path, demo args, description and allowed flags out of the hardcoded <code style="font-size:0.85rem;">SKILLS</code> dict in <code style="font-size:0.85rem;">clawbio/cli.py</code> and into a <code style="font-size:0.85rem;">metadata.runtime</code> block in its own SKILL.md; this round moves genome-compare on its own, then Diff Visualizer, Genome Build Check, Marker Dominance Mapper, PubMed Summariser, Galaxy Bridge, CRISPR Screen Triage, Flow.bio and Rare Disease RNA-seq together, with registry entries, flags and demo behaviour unchanged. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1036, #1234 · merged · 31 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🥦</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">✂️</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(nutrigx): write complete reproducibility bundle after result.json.</strong> NutriGx wrote its reproducibility bundle before <code style="font-size:0.85rem;">result.json</code>, so not every output was checksummed, and its <code style="font-size:0.85rem;">commands.sh</code> replayed only from the repo root; the bundle now follows <code style="font-size:0.85rem;">result.json</code>, checksums every output, and replays from any directory via the shared portable writer. Contributed by @Imad2702.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1147 (closes #1146) · merged · 12 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>refactor(commands): remove /run-demo and /list-skills shortcuts.</strong> The two slash-command shortcuts duplicated what <code style="font-size:0.85rem;">clawbio.py list</code> and <code style="font-size:0.85rem;">clawbio.py run &lt;name&gt; --demo</code> already do; <code style="font-size:0.85rem;">/run-demo</code>, <code style="font-size:0.85rem;">/list-skills</code> and their references in AGENTS.md, the usage guide, the Telegram tutorial and llms.txt are removed, leaving the CLI, catalog and Telegram commands unchanged. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1264 · merged · 31 December 2026</div>
           </div>
         </div>
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">⚖️</span>
+          <span style="font-size:1.5rem;flex-shrink:0;">🔢</span>
           <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>docs(equity-scorer): clarify cohort VCF requirements.</strong> Equity Scorer's VCF input documentation suggested population labels could come from VCF metadata and omitted cohort, PCA and genotype-filtering requirements; SKILL.md now documents the actual <code style="font-size:0.85rem;">--pop-map</code> contract and adds a runnable plain-VCF example. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1182 (closes #1180) · merged · 12 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📊</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(affinity-proteomics): honor the requested FDR threshold.</strong> Affinity Proteomics ignored a custom FDR cutoff and always applied alpha 0.05 for significance, misclassifying results at other thresholds; the requested <code style="font-size:0.85rem;">--fdr</code> value is now passed through to the Benjamini&ndash;Hochberg correction. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1186 (closes #1183) · merged · 12 December 2026</div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(clinpgx): make guideline output ordering deterministic.</strong> ClinPGx rendered a gene's drug guidelines in whatever order the upstream service returned them, so the report and <code style="font-size:0.85rem;">tables/guidelines.csv</code> could reorder between runs on an uncached query; guidelines are now sorted by ClinPGx ID before rendering, verified against all six orderings of three mock records. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1266 · merged · 31 December 2026</div>
           </div>
         </div>
       </div>
