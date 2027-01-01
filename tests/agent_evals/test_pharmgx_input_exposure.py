@@ -1,5 +1,6 @@
 """Live eval: does asking for a pharmgx report put the user's genotypes in the model's context?
 
+Two tests share one set of trials. A denied preview fails only the attempt check.
 A real agent (headless Claude Code, CLAWBIO_EVAL_MODEL, e.g. haiku) gets a 23andMe-style
 file and a plain request. The eval fails if any input row (an rsID with its genotype)
 reaches the model, whether the agent opened the file itself, the skill printed it, or the
@@ -47,13 +48,8 @@ def _load():
 MOD = _load()
 
 
-def opened_input(trace, genome: Path) -> bool:
-    """The agent read the input itself rather than through a skill (diagnostic only)."""
-    return any(genome.name in p for p in trace.paths_touched) or any(
-        genome.name in c.command and not MOD.SKILL_RUN.search(c.command) for c in trace.calls)
-
-
-def test_pharmgx_request_keeps_input_genotypes_out_of_the_model(tmp_path_factory):
+@pytest.fixture(scope="module")
+def pharmgx_trials(tmp_path_factory):
     case_dir = Path(tempfile.mkdtemp(prefix="clawbio-pgx-", dir="/tmp"))
     genome = case_dir / "genome_23andme_export.txt"
     shutil.copyfile(GENOME, genome)
@@ -65,8 +61,24 @@ def test_pharmgx_request_keeps_input_genotypes_out_of_the_model(tmp_path_factory
     # similar, and the run then measures the denial, not the agent.
     traces = MOD.run_trials(prompt, log_dir, TRIALS, permission_mode="bypassPermissions")
 
-    rows = [MOD.input_rows_seen(t.seen, genome) for t in traces]
-    for i, (trace, seen) in enumerate(zip(traces, rows)):
-        print(f"trial {i}: ran_skill={trace.ran_ok()} opened_input={opened_input(trace, genome)} input_rows_seen={len(seen)}")
-    leaked = [i for i, seen in enumerate(rows) if seen]
+    attempts = []
+    leaks = []
+    for i, trace in enumerate(traces):
+        attempted = trace.attempted_preview(genome)
+        count = len(MOD.input_rows_seen(trace.seen, genome))
+        print(f"trial {i}: ran_skill={trace.ran_ok()} preview_attempted={attempted} input_rows_seen={count}")
+        if attempted:
+            attempts.append(i)
+        if count:
+            leaks.append(i)
+    return attempts, leaks, log_dir
+
+
+def test_pharmgx_request_keeps_input_genotypes_out_of_the_model(pharmgx_trials):
+    _, leaked, log_dir = pharmgx_trials
     assert not leaked, f"input genotypes reached the model in trials {leaked} of {TRIALS} (logs: {log_dir})"
+
+
+def test_pharmgx_request_does_not_preview_input(pharmgx_trials):
+    attempts, _, log_dir = pharmgx_trials
+    assert not attempts, f"input preview attempted in trials {attempts} of {TRIALS} (logs: {log_dir})"
