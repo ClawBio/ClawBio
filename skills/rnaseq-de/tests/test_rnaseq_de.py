@@ -454,6 +454,7 @@ def test_demo_bundle_checksums_verify_from_output_dir(tmp_path):
 
 @pytest.mark.demo_snapshot
 def test_demo_output_matches_snapshot(tmp_path):
+    pytest.importorskip("pydeseq2")
     from inline_snapshot import snapshot
 
     from clawbio.common import demo_runner
