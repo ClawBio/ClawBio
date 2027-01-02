@@ -521,7 +521,7 @@ def test_demo_output_matches_snapshot(tmp_path):
 ## Differential Abundance Summary
 
 - Total proteins tested: 40
-- Significant (FDR < 0.05 and |log2FC| >= 0.25): 6
+- Significant (FDR <= 0.05 and |log2FC| >= 0.25): 6
 - Up in Case: 6
 - Up in Control: 0
 
