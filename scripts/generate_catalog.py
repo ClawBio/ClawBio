@@ -301,6 +301,7 @@ TRIGGER_KEYWORDS: dict[str, list[str]] = {
 CHAINING: dict[str, list[str]] = {
     "pharmgx-reporter": ["drug-photo", "profile-report", "clinpgx"],
     "drug-photo": ["pharmgx-reporter"],
+    "cardiomyopathy-gene-check": ["variant-annotation", "clinical-variant-reporter", "profile-report"],
     "clinpgx": ["pharmgx-reporter", "gwas-lookup"],
     "gwas-lookup": ["clinpgx", "gwas-prs", "lit-synthesizer"],
     "bigquery-public": [],

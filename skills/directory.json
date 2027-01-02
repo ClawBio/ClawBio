@@ -345,6 +345,29 @@
       ]
     },
     {
+      "name": "cardiomyopathy-gene-check",
+      "slug": "cardiomyopathy-gene-check",
+      "license": "MIT",
+      "description": "Flags carried variants in the 22 ACMG SF v3.3 cardiomyopathy genes (ARVC, HCM, DCM) in an annotated VCF and sorts them into P/LP reportable, needs review and not reportable, applying the TTN truncating-only and LMNA phenotype rules.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "cardiomyopathy genes",
+        "ACMG secondary findings cardiac",
+        "HCM DCM ARVC variants",
+        "check VCF for MYH7 MYBPC3 TTN LMNA",
+        "cardiogenetics screen"
+      ],
+      "tags": [
+        "cardiomyopathy",
+        "acmg-secondary-findings",
+        "cardiogenetics",
+        "vcf",
+        "hcm",
+        "dcm",
+        "arvc"
+      ]
+    },
+    {
       "name": "cell-detection",
       "slug": "cell-detection",
       "license": "MIT",
