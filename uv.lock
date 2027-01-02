@@ -660,7 +660,11 @@ cell-detection = [
     { name = "tifffile" },
 ]
 data-extractor = [
+    { name = "fastapi" },
+    { name = "httpx2" },
     { name = "opencv-python-headless" },
+    { name = "python-multipart" },
+    { name = "uvicorn" },
 ]
 fine-mapping = [
     { name = "sushie" },
@@ -714,9 +718,11 @@ requires-dist = [
     { name = "biopython", specifier = ">=1.88" },
     { name = "celltypist", marker = "extra == 'scrna'", specifier = ">=1.7" },
     { name = "conda-lock", specifier = ">=4.1.0" },
+    { name = "fastapi", marker = "extra == 'data-extractor'", specifier = ">=0.168.0" },
     { name = "fastmcp", marker = "extra == 'just-prs'", specifier = ">=4.2.5,<5" },
     { name = "google-auth", marker = "extra == 'bigquery'", specifier = ">=2.63.1,<3" },
     { name = "google-cloud-bigquery", marker = "extra == 'bigquery'", specifier = ">=3.47.0,<4" },
+    { name = "httpx2", marker = "extra == 'data-extractor'", specifier = ">=2.12.0" },
     { name = "labstep", marker = "extra == 'labstep'", specifier = ">=3.0" },
     { name = "leidenalg", marker = "extra == 'spatial'", specifier = ">=0.10" },
     { name = "matplotlib", specifier = ">=3.11.2" },
@@ -730,6 +736,7 @@ requires-dist = [
     { name = "pyarrow", marker = "extra == 'pyarrow'", specifier = ">=26.0.1" },
     { name = "pydeseq2", specifier = ">=0.6.0" },
     { name = "pysam", marker = "extra == 'region-fetch'", specifier = ">=0.22" },
+    { name = "python-multipart", marker = "extra == 'data-extractor'", specifier = ">=0.0.32" },
     { name = "pyyaml", specifier = ">=6.0.4" },
     { name = "reportlab", marker = "extra == 'prs-abstain'", specifier = ">=5.1.0,<6" },
     { name = "rocrate", specifier = ">=0.16.0" },
@@ -743,6 +750,7 @@ requires-dist = [
     { name = "sushie", marker = "extra == 'fine-mapping'", specifier = ">=0.20,<0.21" },
     { name = "tifffile", marker = "extra == 'cell-detection'", specifier = ">=2026.11.16" },
     { name = "typer", marker = "extra == 'just-prs'", specifier = ">=0.29.2,<1" },
+    { name = "uvicorn", marker = "extra == 'data-extractor'", specifier = ">=0.54.0" },
 ]
 provides-extras = ["affinity-proteomics", "bigquery", "cell-detection", "data-extractor", "fine-mapping", "galaxy-bridge", "just-prs", "labstep", "otlp", "prs-abstain", "pyarrow", "region-fetch", "scrna", "spatial"]
 
@@ -1221,6 +1229,24 @@ accel = [
 ]
 sparse = [
     { name = "scipy" },
+]
+
+[[package]]
+name = "fastapi"
+version = "0.168.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "annotated-doc" },
+    { name = "anyio" },
+    { name = "opentelemetry-api" },
+    { name = "pydantic" },
+    { name = "starlette" },
+    { name = "typing-extensions" },
+    { name = "typing-inspection" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/55/bd/f8baf322449c82a5482d7a14255fead0ce1f8466e7c609f905270c8a3f2c/fastapi-0.168.0.tar.gz", hash = "sha256:7f7f382445916c61eea70106ba4929099f661c17caf63f4e1d05e8013ec4e78d", size = 565019, upload-time = "2026-12-11T22:46:17.484Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/cb/0a/9fed16b3e438813648fab616ec85298f2b2293c6dc2fd489a3d31c7186b4/fastapi-0.168.0-py3-none-any.whl", hash = "sha256:9f16e57ab409c564c4e344bc40630150a37777f68166e83cac170ec23617bc98", size = 162023, upload-time = "2026-12-11T22:46:15.92Z" },
 ]
 
 [[package]]
@@ -4624,15 +4650,15 @@ wheels = [
 
 [[package]]
 name = "starlette"
-version = "1.3.1"
+version = "1.10.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
     { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/eb/e3/7c1dc7381d9f8ab7d854328ebfa884e62cb3f3d8549ddfd37c7814f42afa/starlette-1.3.1.tar.gz", hash = "sha256:05d0213193f2fbaae60e2ecb593b4add4262ad4e46536b54abe36f11a71724e0", size = 2703240, upload-time = "2026-06-12T09:23:11.602Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/48/bb/3d8757f21e9a53d9035c9eb039a777047139a16bfdbedfc7a58241c3d914/starlette-1.10.0.tar.gz", hash = "sha256:b8399098d4c1e3522734f7235dc79b1fc967f96cf139c81e0fa30479e0685f9b", size = 2734356, upload-time = "2026-10-24T15:04:12.342Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ec/bb/2799cc2ede3ed41131f8975621e7213dfc7ef4acbbaadfa440f32500c370/starlette-1.3.1-py3-none-any.whl", hash = "sha256:c7372aae11c3c3f26a42df7bd626cec2f47d03483d261d369516a615a53714c6", size = 73632, upload-time = "2026-06-12T09:23:10.017Z" },
+    { url = "https://files.pythonhosted.org/packages/88/2e/947cfe02def9371c07cd5bf5b6b61c829e9aecb9904db02a66cfafbc1eec/starlette-1.10.0-py3-none-any.whl", hash = "sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4", size = 80571, upload-time = "2026-10-24T15:04:10.371Z" },
 ]
 
 [[package]]
