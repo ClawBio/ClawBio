@@ -4781,6 +4781,54 @@
       "data_license": ""
     },
     {
+      "name": "trio-qc",
+      "cli_alias": "trio-qc",
+      "description": "Validate rare disease trio samples (proband + mother + father) using Somalier for relatedness, sex inference, and sample identity verification",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run trio-qc --demo",
+      "dependencies": [
+        "python>=3.10"
+      ],
+      "tags": [
+        "quality-control",
+        "somalier",
+        "relatedness",
+        "trio",
+        "rare-disease"
+      ],
+      "trigger_keywords": [
+        "trio QC",
+        "somalier",
+        "relatedness check",
+        "family validation",
+        "trio verification",
+        "parent-child relatedness",
+        "sample identity",
+        "sex concordance"
+      ],
+      "chaining_partners": [
+        "sample-qc-triage",
+        "bioqc-mcp",
+        "nfcore-sarek-wrapper"
+      ],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
       "name": "turingdb-graph",
       "cli_alias": null,
       "description": "Build, query, and analyse biomedical knowledge graphs in TuringDB, a columnar graph database with git-like versioning.",

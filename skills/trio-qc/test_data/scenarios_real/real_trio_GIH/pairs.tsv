@@ -1,0 +1,4 @@
+#sample_a	sample_b	relatedness	ibs0	ibs2	concordance	hets_a	hets_b	hets_ab	shared_hets	hom_alts_a	hom_alts_b	shared_hom_alts	n	x_ibs0	x_ibs2	expected_relatedness
+NA20900	NA20882	0.501	0	10237	0.791	6688	6760	13294	3333	3572	3574	2114	16865	0	210	-1.0
+NA20900	NA20891	0.490	3	9995	0.773	6688	6501	12903	3168	3572	3474	2029	16565	0	222	-1.0
+NA20882	NA20891	-0.023	1432	7604	0.000	6760	6501	13016	2715	3574	3474	1342	16622	74	162	-1.0
