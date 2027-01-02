@@ -38,13 +38,37 @@ def test_write_creates_parent_dirs(tmp_path):
     assert log.exists()
 
 
-def test_write_silently_ignores_oserror(tmp_path):
+def test_write_warns_when_the_log_cannot_be_written(tmp_path, capsys):
+    """CB-010: a failed audit write must be visible, without stopping the caller."""
     log = tmp_path / "audit.jsonl"
     log.parent.chmod(stat.S_IREAD | stat.S_IEXEC)
     try:
         write("user_event", skill="pharmgx", log_path=log)
     finally:
         log.parent.chmod(stat.S_IRWXU)
+    err = capsys.readouterr().err
+    assert "audit log not written" in err
+    assert str(tmp_path) not in err, "the warning must not quote the log path"
+
+
+def test_exporter_returns_failure_and_warns_when_the_log_cannot_be_written(tmp_path, capsys):
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SpanExportResult
+
+    with TracerProvider().get_tracer("t").start_as_current_span("x") as span:
+        pass
+    blocker = tmp_path / "not-a-dir"
+    blocker.write_text("")
+    for log in (tmp_path, blocker / "audit.jsonl"):  # open() fails; mkdir() fails
+        assert audit._JsonlExporter(log).export([span]) is SpanExportResult.FAILURE
+        assert "audit log not written" in capsys.readouterr().err
+
+
+def test_skill_run_warns_when_the_audit_log_cannot_be_written(tmp_path, capsys):
+    """The run goes on, but says it has no audit record."""
+    with skill_run("pharmgx", "0.2.0", log_path=tmp_path):  # a directory, not a file
+        pass
+    assert "audit log not written" in capsys.readouterr().err
 
 
 def test_skill_run_writes_single_otel_span(tmp_path):
