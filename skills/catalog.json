@@ -562,6 +562,50 @@
       "data_license": "CC0-1.0"
     },
     {
+      "name": "bj-expression-setup",
+      "cli_alias": "bj-setup",
+      "description": "Guide a user from an empty machine to merged single-nucleus RNA-seq results with the BJ-Expression pipeline, and check readiness at two gates: can this machine run it, and is everything installed as documented.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run bj-setup --demo",
+      "dependencies": [
+        "python>=3.12"
+      ],
+      "tags": [
+        "setup",
+        "bj-expression",
+        "single-nucleus",
+        "rna-seq",
+        "readiness",
+        "onboarding"
+      ],
+      "trigger_keywords": [
+        "set up bj-expression",
+        "set up the single-nucleus pipeline",
+        "bj-expression setup",
+        "check my machine for the pipeline",
+        "IT checklist for the pipeline",
+        "is my install ready for bj-expression",
+        "run the single-nucleus pipeline"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
       "name": "busco-assessor",
       "cli_alias": null,
       "description": "Genome, transcriptome, and protein completeness assessment via BUSCO v6. Agentic lineage routing from organism description, all three BUSCO modes, auto-lineage support, and full demo mode without the BUSCO binary.",
