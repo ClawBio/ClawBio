@@ -29,7 +29,7 @@ SKILL_DESCRIPTIONS = {
     "pharmgx-reporter": "Pharmacogenomics report from consumer genetic data (23andMe/AncestryDNA). Drug-gene interactions, star alleles, CPIC guidelines, metaboliser phenotypes.",
     "drug-photo": "Identify a medication from a photo and return a personalised dosage card against the user's genotype.",
     "clinpgx": "Gene-drug lookup from ClinPGx, PharmGKB, CPIC, and FDA drug label databases.",
-    "gwas-lookup": "Federated variant query across 9 genomic databases (GWAS Catalog, gnomAD, ClinVar, GTEx, etc.).",
+    "gwas-lookup": "Federated variant query across GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ) and GTEx.",
     "gwas-prs": "Polygenic risk score calculation from consumer genetic data using PGS Catalog.",
     "profile-report": "Unified personal genomic profile report aggregating results from multiple skills.",
     "equity-scorer": "HEIM diversity metrics (FST, heterozygosity, representation) from VCF or ancestry data.",

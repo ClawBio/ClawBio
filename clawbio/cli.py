@@ -505,7 +505,7 @@ SKILLS = {
     "gwas": {
         "script": SKILLS_DIR / "gwas-lookup" / "gwas_lookup.py",
         "demo_args": ["--demo"],
-        "description": "GWAS Lookup — federated variant query across 9 genomic databases",
+        "description": "GWAS Lookup — federated variant query across GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ) and GTEx",
         "allowed_extra_flags": {"--rsid", "--skip", "--no-figures", "--no-cache", "--max-hits"},
         "no_input_required": True,
         "accepts_genotypes": False,

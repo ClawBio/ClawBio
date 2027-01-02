@@ -146,7 +146,7 @@
       <p>In the previous session you annotated a single genome and found clinically relevant variants using VEP, ClinVar, gnomAD, and CPIC.</p>
       <p><strong>Now we scale up.</strong> GWAS looks across thousands of genomes to find variants associated with disease at the population level.</p>
       <div class="callout">
-        <p><strong>This session:</strong> ~10 min slides, then ~20 min hands-on in Google Colab. By the end you will have queried nine GWAS databases, computed a polygenic risk score, and fine-mapped a locus to identify causal variants.</p>
+        <p><strong>This session:</strong> ~10 min slides, then ~20 min hands-on in Google Colab. By the end you will have looked up a variant across GWAS databases, computed a polygenic risk score, and fine-mapped a locus to identify causal variants.</p>
       </div>
     </div>
   </div>
@@ -157,7 +157,7 @@
       <h2>Learning objectives</h2>
       <ol>
         <li>Explain what a <strong>GWAS</strong> is and what summary statistics contain</li>
-        <li>Query <strong>nine federated databases</strong> for variant associations in seconds</li>
+        <li>Query <strong>GWAS, PheWAS and eQTL databases</strong> for variant associations in seconds</li>
         <li>Calculate <strong>polygenic risk scores</strong> from published PGS Catalog scores</li>
         <li>Apply <strong>SuSiE fine-mapping</strong> to identify credible sets of causal variants</li>
         <li>Recognise <strong>cross-ancestry gaps</strong> in GWAS representation</li>
@@ -232,7 +232,7 @@
       <div class="card-grid three" style="margin-top:1.5rem;">
         <div class="card">
           <h3>GWAS Lookup</h3>
-          <p>Query 9 databases in parallel for a single variant: GWAS Catalog, Open Targets, UKB, FinnGen, Biobank Japan, GTEx, eQTL Catalogue.</p>
+          <p>Query GWAS Catalog, Open Targets, UKB, FinnGen, Biobank Japan and GTEx in parallel for a single variant.</p>
         </div>
         <div class="card">
           <h3>PRS Calculator</h3>
@@ -250,7 +250,7 @@
   <div class="slide" data-n="9">
     <div class="slide-inner">
       <h2>Skill 1: GWAS Lookup</h2>
-      <p>Give it an rsID. It queries <strong>nine databases in parallel</strong> and returns a unified report.</p>
+      <p>Give it an rsID. It queries <strong>the databases below in parallel</strong> and returns a unified report.</p>
       <table>
         <thead><tr><th>Database</th><th>What it returns</th><th>Ancestry</th></tr></thead>
         <tbody>
@@ -260,7 +260,6 @@
           <tr><td><strong>FinnGen r12</strong></td><td>Finnish disease endpoints</td><td>Finnish</td></tr>
           <tr><td><strong>Biobank Japan</strong></td><td>East Asian PheWAS</td><td>Japanese</td></tr>
           <tr><td><strong>GTEx v8</strong></td><td>eQTL tissue expression</td><td>Mostly European</td></tr>
-          <tr><td><strong>EBI eQTL Catalogue</strong></td><td>Multi-tissue eQTL associations</td><td>Mixed</td></tr>
         </tbody>
       </table>
       <p>One command: <code>python gwas_lookup.py --rsid rs7903146</code></p>
@@ -391,7 +390,7 @@
         <thead><tr><th>Step</th><th>Task</th><th>Time</th></tr></thead>
         <tbody>
           <tr><td><strong>1</strong></td><td>Setup: install ClawBio in Colab (same as variant interpretation)</td><td>2 min</td></tr>
-          <tr><td><strong>2</strong></td><td>GWAS Lookup: query rs7903146 (type 2 diabetes) across 9 databases</td><td>5 min</td></tr>
+          <tr><td><strong>2</strong></td><td>GWAS Lookup: query rs7903146 (type 2 diabetes)</td><td>5 min</td></tr>
           <tr><td><strong>3</strong></td><td>Compare allele frequencies across UKB, FinnGen, and Biobank Japan</td><td>3 min</td></tr>
           <tr><td><strong>4</strong></td><td>PRS: compute polygenic risk scores for 6 traits using the Corpasome</td><td>5 min</td></tr>
           <tr><td><strong>5</strong></td><td>Fine-mapping: run SuSiE on a demo locus with 2 causal signals</td><td>5 min</td></tr>

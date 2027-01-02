@@ -29,7 +29,7 @@
       "returns": "list[dict] with keys: title, authors, journal, date, abstract, pmid, url"
     },
     "gwas-variant-lookup": {
-      "description": "Federated variant query across 9 genomic databases (Ensembl, GWAS Catalog, Open Targets, etc.)",
+      "description": "Federated variant query across GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ) and GTEx",
       "gate_traits": {
         "pattern_recognition": 0.80,
         "analytical_reasoning": 0.80

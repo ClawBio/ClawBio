@@ -6,7 +6,7 @@ tables, and want to visualize the regional pattern around that variant.
 ## Workflow
 
 ```bash
-# 1. Look up the rsID across 9 databases
+# 1. Look up the rsID
 python clawbio.py run gwas-lookup --rsid rs646776 --output runs/gwas_lookup/
 
 # 2. Inspect what gwas-lookup found
