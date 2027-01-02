@@ -1,0 +1,116 @@
+{
+  "entries": [
+    {
+      "name": "Agents for Precision Health: online stream of the ClawBio Doha hackathon",
+      "start_at": "2026-12-05T06:00:00.000Z",
+      "end_at": "2026-12-05T09:00:00.000Z",
+      "timezone": "Asia/Qatar",
+      "url": "https://luma.com/clawbio-doha-online",
+      "online": true
+    },
+    {
+      "name": "Agents for Precision Health: a ClawBio Hackathon in Doha",
+      "start_at": "2026-12-05T06:00:00.000Z",
+      "end_at": "2026-12-06T14:00:00.000Z",
+      "timezone": "Asia/Qatar",
+      "url": "https://luma.com/clawbio-mzh0",
+      "online": false,
+      "place": "Sidra Medicine, Education City, Doha, Qatar",
+      "city": "Doha"
+    },
+    {
+      "name": "ClawBio, developing your own genomic agent from scratch",
+      "start_at": "2026-09-25T13:00:00.000Z",
+      "end_at": "2026-09-25T20:00:00.000Z",
+      "timezone": "America/New_York",
+      "url": "https://luma.com/clawbio-broad-2026",
+      "online": false,
+      "place": "300 Binney St, Cambridge",
+      "city": "Cambridge"
+    },
+    {
+      "name": "Validated skills are necessary but not sufficient for trustworthy agentic genomics",
+      "start_at": "2026-09-14T16:30:00.000Z",
+      "end_at": "2026-09-14T18:00:00.000Z",
+      "timezone": "Europe/London",
+      "url": "https://luma.com/clawbio-7ibq",
+      "online": true
+    },
+    {
+      "name": "ClawBio + Nebius Hackathon Berlin: Agentic AI for Genomics",
+      "start_at": "2026-08-18T10:00:00.000Z",
+      "end_at": "2026-08-18T16:00:00.000Z",
+      "timezone": "Europe/Berlin",
+      "url": "https://luma.com/clawbio-q8pw",
+      "online": false,
+      "place": "Impact Hub Berlin",
+      "city": "Berlin"
+    },
+    {
+      "name": "ClawBio @ Kendall - Agentic Biology Networking Event",
+      "start_at": "2026-08-05T22:00:00.000Z",
+      "end_at": "2026-08-06T00:30:00.000Z",
+      "timezone": "America/New_York",
+      "url": "https://luma.com/plvedw0h",
+      "online": false,
+      "place": "Catalyst Restaurant, Cambridge",
+      "city": "Cambridge"
+    },
+    {
+      "name": "ClawBio × Genomic Intelligence: Agentic Genomics in Practice",
+      "start_at": "2026-06-24T16:00:00.000Z",
+      "end_at": "2026-06-24T17:30:00.000Z",
+      "timezone": "Europe/London",
+      "url": "https://luma.com/6mov0cxa",
+      "online": true
+    },
+    {
+      "name": "ClawBio Hackathon: Agentic Genomics @ King's",
+      "start_at": "2026-06-18T11:00:00.000Z",
+      "end_at": "2026-06-18T16:00:00.000Z",
+      "timezone": "Europe/London",
+      "url": "https://luma.com/xevi225p",
+      "online": false,
+      "place": "Social Genetic and Developmental Psychiatry Centre, London",
+      "city": "London"
+    },
+    {
+      "name": "Hackathon ClawBio Madrid: Agentes de IA para Salud y Genomica",
+      "start_at": "2026-05-20T10:00:00.000Z",
+      "end_at": "2026-05-20T16:00:00.000Z",
+      "timezone": "Europe/Madrid",
+      "url": "https://luma.com/3nsrnnuk",
+      "online": false,
+      "place": "C. de Asura, 90, Madrid",
+      "city": "Madrid"
+    },
+    {
+      "name": "AI Agents for Health: ClawBio Hackathon",
+      "start_at": "2026-04-23T11:00:00.000Z",
+      "end_at": "2026-04-23T18:00:00.000Z",
+      "timezone": "Europe/London",
+      "url": "https://luma.com/8qtu0xaz",
+      "online": false,
+      "place": "115 New Cavendish St, London",
+      "city": "London"
+    },
+    {
+      "name": "Agentic Genomics: Leverage the Power of AI in Genomics",
+      "start_at": "2026-04-22T12:30:00.000Z",
+      "end_at": "2026-04-22T14:00:00.000Z",
+      "timezone": "Europe/London",
+      "url": "https://luma.com/vc98zeik",
+      "online": true
+    },
+    {
+      "name": "ClawBio Hackathon: Agentic Genomics",
+      "start_at": "2026-03-19T12:00:00.000Z",
+      "end_at": "2026-03-19T19:00:00.000Z",
+      "timezone": "Europe/London",
+      "url": "https://luma.com/kolhdoi9",
+      "online": false,
+      "place": "Sir Michael Uren Hub, Imperial College, London",
+      "city": "London"
+    }
+  ]
+}
