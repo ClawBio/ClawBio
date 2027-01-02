@@ -528,8 +528,12 @@ def generate_report(result: dict) -> str:
         "---",
         "## Enzymatic Activity Profile",
         "",
-        "| Gene | Enzyme | rsID | Genotype | Activity | Status |",
-        "|------|--------|------|----------|----------|--------|",
+        # An agent explaining results reads this report: keep per-SNP genotypes in tables/ only.
+        "Per-SNP genotypes are in `tables/methylation_snps.tsv`, not here, "
+        + "so an AI agent reading this report does not receive them.",
+        "",
+        "| Gene | Enzyme | rsID | Activity | Status |",
+        "|------|--------|------|----------|--------|",
     ]
 
     for rsid, r in g.items():
@@ -542,13 +546,13 @@ def generate_report(result: dict) -> str:
         )
         lines.append(
             f"| **{r['gene']}** | {r['variant']} | {rsid} | "
-            f"`{r['genotype']}` | {act_display} | {_activity_label(r['activity_pct'])} |"
+            f"{act_display} | {_activity_label(r['activity_pct'])} |"
         )
 
     mthfr_combined = s["mthfr_combined_activity"]
     compound_flag = " [COMPOUND HET]" if compound_het else ""
     lines.append(
-        f"| **MTHFR** | Combined (677+1298) | -- | -- | "
+        f"| **MTHFR** | Combined (677+1298) | -- | "
         f"{mthfr_combined}%{compound_flag} | {_activity_label(mthfr_combined)} |"
     )
 
@@ -784,6 +788,16 @@ def main() -> None:
     report_path.write_text(generate_report(result), encoding="utf-8")
     print(f"Report written to {report_path}")
 
+    tables = output_dir / "tables"
+    tables.mkdir(exist_ok=True)
+    snps_path = tables / "methylation_snps.tsv"
+    # rsid first: the Claude Code privacy hook refuses a file whose header starts `rsid<TAB>`.
+    header = ["rsid", "gene", "variant", "genotype", "activity_pct", "status"]
+    rows = [[rsid, r["gene"], r["variant"], r["genotype"], "" if r["activity_pct"] is None else str(r["activity_pct"]),
+             r["status"]] for rsid, r in result["gene_results"].items()]
+    snps_path.write_text("".join("\t".join(row) + "\n" for row in [header, *rows]), encoding="utf-8")
+    print(f"Per-SNP genotypes written to {snps_path}")
+
     json_path = output_dir / "result.json"
     json_path.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"JSON written to {json_path}")
@@ -794,7 +808,7 @@ def main() -> None:
     cmd += ["--output", str(output_dir)]
     write_commands_sh(output_dir, shlex.join(cmd))
     env_path = write_environment_yml(output_dir, "clawbio-claw-methylation-cycle", pip_deps=[])
-    write_checksums([report_path, json_path, env_path], output_dir, anchor=output_dir)
+    write_checksums([report_path, snps_path, json_path, env_path], output_dir, anchor=output_dir)
 
     print("\nDone. ClawBio is a research tool. Not a medical device.")
 
