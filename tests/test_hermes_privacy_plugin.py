@@ -44,7 +44,7 @@ class Event:
 
 def _upload(tmp_path, name, content):
     path = tmp_path / f"doc_0123456789ab_{name}"
-    path.write_text(content)
+    path.write_text(content, encoding="utf-8")
     return path
 
 

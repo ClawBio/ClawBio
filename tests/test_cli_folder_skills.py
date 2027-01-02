@@ -8,6 +8,7 @@ reads skills/catalog.json, so the catalog can stop being committed.
 
 import sys
 import types
+from pathlib import Path
 
 import pytest
 
@@ -56,7 +57,7 @@ def test_unregistered_skill_runs_its_demo(captured_run, tmp_path):
 
     assert result["success"] is True
     cmd = captured_run["cmd"]
-    assert cmd[1].endswith("skills/vcf-annotator/vcf_annotator.py")
+    assert Path(cmd[1]).parts[-3:] == ("skills", "vcf-annotator", "vcf_annotator.py")
     assert cmd[2:] == ["--demo", "--output", str(tmp_path.resolve())]
 
 
@@ -97,7 +98,7 @@ def test_demo_keeps_the_skills_extra_demo_arguments(captured_run, tmp_path):
 
 def test_runs_from_the_script_folder(captured_run, tmp_path):
     cli.run_skill("vcf-annotator", demo=True, output_dir=str(tmp_path))
-    assert captured_run["cwd"].endswith("skills/vcf-annotator")
+    assert Path(captured_run["cwd"]).parts[-2:] == ("skills", "vcf-annotator")
 
 
 NO_OUT = "import argparse\np = argparse.ArgumentParser()\np.add_argument('--input')\np.add_argument('--demo')\n"
