@@ -1,0 +1,54 @@
+---
+import { ClientRouter } from 'astro:transitions'
+import headings from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
+import italics from '@fontsource-variable/inter/files/inter-latin-wght-italic.woff2?url'
+import text from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import type { PageInfo, PageLook } from '../data/pages.ts'
+import { beforePaint } from '../scripts/appearance.ts'
+import { SITE } from '../site.ts'
+import { withBase } from '../components/shared/links.ts'
+import { palette } from '../styles/tokens.ts'
+
+interface Props {
+  page: PageInfo
+  heading: string
+  social: PageLook['social']
+  italic: boolean
+}
+const { page, heading, social, italic } = Astro.props
+const { address, description, markdown, search } = page
+const fonts = [headings, text, ...(italic ? [italics] : [])]
+const shared = { title: social?.title, description: social?.description, image: social?.image }
+---
+
+<meta charset="utf-8" />
+<meta content="width=device-width,initial-scale=1" name="viewport" />
+<title>{address === '/' ? heading : `${heading} | ClawBio`}</title>
+<meta content={description} name="description" />
+<meta content={Astro.generator} name="generator" />
+<script is:inline set:html={`(${beforePaint.toString()})()`} />
+<link href={withBase('/img/favicon.ico')} rel="icon" />
+<link href={withBase('/brand/rex-head.svg')} rel="icon" type="image/svg+xml" />
+<link href={withBase('/img/favicon-32.png')} rel="icon" sizes="32x32" type="image/png" />
+<meta content={palette.gray[950]} name="theme-color" />
+<ClientRouter fallback="swap" />
+{fonts.map((href) => (
+  <link as="font" crossorigin href={href} rel="preload" type="font/woff2" />
+))}
+{!search && <meta content="noindex" name="robots" />}
+<meta content={social?.type ?? 'website'} property="og:type" />
+<meta content="ClawBio" property="og:site_name" />
+<meta content="summary_large_image" name="twitter:card" />
+{social && <meta content={`${SITE}${address}`} property="og:url" />}
+{social && <meta content="@manuelcorpas" name="twitter:site" />}
+{Object.entries(shared).map(
+  ([name, content]) =>
+    content && (
+      <>
+        <meta content={content} property={`og:${name}`} />
+        <meta content={content} name={`twitter:${name}`} />
+      </>
+    ),
+)}
+{markdown && <link href={withBase(markdown)} rel="alternate" type="text/markdown" />}
+<link href={withBase('/llms.txt')} rel="describedby" />

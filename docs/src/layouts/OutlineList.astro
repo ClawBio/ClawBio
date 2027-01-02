@@ -1,0 +1,52 @@
+---
+import { css } from '../../styled-system/css'
+import type { OutlineItem } from './headings.ts'
+
+interface Props {
+  items: readonly OutlineItem[]
+  nested?: boolean
+}
+const { items, nested = false } = Astro.props
+
+const styles = {
+  list: css({
+    '&.nested': {
+      paddingInline: '16',
+    },
+  }),
+  outlineLink: css({
+    display: 'block',
+    color: 'text-body',
+    fontSize: '14',
+    fontWeight: 'regular',
+    lineHeight: 'row',
+    textOverflow: 'ellipsis',
+    overflow: 'hidden',
+    scrollMarginBlockEnd: '48',
+    scrollMarginBlockStart: 'nav-height-32',
+    transitionDuration: '250',
+    transitionProperty: 'color',
+    whiteSpace: 'nowrap',
+    _hover: {
+      color: 'text',
+    },
+    '&.active': {
+      color: 'text',
+    },
+    _focusVisible: {
+      outlineOffset: '0',
+    },
+  }),
+}
+---
+
+<ul class:list={[styles.list, { nested }]}>
+  {items.map(({ title, link, children }) => (
+    <li>
+      <a class:list={['outline-link', styles.outlineLink]} href={link} title={title}>
+        {title}
+      </a>
+      {children.length > 0 && <Astro.self items={children} nested />}
+    </li>
+  ))}
+</ul>

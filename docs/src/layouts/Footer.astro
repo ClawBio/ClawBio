@@ -1,0 +1,75 @@
+---
+import { css } from '../../styled-system/css'
+import { NEW_TAB, linkTo, newTab } from '../components/shared/links.ts'
+import { moved } from '../redirects.ts'
+import { GITHUB } from '../site.ts'
+
+const LINKS = {
+  GitHub: GITHUB,
+  'Events Calendar': 'https://luma.com/clawbio',
+  Slack: moved['/join/slack/'] ?? '',
+  Docs: '/docs/',
+  Benchmarks: '/benchmarks/',
+  Research: '/docs/research/',
+  Contributing: '/docs/contributing/',
+  'MIT License': `${GITHUB}/blob/main/LICENSE`,
+  Contact: 'mailto:mc@manuelcorpas.com',
+}
+const AUTHOR = 'https://www.linkedin.com/in/manuelcorpas'
+
+const styles = {
+  siteFooter: css({
+    zIndex: 'footer',
+    position: 'relative',
+    borderBlockStart: 'soft',
+    paddingInline: '24',
+    paddingBlock: '32',
+    color: 'text-body',
+    fontSize: '14',
+    fontWeight: 'title',
+    lineHeight: 'menu',
+    textAlign: 'center',
+    background: 'bg',
+    _fromMd: {
+      paddingInline: '32',
+    },
+  }),
+  links: css({
+    display: 'flex',
+    justifyContent: 'center',
+    columnGap: '24',
+    rowGap: '4',
+    marginBlockEnd: '16',
+    flexWrap: 'wrap',
+  }),
+  link: css({
+    display: 'inline-block',
+    minHeight: 'target-min',
+    color: 'text-muted',
+    lineHeight: 'target-min',
+    transitionDuration: '250',
+    transitionProperty: 'color',
+    _hover: {
+      color: 'text',
+    },
+  }),
+}
+---
+
+<footer aria-label="Site" class:list={['site-footer', styles.siteFooter]}>
+  <p class:list={styles.links}>
+    {Object.entries(LINKS).map(([name, href]) => (
+      <a class:list={styles.link} {...linkTo(href)}>
+        {name}
+        {newTab(href) && <span class="visually-hidden">{newTab(href)}</span>}
+      </a>
+    ))}
+  </p>
+  <p>
+    ClawBio — MIT License · Built by{' '}
+    <a class:list={styles.link} {...linkTo(AUTHOR)}>
+      Manuel Corpas<span class="visually-hidden">{NEW_TAB}</span>
+    </a>{' '}
+    and the community. Research and educational tool. Not a medical device.
+  </p>
+</footer>

@@ -1,0 +1,153 @@
+---
+import { css } from '../../styled-system/css'
+import type { OutlineItem } from './headings.ts'
+import OutlineList from './OutlineList.astro'
+
+interface Props {
+  outline: readonly OutlineItem[]
+  hasSidebar: boolean
+}
+const { outline, hasSidebar } = Astro.props
+const isEmpty = outline.length === 0
+
+const menuButton = css.raw({
+  display: 'flex',
+  alignItems: 'center',
+  paddingInline: '24',
+  paddingBlockEnd: '11',
+  paddingBlockStart: '12',
+  color: 'text-body',
+  fontSize: '12',
+  fontWeight: 'title',
+  lineHeight: 'label',
+  transitionDuration: '250',
+  transitionProperty: 'color',
+  _hover: {
+    color: 'text',
+  },
+  '&.open': {
+    color: 'text',
+  },
+  _fromMd: {
+    paddingInline: '32',
+  },
+  _fromLg: {
+    fontSize: '14',
+  },
+})
+const styles = {
+  pageMenus: css({
+    display: 'flex',
+    zIndex: 'page-menus',
+    insetBlockStart: '0',
+    position: 'sticky',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBlockEnd: 'soft',
+    width: 'full',
+    backgroundColor: 'nav-bg',
+    '&.fixed': {
+      position: 'fixed',
+    },
+    _fromLg: {
+      insetBlockStart: 'nav-height',
+      paddingInlineStart: 'sidebar-width',
+      '&.empty': {
+        display: 'none',
+      },
+    },
+    _fromXl: {
+      display: 'none',
+    },
+  }),
+  menu: css(menuButton, { _fromLg: { display: 'none' } }),
+  outlineIcon: css({
+    marginInlineEnd: '8',
+    fontSize: '14',
+  }),
+  outlineButton: css(menuButton),
+  chevron: css({
+    marginInlineEnd: '0',
+    marginInlineStart: '2',
+    marginBlockEnd: '0',
+    marginBlockStart: '2',
+    fontSize: '14',
+    transitionDuration: '250',
+    transitionProperty: 'transform',
+    _inOpen: {
+      transform: 'turn-right',
+    },
+    _fromLg: {
+      fontSize: '16',
+    },
+  }),
+  items: css({
+    insetInline: '16',
+    insetBlockEnd: 'auto',
+    insetBlockStart: 'full',
+    position: 'absolute',
+    border: 'line',
+    borderRadius: 'button',
+    maxHeight: 'outline-height',
+    backgroundColor: 'bg-2',
+    boxShadow: 'menu',
+    overscrollBehavior: 'contain',
+    overflowX: 'hidden',
+    overflowY: 'auto',
+    _fromLg: {
+      insetInlineEnd: 'auto',
+      insetInlineStart: 'sidebar-width-32',
+      width: '320',
+    },
+  }),
+  topLink: css({
+    display: 'block',
+    borderBlockEnd: 'soft',
+    paddingInline: '16',
+    paddingBlock: '0',
+    color: 'accent',
+    fontSize: '14',
+    fontWeight: 'title',
+    lineHeight: 'tab',
+  }),
+  list: css({
+    paddingBlock: '8',
+    paddingInlineEnd: '0',
+    paddingInlineStart: '16',
+  }),
+  returnToTop: css(menuButton),
+}
+---
+
+<nav
+  aria-label="Page menus"
+  class:list={[styles.pageMenus, 'page-menus', { empty: isEmpty, fixed: !hasSidebar }]}
+  hidden={!hasSidebar}
+>
+  {hasSidebar && (
+    <button aria-controls="sidebar-nav" aria-expanded="false" class:list={['menu', styles.menu]} type="button">
+      <span aria-hidden="true" class:list={['icon-text-align-start', styles.outlineIcon]}></span>
+      Menu
+    </button>
+  )}
+  {isEmpty ? (
+    <button class:list={['return-to-top', styles.returnToTop]} type="button">
+      Return to top
+    </button>
+  ) : (
+    <div class="outline-dropdown">
+      <button aria-controls="outline-menu" aria-expanded="false" class:list={styles.outlineButton} type="button">
+        On this page
+        <span aria-hidden="true" class:list={['icon-chevron-right', styles.chevron]}></span>
+      </button>
+      <div class:list={['items', styles.items]} hidden id="outline-menu">
+        <a class:list={styles.topLink} href="#top">
+          Return to top
+        </a>
+        <div class:list={['list', styles.list]}>
+          <OutlineList items={outline} />
+        </div>
+      </div>
+    </div>
+  )}
+</nav>

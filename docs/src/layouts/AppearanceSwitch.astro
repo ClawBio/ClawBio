@@ -1,0 +1,80 @@
+---
+import { css } from '../../styled-system/css'
+interface Props {
+  labelId?: string
+}
+const { labelId } = Astro.props
+
+const icon = css.raw({
+  insetInlineEnd: 'auto',
+  insetInlineStart: '3',
+  insetBlockEnd: 'auto',
+  insetBlockStart: '3',
+  position: 'absolute',
+  width: '12',
+  height: '12',
+  color: 'text-body',
+  transitionDuration: '250',
+  transitionProperty: 'opacity',
+  _dark: {
+    color: 'text',
+  },
+  _highContrast: {
+    backgroundColor: 'currentColor',
+  },
+})
+const styles = {
+  themeSwitch: css({
+    position: 'relative',
+    flexShrink: '0',
+    border: 'input',
+    borderRadius: 'switch',
+    width: '40',
+    height: 'target-min',
+    backgroundColor: 'bg-3',
+    transitionDuration: '250',
+    transitionProperty: 'border-color',
+    _hover: {
+      borderColor: 'accent',
+    },
+  }),
+  thumb: css({
+    insetInlineEnd: 'auto',
+    insetInlineStart: 'line',
+    insetBlockEnd: 'auto',
+    insetBlockStart: 'line-2',
+    position: 'absolute',
+    borderRadius: 'full',
+    width: '18',
+    height: '18',
+    backgroundColor: 'thumb',
+    boxShadow: 'thumb',
+    transitionDuration: '250',
+    transitionProperty: 'transform',
+    _dark: {
+      transform: 'switch-on',
+    },
+    _highContrast: {
+      forcedColorAdjust: 'none',
+    },
+  }),
+  sun: css(icon, { _dark: { opacity: '0' } }),
+  moon: css(icon, { opacity: '0', _dark: { opacity: '1' } }),
+}
+---
+
+{labelId && <p id={labelId}>Dark mode</p>}
+<button
+  aria-checked="true"
+  aria-labelledby={labelId}
+  class:list={['theme-switch', styles.themeSwitch]}
+  role="switch"
+  title="Dark mode"
+  type="button"
+>
+  <span class:list={styles.thumb}>
+    <span class="visually-hidden">Dark mode</span>
+    <span aria-hidden="true" class:list={['icon-sun', styles.sun]}></span>
+    <span aria-hidden="true" class:list={['icon-moon', styles.moon]}></span>
+  </span>
+</button>

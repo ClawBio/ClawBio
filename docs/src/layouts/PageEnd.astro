@@ -1,0 +1,114 @@
+---
+import { css } from '../../styled-system/css'
+import { NEW_TAB, withBase } from '../components/shared/links.ts'
+import type { PageLook } from '../data/pages.ts'
+import { around, titleInMenus } from '../nav.ts'
+import { GITHUB } from '../site.ts'
+
+interface Props {
+  address: string
+  source: string
+  hasPager: boolean
+  frame: PageLook['frame']
+}
+const { address, source, hasPager, frame } = Astro.props
+const canBeEdited = address.startsWith('/docs/')
+const { before, after } = hasPager ? around(address) : {}
+const pager = [
+  { name: 'Previous page', side: 'previous', page: before },
+  { name: 'Next page', side: 'next', page: after },
+]
+
+const styles = {
+  pageEnd: css({
+    marginBlockStart: '64',
+    '&.bands': {
+      paddingInline: 'band-edge',
+    },
+  }),
+  edit: css({
+    display: 'flex',
+    gap: '8',
+    alignItems: 'center',
+    marginBlockEnd: '18',
+    color: 'accent',
+    fontSize: '14',
+    fontWeight: 'title',
+    lineHeight: 'row',
+    transitionDuration: '250',
+    transitionProperty: 'color',
+    _hover: {
+      color: 'accent-hover',
+    },
+    _fromSm: {
+      width: 'fit-content',
+      marginBlockEnd: '14',
+    },
+  }),
+  pager: css({
+    display: 'grid',
+    columnGap: '16',
+    rowGap: '8',
+    borderBlockStart: 'line',
+    paddingBlockStart: '24',
+    _fromSm: {
+      gridTemplateColumns: '2',
+    },
+  }),
+  link: css({
+    border: 'line',
+    borderRadius: 'button',
+    paddingInline: '16',
+    paddingBlockEnd: '13',
+    paddingBlockStart: '11',
+    color: 'accent',
+    fontSize: '14',
+    fontWeight: 'title',
+    lineHeight: 'small',
+    transitionDuration: '250',
+    transitionProperty: 'border-color',
+    _hover: {
+      borderColor: 'accent',
+    },
+    '&.next': {
+      textAlign: 'end',
+    },
+    _fromSm: {
+      '&.next': {
+        gridColumn: '2',
+      },
+    },
+  }),
+  side: css({
+    display: 'block',
+    color: 'text-body',
+    fontSize: '12',
+    lineHeight: 'side',
+  }),
+}
+---
+
+{(canBeEdited || before || after) && (
+  <section aria-label="Edit and browse" class:list={['page-end', styles.pageEnd, frame]}>
+    {canBeEdited && (
+      <a class:list={['no-icon', styles.edit]} href={`${GITHUB}/edit/main/${source}`} rel="noopener" target="_blank">
+        <span class="icon-square-pen"></span>
+        Edit this page on GitHub
+        <span class="visually-hidden">{NEW_TAB}</span>
+      </a>
+    )}
+    {(before || after) && (
+      <nav aria-label="Pager" class:list={['pager', styles.pager]}>
+        {pager.map(
+          ({ name, side, page }) =>
+            page && (
+              <a class:list={[styles.link, side]} href={withBase(page)}>
+                <span class:list={styles.side}>{name}</span>
+                {titleInMenus(page)}
+              </a>
+            ),
+        )}
+      </nav>
+    )}
+  </section>
+)}
