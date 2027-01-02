@@ -73,10 +73,11 @@ _RSID_RE = re.compile(r"\brs\d{3,}\b")
 _SHELL_META_RE = re.compile(r"[#;&|<>`$\r\n]")
 # A bare `~` is a path (`grep -r x ~`); a lone `/` or `//` is not, since prose and jq's `//` use them.
 # shortcut: `find / -name report.md` gets past it; a sandbox does not. Upgrade if the host exposes the cwd and argv.
-_PATHISH_RE = re.compile(
-    r"~[^\s'\";|&<>()]*"
-    r"|/[^/\s'\";|&<>()][^\s'\";|&<>()]*"
-    r"|[A-Za-z]:[\\/][^\s'\";|&<>()]*"
+_PATHISH_RE = re.compile(r"~[^\s'\";|&<>()]*|/[^/\s'\";|&<>()][^\s'\";|&<>()]*")
+# Windows drive and UNC paths. Searched apart from _PATHISH_RE: as one pattern, the `e:/` in `file:///opt/x`
+# or the `x:/` in `box:/opt/x` would swallow the POSIX path behind it.
+_WIN_PATHISH_RE = re.compile(
+    r"[A-Za-z]:[\\/][^\s'\";|&<>()]*"
     r"|\\\\[^\\\s'\";|&<>()]+\\[^\s'\";|&<>()]+"
 )
 _WIN_PATH_RE = re.compile(r"^[A-Za-z]:[\\/]|^\\\\")
@@ -124,7 +125,8 @@ def _head(p: Path) -> str:
 
 def _paths(command: str) -> list[str]:
     """Absolute paths in a command, with globs expanded."""
-    return [x for p in _PATHISH_RE.findall(command) for x in glob.glob(os.path.expanduser(p)) or [p]]
+    found = _PATHISH_RE.findall(command) + _WIN_PATHISH_RE.findall(command)
+    return [x for p in found for x in glob.glob(os.path.expanduser(p)) or [p]]
 
 
 def _win_norm_parts(path: str) -> tuple[str, ...]:
@@ -174,10 +176,11 @@ def _is_trusted_entrypoint(python_arg: str, script_arg: str, dirs: list[str] | N
         return len(p_parts) == len(s_parts) + 2 and p_parts[:-3] == s_parts[:-1] and p_parts[-3] == ".venv"
     try:
         s_path = Path(script_arg).expanduser().resolve()
-        p_path = Path(python_arg).expanduser().resolve()
+        # The folder, not python itself: a venv's python is a symlink to the system one.
+        bin_dir = Path(python_arg).expanduser().parent.resolve()
     except (OSError, RuntimeError, ValueError):
         return False
-    return p_path.parent.parent == s_path.parent / ".venv"
+    return bin_dir.parent == s_path.parent / ".venv"
 
 
 def is_sealed_run(command: str, dirs: list[str] | None = None) -> bool:
@@ -194,7 +197,9 @@ def is_sealed_run(command: str, dirs: list[str] | None = None) -> bool:
         args = args[2:]
     if len(args) < 5:
         return False
-    py_name = (PureWindowsPath(args[0]) if _WIN_PATH_RE.match(args[0]) else Path(args[0])).name.lower()
+    py_name = (PureWindowsPath(args[0]) if _WIN_PATH_RE.match(args[0]) else Path(args[0])).name
+    if py_name.lower().endswith(".exe"):  # only Windows ignores case; `PYTHON3` is another program elsewhere
+        py_name = py_name.lower()
     script_name = (PureWindowsPath(args[1]) if _WIN_PATH_RE.match(args[1]) else Path(args[1])).name
     if py_name not in {"python", "python3", "python.exe", "python3.exe"} or script_name != "clawbio.py" or args[2] != "run":
         return False
@@ -218,15 +223,11 @@ def is_under_output(path: str, dirs: list[str]) -> bool:
                 out_parts = _win_norm_parts(d) + ("output",)
                 if target_parts[: len(out_parts)] == out_parts:
                     return True
-        return False
     try:
         target = Path(path).expanduser().resolve()
     except (OSError, RuntimeError, ValueError):
         return False
-    return any(
-        not _WIN_PATH_RE.match(d) and target.is_relative_to(Path(d).expanduser().resolve() / "output")
-        for d in dirs
-    )
+    return any(target.is_relative_to(Path(d).expanduser().resolve() / "output") for d in dirs)
 
 
 def _reaches_output(path: str, dirs: list[str]) -> bool:
@@ -240,15 +241,11 @@ def _reaches_output(path: str, dirs: list[str]) -> bool:
                 out_parts = _win_norm_parts(d) + ("output",)
                 if out_parts[: len(target_parts)] == target_parts:
                     return True
-        return False
     try:
         target = Path(path).expanduser().resolve()
     except (OSError, RuntimeError, ValueError):
         return False
-    return any(
-        not _WIN_PATH_RE.match(d) and (Path(d).expanduser().resolve() / "output").is_relative_to(target)
-        for d in dirs
-    )
+    return any((Path(d).expanduser().resolve() / "output").is_relative_to(target) for d in dirs)
 
 
 def _command_touches_output(command: str, dirs: list[str]) -> bool:
