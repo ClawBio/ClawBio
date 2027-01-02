@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from importlib.util import module_from_spec, spec_from_file_location
@@ -189,11 +190,13 @@ class TestGeneratedMetadata:
             PROJECT_ROOT / "skills" / "ancestry-risk-profiler"
             / "ancestry_risk_profiler.py"
         ).read_text()
-        workshop = (PROJECT_ROOT / "workshop-gwas-slides.html").read_text()
+        workshop = (
+            PROJECT_ROOT / "docs" / "home" / "workshop-gwas-slides" / "index.mdx"
+        ).read_text()
         profile = (
             PROJECT_ROOT / "skills" / "profile-report" / "demo_full_profile.json"
         ).read_text()
         assert "--pgs-id PGS000013` for Type 2 Diabetes" not in ancestry
         for legacy_pgs_id in EXPECTED_PANELS.values():
-            assert f"<td>{legacy_pgs_id}</td>" not in workshop
+            assert not re.search(rf"\|\s*{legacy_pgs_id}\s*\|", workshop)
             assert f'"pgs_id": "{legacy_pgs_id}"' not in profile
