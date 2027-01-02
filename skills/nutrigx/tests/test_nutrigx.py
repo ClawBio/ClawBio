@@ -938,7 +938,7 @@ Full citations available in `skills/nutrigx/SKILL.md`.
         "status": "found",
         "genotype": "TC",
         "normalised": "TC",
-        "risk_allele": "C",
+        "risk_allele": "T",
         "risk_count": 1,
         "nutrient_domain": "omega3"
       },
@@ -948,7 +948,7 @@ Full citations available in `skills/nutrigx/SKILL.md`.
         "status": "found",
         "genotype": "AG",
         "normalised": "AG",
-        "risk_allele": "A",
+        "risk_allele": "G",
         "risk_count": 1,
         "nutrient_domain": "omega3"
       },
