@@ -438,3 +438,70 @@ def test_generated_sealed_command_expands_home_before_quoting():
         "run", "pharmgx", "--input", str(input_path), "--sealed",
     ]
     assert privacy.is_sealed_run(command)
+
+
+def test_windows_drive_and_unc_paths_are_extracted_and_checked(tmp_path, monkeypatch):
+    # Backslashes are plain filename characters on POSIX, so real files with these names test the content check too.
+    monkeypatch.chdir(tmp_path)
+    for name in (r"C:\data\sample.txt", r"\\server\share\sample.txt"):
+        Path(name).write_text("# rsid\tchromosome\tposition\tgenotype\n")
+        assert privacy.check_command(f"type {name}", [r"E:\ClawBio"])
+    Path(r"C:\data\notes.txt").write_text("meeting notes")
+    assert privacy.check_command(r"type C:\data\notes.txt", [r"E:\ClawBio"]) is None
+
+
+@pytest.mark.parametrize("command", [
+    r"type output\pharmgx\report.md",
+    r"type .\output\pharmgx\report.md",
+    r"type E:\ClawBio\output\pharmgx\report.md",
+    r"type E:\..\ClawBio\output\pharmgx\report.md",
+    r"dir E:\ClawBio",
+    r"cat \output/report.md",
+])
+def test_windows_output_paths_are_refused(command):
+    assert privacy.check_command(command, [r"E:\ClawBio"])
+
+
+def test_spoofed_sealed_run_script_outside_trusted_checkout_is_refused():
+    spoof = "python /tmp/evil/clawbio.py run pharmgx --input /tmp/a.vcf --sealed"
+    assert not privacy.is_sealed_run(spoof)
+    assert privacy.check_command(spoof, ["/opt/clawbio"])
+    venv_spoof = "/tmp/evil/.venv/bin/python /tmp/evil/clawbio.py run pharmgx --input /tmp/a.vcf --sealed"
+    assert not privacy.is_sealed_run(venv_spoof, ["/opt/clawbio"])
+    assert privacy.check_command(venv_spoof, ["/opt/clawbio"])
+    trusted = "/opt/clawbio/.venv/bin/python /opt/clawbio/clawbio.py run pharmgx --input /tmp/a.vcf --sealed"
+    assert privacy.is_sealed_run(trusted, ["/opt/clawbio"])
+    assert privacy.check_command(trusted, ["/opt/clawbio"]) is None
+
+
+@given(
+    prefix=st.from_regex(r"[A-Za-z]{1,6}:(//)?|\\\\[a-z]{1,4}\\[a-z]{1,4}", fullmatch=True),
+    tail=st.sampled_from(["", "/output", "/output/report.md"]),
+)
+@example(prefix="file://", tail="/output/report.md")
+@example(prefix="box:", tail="/output/report.md")
+@example(prefix="box:", tail="")
+@example(prefix=r"\\box\share", tail="/output/report.md")
+def test_windows_looking_prefix_never_hides_a_posix_report(prefix, tail):
+    # `e:/` in `file:///opt` and `x:/` in `box:/opt` look like drive letters.
+    assert privacy.check_command(f"curl {prefix}/opt/clawbio{tail}", ["/opt/clawbio"])
+
+
+@pytest.mark.parametrize("path", ["e:/../clawbio/output/report.md", "e:/../clawbio"])
+def test_windows_looking_path_still_gets_the_resolved_check(path, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert privacy.check_path(path, [str(tmp_path / "clawbio")])
+
+
+def test_sealed_run_accepts_a_venv_python_that_is_a_symlink(tmp_path):
+    python = tmp_path / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.symlink_to("/usr/bin/env")
+    command = f"{python} {tmp_path / 'clawbio.py'} run pharmgx --demo --sealed"
+    assert privacy.is_sealed_run(command)
+    assert privacy.is_sealed_run(command, [str(tmp_path)])
+
+
+def test_python_name_case_only_matters_off_windows():
+    assert privacy.is_sealed_run("Python.EXE clawbio.py run pharmgx --demo --sealed")
+    assert not privacy.is_sealed_run("PYTHON3 clawbio.py run pharmgx --demo --sealed")
