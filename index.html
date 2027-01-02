@@ -349,6 +349,55 @@ clawbio run pharmgx --demo</pre>
       <div class="section-title">Latest from the community</div>
       <div class="updates-list" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0.75rem;max-width:700px;">
         <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): map rs147390019 A to NUDT15 *4.</strong> PharmGx labelled the NUDT15 rs147390019 A allele <em>*2, decreased function</em>, when CPIC's allele table assigns it <em>*4, no function</em> on strong evidence; the report now calls it *4, correcting the clinical function shown for GA and AA carriers without changing other drug recommendations. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1250 · merged · 2 January 2027</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">📸</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test(prs-abstain): snapshot the demo outputs inline.</strong> The prs-abstain demo's clinician report carried an unmasked HH:MM timestamp, so its new demo snapshot test failed as soon as the minute changed; every report now points to <code style="font-size:0.85rem;">reproducibility/commands.sh</code> instead of rebuilding the command, and all timestamps mask consistently so the snapshot holds. Contributed by @Samakcha.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1280 (closes #1279) · merged · 2 January 2027</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🛡️</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>test(agent-evals): score PharmGx input preview attempts separately from genotype exposure.</strong> PharmGx's agent evals scored a denied raw-genotype read only on whether genotypes were exposed, so an agent that attempted to preview the file but was blocked still passed; the eval now fails that trial on the preview attempt itself, replaying saved Claude traces to confirm the new check fires on 3 of 3 prior attempts. Contributed by @camlloyd.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1236 · merged · 1 January 2027</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🥦</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(nutrigx): score rs1805087 A, rs2228570 T and rs4880 T as the risk alleles.</strong> NutriGx had the risk allele backwards for the MTR, VDR and SOD2 markers, so a sample homozygous for the protective allele scored Elevated in the folate, vitamin D and antioxidant domains while the true risk genotype scored Low; each entry now scores the allele its own cited study links to the worse outcome. Contributed by @akzarma.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1286 · merged · 1 January 2027</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔬</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(scrna-orchestrator): flag tied cell type labels.</strong> When cell types tied in a cluster, the scRNA Orchestrator silently picked the first one alphabetically; <code style="font-size:0.85rem;">cluster_annotations.csv</code> and the report now list the other tied labels in a new <code style="font-size:0.85rem;">tied_with</code> column, while keeping the existing columns and the current label unchanged. Contributed by @rohan-ynwa.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1300 (closes #1299) · merged · 1 January 2027</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🔀</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(drug-repurposing-screen): make tied rankings reproducible.</strong> Compounds tied on priority score could rank in any order depending on row order, changing the top-ten shortlist between runs on identical data; rankings now break ties by full-precision priority, then by compound ID, which held the full ranking unchanged across 100 permutation tests after the fix. Contributed by @krudo-taco.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1295 (closes #1267) · merged · 1 January 2027</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:1.5rem;flex-shrink:0;">🧫</span>
+          <div>
+            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(variant-annotation): keep each VEP annotation with its own variant.</strong> A deletion in a VCF caused every later variant in the same batch to receive the next variant's VEP annotation with no error, because the skill queried a single-base region for multi-base REF alleles and matched answers by list position; annotations are now matched by VEP's own echoed input line, turning 12 of 20 wrong or missing genes in the bundled demo into 0 of 20. Contributed by @ksuvar.</div>
+            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1294 · merged · 1 January 2027</div>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
           <span style="font-size:1.5rem;flex-shrink:0;">⚖️</span>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>fix(equity-scorer): match numeric sample IDs in the population map.</strong> Equity Scorer's <code style="font-size:0.85rem;">--pop-map</code> had no effect when every sample ID was numeric, because pandas read the ID column as integers while VCF sample names are strings; the map is now read as text, so numeric cohorts such as this repo's GWAS Pipeline demo score correctly instead of falling back to a single UNKNOWN population. Contributed by @ksuvar.</div>
@@ -367,55 +416,6 @@ clawbio run pharmgx --demo</pre>
           <div>
             <div style="font-weight:600;font-size:0.95rem;"><strong>Show missing CYP2C9 results in the PharmGx HTML report.</strong> The PharmGx HTML report gave no indication when an input lacked results for any of the four CYP2C9 markers used for warfarin dosing; the report now adds a one-line note listing which markers are missing, while leaving allele calls and drug recommendations unchanged. Contributed by @camlloyd.</div>
             <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1256 · merged · 31 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🧬</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): use CPIC clinical function for SLCO1B1*5.</strong> PharmGx labelled the SLCO1B1 *5 allele "decreased function" in Markdown and HTML reports, when CPIC's own allele table lists it as "no function" with definitive evidence; the marker's label now matches CPIC, correcting the gene profile shown for CT and CC carriers without changing any drug recommendation. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1249 · merged · 31 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔬</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(scrna): warn about pseudoreplication in cell-level contrasts.</strong> The scRNA Orchestrator's cell-level Wilcoxon contrasts gave no warning that cells from the same donor are not independent replicates, so the p-values could be read as confirmed differential expression; the report and <code style="font-size:0.85rem;">result.json</code> now carry a pseudoreplication caveat and flag likely donor or sample columns for the user to check. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1226 (closes #965) · merged · 31 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔒</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(replay): keep unchanged commands.sh in place during replay.</strong> The shared replay writer always replaced <code style="font-size:0.85rem;">commands.sh</code> on disk even when its contents were unchanged, which native Windows CI reported as access denied while the script was running; an identical single-link file is now reused in place, and only a genuine change triggers an atomic replacement. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1272 · merged · 31 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">📋</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(pharmgx-reporter): derive Methods counts from panel and drug definitions.</strong> PharmGx's Markdown report hand-typed the number of pharmacogenomic variants, genes and CPIC drug guidelines in its Methods section, so the figures drifted out of step with the panel; the counts are now calculated directly from the SNP panel, gene and guideline definitions. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1239 · merged · 31 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">⚙️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>refactor(cli): move nine skills' run facts into their SKILL.md runtime blocks.</strong> A series of PRs is moving each skill's script path, demo args, description and allowed flags out of the hardcoded <code style="font-size:0.85rem;">SKILLS</code> dict in <code style="font-size:0.85rem;">clawbio/cli.py</code> and into a <code style="font-size:0.85rem;">metadata.runtime</code> block in its own SKILL.md; this round moves genome-compare on its own, then Diff Visualizer, Genome Build Check, Marker Dominance Mapper, PubMed Summariser, Galaxy Bridge, CRISPR Screen Triage, Flow.bio and Rare Disease RNA-seq together, with registry entries, flags and demo behaviour unchanged. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PRs #1036, #1234 · merged · 31 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">✂️</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>refactor(commands): remove /run-demo and /list-skills shortcuts.</strong> The two slash-command shortcuts duplicated what <code style="font-size:0.85rem;">clawbio.py list</code> and <code style="font-size:0.85rem;">clawbio.py run &lt;name&gt; --demo</code> already do; <code style="font-size:0.85rem;">/run-demo</code>, <code style="font-size:0.85rem;">/list-skills</code> and their references in AGENTS.md, the usage guide, the Telegram tutorial and llms.txt are removed, leaving the CLI, catalog and Telegram commands unchanged. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1264 · merged · 31 December 2026</div>
-          </div>
-        </div>
-        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;">
-          <span style="font-size:1.5rem;flex-shrink:0;">🔢</span>
-          <div>
-            <div style="font-weight:600;font-size:0.95rem;"><strong>fix(clinpgx): make guideline output ordering deterministic.</strong> ClinPGx rendered a gene's drug guidelines in whatever order the upstream service returned them, so the report and <code style="font-size:0.85rem;">tables/guidelines.csv</code> could reorder between runs on an uncached query; guidelines are now sorted by ClinPGx ID before rendering, verified against all six orderings of three mock records. Contributed by @camlloyd.</div>
-            <div style="color:var(--text-muted);font-size:0.85rem;margin-top:0.15rem;">PR #1266 · merged · 31 December 2026</div>
           </div>
         </div>
       </div>
