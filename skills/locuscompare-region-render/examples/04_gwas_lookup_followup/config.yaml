@@ -1,7 +1,7 @@
 schema_version: "1.0"
 
 # Chains with ClawBio's `gwas-lookup` skill. After looking up an interesting
-# rsID across 9 databases, gwas-lookup returns CSV tables of associations
+# rsID, gwas-lookup returns CSV tables of associations
 # (gwas_associations.csv, eqtl_associations.csv, etc.). Pick a co-localizing
 # (GWAS, eQTL) pair and render its regional LocusCompare here.
 #

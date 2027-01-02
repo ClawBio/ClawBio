@@ -2428,7 +2428,7 @@
     {
       "name": "gwas-lookup",
       "cli_alias": "gwas",
-      "description": "Federated variant lookup across 8 genomic databases — GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ), GTEx, and more.",
+      "description": "Federated variant lookup across GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ) and GTEx.",
       "version": "0.1.0",
       "status": "mvp",
       "maturity_tier": "cli-registered",

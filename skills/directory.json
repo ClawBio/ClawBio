@@ -1327,7 +1327,7 @@
       "name": "gwas-lookup",
       "slug": "gwas-lookup",
       "license": "MIT",
-      "description": "Federated variant lookup across 8 genomic databases — GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ), GTEx, and more.",
+      "description": "Federated variant lookup across GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ) and GTEx.",
       "version": "0.1.0",
       "trigger_keywords": [],
       "tags": [

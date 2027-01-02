@@ -37,23 +37,20 @@ python pharmgx_reporter.py --drug warfarin --dose "5mg" --input my_23andme.txt -
 
 ## GWAS Lookup — *Population Scale*
 
-Federated variant query across nine genomic databases in a single command:
+Federated variant query in a single command. Ensembl finds the variant (LocusZoom PortalDev is the fallback), then these association sources are queried in parallel:
 
-| Database | What you get |
-|----------|-------------|
-| GWAS Catalog | Genome-wide significant associations |
-| gnomAD | Allele frequencies across 125,748 exomes |
-| ClinVar | Clinical significance and condition links |
-| Open Targets | Disease-gene evidence scores |
-| Ensembl | Functional annotation, regulatory impact |
-| GTEx | eQTL data, tissue-specific expression effects |
-| LDlink | Linkage disequilibrium across 26 populations |
-| UK Biobank PheWAS | Phenome-wide associations across 4,000+ traits |
-| LOVD | Variant pathogenicity database |
+| Source | What you get |
+|--------|-------------|
+| GWAS Catalog | Published trait associations |
+| Open Targets Platform | GWAS credible sets that contain the variant |
+| UKB-TOPMed PheWeb | UK Biobank phenome-wide associations |
+| FinnGen PheWeb (r12) | Finnish phenome-wide associations |
+| Biobank Japan PheWeb | Japanese phenome-wide associations |
+| GTEx (v8) | eQTLs, tissue-specific expression effects |
 
 ```bash
-python gwas_lookup.py --rsid rs3798220 --output report
-python gwas_lookup.py --demo --output /tmp/gwas_lookup_demo
+python clawbio.py run gwas-lookup --rsid rs3798220 --output report
+python clawbio.py run gwas-lookup --demo --output /tmp/gwas_lookup_demo
 ```
 
 ## UKB Navigator — *Research Scale*

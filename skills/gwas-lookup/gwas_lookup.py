@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-GWAS Lookup — Federated variant query across 9 genomic databases.
+GWAS Lookup — Federated variant query across GWAS, PheWAS and eQTL sources.
 
 Inspired by Sasha Gusev's GWAS Lookup (https://sashagusev.github.io/gwas_lookup/).
-Queries Ensembl, GWAS Catalog, Open Targets, UKB-TOPMed PheWeb, FinnGen,
-Biobank Japan PheWeb, GTEx, EBI eQTL Catalogue, and LocusZoom PortalDev
-for a single rsID.
+Finds a single rsID with Ensembl (LocusZoom PortalDev is the fallback), then
+queries GWAS Catalog, Open Targets, UKB-TOPMed PheWeb, FinnGen, Biobank Japan
+PheWeb and GTEx in parallel.
 
 Usage:
     python gwas_lookup.py --rsid rs3798220 --output results/
@@ -327,7 +327,7 @@ def run_lookup(
 
 def main():
     parser = argparse.ArgumentParser(
-        description="GWAS Lookup — federated variant query across 9 genomic databases"
+        description="GWAS Lookup — federated variant query across GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ) and GTEx"
     )
     parser.add_argument("--rsid", help="rsID to look up (e.g., rs3798220)")
     parser.add_argument("--demo", action="store_true", help=f"Run with pre-fetched data for {DEMO_RSID}")

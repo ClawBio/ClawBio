@@ -57,7 +57,7 @@ python clawbio.py run scrna --demo               # scRNA clustering + marker det
 python clawbio.py run scrna --demo --doublet-method scrublet
                                                  # Optional doublet detection before clustering
 python clawbio.py run compare --demo             # Manuel Corpas vs George Church (10s)
-python clawbio.py run gwas-lookup --demo         # rs3798220 across 9 databases (5s)
+python clawbio.py run gwas-lookup --demo         # rs3798220, all association sources (5s)
 python clawbio.py run prs --demo                 # Polygenic risk scores (10s)
 python clawbio.py run ukb-navigator --demo       # UK Biobank schema search (5s)
 python clawbio.py run profile --demo             # Unified genomic profile (30s)

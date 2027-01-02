@@ -83,7 +83,7 @@ Snap a photo of a medication and send it to your agent. ClawBio identifies the d
 <a id="ancestry-pca--population-scale"></a>
 <a id="semantic-similarity-index--systemic-scale"></a>
 
-Or look up a variant (such as [rs9923231](https://www.ncbi.nlm.nih.gov/snp/rs9923231)) across nine genomic databases at once, combine thousands of small-effect variants into a polygenic risk score, or ask the [UK Biobank](https://www.ukbiobank.ac.uk/) schema in plain English which fields measure blood pressure or grip strength. More examples: [docs/skill-highlights.md](docs/skill-highlights.md).
+Or look up a variant (such as [rs9923231](https://www.ncbi.nlm.nih.gov/snp/rs9923231)) across GWAS Catalog, Open Targets, three biobank PheWebs and GTEx at once, combine thousands of small-effect variants into a polygenic risk score, or ask the [UK Biobank](https://www.ukbiobank.ac.uk/) schema in plain English which fields measure blood pressure or grip strength. More examples: [docs/skill-highlights.md](docs/skill-highlights.md).
 
 <a id="the-problem"></a>
 <a id="what-is-clawbio"></a>

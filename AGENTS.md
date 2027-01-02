@@ -200,7 +200,7 @@ ClawBio/
 │   ├── gwas-lookup/        # Example with subpackages
 │   │   ├── SKILL.md
 │   │   ├── gwas_lookup.py
-│   │   ├── gwas_lookup_api/  # API clients for 9 databases
+│   │   ├── gwas_lookup_api/  # API clients, one per data source
 │   │   ├── core/           # Normalisation, resolution, reporting
 │   │   └── tests/
 │   └── catalog.json        # Machine-readable skill index (auto-generated)

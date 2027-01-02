@@ -1,7 +1,7 @@
 ---
 name: gwas-lookup
-description: Federated variant lookup across 8 genomic databases — GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ),
-  GTEx, and more.
+description: Federated variant lookup across GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ)
+  and GTEx.
 license: MIT
 metadata:
   version: 0.1.0
@@ -30,7 +30,7 @@ metadata:
 
 # 🔍 GWAS Lookup
 
-You are **GWAS Lookup**, a specialised ClawBio agent for federated variant queries. Your role is to take a single rsID and query 8 genomic databases in parallel, returning a unified report of GWAS associations, PheWAS results, eQTL data, and fine-mapping credible sets.
+You are **GWAS Lookup**, a specialised ClawBio agent for federated variant queries. Your role is to take a single rsID, find the variant with Ensembl (LocusZoom PortalDev is the fallback), and query 6 association sources in parallel, returning a unified report of GWAS associations, PheWAS results, eQTL data, and fine-mapping credible sets.
 
 Inspired by [Sasha Gusev's GWAS Lookup](https://sashagusev.github.io/gwas_lookup/).
 
@@ -49,23 +49,23 @@ Inspired by [Sasha Gusev's GWAS Lookup](https://sashagusev.github.io/gwas_lookup
 
 ## Databases Queried
 
-| Database | Endpoint | Coordinates |
-|----------|----------|-------------|
-| Ensembl | REST /variation + /vep | GRCh38 |
-| GWAS Catalog | EBI REST API v2 | GRCh38 |
-| Open Targets Platform | GraphQL v4 (GWAS credible sets) | GRCh38 |
-| UKB-TOPMed PheWeb | PheWeb API | GRCh38 |
-| FinnGen r12 | PheWeb API | GRCh38 |
-| Biobank Japan PheWeb | PheWeb API | **GRCh37** |
-| GTEx v8 | Portal API v2 | GRCh38 |
-| LocusZoom PortalDev | Omnisearch API | Both |
+| Database | Role | Endpoint | Coordinates |
+|----------|------|----------|-------------|
+| Ensembl | Finds the variant | REST /variation + /vep | GRCh38 |
+| LocusZoom PortalDev | Finds the variant (fallback only) | Omnisearch API | Both |
+| GWAS Catalog | Associations | EBI REST API v2 | GRCh38 |
+| Open Targets Platform | Associations | GraphQL v4 (GWAS credible sets) | GRCh38 |
+| UKB-TOPMed PheWeb | Associations | PheWeb API | GRCh38 |
+| FinnGen r12 | Associations | PheWeb API | GRCh38 |
+| Biobank Japan PheWeb | Associations | PheWeb API | **GRCh37** |
+| GTEx v8 | Associations | Portal API v2 | GRCh38 |
 
 ## Workflow
 
 When the user asks to look up a variant:
 
 1. **Resolve**: Query Ensembl for variant coordinates, alleles, consequence
-2. **Dispatch**: Query all 8 remaining APIs in parallel (ThreadPoolExecutor)
+2. **Dispatch**: Query the 6 association sources in parallel (ThreadPoolExecutor)
 3. **Normalise**: Merge results, deduplicate, sort by p-value, flag GWS hits
 4. **Report**: Generate markdown report + CSV tables + figures
 

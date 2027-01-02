@@ -80,7 +80,7 @@ The current public skill inventory in `README.md` spans personal genomics, popul
 | PharmGx Reporter | **MVP** | 12 genes, 51 drugs, CPIC guidelines from consumer genetic data |
 | Drug Photo | **MVP** | Snap a medication photo to a personalised dosage card from genotype |
 | ClinPGx | **MVP** | Gene-drug lookup from ClinPGx, PharmGKB, CPIC, and FDA drug labels |
-| GWAS Lookup | **MVP** | Federated variant query across 9 genomic databases |
+| GWAS Lookup | **MVP** | Federated variant query across GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ) and GTEx |
 | GWAS PRS | **MVP** | Polygenic risk scores from the PGS Catalog for 6+ traits |
 | Profile Report | **MVP** | Unified personal genomic report: PGx + ancestry + PRS + nutrigenomics |
 | UKB Navigator | **MVP** | Semantic search across the UK Biobank schema |

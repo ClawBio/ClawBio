@@ -49,7 +49,7 @@
 - [pharmgx-reporter](skills/pharmgx-reporter/SKILL.md) — alias `pharmgx`: Pharmacogenomic report from DTC genetic data
 - [drug-photo](skills/drug-photo/SKILL.md) — alias `drugphoto`: Medication photo to personalised PGx dosage card
 - [clinpgx](skills/clinpgx/SKILL.md) — alias `clinpgx`: Gene-drug lookup against ClinPGx / PharmGKB / FDA data
-- [gwas-lookup](skills/gwas-lookup/SKILL.md) — alias `gwas`: Federated variant query across 9 genomic databases
+- [gwas-lookup](skills/gwas-lookup/SKILL.md) — alias `gwas`: Federated variant query across GWAS Catalog, Open Targets, PheWeb (UKB, FinnGen, BBJ) and GTEx
 - [gwas-prs](skills/gwas-prs/SKILL.md) — alias `prs`: Polygenic risk scores from the PGS Catalog
 - [profile-report](skills/profile-report/SKILL.md) — alias `profile`: Unified personal genomic profile report
 - [genome-compare](skills/genome-compare/SKILL.md) — alias `compare`: IBS comparison vs George Church plus ancestry estimation
