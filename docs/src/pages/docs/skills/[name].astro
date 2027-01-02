@@ -1,0 +1,122 @@
+---
+import type { GetStaticPaths, MarkdownInstance } from 'astro'
+import { getEntry, render } from 'astro:content'
+import { withBase } from '../../../components/shared/links.ts'
+import { QuotedText } from '../../../components/shared/text.ts'
+import SkillDemo from '../../../components/skills/SkillDemo.vue'
+import { demoOf } from '../../../data/demos.ts'
+import { pageAt } from '../../../data/pages.ts'
+import { graphSkill, neighboursOf, skills } from '../../../data/skills.ts'
+import type { Skill } from '../../../data/skills.ts'
+import { headingId } from '../../../markdown/links.ts'
+import Page from '../../../layouts/Page.astro'
+
+export const getStaticPaths: GetStaticPaths = () =>
+  skills.map((skill) => ({ params: { name: skill.name }, props: { skill } }))
+
+interface Props {
+  skill: Skill
+}
+const { skill } = Astro.props
+const { name, title, description, core, maturity_evidence: has } = skill
+const id = headingId(title)
+const demo = demoOf(skill)
+const neighbours = neighboursOf(skill)
+const known = new Set(skills.map((other) => other.name))
+
+const guides = import.meta.glob<MarkdownInstance<object>>('../../../parts/skill-guides/*.md', { eager: true })
+const Guide = guides[`../../../parts/skill-guides/${name}.md`]?.Content
+const entry = await getEntry('skills', name)
+if (!entry) {
+  throw new Error(`skills/${name} has no SKILL.md`)
+}
+const { Content } = await render(entry)
+
+const yesNo = (value: boolean): string => (value ? 'yes' : 'no')
+const facts: { label: string; text?: string; code?: readonly string[] }[] = [
+  { label: 'Status', text: core ? 'Core' : 'Extended' },
+  { label: 'Maturity tier', text: skill.maturity_tier },
+  { label: 'Version', code: [skill.version] },
+  { label: 'CLI alias', code: [skill.cli_alias ?? ''] },
+  { label: 'Demo', code: [skill.demo_command ?? ''] },
+  { label: 'License', text: skill.license },
+  { label: 'Author', text: entry.data.metadata?.author ?? '' },
+  { label: 'Tags', text: skill.plainTags.join(', ') },
+  { label: 'Technical keywords', code: skill.tags },
+  { label: 'Has tests / demo', text: `${yesNo(has.has_tests)} / ${yesNo(has.has_demo)}` },
+]
+const graph =
+  neighbours.length > 0
+    ? { skill: graphSkill(skill), neighbours: neighbours.map((other) => graphSkill(other)) }
+    : undefined
+const partners = skill.chaining_partners
+---
+
+<Page graph={graph} page={pageAt(`/docs/skills/${name}`)}>
+  <h1 id={id} tabindex="-1">
+    {title}{' '}
+    <span class:list={['cb-badge', { tip: core, info: !core }]} data-pagefind-ignore="all" dir="auto">
+      {core ? 'Core' : 'Extended'}
+    </span>{' '}
+    <a aria-label={`Permalink to “${title}”`} class="header-anchor" data-pagefind-ignore="all" href={`#${id}`}>
+      &#8203;
+    </a>
+  </h1>
+  <section class="cb-note" role="note">
+    <p>
+      <QuotedText text={description} />
+    </p>
+  </section>
+  {demo && <SkillDemo client:visible {...demo} />}
+  <table>
+    <thead>
+      <tr>
+        <th>Field</th>
+        <th>Value</th>
+      </tr>
+    </thead>
+    <tbody>
+      {facts
+        .filter(({ text, code = [] }) => [text, ...code].some(Boolean))
+        .map(({ label, text, code = [] }) => (
+          <tr>
+            <td>{label}</td>
+            <td>
+              {text}
+              {code.map((word) => (
+                <>
+                  <code>{word}</code>{' '}
+                </>
+              ))}
+            </td>
+          </tr>
+        ))}
+      {partners.length > 0 && (
+        <tr>
+          <td>Chains with</td>
+          <td>
+            {partners.map((other, i) => (
+              <>
+                {i > 0 && ', '}
+                {known.has(other) ? <a href={withBase(`/docs/skills/${other}`)}>{other}</a> : other}
+              </>
+            ))}
+          </td>
+        </tr>
+      )}
+    </tbody>
+  </table>
+  {Guide && <Guide />}
+  <h2 id="skill-specification" tabindex="-1">
+    Skill specification{' '}
+    <a
+      aria-label="Permalink to “Skill specification”"
+      class="header-anchor"
+      data-pagefind-ignore="all"
+      href="#skill-specification"
+    >
+      &#8203;
+    </a>
+  </h2>
+  <Content />
+</Page>

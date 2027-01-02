@@ -1,0 +1,23 @@
+---
+import type { GetStaticPaths } from 'astro'
+import { getCollection, render } from 'astro:content'
+import type { CollectionEntry } from 'astro:content'
+import { infoOf } from '../data/pages.ts'
+import Features from '../layouts/Features.astro'
+import Page from '../layouts/Page.astro'
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const entries = await getCollection('pages', ({ id }) => !/(?:^|\/)index$/u.test(id))
+  return entries.map((entry) => ({ params: { page: entry.id }, props: { entry } }))
+}
+
+interface Props {
+  entry: CollectionEntry<'pages'>
+}
+const { entry } = Astro.props
+const { Content } = await render(entry)
+---
+
+<Page {...entry.data} page={infoOf(entry)}>
+  <Content components={{ Features }} />
+</Page>

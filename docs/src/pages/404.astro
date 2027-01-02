@@ -1,0 +1,91 @@
+---
+import { css } from '../../styled-system/css'
+import { withBase } from '../components/shared/links.ts'
+import Page from '../layouts/Page.astro'
+
+const page = {
+  address: '/404',
+  markdown: '',
+  title: '404',
+  description: 'There is no page at this address.',
+  source: '',
+  body: '',
+  search: false,
+}
+
+const styles = {
+  notFound: css({
+    display: 'flex',
+    alignItems: 'center',
+    flexDirection: 'column',
+    paddingInline: '24',
+    paddingBlockEnd: '96',
+    paddingBlockStart: '64',
+    fontSize: '14',
+    fontWeight: 'title',
+    textAlign: 'center',
+    _fromMd: {
+      paddingInline: '32',
+      paddingBlockEnd: '168',
+      paddingBlockStart: '96',
+    },
+  }),
+  title: css({
+    paddingBlockEnd: '24',
+    fontSize: '20',
+    fontWeight: 'heavy',
+    letterSpacing: '404',
+    lineHeight: 'flat',
+  }),
+  code: css({
+    display: 'block',
+    marginBlockEnd: '12',
+    fontSize: '64',
+    fontWeight: 'bold',
+    letterSpacing: 'normal',
+  }),
+  text: css({
+    maxWidth: '256',
+    color: 'text-body',
+    _before: {
+      display: 'block',
+      width: '64',
+      height: 'line',
+      marginInline: 'auto',
+      marginBlockEnd: '18',
+      marginBlockStart: '0',
+      backgroundColor: 'border',
+      content: 'empty',
+    },
+  }),
+  home: css({
+    border: 'accent',
+    borderRadius: 'full',
+    marginBlockStart: '20',
+    paddingInline: '16',
+    paddingBlock: '3',
+    color: 'accent',
+    transitionDuration: '250',
+    transitionProperty: 'line',
+    _hover: {
+      borderColor: 'accent-hover',
+      color: 'accent-hover',
+    },
+  }),
+}
+---
+
+<Page page={page}>
+  <main class:list={styles.notFound} slot="not-found">
+    <h1 class:list={styles.title}>
+      <span class:list={styles.code}>404</span>
+      PAGE NOT FOUND
+    </h1>
+    <p class:list={styles.text}>
+      But if you don't change your direction, and if you keep looking, you may end up where you are heading.
+    </p>
+    <a class:list={styles.home} href={withBase('/')}>
+      Take me home
+    </a>
+  </main>
+</Page>
