@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -369,3 +370,230 @@ def test_new_synthetic_demo_scope_is_illustrative(full_profile):
     section = pr.render_prs_section(full_profile)
     assert "**Elevated risk**" not in section
     assert "illustrative" in section.lower()
+
+
+@pytest.mark.demo_snapshot
+def test_demo_output_matches_snapshot(tmp_path):
+    from inline_snapshot import snapshot
+
+    from clawbio.common import demo_runner
+
+    outputs = demo_runner.demo_outputs("profile-report", tmp_path)
+    # Normalize input_checksum across LF/CRLF checkouts while keeping format validation
+    outputs["result.json"] = re.sub(
+        r'"sha256:[0-9a-f]{64}"', '"sha256:<CHECKSUM>"', outputs["result.json"]
+    )
+    assert outputs == snapshot({'profile_report.md': """\
+# Your Genomic Profile
+
+**Patient ID**: DEMO001  |  **Date**: <TIMESTAMP> UTC  |  **SNPs**: 30
+**Skills completed**: pharmgx, nutrigx, prs, compare (4 of 4)
+
+---
+
+## Executive Summary
+
+- **Pharmacogenomics**: 12 genes profiled · 10 drugs to avoid · 20 use with caution · 21 standard use
+- **Disease Risk**: Low Type 2 diabetes risk (14th percentile) · Elevated Atrial fibrillation risk (98th percentile) · Average Coronary artery disease risk (60th percentile)
+  _(+3 more traits assessed)_
+- **Nutrition**: 12 domains assessed · moderate: caffeine
+- **Ancestry**: Top component: European (82.0%)
+
+### Cross-Domain Insights
+
+- **CYP1A2** appears in pharmgx and nutrigx: PGx: Normal Metabolizer | Nutrition: Caffeine metabolism — determines slow vs fast metabolizer status
+
+---
+
+## Pharmacogenomics
+
+### Gene Profiles
+
+| Gene | Diplotype | Phenotype |
+|------|-----------|-----------|
+| CYP1A2 | *1/*1F | Normal Metabolizer |
+| CYP2B6 | *1/*1 | Normal Metabolizer |
+| CYP2C19 | *1/*2 | Intermediate Metabolizer |
+| CYP2C9 | *1/*3 | Intermediate Metabolizer |
+| CYP2D6 | *4/*4 | Poor Metabolizer |
+| CYP3A5 | *3/*3 | CYP3A5 Non-expressor |
+| DPYD | Normal/Normal | Normal Metabolizer |
+| NUDT15 | *1/*1 | Normal Metabolizer |
+| SLCO1B1 | TC | Intermediate Function |
+| TPMT | *1/*1 | Normal Metabolizer |
+| UGT1A1 | *1/*1 | Normal Metabolizer |
+| VKORC1 | GA | Intermediate Warfarin Sensitivity |
+
+### 🔴 Drugs to Avoid (10)
+
+| Drug | Brand | Class | Gene | Recommendation |
+|------|-------|-------|------|----------------|
+| Codeine | Tylenol w/ Codeine | Opioid Analgesic | CYP2D6 | Avoid codeine. Select alternative analgesic. |
+| Tramadol | Ultram | Opioid Analgesic | CYP2D6 | Avoid tramadol. Select alternative analgesic. |
+| Tamoxifen | Nolvadex | SERM (Oncology) | CYP2D6 | Consider aromatase inhibitor or higher tamoxifen dose with TDM. |
+| Amitriptyline | Elavil | Tricyclic Antidepressant | CYP2D6 | Avoid TCA. If necessary, reduce dose 50%. |
+| Nortriptyline | Pamelor | Tricyclic Antidepressant | CYP2D6 | Avoid TCA or reduce dose 50%. |
+| Desipramine | Norpramin | Tricyclic Antidepressant | CYP2D6 | Avoid TCA or reduce dose 50%. |
+| Imipramine | Tofranil | Tricyclic Antidepressant | CYP2D6 | Avoid TCA or reduce dose 50%. |
+| Doxepin | Sinequan | Tricyclic Antidepressant | CYP2D6 | Avoid TCA or reduce dose 50%. |
+| Trimipramine | Surmontil | Tricyclic Antidepressant | CYP2D6 | Avoid TCA or reduce dose 50%. |
+| Clomipramine | Anafranil | Tricyclic Antidepressant | CYP2D6 | Avoid TCA or reduce dose 50%. |
+
+### 🟡 Drugs Requiring Caution (20)
+
+| Drug | Brand | Class | Gene | Recommendation |
+|------|-------|-------|------|----------------|
+| Clopidogrel | Plavix | Antiplatelet Agent | CYP2C19 | Consider alternative antiplatelet therapy (prasugrel, ticagrelor). |
+| Hydrocodone | Vicodin | Opioid Analgesic | CYP2D6 | Reduced analgesia likely; consider alternative. |
+| Oxycodone | OxyContin | Opioid Analgesic | CYP2D6 | Reduced analgesia possible; consider alternative. |
+| Paroxetine | Paxil | SSRI Antidepressant | CYP2D6 | Consider 50% dose reduction or alternative SSRI. |
+| Fluoxetine | Prozac | SSRI Antidepressant | CYP2D6 | Consider 50% dose reduction or alternative. |
+| Venlafaxine | Effexor | SNRI Antidepressant | CYP2D6 | Consider 50% dose reduction or switch to desvenlafaxine. |
+| Metoprolol | Lopressor | Beta-Blocker | CYP2D6 | Consider 50% dose reduction or alternative beta-blocker. |
+| Ondansetron | Zofran | Antiemetic | CYP2D6 | May have reduced antiemetic effect; consider alternative. |
+| Risperidone | Risperdal | Antipsychotic | CYP2D6 | Consider 50% dose reduction. |
+| Aripiprazole | Abilify | Antipsychotic | CYP2D6 | Reduce dose to 75% of usual. |
+| Haloperidol | Haldol | Antipsychotic | CYP2D6 | Reduce dose; monitor for side effects. |
+| Atomoxetine | Strattera | ADHD Medication | CYP2D6 | Start at lower dose; 2-fold higher exposure expected. |
+| Phenytoin | Dilantin | Antiepileptic | CYP2C9 | Reduce dose 25%. Monitor levels closely. |
+| Celecoxib | Celebrex | NSAID | CYP2C9 | Start at lowest dose. |
+| Flurbiprofen | Ansaid | NSAID | CYP2C9 | Start at lowest dose. |
+| Piroxicam | Feldene | NSAID | CYP2C9 | Start at lowest dose; monitor. |
+| Meloxicam | Mobic | NSAID | CYP2C9 | Start at lowest dose. |
+| Warfarin | Coumadin | Anticoagulant | CYP2C9+VKORC1 | Reduce initial dose. Use genotype-guided dosing algorithm. |
+| Simvastatin | Zocor | Statin | SLCO1B1 | Lower dose or alternative statin. 4.5x myopathy risk. |
+| Atorvastatin | Lipitor | Statin | SLCO1B1 | Consider CK surveillance. |
+
+### 🟢 Standard Use Drugs (21)
+
+| Drug | Brand | Class | Gene | Recommendation |
+|------|-------|-------|------|----------------|
+| Omeprazole | Prilosec | Proton Pump Inhibitor | CYP2C19 | Use recommended starting dose. |
+| Pantoprazole | Protonix | Proton Pump Inhibitor | CYP2C19 | Use recommended starting dose. |
+| Lansoprazole | Prevacid | Proton Pump Inhibitor | CYP2C19 | Use recommended starting dose. |
+| Esomeprazole | Nexium | Proton Pump Inhibitor | CYP2C19 | Use recommended starting dose. |
+| Dexlansoprazole | Dexilant | Proton Pump Inhibitor | CYP2C19 | Use recommended starting dose. |
+| Citalopram | Celexa | SSRI Antidepressant | CYP2C19 | Use recommended starting dose. |
+| Escitalopram | Lexapro | SSRI Antidepressant | CYP2C19 | Use recommended starting dose. |
+| Sertraline | Zoloft | SSRI Antidepressant | CYP2C19 | Use recommended starting dose. |
+| Voriconazole | Vfend | Antifungal | CYP2C19 | Use recommended dose. |
+| Rosuvastatin | Crestor | Statin | SLCO1B1 | Use desired starting dose. |
+| Pravastatin | Pravachol | Statin | SLCO1B1 | Use desired starting dose. |
+| Fluorouracil | 5-FU | Antineoplastic | DPYD | Use recommended dose. |
+| Capecitabine | Xeloda | Antineoplastic | DPYD | Use recommended dose. |
+| Azathioprine | Imuran | Immunosuppressant | TPMT | Use recommended dose. |
+| Mercaptopurine | Purinethol | Immunosuppressant | TPMT | Use recommended dose. |
+| Thioguanine | Tabloid | Immunosuppressant | TPMT | Use recommended dose. |
+| Irinotecan | Camptosar | Antineoplastic | UGT1A1 | Use recommended dose. |
+| Atazanavir | Reyataz | Antiretroviral | UGT1A1 | Use recommended dose. |
+| Tacrolimus | Prograf | Immunosuppressant | CYP3A5 | Use recommended dose (most patients). |
+| Efavirenz | Sustiva | Antiretroviral | CYP2B6 | Use recommended dose. |
+| Clozapine | Clozaril | Antipsychotic | CYP1A2 | Use recommended dose. |
+
+## Polygenic Risk Scores
+
+> **Curated demo panel**: `CLAWBIO-*` rows are illustrative ClawBio panels, not a PGS Catalog score. They use approximate weights and must not be presented as a published PRS result.
+
+| Score ID | Trait | Raw Score | Percentile | Risk Category |
+|----------|-------|-----------|------------|---------------|
+| CLAWBIO-T2D-8 | Type 2 diabetes | 0.8300 | 14th | Low |
+| CLAWBIO-AF-12 | Atrial fibrillation | 1.1200 | 98th | Elevated |
+| CLAWBIO-CAD-46 | Coronary artery disease | 2.9100 | 60th | Average |
+| CLAWBIO-BC-77 | Breast cancer | 4.0100 | 34th | Average |
+| CLAWBIO-PC-147 | Prostate cancer | 7.4500 | 73th | Average |
+| CLAWBIO-BMI-97 | Body mass index | 2.7600 | 30th | Low |
+
+> **Elevated risk**: Atrial fibrillation at 98th percentile (CLAWBIO-AF-12). This is a statistical association, not a diagnosis.
+
+## Nutrigenomics
+
+### Domain Risk Assessment
+
+| Domain | Score | Category | Coverage |
+|--------|-------|----------|----------|
+| Alcohol | — | Unknown | 0/2 SNPs tested |
+| Antioxidant | — | Unknown | 0/4 SNPs tested |
+| Caffeine | 5.0 | Moderate | 1/2 SNPs tested |
+| Carbohydrate | — | Unknown | 0/2 SNPs tested |
+| Fat Metabolism | — | Unknown | 0/3 SNPs tested |
+| Folate | — | Unknown | 0/3 SNPs tested |
+| Lactose | — | Unknown | 0/1 SNPs tested |
+| Omega3 | — | Unknown | 0/4 SNPs tested |
+| Vitamin A | — | Unknown | 0/2 SNPs tested |
+| Vitamin B6 | — | Unknown | 0/1 SNPs tested |
+| Vitamin C | — | Unknown | 0/1 SNPs tested |
+| Vitamin D | — | Unknown | 0/3 SNPs tested |
+
+_Note: 11 of 12 domains lack sufficient SNP coverage. A broader genotyping panel would improve coverage._
+
+## Ancestry & Relatedness
+
+### Identity-by-State (IBS) Comparison
+
+- **SNPs compared**: 287,432
+- **IBS2 (identical genotypes)**: 204,651 (71.2%)
+- **IBS1 (one allele shared)**: 72,843 (25.3%)
+- **IBS0 (no alleles shared)**: 9,938 (3.5%)
+
+### Ancestry Estimation
+
+| Population | Proportion |
+|------------|------------|
+| European | 82.0% |
+| South Asian | 9.0% |
+| East Asian | 4.0% |
+| African | 3.0% |
+| Americas | 2.0% |
+
+### Comparison to George Church
+
+- **Kinship Coefficient**: 0.0012
+- **Relationship**: Unrelated
+
+---
+
+## Methods
+
+This report was generated by the ClawBio Profile Report skill (v0.1.0). Results are synthesized from previously computed skill outputs stored in the PatientProfile JSON. No re-computation was performed.
+
+**Skills used**:
+- `pharmgx`: completed
+- `nutrigx`: completed
+- `prs`: completed
+- `compare`: completed
+
+---
+
+## Disclaimer
+
+*ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
+""", 'result.json': """\
+{
+  "skill": "profile-report",
+  "version": "0.1.0",
+  "completed_at": "<TIMESTAMP>",
+  "input_checksum": "sha256:<CHECKSUM>",
+  "datasets": [],
+  "summary": {
+    "patient_id": "DEMO001",
+    "skills_completed": [
+      "pharmgx",
+      "nutrigx",
+      "prs",
+      "compare"
+    ],
+    "skills_total": 4,
+    "genotype_count": 30
+  },
+  "data": {
+    "report_file": "profile_report.md",
+    "skills_completed": [
+      "pharmgx",
+      "nutrigx",
+      "prs",
+      "compare"
+    ],
+    "skills_missing": []
+  }
+}\
+"""})
