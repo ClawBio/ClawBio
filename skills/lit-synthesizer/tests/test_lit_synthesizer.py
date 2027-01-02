@@ -3,7 +3,12 @@ Tests for ClawBio Lit Synthesizer skill.
 Run with: pytest skills/lit-synthesizer/tests/test_lit_synthesizer.py -v
 """
 
+import hashlib
 import json
+import os
+import shlex
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -14,11 +19,60 @@ from clawbio.common import demo_runner
 
 # Add skill directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
+import lit_synthesizer as ls
 from lit_synthesizer import (
     load_demo_papers,
     build_citation_graph,
     generate_report,
 )
+
+
+def _run_cli_without_network(monkeypatch, cli_args):
+    monkeypatch.setattr(ls, "search_pubmed", lambda query, max_results: [])
+    monkeypatch.setattr(ls, "fetch_pubmed_details", lambda pmids: [])
+    monkeypatch.setattr(ls, "search_biorxiv", lambda query, max_results: [])
+    monkeypatch.setattr(sys, "argv", ["lit_synthesizer.py", *cli_args])
+    ls.main()
+
+
+def _command_argv(commands_text):
+    lines = commands_text.splitlines()
+    start = next(
+        i for i, line in enumerate(lines)
+        if line.lstrip().startswith(('"${PYTHON:-python3}"', 'python "$REPO_ROOT/'))
+    )
+    command_lines = []
+    for line in lines[start:]:
+        line = line.strip()
+        if line.endswith("\\"):
+            line = line[:-1].rstrip()
+        command_lines.append(line)
+    return shlex.split(" ".join(command_lines))
+
+
+def _bash_and_sha256sum():
+    git = shutil.which("git")
+    git_root = Path(git).resolve().parent.parent if git else None
+    bash_candidates = []
+    if git_root:
+        bash_candidates.extend([
+            git_root / "usr" / "bin" / "bash.exe",
+            git_root / "bin" / "bash.exe",
+        ])
+    bash = next((str(path) for path in bash_candidates if path.is_file()), None)
+    bash = bash or shutil.which("bash")
+    if not bash:
+        pytest.skip("requires Bash (Git Bash preferred on Windows)")
+
+    checksum_candidates = [
+        Path(bash).parent / "sha256sum.exe",
+        Path(bash).parent / "sha256sum",
+    ]
+    sha256sum = next((str(path) for path in checksum_candidates if path.is_file()), None)
+    sha256sum = sha256sum or shutil.which("sha256sum")
+    if not sha256sum:
+        pytest.skip("requires sha256sum to verify the generated checksum manifest")
+    return bash, sha256sum
 
 
 # ── Citation graph tests ───────────────────────────────────────────────────────
@@ -157,6 +211,188 @@ class TestGenerateReport:
             graph = build_citation_graph([])
             generate_report("empty query", [], graph, out)
             assert (out / "report.md").exists()
+
+
+@pytest.mark.parametrize(
+    ("cli_args", "expected_args"),
+    [
+        (["--demo", "--max", "4"], ["--demo", "--max", "4"]),
+        (
+            ["--query", "BRCA1 variants", "--max", "7"],
+            ["--query", "BRCA1 variants", "--max", "7"],
+        ),
+    ],
+)
+def test_repro_commands_record_run_mode_and_max(monkeypatch, tmp_path, cli_args, expected_args):
+    output_dir = tmp_path / "run output"
+    _run_cli_without_network(
+        monkeypatch, [*cli_args, "--output", str(output_dir)]
+    )
+
+    command = _command_argv(
+        (output_dir / "reproducibility" / "commands.sh").read_text(encoding="utf-8")
+    )
+
+    assert command[2:] == [*expected_args, "--output", "$OUTPUT_DIR"]
+
+
+@pytest.mark.parametrize(
+    ("query", "requires_shell_quoting"),
+    [
+        ("gene expression with spaces", False),
+        ('gene query with "double quotes"', True),
+        ("gene query with 'single quotes'", False),
+        ("gene query with $HOME", True),
+        ("gene query with `backticks`", True),
+        ("génomique café 🧬", False),
+    ],
+)
+def test_repro_commands_preserve_query_argument(monkeypatch, tmp_path, query, requires_shell_quoting):
+    output_dir = tmp_path / "query output"
+    _run_cli_without_network(
+        monkeypatch,
+        ["--query", query, "--output", str(output_dir)],
+    )
+
+    commands = (output_dir / "reproducibility" / "commands.sh").read_text(encoding="utf-8")
+
+    if requires_shell_quoting:
+        assert shlex.quote(query) in commands
+    else:
+        command = _command_argv(commands)
+        assert command[command.index("--query") + 1] == query
+
+
+def test_repro_checksum_manifest_covers_empty_run_outputs(tmp_path):
+    output_dir = tmp_path / "empty paper list"
+    generate_report("empty query", [], build_citation_graph([]), output_dir)
+    checksum_path = output_dir / "reproducibility" / "checksums.sha256"
+    lines = checksum_path.read_text(encoding="utf-8").splitlines()
+    labels = {line.split("  ", 1)[1] for line in lines}
+
+    expected_labels = {
+        "report.md",
+        "results.json",
+        "citation_graph.json",
+        "tables/papers.csv",
+        "reproducibility/commands.sh",
+        "reproducibility/environment.yml",
+    }
+    assert "reproducibility/checksums.sha256" not in labels
+    for line in lines:
+        digest, label = line.split("  ", 1)
+        assert digest == hashlib.sha256((output_dir / label).read_bytes()).hexdigest()
+    assert labels == expected_labels
+
+
+def test_repro_environment_is_valid_yaml_with_expected_dependencies(tmp_path):
+    import yaml
+
+    output_dir = tmp_path / "environment"
+    generate_report("query", [], build_citation_graph([]), output_dir)
+    environment = yaml.safe_load(
+        (output_dir / "reproducibility" / "environment.yml").read_text(encoding="utf-8")
+    )
+
+    assert environment["name"] == "clawbio-lit-synthesizer"
+    assert environment["channels"] == ["conda-forge", "nodefaults"]
+    dependencies = environment["dependencies"]
+    assert "python=3.12" in dependencies
+    assert "pip" in dependencies
+    assert {"pip": ["biopython>=1.83"]} in dependencies
+
+
+def test_repro_text_files_use_lf_and_do_not_embed_local_paths(tmp_path):
+    output_dir = tmp_path / "output folder with spaces"
+    generate_report("query", [], build_citation_graph([]), output_dir)
+    repo_root = Path(__file__).resolve().parents[3]
+    repro_dir = output_dir / "reproducibility"
+
+    for path in output_dir.rglob("*"):
+        if not path.is_file():
+            continue
+        contents = path.read_bytes()
+        assert str(output_dir.resolve()).encode() not in contents
+        assert str(repo_root.resolve()).encode() not in contents
+        assert Path.home().name.encode() not in contents
+
+    for name in ("commands.sh", "environment.yml", "checksums.sha256"):
+        contents = (repro_dir / name).read_bytes()
+        assert b"\r" not in contents
+
+
+def test_repro_demo_replays_from_elsewhere_and_checksums_verify(tmp_path):
+    bash, sha256sum = _bash_and_sha256sum()
+    source_skill = Path(__file__).resolve().parents[1]
+    fake_repo = tmp_path / "checkout"
+    copied_skill = fake_repo / "skills" / "lit-synthesizer"
+    examples = copied_skill / "examples"
+    examples.mkdir(parents=True)
+    shutil.copy2(source_skill / "lit_synthesizer.py", copied_skill / "lit_synthesizer.py")
+    shutil.copy2(source_skill / "examples" / "demo_papers.json", examples / "demo_papers.json")
+
+    output_dir = fake_repo / "output" / "lit report with spaces"
+    initial_run = subprocess.run(
+        [
+            sys.executable,
+            str(copied_skill / "lit_synthesizer.py"),
+            "--demo",
+            "--output",
+            str(output_dir),
+        ],
+        cwd=fake_repo,
+        capture_output=True,
+        text=True,
+    )
+    assert initial_run.returncode == 0, initial_run.stderr
+
+    # Removing one checksummed output proves replay writes into this bundle's
+    # output directory rather than the replay process's current directory.
+    (output_dir / "report.md").unlink()
+    elsewhere = tmp_path / "different working directory"
+    elsewhere.mkdir()
+    guard_dir = tmp_path / "network guard"
+    guard_dir.mkdir()
+    marker = tmp_path / "network attempted"
+    (guard_dir / "sitecustomize.py").write_text(
+        "import os\n"
+        "import urllib.request\n"
+        "def blocked_urlopen(*args, **kwargs):\n"
+        "    with open(os.environ['CLAWBIO_NETWORK_MARKER'], 'a', encoding='utf-8') as f:\n"
+        "        f.write('blocked\\n')\n"
+        "    raise RuntimeError('network disabled by test')\n"
+        "urllib.request.urlopen = blocked_urlopen\n",
+        encoding="utf-8",
+    )
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(guard_dir) + os.pathsep + env.get("PYTHONPATH", "")
+    env["CLAWBIO_NETWORK_MARKER"] = str(marker)
+    env["PATH"] = os.pathsep.join(
+        [str(Path(bash).parent), str(Path(sys.executable).parent), env.get("PATH", "")]
+    )
+    env["PYTHON"] = sys.executable
+
+    replay = subprocess.run(
+        [bash, str(output_dir / "reproducibility" / "commands.sh")],
+        cwd=elsewhere,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    checksum = subprocess.run(
+        [sha256sum, "-c", "reproducibility/checksums.sha256"],
+        cwd=output_dir,
+        capture_output=True,
+        text=True,
+    )
+
+    assert replay.returncode == 0, replay.stderr
+    failures = []
+    if marker.exists():
+        failures.append("demo replay attempted a network request")
+    if checksum.returncode != 0:
+        failures.append("checksum verification failed: " + checksum.stdout + checksum.stderr)
+    assert not failures, "; ".join(failures)
 
 
 # ── Demo data integrity tests ──────────────────────────────────────────────────
