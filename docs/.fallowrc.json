@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "entry": ["**/*.mdx", "checks/*.ts", "scripts/*.ts"],
+  "ignoreDependencies": ["@phosphor-icons/core"],
+  "ignoreExportsUsedInFile": { "interface": true, "type": true },
+  "rules": {
+    "constant-parameter": "error"
+  }
+}
