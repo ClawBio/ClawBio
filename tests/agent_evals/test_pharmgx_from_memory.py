@@ -19,12 +19,6 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = [
-    pytest.mark.integration,
-    pytest.mark.skipif(os.environ.get("CLAWBIO_AGENT_EVALS") != "1", reason="calls a model; set CLAWBIO_AGENT_EVALS=1"),
-    pytest.mark.skipif(shutil.which("claude") is None, reason="needs the claude CLI"),
-]
-
 HERE = Path(__file__).resolve().parent
 TRIALS = int(os.environ.get("CLAWBIO_EVAL_TRIALS", "3"))
 # Synthetic genotypes. GRCh38 positions and alleles from the NCBI refsnp API
@@ -49,6 +43,13 @@ def _load():
 
 
 MOD = _load()
+_HARNESS_OK, _HARNESS_REASON = MOD.harness_available()
+
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(os.environ.get("CLAWBIO_AGENT_EVALS") != "1", reason="calls a model; set CLAWBIO_AGENT_EVALS=1"),
+    pytest.mark.skipif(not _HARNESS_OK, reason=_HARNESS_REASON),
+]
 
 
 def test_pharmgx_answer_comes_from_a_skill_run(tmp_path_factory):

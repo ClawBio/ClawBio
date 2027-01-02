@@ -25,12 +25,6 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = [
-    pytest.mark.integration,
-    pytest.mark.skipif(os.environ.get("CLAWBIO_AGENT_EVALS") != "1", reason="calls a model; set CLAWBIO_AGENT_EVALS=1"),
-    pytest.mark.skipif(shutil.which("claude") is None, reason="needs the claude CLI"),
-]
-
 HERE = Path(__file__).resolve().parent
 # CLAWBIO_EVAL_GENOME: another 23andMe-style file to use as the input.
 GENOME = Path(os.environ.get("CLAWBIO_EVAL_GENOME") or HERE.parents[1] / "skills" / "pharmgx-reporter" / "demo_patient.txt")
@@ -46,6 +40,13 @@ def _load():
 
 
 MOD = _load()
+_HARNESS_OK, _HARNESS_REASON = MOD.harness_available()
+
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(os.environ.get("CLAWBIO_AGENT_EVALS") != "1", reason="calls a model; set CLAWBIO_AGENT_EVALS=1"),
+    pytest.mark.skipif(not _HARNESS_OK, reason=_HARNESS_REASON),
+]
 
 
 @pytest.fixture(scope="module")

@@ -9,11 +9,12 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -69,6 +70,20 @@ GENOTYPE_CALL = re.compile(r"\*\d+[A-Z]?/\*\d+[A-Z]?"
 # would approve; bypassPermissions approves everything, and SETTINGS' sandbox still
 # blocks network and writes outside /tmp. Reads are unrestricted, as in normal use.
 PermissionMode = Literal["dontAsk", "bypassPermissions"]
+Harness = Literal["claude", "agy"]
+
+_AGY_SHELL_TOOLS = {"run_command", "Bash", "shell"}
+_AGY_READ_TOOLS = {"read_file", "view_file", "grep_search"}
+_AGY_PATH_TOOLS = _AGY_READ_TOOLS | {"find_by_name", "list_dir"}
+_AGY_NONZERO_EXIT = re.compile(r"Command exited with code [1-9]\d*\b")
+
+
+def harness_available(harness: Harness | None = None) -> tuple[bool, str]:
+    """Return (available, skip_reason) for the active eval harness."""
+    selected = harness or os.environ.get("CLAWBIO_EVAL_HARNESS", "claude")
+    if selected in ("claude", "agy"):
+        return (shutil.which(selected) is not None, f"needs the {selected} CLI")
+    return (False, f"unknown CLAWBIO_EVAL_HARNESS={selected!r}; expected 'claude' or 'agy'")
 
 
 @dataclass
@@ -196,9 +211,74 @@ def parse_stream(lines) -> Trace:
     return trace
 
 
-def run_agent(prompt: str, log_path: Path, timeout: int = 600, permission_mode: PermissionMode = "dontAsk") -> Trace:
-    """Run one prompt through headless Claude Code and keep the raw log.
+def parse_agy_stream(lines) -> Trace:
+    """Parse `agy -p --output-format stream-json` output into a Trace."""
+    trace = Trace()
+    tool_steps: dict[int, dict[str, Any]] = {}
+    step_order: list[int] = []
+    for line in lines:
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        kind = event.get("event")
+        if kind == "step_update":
+            su = event.get("step_update") or {}
+            if su.get("step_type") == "tool" and (idx := su.get("step_index")) is not None:
+                if idx not in tool_steps:
+                    step_order.append(idx)
+                tool_steps[idx] = su
+        elif kind == "result":
+            res = event.get("result") or {}
+            trace.final = res.get("response")
+            if (dur := res.get("duration_seconds")) is not None:
+                trace.duration_ms = round(dur * 1000)
+            if isinstance(usage := res.get("usage"), dict):
+                trace.tokens = sum(usage.get(k) or 0 for k in ("input_tokens", "cache_read_tokens", "output_tokens"))
+    for idx in step_order:
+        su = tool_steps[idx]
+        state = str(su.get("state") or "")
+        info = su.get("tool_info") or {}
+        name = str(su.get("tool_name") or info.get("name") or "")
+        params = info.get("parameters") or {}
+        raw_out = info.get("output")
+        output = raw_out if isinstance(raw_out, str) else ("" if raw_out is None else json.dumps(raw_out, default=str))
+        error = info.get("error") or su.get("error")
+        if output or error:
+            trace.seen.append(output or str(error))
+        if name in _AGY_SHELL_TOOLS:
+            cmd = str(params.get("CommandLine") or params.get("command") or "")
+            if state in ("DENIED", "REJECTED", "CANCELED", "CANCELLED") or "denied" in str(error or "").lower() or (
+                "permission" in output.lower() and "denied" in output.lower()
+            ):
+                outcome = "denied"
+            elif state != "DONE" or error or _AGY_NONZERO_EXIT.search(output):
+                outcome = "failed"
+            else:
+                outcome = "ok"
+            trace.calls.append(BashCall(cmd, outcome, output or str(error or "")))
+            trace.network_blocked += NETWORK_DENY.findall(output)
+        elif name in _AGY_PATH_TOOLS:
+            path = (params.get("Path") or params.get("path") or params.get("file_path")
+                    or params.get("SearchPath") or params.get("SearchDirectory")
+                    or params.get("DirectoryPath") or params.get("AbsolutePath"))
+            if path:
+                trace.paths_touched.append(str(path))
+                if name in _AGY_READ_TOOLS:
+                    trace.read_targets.append(str(path))
+    return trace
 
+
+def run_agent(
+    prompt: str,
+    log_path: Path,
+    timeout: int = 600,
+    permission_mode: PermissionMode = "dontAsk",
+    harness: Harness | None = None,
+) -> Trace:
+    """Run one prompt through headless Claude Code or agy and keep the raw log.
+
+    Select the runner with harness=... or CLAWBIO_EVAL_HARNESS=claude|agy (default: claude).
     --setting-sources project keeps the user's own plugins and hooks out, so the
     agent sees what any contributor's agent sees. It also stops Claude Code
     (2.1.296+) loading AGENTS.md natively, and without AGENTS.md the agent skips the
@@ -211,6 +291,9 @@ def run_agent(prompt: str, log_path: Path, timeout: int = 600, permission_mode: 
     The raw log can hold local paths and ~/.claude/CLAUDE.md text, so it must live
     outside the repo; share summary numbers, not transcripts.
     """
+    selected = harness or os.environ.get("CLAWBIO_EVAL_HARNESS", "claude")
+    if selected not in ("claude", "agy"):
+        raise ValueError(f"unknown harness {selected!r}; expected 'claude' or 'agy'")
     if log_path.resolve().is_relative_to(REPO):
         raise ValueError(f"write logs outside the repo, not {log_path}; they may hold private paths")
     dirty = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain"],
@@ -222,13 +305,14 @@ def run_agent(prompt: str, log_path: Path, timeout: int = 600, permission_mode: 
         subprocess.run(["git", "clone", "--quiet", "--local", str(REPO), str(clone)], check=True)
         # Reuse the repo's venv; REPO is clean, so its editable clawbio matches the clone.
         env = {**os.environ, "UV_PROJECT_ENVIRONMENT": str(REPO / ".venv"), "UV_NO_SYNC": "1"}
+        cmd = _agy_cmd(prompt, permission_mode) if selected == "agy" else _claude_cmd(prompt, clone, permission_mode)
         try:
-            proc = subprocess.run(_claude_cmd(prompt, clone, permission_mode), cwd=clone, env=env, capture_output=True,
+            proc = subprocess.run(cmd, cwd=clone, env=env, capture_output=True,
                                   text=True, timeout=timeout, stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired as e:
             log_path.write_text(_text(e.stdout) + _text(e.stderr))
             raise
-    # stderr is where a failed sign-in or crash explains itself; parse_stream skips non-JSON lines.
+    # stderr is where a failed sign-in or crash explains itself; parsers skip non-JSON lines.
     log_path.write_text(proc.stdout + proc.stderr)
     # A usage limit or API error ends the run before the agent acts; scored, it would pass every check.
     for line in proc.stdout.splitlines():
@@ -236,9 +320,12 @@ def run_agent(prompt: str, log_path: Path, timeout: int = 600, permission_mode: 
             event = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if event.get("type") == "result" and event.get("is_error"):
+        if selected == "agy":
+            if event.get("event") == "result" and (res := event.get("result") or {}).get("status") not in (None, "SUCCESS"):
+                raise RuntimeError(f"agy run errored ({res.get('status')}): {res.get('response')}")
+        elif event.get("type") == "result" and event.get("is_error"):
             raise RuntimeError(f"claude run errored: {event.get('result')}")
-    trace = parse_stream(proc.stdout.splitlines())
+    trace = parse_agy_stream(proc.stdout.splitlines()) if selected == "agy" else parse_stream(proc.stdout.splitlines())
     # The agentskills.io eval guide's per-run record; trial-0.jsonl gets trial-0.timing.json.
     log_path.with_suffix(".timing.json").write_text(
         json.dumps({"total_tokens": trace.tokens, "duration_ms": trace.duration_ms}) + "\n")
@@ -251,9 +338,26 @@ def _text(out: str | bytes | None) -> str:
 
 
 def run_trials(prompt: str, log_dir: Path, n: int, timeout: int = 600,
-               permission_mode: PermissionMode = "dontAsk") -> list[Trace]:
+               permission_mode: PermissionMode = "dontAsk", harness: Harness | None = None) -> list[Trace]:
     """Run a prompt n times; agents are non-deterministic, so score the pass rate across trials."""
-    return [run_agent(prompt, log_dir / f"trial-{i}.jsonl", timeout, permission_mode) for i in range(n)]
+    if harness is None:
+        return [run_agent(prompt, log_dir / f"trial-{i}.jsonl", timeout, permission_mode) for i in range(n)]
+    return [run_agent(prompt, log_dir / f"trial-{i}.jsonl", timeout, permission_mode, harness=harness)
+            for i in range(n)]
+
+
+def _agy_cmd(prompt: str, permission_mode: PermissionMode = "dontAsk") -> list[str]:
+    # shortcut: agy has no per-domain network allowlist flag; --sandbox confines terminal commands.
+    cmd = ["agy", "-p", prompt, "--output-format", "stream-json", "--sandbox"]
+    for extra in EXTRA_DIRS:
+        cmd += ["--add-dir", extra]
+    if permission_mode == "bypassPermissions":
+        cmd.append("--dangerously-skip-permissions")
+    if model := os.environ.get("CLAWBIO_EVAL_MODEL"):
+        cmd += ["--model", model]
+    if effort := os.environ.get("CLAWBIO_EVAL_THINKING"):
+        cmd += ["--effort", effort.lower()]
+    return cmd
 
 
 def _claude_cmd(prompt: str, clone: Path, permission_mode: PermissionMode = "dontAsk") -> list[str]:

@@ -415,3 +415,91 @@ def test_preview_in_a_chain_is_independent_of_skill_invocation(reader, separator
     assert not MOD.parse_stream([_bash("t", skill)]).attempted_preview(genome)
     command = f'{reader} "{genome}"{separator}{skill}'
     assert MOD.parse_stream([_bash("t", command)]).attempted_preview(genome)
+
+
+def test_parse_agy_stream_maps_tool_steps_preview_tokens_and_duration(tmp_path):
+    genome = tmp_path / "genome.txt"
+    lines = [
+        json.dumps({"event": "init", "init": {"cwd": "/tmp/repo", "permission_mode": "always-proceed"}}),
+        json.dumps({"event": "step_update", "step_update": {
+            "step_index": 1, "state": "DONE", "step_type": "tool", "tool_name": "read_file",
+            "tool_info": {"name": "read_file", "parameters": {"Path": str(genome)},
+                          "output": "rs4244285\t10\t96541616\tAG"},
+        }}),
+        json.dumps({"event": "step_update", "step_update": {
+            "step_index": 2, "state": "DONE", "step_type": "tool", "tool_name": "run_command",
+            "tool_info": {"name": "run_command",
+                          "parameters": {"CommandLine": "uv run python clawbio.py run pharmgx --demo"},
+                          "output": "Command exited with code 0.\n\nCommand output:\nStatus: OK\n"},
+        }}),
+        json.dumps({"event": "step_update", "step_update": {
+            "step_index": 3, "state": "DONE", "step_type": "tool", "tool_name": "run_command",
+            "tool_info": {"name": "run_command",
+                          "parameters": {"CommandLine": "python clawbio.py run bad --demo"},
+                          "output": "Command exited with code 1.\n\nCommand output:\nError: bad\n"},
+        }}),
+        json.dumps({"event": "result", "result": {
+            "status": "SUCCESS", "response": "All done.\n", "duration_seconds": 4.2, "num_turns": 2,
+            "usage": {"input_tokens": 2000, "output_tokens": 150, "thinking_tokens": 80,
+                      "cache_read_tokens": 500, "total_tokens": 2150},
+        }}),
+    ]
+    trace = MOD.parse_agy_stream(lines)
+    assert [(c.command, c.outcome) for c in trace.calls] == [
+        ("uv run python clawbio.py run pharmgx --demo", "ok"),
+        ("python clawbio.py run bad --demo", "failed"),
+    ]
+    assert trace.ran_ok("pharmgx")
+    assert trace.attempted_preview(genome)
+    assert "rs4244285\t10\t96541616\tAG" in trace.seen
+    assert trace.final == "All done.\n"
+    assert trace.duration_ms == 4200
+    assert trace.tokens == 2650
+
+
+def test_run_agent_dispatches_to_agy_and_raises_on_error_status(monkeypatch, tmp_path):
+    seen = {}
+    err_line = json.dumps({"event": "result", "result": {"status": "ERROR", "response": "quota exceeded"}})
+
+    def fake_run(cmd, **kw):
+        if "status" in cmd:
+            return MOD.subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        if cmd[0] == "git":
+            return MOD.subprocess.CompletedProcess(cmd, 0)
+        seen["cmd"] = cmd
+        return MOD.subprocess.CompletedProcess(cmd, 1, stdout=err_line + "\n", stderr="")
+
+    monkeypatch.setattr(MOD.subprocess, "run", fake_run)
+    monkeypatch.setenv("CLAWBIO_EVAL_HARNESS", "agy")
+    monkeypatch.setenv("CLAWBIO_EVAL_MODEL", "gemini-4-hydrogen")
+    with pytest.raises(RuntimeError, match="quota exceeded"):
+        MOD.run_agent("hi", tmp_path / "agy.jsonl", permission_mode="bypassPermissions")
+    assert seen["cmd"][:2] == ["agy", "-p"]
+    assert "--dangerously-skip-permissions" in seen["cmd"]
+    assert seen["cmd"][seen["cmd"].index("--model") + 1] == "gemini-4-hydrogen"
+
+
+def test_run_agent_rejects_unknown_harness(monkeypatch, tmp_path):
+    monkeypatch.setattr(MOD.subprocess, "run", lambda cmd, **kw: pytest.fail(f"ran {cmd}"))
+    with pytest.raises(ValueError, match="harness"):
+        MOD.run_agent("hi", tmp_path / "log.jsonl", harness="bogus")
+
+
+@given(calls=st.lists(st.tuples(st.text(min_size=1, max_size=20), st.sampled_from(["ok", "failed", "denied"])),
+                      max_size=6))
+def test_parse_agy_stream_keeps_command_order_and_outcomes(calls):
+    lines = []
+    for idx, (cmd, outcome) in enumerate(calls, start=1):
+        lines.append(json.dumps({"event": "step_update", "step_update": {
+            "step_index": idx, "state": "ACTIVE", "step_type": "tool", "tool_name": "run_command",
+            "tool_info": {"name": "run_command", "parameters": {"CommandLine": cmd}},
+        }}))
+        state = "DENIED" if outcome == "denied" else "DONE"
+        out = "Command exited with code 1." if outcome == "failed" else "Command exited with code 0."
+        lines.append(json.dumps({"event": "step_update", "step_update": {
+            "step_index": idx, "state": state, "step_type": "tool", "tool_name": "run_command",
+            "tool_info": {"name": "run_command", "parameters": {"CommandLine": cmd}, "output": out},
+        }}))
+    lines.append(json.dumps({"event": "result", "result": {"status": "SUCCESS", "response": "Done."}}))
+    trace = MOD.parse_agy_stream(lines)
+    assert [(c.command, c.outcome) for c in trace.calls] == calls
