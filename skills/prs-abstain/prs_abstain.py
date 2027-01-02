@@ -1446,12 +1446,24 @@ def _write_figures(outdir: Path, panel: list[Individual], cal: Calibration,
 
 # ── Report ────────────────────────────────────────────────────────────────────
 
+REPRODUCIBILITY_NOTE = (
+    "The exact command for this run is in `reproducibility/commands.sh`. "
+    "From this report's folder:\n\n"
+    "```bash\nbash reproducibility/commands.sh\n```\n"
+)
+
+
+def _utc_timestamp() -> str:
+    """Current time as ISO 8601 UTC, e.g. 2026-12-18T15:54:00+00:00."""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
 def _write_report(outdir: Path, cal: Calibration, results: list[dict[str, Any]],
-                  figures: list[str], args_line: str, min_markers: int) -> None:
+                  figures: list[str], min_markers: int) -> None:
     L: list[str] = []
     a = L.append
     a("# PRS Abstention Gate Report\n")
-    a(f"**Generated**: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}  ")
+    a(f"**Generated**: {_utc_timestamp()}  ")
     a(f"**Skill**: prs-abstain v{__version__}  ")
     a(f"**Individuals assessed**: {len(results)}\n")
 
@@ -1526,7 +1538,7 @@ def _write_report(outdir: Path, cal: Calibration, results: list[dict[str, Any]],
         a("![Gate overview](figures/gate_overview.png)\n")
 
     a("## Reproducibility\n")
-    a(f"```bash\n{args_line}\n```\n")
+    a(REPRODUCIBILITY_NOTE)
     a("---\n")
     a(f"*{DISCLAIMER}*")
     (outdir / "report.md").write_text("\n".join(L))
@@ -1561,7 +1573,7 @@ def _write_clinician_report(outdir: Path, cal: Calibration, results: list[dict[s
     L: list[str] = []
     a = L.append
     a("# Polygenic score review — summary for clinicians\n")
-    a(f"*Generated {datetime.now(timezone.utc).strftime('%d %B %Y, %H:%M UTC')} "
+    a(f"*Generated {_utc_timestamp()} "
       f"by prs-abstain v{__version__}*\n")
 
     a("## What this document is\n")
@@ -1779,7 +1791,7 @@ def _plain_withheld(x: dict[str, Any]) -> str:
 def _write_technical_report(outdir: Path, cal: Calibration, results: list[dict[str, Any]],
                             audits: dict[str, ScoreAudit],
                             shifts_by_sample: dict[str, dict[str, AFShift]],
-                            figures: list[str], args_line: str, min_markers: int,
+                            figures: list[str], min_markers: int,
                             af_population: str | None,
                             lds: dict[str, LDAudit] | None = None,
                             genotype_sample_id: str | None = None,
@@ -1789,7 +1801,7 @@ def _write_technical_report(outdir: Path, cal: Calibration, results: list[dict[s
     a = L.append
     a("# PRS abstention gate — technical report\n")
     a(f"**Skill** prs-abstain v{__version__}  |  **Generated** "
-      f"{datetime.now(timezone.utc).isoformat(timespec='seconds')}\n")
+      f"{_utc_timestamp()}\n")
 
     a("## 1. Mechanism\n")
     pop_label = _pop_label(cal.reference_population)
@@ -1975,7 +1987,7 @@ def _write_technical_report(outdir: Path, cal: Calibration, results: list[dict[s
         a(f"- {item}")
     a("")
     a("## 7. Reproducibility\n")
-    a(f"```bash\n{args_line}\n```\n")
+    a(REPRODUCIBILITY_NOTE)
     a("---\n")
     a(f"*{DISCLAIMER}*")
     (outdir / "report_technical.md").write_text("\n".join(L))
@@ -2041,7 +2053,7 @@ def _write_pdfs(outdir: Path, results: list[dict[str, Any]]) -> list[str]:
               file=sys.stderr)
         return []
 
-    stamp = datetime.now(timezone.utc).strftime("%d %B %Y, %H:%M UTC")
+    stamp = _utc_timestamp()
     n = len(results)
     jobs = [
         ("report_clinician", "Polygenic score review",
@@ -2352,7 +2364,6 @@ def main(argv: Sequence[str] | None = None) -> int:
                 w.writerow([r["decision"]["sample_id"], s["pgs_id"], s["trait"],
                             s["raw_score"], s["percentile"], s["note"]])
 
-    cmd = "python " + " ".join([str(Path(__file__).resolve()), *(argv or sys.argv[1:])])
     write_commands_sh(outdir,
         "set -euo pipefail\n# Recorded from cwd: relative arguments resolve from here.\n"
         f"cd {shlex.quote(str(Path.cwd()))}\n"
@@ -2364,7 +2375,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         {
             "skill": "prs-abstain",
             "version": __version__,
-            "generated": datetime.now(timezone.utc).isoformat(),
+            "generated": _utc_timestamp(),
             "calibration": {
                 "reference_population": cal.reference_population,
                 "pcs_used": list(cal.pcs_used),
@@ -2387,13 +2398,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         },
         (outdir / "result.json").open("w"), indent=2,
     )
-    _write_report(outdir, cal, results, figures, cmd, args.min_markers)
+    _write_report(outdir, cal, results, figures, args.min_markers)
     _write_clinician_report(outdir, cal, results, figures, args.min_markers, lds,
                             demo_panel=(Path(args.reference_panel).resolve()
                                         == (EXAMPLES / "demo_reference_pcs.csv").resolve()),
                             build_unverified=build_unverified)
     any_shift = any(shifts_by_sample.values())
-    _write_technical_report(outdir, cal, results, audits, shifts_by_sample, figures, cmd,
+    _write_technical_report(outdir, cal, results, audits, shifts_by_sample, figures,
                             args.min_markers, args.af_population if (af_table or any_shift) else None,
                             lds, genotype_sample_id=bound_id,
                             curated_ids={pid for pid, sd_ in score_defs.items() if sd_.curated},
