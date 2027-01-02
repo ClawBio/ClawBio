@@ -1,0 +1,168 @@
+---
+description: 'ClawBio is an open project. Start here to contribute, report a vulnerability or follow releases.'
+frame: bands
+title: Community
+herd:
+  hint: 'Choose a rex to see who it is, or tap the ground to feed them.'
+  pause: 'Pause animations'
+  play: 'Play animations'
+  guest: '{name} the {kind}, hatched by you'
+---
+
+import ContributorHerd from '../src/components/community/ContributorHerd.vue'
+import EventTrail from '../src/components/community/EventTrail.vue'
+import HatchRex from '../src/components/community/HatchRex.vue'
+import PixelCards from '../src/components/shared/PixelCards.vue'
+import RexCrowd from '../src/components/community/RexCrowd.vue'
+import { built, crowd, events, faces, hatchery, totals, trail, workshops } from '../src/data/community.ts'
+import { people, source } from '../src/data/contributors.ts'
+import { counts } from '../src/data/site-facts.ts'
+
+<ContributorHerd people={people} labels={frontmatter.herd} client:load>
+
+# Every rex here is a person
+
+Together they built ClawBio. Say hello on Slack, meet us at a hackathon, or hatch your own and commit to join them.
+
+:::actions{.primary}
+
+[Join the Slack](/join/slack/)
+[Hatch your rex](#hatch)
+
+:::
+
+</ContributorHerd>
+
+:::numbers
+
+- **{totals.events}** events in 2026
+- **{totals.hackathons}** of them hackathons
+- **{totals.cities}** cities
+- **{counts.contributors}** contributors
+- **{counts.skills}** skills in the library
+
+:::
+
+:::::section{#events}
+
+## One year of events
+
+Follow the rex from the first hackathon in London to the latest in Doha.
+
+<EventTrail client:visible={{ rootMargin: '600px' }} stops={events} labels={trail} />
+
+New events appear on the Luma calendar first.
+
+:::actions{.primary}
+
+[Follow ClawBio on Luma](https://luma.com/clawbio)
+[See all events](/events/)
+
+:::
+
+:::::
+
+:::::section{#crowd}
+
+## Who turns up
+
+232 people registered to be in the room in Doha. Here they are, one small rex each, grouped by job title. You don't have to be a programmer.
+
+<RexCrowd groups={crowd} />
+
+Doha hackathon registrations on Luma, 4 Dec 2026, from [the opening talk](https://docs.clawbio.ai/presentations/doha-hackathon-2026/index.html). Another 95 registered online.
+
+**At the first hackathon, people came from** Imperial College London, King's College London, The Crick Institute, UCL, QMUL, University of Westminster, Brunel University, PUCP Peru, FinalDose.ai, Canos.ai, Vivid-Dx, Flow.bio, FLock.io, Valink Tx and Inforcer.
+
+:::photos
+
+- ![A large group standing in front of a wall of screens at the Boston hackathon](/docs/assets/images/community/boston.webp) Boston, September 2026
+- ![A group photo in front of a wood-panelled wall, with one person lying across the floor](/docs/hackathon/img/img3.jpg) London, 2026
+- ![People with laptops by tall windows at sunset](/docs/hackathon/img/img5.jpg) Breakout hacking over White City
+- ![A circle of people working on laptops](/docs/hackathon/img/img7.jpg) Build time at Imperial
+
+:::
+
+:::::
+
+:::::section{#workshops}
+
+## Previous workshops you can still take
+
+The slides and notebooks stay up. The Colab ones run in your browser, with nothing to install.
+
+<PixelCards cards={workshops} layout="poster" />
+
+:::::
+
+:::::section{#work}
+
+## What people built
+
+A hackathon project can end up in the library, where any agent can call it. These did.
+
+<PixelCards cards={built} layout="row" />
+
+:::wins
+
+- **UK AI Agent Hackathon 2026** ClawBio won the biggest prize
+- **AI London hackathon, March 2026** Genomebook took 3rd place
+- **Cell Genomics, 2026** [Agentic genomics: from pipeline automation to autonomous validation](https://doi.org/10.1016/j.xgen.2026.101305)
+
+:::
+
+:::::
+
+:::::section{#people}
+
+## Meet the people
+
+Crowns mark the three who run the project. The others here have a skill in the library with their name on it.
+
+<PixelCards cards={faces} layout="portrait" />
+
+The herd at the top is GitHub's list of contributors ({source}), with the AI accounts left out.
+
+:::::
+
+:::::section{#hatch}
+
+## Hatch your rex
+
+Give it a name, pick a species and a colour, and it joins the herd in your browser.
+
+<HatchRex client:idle labels={hatchery}>
+
+:::actions{.primary}
+
+[Commit on GitHub to join for real](https://github.com/ClawBio/ClawBio)
+
+:::
+
+</HatchRex>
+
+To be part of it for everyone, make your first commit on GitHub: the [contributing guide](/docs/contributing/) shows how. Once your pull request is merged, a rex with your GitHub name joins the herd.
+
+The docs also cover how ClawBio is run: [governance](./governance), [maintainers](./maintainers), the [security policy](/docs/reference/security) and the [changelog](https://github.com/ClawBio/ClawBio/blob/main/CHANGELOG.md).
+
+:::::
+
+:::::section{#slack .cb-call}
+
+## Come and say hello
+
+Contributors, skill authors and the people running the hackathons are in one workspace. Ask a question, share a skill or find a team. Here is a first message, if you want one.
+
+```text
+Hi all, I'm ....
+I found you on the community page.
+I'd like to work on ...
+```
+
+:::actions{.primary}
+
+[Join the Slack](/join/slack/)
+
+:::
+
+:::::

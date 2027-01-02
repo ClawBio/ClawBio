@@ -1,0 +1,277 @@
+---
+import { css } from '../../styled-system/css'
+import '@fontsource-variable/geist'
+import '@fontsource-variable/geist-mono'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/inter/wght-italic.css'
+import '../styles/index.css'
+import SkillNeighbours from '../components/skills/SkillNeighbours.vue'
+import type { Neighbourhood } from '../components/skills/graph.ts'
+import type { PageInfo, PageLook } from '../data/pages.ts'
+import { sectionOf } from '../nav.ts'
+import Footer from './Footer.astro'
+import Head from './Head.astro'
+import { headingsIn, outlineOf } from './headings.ts'
+import OutlineList from './OutlineList.astro'
+import PageEnd from './PageEnd.astro'
+import PageMenus from './PageMenus.astro'
+import SearchDialog from './SearchDialog.astro'
+import Sidebar from './Sidebar.astro'
+import TopBar from './TopBar.astro'
+
+interface Props extends PageLook {
+  page: PageInfo
+  graph?: Neighbourhood | undefined
+}
+const { page, frame = 'doc', social, italic = false, graph } = Astro.props
+const { address, title, source, search } = page
+
+const text = Astro.slots.has('default') ? await Astro.slots.render('default') : ''
+const headings = headingsIn(text)
+const section = sectionOf(address)
+const isText = frame === 'doc' || frame === 'wide'
+const sidebar = isText ? section : undefined
+const hasSidebar = sidebar !== undefined
+const hasAside = frame === 'doc' && hasSidebar
+const outline = hasAside ? outlineOf(headings) : []
+const heading = (isText && section ? headings.find(({ level }) => level === 1)?.title : undefined) ?? title
+
+const styles = {
+  layout: css({
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: 'viewport-height',
+  }),
+  skipLink: css({
+    zIndex: 'skip-link',
+    insetInlineStart: '8',
+    insetBlockStart: '8',
+    borderRadius: 'button',
+    color: 'accent',
+    fontSize: '12',
+    fontWeight: 'heavy',
+    backgroundColor: 'bg',
+    boxShadow: 'menu',
+    _focus: {
+      position: 'fixed',
+      width: 'auto',
+      height: 'auto',
+      paddingInline: '16',
+      paddingBlock: '8',
+      clipPath: 'none',
+    },
+    _fromXl: {
+      insetInlineStart: '16',
+      insetBlockStart: '14',
+    },
+  }),
+  backdrop: css({
+    zIndex: 'backdrop',
+    inset: '0',
+    position: 'fixed',
+    background: 'backdrop',
+  }),
+  closeMenu: css({
+    insetBlock: '0',
+    insetInlineEnd: '0',
+    insetInlineStart: 'drawer-width',
+    position: 'absolute',
+    _focusVisible: {
+      outlineColor: 'on-backdrop',
+    },
+  }),
+  pageContent: css({
+    flexBasis: 'auto',
+    flexGrow: '1',
+    flexShrink: '0',
+    width: 'full',
+    _fromLg: {
+      paddingBlockStart: 'nav-height',
+      '&.has-sidebar': {
+        paddingInlineStart: 'sidebar-width',
+      },
+    },
+    _from2xl: {
+      '&.has-sidebar': {
+        paddingInlineEnd: 'page-edge',
+        paddingInlineStart: 'sidebar-wide',
+      },
+    },
+  }),
+  columns: css({
+    paddingInline: '24',
+    paddingBlockEnd: '0',
+    paddingBlockStart: '32',
+    '&.bands': {
+      maxWidth: 'none',
+      paddingInline: '0',
+      paddingBlockStart: '0',
+    },
+    _fromMd: {
+      paddingInline: '32',
+      paddingBlockEnd: '0',
+      paddingBlockStart: '48',
+    },
+    _fromLg: {
+      paddingInline: '64',
+    },
+    _fromXl: {
+      '&.doc': {
+        display: 'flex',
+        paddingInline: '32',
+      },
+    },
+  }),
+  aside: css({
+    display: 'none',
+    _fromXl: {
+      display: 'block',
+      width: 'aside-width',
+      paddingInlineStart: '32',
+      order: '1',
+    },
+  }),
+  asideScroller: css({
+    _fromXl: {
+      insetBlockStart: 'nav-height',
+      position: 'sticky',
+      maxHeight: 'below-nav',
+      marginBlockStart: '-48',
+      paddingBlockStart: '48',
+      overscrollBehavior: 'contain',
+      scrollBehavior: { _motionSafe: 'smooth' },
+      scrollbarWidth: 'none',
+      overflowX: 'hidden',
+      overflowY: 'auto',
+      _after: {
+        display: 'block',
+        insetBlockEnd: '0',
+        position: 'sticky',
+        height: '32',
+        backgroundGradient: 'fade-down',
+        content: 'empty',
+        pointerEvents: 'none',
+      },
+    },
+  }),
+  pageOutline: css({
+    _fromXl: {
+      position: 'relative',
+      borderInlineStart: 'line',
+      paddingInlineEnd: 'line-3',
+      paddingInlineStart: '16',
+    },
+  }),
+  outlineMarker: css({
+    _fromXl: {
+      insetInlineStart: '-line',
+      insetBlockStart: '32',
+      position: 'absolute',
+      borderRadius: 'sm',
+      width: 'line-2',
+      height: '18',
+      backgroundColor: 'accent',
+      opacity: '0',
+      transition: 'marker',
+    },
+  }),
+  outlineTitle: css({
+    _fromXl: {
+      fontSize: '14',
+      fontWeight: 'bold',
+      lineHeight: 'row',
+    },
+  }),
+  content: css({
+    maxWidth: 'measure-text',
+    marginInline: 'auto',
+    marginBlock: '0',
+    paddingBlockEnd: '96',
+    '&.bands': {
+      maxWidth: 'none',
+      paddingBlockEnd: '0',
+    },
+    '&.wide': {
+      maxWidth: 'none',
+    },
+    _fromMd: {
+      paddingBlockEnd: '128',
+    },
+    _fromXl: {
+      '&.doc': {
+        flex: '1',
+        maxWidth: 'measure-main',
+        minWidth: '0',
+        paddingInline: '32',
+      },
+    },
+  }),
+}
+---
+
+<!doctype html>
+<html class="dark" dir="ltr" lang="en-GB">
+  <head>
+    <Head heading={heading} italic={italic} page={page} social={social} />
+    <slot name="head" />
+  </head>
+  <body>
+    <div aria-live="polite" class="visually-hidden" id="cb-status"></div>
+    <div id="app">
+      <div class:list={[styles.layout, 'layout', frame]}>
+        <a class:list={['skip-link visually-hidden', styles.skipLink]} href="#page-content">
+          Skip to content
+        </a>
+        <section aria-label="Menu" class:list={['backdrop', styles.backdrop]} hidden>
+          <button class:list={styles.closeMenu} title="Close the menu" type="button">
+            <span class="visually-hidden">Close the menu</span>
+          </button>
+        </section>
+        <TopBar section={section} />
+        {frame !== 'bands' && <PageMenus hasSidebar={hasSidebar} outline={outline} />}
+        {sidebar && <Sidebar address={address} section={sidebar} />}
+        <div
+          class:list={[styles.pageContent, 'page-content', { 'has-sidebar': hasSidebar }]}
+          id="page-content"
+          tabindex="-1"
+        >
+          <slot name="not-found" />
+          {text && frame === 'bare' && (
+            <div data-pagefind-body={search && ''}>
+              <Fragment set:html={text} />
+            </div>
+          )}
+          {text && frame !== 'bare' && (
+            <div class:list={[styles.columns, frame]}>
+              {hasAside && (
+                <div class:list={['aside', styles.aside]}>
+                  <div class:list={['aside-scroller', styles.asideScroller]}>
+                    {graph && <SkillNeighbours neighbours={graph.neighbours} skill={graph.skill} title="Works with" />}
+                    {outline.length > 0 && (
+                      <nav aria-labelledby="outline-title" class:list={['page-outline', styles.pageOutline]}>
+                        <div class:list={['outline-marker', styles.outlineMarker]}></div>
+                        <p class:list={styles.outlineTitle} id="outline-title">
+                          On this page
+                        </p>
+                        <OutlineList items={outline} />
+                      </nav>
+                    )}
+                  </div>
+                </div>
+              )}
+              <div class:list={[styles.content, frame]}>
+                <main class="prose" data-pagefind-body={search && ''}>
+                  <Fragment set:html={text} />
+                </main>
+                <PageEnd address={address} frame={frame} hasPager={hasSidebar} source={source} />
+              </div>
+            </div>
+          )}
+        </div>
+        {!hasSidebar && frame !== 'bare' && <Footer />}
+      </div>
+    </div>
+    <SearchDialog />
+    <script src="../scripts/page.ts"></script>
+  </body>
+</html>

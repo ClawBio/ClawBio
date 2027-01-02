@@ -1,0 +1,97 @@
+---
+import { css } from '../../styled-system/css'
+
+const styles = {
+  searchDialog: css({
+    border: 'line',
+    borderRadius: '2xl',
+    width: 'dialog-width',
+    maxHeight: 'dialog-height',
+    marginInline: 'auto',
+    marginBlock: '64',
+    padding: '12',
+    color: 'text',
+    background: 'bg',
+    _backdrop: {
+      background: 'backdrop',
+    },
+  }),
+  bar: css({
+    display: 'flex',
+    gap: '8',
+    alignItems: 'center',
+    border: 'clear-2',
+    borderRadius: 'md',
+    paddingInline: '12',
+    paddingBlock: '0',
+    '&:has(input:focus-visible)': {
+      borderColor: 'border-strong',
+    },
+  }),
+  label: css({
+    display: 'flex',
+  }),
+  input: css({
+    flex: '1',
+    minWidth: '0',
+    height: 'control-height',
+    fontSize: '16',
+    '--focus': '{colors.transparent}',
+  }),
+  close: css({
+    border: 'line',
+    borderRadius: 'md',
+    minHeight: 'target-min',
+    paddingInline: '8',
+    paddingBlock: '0',
+    color: 'text-muted',
+    fontSize: '12',
+  }),
+  status: css({
+    '&:not(:empty)': {
+      display: 'block',
+      marginInline: '4',
+      marginBlockEnd: '0',
+      marginBlockStart: '12',
+      color: 'text-muted',
+      fontSize: '13',
+    },
+  }),
+  searchResults: css({
+    '&:not(:empty)': {
+      display: 'grid',
+      gap: '8',
+      marginBlockStart: '12',
+    },
+  }),
+}
+---
+
+<dialog
+  aria-label="Search"
+  aria-modal="true"
+  class:list={['search-dialog', styles.searchDialog]}
+  transition:persist="search"
+>
+  <div class:list={styles.bar}>
+    <label class:list={styles.label} for="localsearch-input">
+      <span aria-hidden="true" class="icon-search"></span>
+      <span class="beside">Search</span>
+    </label>
+    <input
+      autocapitalize="off"
+      autocomplete="off"
+      class:list={styles.input}
+      enterkeyhint="go"
+      id="localsearch-input"
+      placeholder="Search"
+      spellcheck="false"
+      type="text"
+    />
+    <button aria-label="Close search" class:list={['close', styles.close]} type="button">
+      Close
+    </button>
+  </div>
+  <output aria-label="Results found" class:list={styles.status}></output>
+  <div class:list={['search-results', styles.searchResults]} hidden id="localsearch-list"></div>
+</dialog>

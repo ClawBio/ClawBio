@@ -1,0 +1,146 @@
+---
+import { css } from '../../styled-system/css'
+import { linkTo, newTab } from '../components/shared/links.ts'
+
+interface Props {
+  features: readonly { title: string; details?: string; link?: string; badge?: string; avatar?: string }[]
+  steps?: boolean
+}
+const { features, steps = false } = Astro.props
+const count = features.length
+const columns = count < 4 ? `columns-${count}` : `columns-${count % 3 === 0 ? 6 : 4}`
+
+const styles = {
+  features: css({
+    display: 'grid',
+    gap: '16',
+    marginInline: '0',
+    marginBlock: '16',
+    padding: '0',
+    listStyle: 'none',
+    _last: {
+      marginBlockEnd: '0',
+    },
+    _belowLg: {
+      '&.columns-4': {
+        hyphens: 'none',
+      },
+    },
+    _fromSm: {
+      '&.columns-2': {
+        gridTemplateColumns: '2',
+      },
+      '&.columns-4': {
+        gridTemplateColumns: '2',
+      },
+      '&.columns-6': {
+        gridTemplateColumns: '2',
+      },
+    },
+    _fromMd: {
+      '&.columns-3': {
+        gridTemplateColumns: '3',
+      },
+      '&.columns-6': {
+        gridTemplateColumns: '3',
+      },
+    },
+    _fromLg: {
+      '&.columns-4': {
+        gridTemplateColumns: '4',
+      },
+    },
+  }),
+  feature: css({
+    minWidth: '0',
+    margin: '0',
+  }),
+  card: css({
+    display: 'flex',
+    flexDirection: 'column',
+    border: 'line',
+    borderRadius: 'sm',
+    height: 'full',
+    padding: '24',
+    color: 'inherit',
+    textDecoration: 'none',
+    fontWeight: 'regular',
+    backgroundColor: 'bg-2',
+    transitionDuration: '250',
+    transitionProperty: 'border-color',
+    '&:any-link': {
+      _hover: {
+        borderColor: 'accent',
+      },
+    },
+    '&.steps': {
+      borderInlineWidth: '0',
+      borderColor: 'accent',
+      borderBlockEndWidth: '0',
+      borderBlockStartWidth: '4',
+      backgroundColor: 'accent-soft',
+    },
+  }),
+  badge: css({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 'option',
+    width: '48',
+    height: '48',
+    marginBlockEnd: '20',
+    fontSize: '24',
+    backgroundColor: 'bg-3',
+    '&.steps': {
+      justifyContent: 'start',
+      width: 'auto',
+      height: 'auto',
+      color: 'accent',
+      fontFamily: 'heading',
+      fontWeight: 'title',
+      letterSpacing: 'heading',
+      backgroundColor: 'transparent',
+    },
+  }),
+  picture: css({
+    marginInline: '0',
+    marginBlockEnd: '20',
+    marginBlockStart: '16',
+  }),
+  title: css({
+    border: 'none',
+    margin: '0',
+    padding: '0',
+    fontSize: '16',
+    lineHeight: 'base',
+  }),
+  details: css({
+    flexGrow: '1',
+    margin: '0',
+    paddingBlockStart: '8',
+    fontSize: '14',
+    lineHeight: 'menu',
+  }),
+}
+---
+
+<ul class:list={[styles.features, 'features', columns]}>
+  {features.map(({ title, details, link, badge, avatar }) => {
+    const Box = link ? 'a' : 'div'
+    return (
+      <li class:list={styles.feature}>
+        <Box class:list={['card no-icon', styles.card, { steps }]} {...(link ? linkTo(link) : {})}>
+          {badge && (
+            <span aria-hidden="true" class:list={[styles.badge, { steps }]}>
+              {badge}
+            </span>
+          )}
+          {avatar && <img alt="" class:list={styles.picture} height="48" loading="lazy" src={avatar} width="48" />}
+          <h2 class:list={styles.title}>{title}</h2>
+          {details && <p class:list={styles.details}>{details}</p>}
+          {link && newTab(link) && <span class="visually-hidden">{newTab(link)}</span>}
+        </Box>
+      </li>
+    )
+  })}
+</ul>

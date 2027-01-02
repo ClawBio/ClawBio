@@ -1,0 +1,692 @@
+---
+title: Build a skill
+description: Create a complete ClawBio skill from scratch in Google Colab — SKILL.md, Python, demo data, and validation.
+---
+
+# Build a Skill
+
+:badge[Intermediate]{.tip} :badge[~30 min]{.info}
+
+**No installation required.** This tutorial runs entirely in Google Colab. You will create a complete ClawBio skill: write the SKILL.md contract, add a Python implementation, create demo data, and validate everything works.
+
+:::actions{.primary}
+
+[Launch in Google Colab](https://colab.research.google.com/github/ClawBio/ClawBio/blob/main/docs/tutorial-build-a-skill.ipynb)
+
+:::
+
+---
+
+## 1. Setup
+
+Open a new Google Colab notebook and install ClawBio:
+
+```python
+!git clone https://github.com/ClawBio/ClawBio.git
+%cd ClawBio
+!pip install -q -e .
+```
+
+## 2. Create Your Skill Directory
+
+Pick a name for your skill. Skill names are lowercase with hyphens:
+
+```python
+!mkdir -p skills/my-awesome-skill
+```
+
+## 3. Write the SKILL.md
+
+```python
+%%writefile skills/my-awesome-skill/SKILL.md
+---
+name: my-awesome-skill
+description: One-line description of what this skill does
+license: MIT
+metadata:
+  version: 0.1.0
+  author: Your Name <you@example.com>
+  domain: genomics
+  tags:
+    - genomics
+    - variants
+    - your-tags-here
+  inputs:
+    - name: input_file
+      type: file
+      format:
+        - vcf
+        - csv
+        - tsv
+        - txt
+      description: Input data file
+      required: true
+  outputs:
+    - name: report
+      type: file
+      format:
+        - md
+      description: Analysis report
+  dependencies:
+    python: ">=3.12"
+    packages:
+      - pandas>=2.0
+      - numpy>=1.24
+  demo_data:
+    - path: demo_input.txt
+      description: Synthetic test data with 3 variants
+  endpoints:
+    cli: python skills/my-awesome-skill/my_skill.py --input {input_file} --output {output_dir}
+---
+
+## Domain Decisions
+
+Document the scientific choices your skill makes — the decisions
+a domain expert would make that an AI agent should NOT override.
+
+- **Threshold for significance**: p < 0.05 after Bonferroni correction
+- **Reference database**: ClinVar (release 2025-12)
+- **Population frequency filter**: exclude variants with gnomAD AF > 0.01
+
+## Safety Rules
+
+- Never report a clinical diagnosis; always include the research-use disclaimer
+- Flag DPYD*2A carriers with an urgent warning (fluorouracil toxicity risk)
+- Do not extrapolate results across ancestries unless the model was trained on that population
+
+## Agent Boundary
+
+The agent (LLM) dispatches and explains. The skill (Python) executes.
+The agent must NOT override thresholds, invent gene-drug associations,
+or skip safety warnings defined in this SKILL.md.
+```
+
+## 4. Add Demo Data
+
+Create a small synthetic dataset so anyone can test your skill:
+
+```python
+%%writefile skills/my-awesome-skill/demo_input.txt
+# Synthetic demo data for my-awesome-skill
+# This is NOT real patient data
+rsid	chromosome	position	genotype
+rs1234567	1	12345678	AG
+rs2345678	2	23456789	CC
+rs3456789	3	34567890	TT
+```
+
+:::warning[Demo data must be synthetic]
+Never commit real patient data. Generate synthetic variants that exercise
+your skill's logic without containing identifiable information.
+:::
+
+## 5. Write the Python Implementation
+
+```python
+%%writefile skills/my-awesome-skill/my_skill.py
+#!/usr/bin/env python3
+"""My Awesome Skill — one-line description."""
+
+import argparse
+import json
+from pathlib import Path
+
+import pandas as pd
+
+
+def run(input_path: Path, output_dir: Path) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    # Load input data
+    df = pd.read_csv(input_path, sep="\t", comment="#")
+    print(f"✓ Loaded {len(df)} variants from {input_path.name}")
+
+    # --- Your analysis logic here ---
+    results = {"variants_loaded": len(df), "status": "complete"}
+
+    # Write report
+    report_path = output_dir / "report.md"
+    report_path.write_text(
+        f"# My Awesome Skill Report\n\n"
+        f"Processed **{len(df)} variants**.\n\n"
+        f"*ClawBio is a research tool. Not a medical device.*\n"
+    )
+    print(f"✓ Report written to {report_path}")
+
+    # Write structured output
+    summary_path = output_dir / "summary.json"
+    summary_path.write_text(json.dumps(results, indent=2))
+    print(f"✓ Summary written to {summary_path}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="My Awesome Skill")
+    parser.add_argument("--input", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    run(args.input, args.output)
+```
+
+## 6. Test It
+
+```python
+!python3 skills/my-awesome-skill/my_skill.py \
+  --input skills/my-awesome-skill/demo_input.txt \
+  --output /tmp/my-skill-demo
+```
+
+Check the output:
+
+```python
+!cat /tmp/my-skill-demo/report.md
+!cat /tmp/my-skill-demo/summary.json
+```
+
+## 7. Validate Your SKILL.md
+
+Check that the SKILL.md follows the [Agent Skills](https://agentskills.io) format, as the checks on a pull request do:
+
+```python
+!pip install -q skills-ref
+!agentskills validate skills/my-awesome-skill
+```
+
+## 8. Submit Your Skill
+
+Once your skill works, submit it to the ClawBio repository. From a local terminal (or Colab):
+
+```python
+# Fork ClawBio on GitHub first, then:
+!git checkout -b skill/my-awesome-skill
+!git add skills/my-awesome-skill/
+!git commit -m "Add my-awesome-skill"
+# Push to your fork and open a pull request on GitHub
+```
+
+See [Contributing](/docs/contributing/) for PR guidelines.
+
+## Hackathon Setup
+
+Beginner · ~10 min
+
+Clone ClawBio, set up your Python environment, and verify everything works by running a demo skill.
+
+---
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/ClawBio/ClawBio.git
+cd ClawBio
+```
+
+### 2. Create a Virtual Environment
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate  # Linux/macOS
+# .venv\Scripts\activate   # Windows
+```
+
+### 3. Install Dependencies
+
+```bash
+pip3 install -e .
+```
+
+Core dependencies: `pandas`, `numpy`, `matplotlib`, `seaborn`.
+
+Optional (for specific skills):
+
+```bash
+pip3 install scanpy          # scRNA-seq skills
+pip3 install reportlab       # PDF report generation
+pip3 install pydeseq2        # RNA-seq differential expression
+pip3 install bioblend        # Galaxy Bridge
+```
+
+### 4. Run a Demo
+
+Verify everything works by running a built-in demo:
+
+```bash
+# Pharmacogenomics demo
+python3 skills/pharmgx-reporter/pharmgx_reporter.py \
+  --input skills/pharmgx-reporter/demo_patient.txt \
+  --output /tmp/pharmgx_demo
+
+# Check the output
+cat /tmp/pharmgx_demo/report.md
+```
+
+You should see a pharmacogenomics report with drug recommendations. If this works, your environment is ready.
+
+### Troubleshooting
+
+#### `ModuleNotFoundError: No module named 'pandas'`
+
+You forgot to activate the virtual environment or install dependencies. Run `pip install -e .`.
+
+#### `Permission denied` on output directory
+
+Create the output directory first: `mkdir -p /tmp/my_output`.
+
+#### macOS: `xcrun: error: invalid active developer path`
+
+Install Xcode command line tools: `xcode-select --install`.
+
+---
+
+Ready? Move on to [Your First Skill](#your-first-skill).
+
+## Your First Skill
+
+Beginner · ~20 min
+
+Every ClawBio skill starts with a SKILL.md file — the contract that tells agents what your skill does, what inputs it needs, and what domain decisions it encodes.
+
+---
+
+### 1. Create Your Skill Directory
+
+```bash
+mkdir -p skills/my-awesome-skill
+```
+
+### 2. Copy the Template
+
+```bash
+cp templates/SKILL-TEMPLATE.md skills/my-awesome-skill/SKILL.md
+```
+
+### 3. Edit SKILL.md
+
+Open `skills/my-awesome-skill/SKILL.md` in your editor. The file has two parts:
+
+#### YAML Frontmatter
+
+Fill in the metadata block at the top:
+
+```yaml
+---
+name: my-awesome-skill
+description: One-line description of what this skill does
+license: MIT
+metadata:
+  version: 0.1.0
+  author: Your Name <you@example.com>
+  domain: genomics
+  tags:
+    - genomics
+    - variants
+    - your-tags-here
+  inputs:
+    - name: input_file
+      type: file
+      format:
+        - vcf
+        - csv
+        - tsv
+        - txt
+      description: Input data file
+      required: true
+  outputs:
+    - name: report
+      type: file
+      format:
+        - md
+      description: Analysis report
+  dependencies:
+    python: '>=3.12'
+    packages:
+      - pandas>=2.0
+      - numpy>=1.24
+  demo_data:
+    - path: demo_input.txt
+      description: Synthetic test data with 3 variants
+  endpoints:
+    cli: python skills/my-awesome-skill/my_skill.py --input {input_file} --output {output_dir}
+---
+```
+
+#### Markdown Body
+
+Below the frontmatter, write three sections:
+
+```markdown
+## Domain Decisions
+
+Document the scientific choices your skill makes. These are the decisions
+a domain expert would make that an AI agent should NOT override.
+
+- **Threshold for significance**: p < 0.05 after Bonferroni correction
+- **Reference database**: ClinVar (release 2025-12)
+- **Population frequency filter**: exclude variants with gnomAD AF > 0.01
+
+## Safety Rules
+
+- Never report a clinical diagnosis; always include the research-use disclaimer
+- Flag DPYD*2A carriers with an urgent warning (fluorouracil toxicity risk)
+- Do not extrapolate results across ancestries unless the model was trained on that population
+
+## Agent Boundary
+
+The agent (LLM) dispatches and explains. The skill (Python) executes.
+The agent must NOT override thresholds, invent gene-drug associations,
+or skip safety warnings defined in this SKILL.md.
+```
+
+### 4. Add Demo Data {#demo-data}
+
+Create a small synthetic dataset so anyone can test your skill without real patient data:
+
+```bash
+# Example: create a simple demo input file
+cat > skills/my-awesome-skill/demo_input.txt << 'EOF'
+# Synthetic demo data for my-awesome-skill
+# This is NOT real patient data
+rsid	chromosome	position	genotype
+rs1234567	1	12345678	AG
+rs2345678	2	23456789	CC
+rs3456789	3	34567890	TT
+EOF
+```
+
+:::warning[Demo data must be synthetic]
+Never commit real patient data. Generate synthetic variants that exercise
+your skill's logic without containing identifiable information.
+:::
+
+### 5. Validate Your SKILL.md
+
+Check that your SKILL.md follows the [Agent Skills](https://agentskills.io) format, as the checks on your pull request do:
+
+```bash
+pip3 install skills-ref
+agentskills validate skills/my-awesome-skill
+```
+
+---
+
+Next: [Add Python Implementation](#add-python-implementation).
+
+## Add Python Implementation
+
+Intermediate · ~20 min
+
+Your SKILL.md defines _what_ the skill does. Now write the Python that _executes_ it.
+
+---
+
+### 1. Script Structure
+
+Every ClawBio skill script follows the same pattern:
+
+```python
+#!/usr/bin/env python3
+"""my-awesome-skill: one-line description."""
+
+import argparse
+import json
+from pathlib import Path
+from datetime import datetime
+
+import pandas as pd
+
+
+def parse_input(input_path: Path) -> pd.DataFrame:
+    """Read and validate the input file."""
+    df = pd.read_csv(input_path, sep="\t", comment="#")
+    required_cols = {"rsid", "chromosome", "position", "genotype"}
+    if not required_cols.issubset(df.columns):
+        missing = required_cols - set(df.columns)
+        raise ValueError(f"Missing columns: {missing}")
+    return df
+
+
+def analyse(df: pd.DataFrame) -> dict:
+    """Core analysis logic. This is where your domain expertise goes."""
+    results = {
+        "total_variants": len(df),
+        "chromosomes": sorted(df["chromosome"].unique().tolist()),
+        "timestamp": datetime.now().isoformat(),
+    }
+    # Add your analysis here
+    return results
+
+
+def generate_report(results: dict, output_dir: Path) -> Path:
+    """Write the markdown report."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    report_path = output_dir / "report.md"
+
+    lines = [
+        "# My Awesome Skill Report",
+        "",
+        f"**Generated**: {results['timestamp']}",
+        "",
+        "## Summary",
+        "",
+        f"- Total variants analysed: {results['total_variants']}",
+        f"- Chromosomes covered: {', '.join(str(c) for c in results['chromosomes'])}",
+        "",
+        "---",
+        "",
+        '*ClawBio is a research and educational tool. It is not a medical device '
+        'and does not provide clinical diagnoses. Consult a healthcare professional '
+        'before making any medical decisions.*',
+    ]
+
+    report_path.write_text("\n".join(lines))
+    return report_path
+
+
+def main():
+    parser = argparse.ArgumentParser(description="My Awesome Skill")
+    parser.add_argument("--input", type=Path, required=False, help="Input file")
+    parser.add_argument("--output", type=Path, default=Path("/tmp/my_skill_output"), help="Output directory")
+    parser.add_argument("--demo", action="store_true", help="Run with built-in demo data")
+    args = parser.parse_args()
+
+    if args.demo:
+        # Use the demo data bundled with the skill
+        input_path = Path(__file__).parent / "demo_input.txt"
+    elif args.input:
+        input_path = args.input
+    else:
+        parser.error("Provide --input <file> or use --demo")
+
+    print(f"Reading: {input_path}")
+    df = parse_input(input_path)
+
+    print(f"Analysing {len(df)} variants...")
+    results = analyse(df)
+
+    report = generate_report(results, args.output)
+    print(f"Report written to: {report}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+### 2. Key Conventions
+
+Follow these patterns to keep your skill consistent with the rest of ClawBio:
+
+#### Paths
+
+Use `pathlib.Path` everywhere. Derive paths from `__file__` so the skill works from any working directory:
+
+```python
+SKILL_DIR = Path(__file__).resolve().parent
+DEMO_DATA = SKILL_DIR / "demo_input.txt"
+```
+
+#### Demo mode
+
+Always support `--demo`. Hackathon judges and users will run this first.
+
+#### Output structure
+
+Write results to the output directory:
+
+```text
+output/
+  report.md          # Main report (required)
+  figures/           # Any plots (optional)
+  tables/            # CSV/TSV data tables (optional)
+  commands.sh        # Commands to reproduce (optional)
+  checksums.sha256   # Integrity verification (optional)
+```
+
+#### The disclaimer
+
+Every report must include the ClawBio safety disclaimer. Copy it from the template above.
+
+#### No hardcoded paths
+
+Never hardcode `/Users/yourname/...` or absolute paths. Use `Path(__file__).parent` and CLI arguments.
+
+### 3. Test It
+
+```bash
+# Run with demo data
+python3 skills/my-awesome-skill/my_skill.py --demo --output /tmp/test_output
+
+# Check output
+cat /tmp/test_output/report.md
+
+# Run with your own data
+python3 skills/my-awesome-skill/my_skill.py \
+  --input path/to/your/data.txt \
+  --output /tmp/test_output_2
+```
+
+### 4. Add a Figure (Optional, Bonus Points)
+
+Judges love visual output. Add a matplotlib figure:
+
+```python
+import matplotlib
+matplotlib.use("Agg")  # Non-interactive backend
+import matplotlib.pyplot as plt
+
+def plot_summary(results: dict, output_dir: Path):
+    """Generate a summary figure."""
+    fig, ax = plt.subplots(figsize=(8, 5))
+    # Your plot logic here
+    ax.set_title("My Awesome Skill: Summary")
+    fig_path = output_dir / "figures"
+    fig_path.mkdir(exist_ok=True)
+    fig.savefig(fig_path / "summary.png", dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Figure saved: {fig_path / 'summary.png'}")
+```
+
+---
+
+Next: [Test and Submit](#test-and-submit).
+
+## Test and Submit
+
+Beginner · ~10 min
+
+Validate your skill, run demo mode, and submit a pull request to ClawBio.
+
+---
+
+### 1. Run the Validation Check
+
+Make sure your SKILL.md follows the format:
+
+```bash
+agentskills validate skills/my-awesome-skill
+```
+
+Then read it once more and check that it has the sections **Domain Decisions**, **Safety Rules** and **Agent Boundary**.
+
+### 2. Test Demo Mode
+
+```bash
+python3 skills/my-awesome-skill/my_skill.py --demo --output /tmp/submission_test
+```
+
+Verify:
+
+- [ ] Script runs without errors
+- [ ] `report.md` is generated in the output directory
+- [ ] Report contains the safety disclaimer
+- [ ] No real patient data in demo files or output
+
+### 3. Check Your Files
+
+Your skill directory should look like this:
+
+```text
+skills/my-awesome-skill/
+  SKILL.md            # Required: skill definition
+  my_skill.py         # Required: Python implementation
+  demo_input.txt      # Required: synthetic demo data
+  figures/            # Optional: generated plots
+  tests/              # Optional: pytest tests
+    test_my_skill.py
+```
+
+### 4. Submit Your Skill
+
+Two options. Use whichever you are more comfortable with.
+
+#### Option A: Terminal (if you have `gh` installed)
+
+```bash
+# In your ClawBio folder, make a fork and connect the folder to it
+gh repo fork --remote
+
+# Create a branch
+git checkout -b skill/my-awesome-skill
+
+# Add your files
+git add skills/my-awesome-skill/
+git commit -m "Add my-awesome-skill: one-line description"
+
+# Push and open PR
+git push -u origin skill/my-awesome-skill
+gh pr create \
+  --title "Add skill: my-awesome-skill" \
+  --body "SKILL.md + demo data + runnable --demo command"
+```
+
+#### Option B: GitHub web interface (no CLI needed)
+
+1. Go to [github.com/ClawBio/ClawBio](https://github.com/ClawBio/ClawBio) and click **Fork** (top right)
+2. In your fork, click **Add file > Upload files**
+3. Drag your entire `skills/my-awesome-skill/` folder into the upload area
+4. Write a commit message and commit to a new branch
+5. GitHub will show a **"Compare & pull request"** banner. Click it.
+6. Write a short description and click **Create pull request**
+
+If you get stuck on either route, ask a helper.
+
+### What Happens Next
+
+1. **CI runs**: automated tests check your SKILL.md structure and demo execution
+2. **Review**: a maintainer reviews domain correctness and code quality
+3. **Merge**: once approved, your skill is live in the ClawBio catalog
+
+### Tips for a Strong Submission
+
+- **Domain decisions matter most**. Judges weight these at 40%. Cite real papers, guidelines, or databases for your thresholds.
+- **Demo data should exercise edge cases**. Include at least one variant that triggers a warning or special handling.
+- **Keep it focused**. A skill that does one thing well beats a skill that does three things poorly.
+- **Add a figure**. Visual output makes your skill more compelling and earns bonus points.
+
+---
+
+Good luck! If you get stuck, ask in [GitHub Discussions](https://github.com/ClawBio/ClawBio/discussions) or [Slack](/join/slack/).
+
+---
+
+**Previous:** [Run Your First Skill](/docs/tutorials/run-your-first-skill) | **Next step:** [Variant Interpretation Workshop](https://colab.research.google.com/github/ClawBio/ClawBio/blob/main/docs/tutorial-variant-interpretation.ipynb) — analyse a real genome hands-on.
+
+**Full workshop sequence:** [Run Your First Skill](/docs/tutorials/run-your-first-skill), Build a Skill, [Variant Interpretation](https://colab.research.google.com/github/ClawBio/ClawBio/blob/main/docs/tutorial-variant-interpretation.ipynb), [GWAS](https://colab.research.google.com/github/ClawBio/ClawBio/blob/main/docs/tutorial-gwas-workshop.ipynb), [30x WGS](https://colab.research.google.com/github/ClawBio/ClawBio/blob/main/docs/workshop-30x-wgs.ipynb)

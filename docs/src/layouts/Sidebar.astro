@@ -1,0 +1,235 @@
+---
+import { css } from '../../styled-system/css'
+import { withBase } from '../components/shared/links.ts'
+import { pageAt } from '../data/pages.ts'
+import { titleInMenus } from '../nav.ts'
+import type { Section } from '../nav.ts'
+import { restoreSidebar } from '../scripts/navigation.ts'
+
+interface Props {
+  section: Section
+  address: string
+}
+const { section, address } = Astro.props
+const isCurrent = (page: string): boolean => page === address
+const groups = section.groups.map(({ text, closed = false, pages }) => {
+  const [first = '', ...rest] = pages
+  const isOnePageOfThatName = rest.length === 0 && pageAt(first).title === text
+  const hasCurrent = pages.some(isCurrent)
+  return { text, pages, hasCurrent, link: isOnePageOfThatName ? first : undefined, isOpen: hasCurrent || !closed }
+})
+
+const styles = {
+  sidebar: css({
+    zIndex: 'drawer',
+    insetBlock: '0',
+    insetInlineEnd: 'auto',
+    insetInlineStart: '0',
+    position: 'fixed',
+    width: 'drawer-width',
+    padding: '32',
+    paddingBlockEnd: '120',
+    backgroundColor: 'bg',
+    boxShadow: 'end',
+    overscrollBehavior: 'contain',
+    overflowX: 'hidden',
+    overflowY: 'auto',
+    _belowLg: {
+      transition: 'drawer',
+      '&:not(.open)': {
+        visibility: 'hidden',
+        transform: 'out-left',
+        opacity: '0',
+        transition: 'drawer-closed',
+      },
+    },
+    _fromLg: {
+      zIndex: 'sidebar',
+      width: 'sidebar-width',
+      paddingBlockStart: 'nav-height',
+      scrollPaddingBlockStart: 'nav-height-8',
+    },
+    _from2xl: {
+      width: 'sidebar-wide',
+      paddingInlineStart: 'bar-edge',
+    },
+    _highContrast: {
+      borderInlineEnd: 'text',
+    },
+  }),
+  curtain: css({
+    _fromLg: {
+      zIndex: '1',
+      insetBlockStart: '-nav-height',
+      position: 'sticky',
+      height: 'nav-height',
+      marginInline: '-32',
+      marginBlockEnd: '0',
+      marginBlockStart: '-nav-height',
+      backgroundColor: 'bg',
+    },
+  }),
+  nav: css({
+    outline: 'none',
+    _belowLg: {
+      transition: 'content-visibility',
+      contentVisibility: 'hidden',
+      _inOpen: {
+        contentVisibility: 'visible',
+      },
+    },
+    _fromLg: {
+      paddingBlockStart: '10',
+    },
+  }),
+  section: css({
+    paddingBlock: '4',
+    color: 'text',
+    fontFamily: 'heading',
+    fontSize: '15-2',
+    fontWeight: 'title',
+    lineHeight: 'menu',
+  }),
+  item: css({
+    cursor: 'pointer',
+    display: 'flex',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: '32',
+    paddingBlock: '4',
+    color: 'text',
+    fontSize: '13',
+    fontWeight: 'title',
+    lineHeight: 'menu',
+    transitionDuration: '250',
+    transitionProperty: 'color',
+  }),
+  groupTitle: css({
+    minHeight: '24',
+  }),
+  caret: css({
+    display: 'flex',
+    alignItems: 'center',
+    flexShrink: '0',
+    justifyContent: 'center',
+    width: '32',
+    height: '32',
+    marginInlineEnd: '-7',
+    color: 'text-muted',
+    fontSize: '14',
+    transitionDuration: '250',
+    transitionProperty: 'color',
+    _groupHover: {
+      color: 'text-body',
+      _hover: {
+        color: 'text',
+      },
+    },
+  }),
+  chevron: css({
+    _groupExpanded: {
+      transform: 'turn-right',
+    },
+  }),
+  pages: css({
+    borderInlineStart: 'line',
+    paddingInlineStart: '16',
+  }),
+  pageLink: css({
+    display: 'flex',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBlock: '4',
+    color: 'text-body',
+    fontSize: '13',
+    fontWeight: 'title',
+    lineHeight: 'menu',
+    transitionDuration: '250',
+    transitionProperty: 'color',
+    _currentPage: {
+      color: 'accent',
+      fontWeight: 'bold',
+      _before: {
+        insetBlock: '6',
+        insetInlineEnd: 'auto',
+        insetInlineStart: '-16-line',
+        position: 'absolute',
+        borderRadius: 'sm',
+        width: 'line-2',
+        backgroundColor: 'accent',
+        content: 'empty',
+      },
+    },
+    _hover: {
+      color: 'accent',
+    },
+  }),
+  sectionLink: css({
+    display: 'flex',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBlock: '4',
+    color: 'text',
+    fontSize: '13',
+    fontWeight: 'title',
+    lineHeight: 'menu',
+    transitionDuration: '250',
+    transitionProperty: 'color',
+    _currentPage: {
+      color: 'accent',
+      fontWeight: 'bold',
+    },
+  }),
+}
+---
+
+<div class:list={['sidebar', styles.sidebar]} transition:persist={section.text}>
+  <div class:list={styles.curtain}></div>
+  <nav aria-label="Sidebar Navigation" class:list={styles.nav} id="sidebar-nav" tabindex="-1">
+    <p class:list={['text', styles.section]}>{section.text}</p>
+    <ul>
+      {groups.map(({ text, pages, hasCurrent, link, isOpen }, i) =>
+        link ? (
+          <li class:list={['sidebar-item', { 'has-active': hasCurrent }]}>
+            <a aria-current={hasCurrent && 'page'} class:list={['item', styles.sectionLink]} href={withBase(link)}>
+              {text}
+            </a>
+          </li>
+        ) : (
+          <li class:list={['sidebar-item', 'collapsible', { 'has-active': hasCurrent }]}>
+            <div class:list={['item group', styles.item]}>
+              <p class:list={styles.groupTitle} id={`sidebar-group-${i}`}>
+                {text}
+              </p>
+              <button
+                aria-expanded={isOpen}
+                aria-labelledby={`sidebar-group-${i}`}
+                class:list={['caret group', styles.caret]}
+                type="button"
+              >
+                <span class:list={['icon-chevron-right', styles.chevron]}></span>
+              </button>
+            </div>
+            <ul class:list={styles.pages} hidden={!isOpen}>
+              {pages.map((page) => (
+                <li class:list={['sidebar-item', { 'has-active': isCurrent(page) }]}>
+                  <a
+                    aria-current={isCurrent(page) && 'page'}
+                    class:list={['item', styles.pageLink]}
+                    href={withBase(page)}
+                  >
+                    {titleInMenus(page)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ),
+      )}
+    </ul>
+    <script is:inline set:html={`(${restoreSidebar.toString()})()`} />
+  </nav>
+</div>

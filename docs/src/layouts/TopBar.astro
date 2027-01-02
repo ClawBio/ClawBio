@@ -1,0 +1,482 @@
+---
+import { css } from '../../styled-system/css'
+import { NEW_TAB, withBase } from '../components/shared/links.ts'
+import { counts } from '../data/site-facts.ts'
+import { sections } from '../nav.ts'
+import type { Section } from '../nav.ts'
+import { GITHUB } from '../site.ts'
+import AppearanceSwitch from './AppearanceSwitch.astro'
+
+interface Props {
+  section: Section | undefined
+}
+const { section } = Astro.props
+const links = sections.map((other) => ({
+  text: other.text,
+  href: withBase(other.link),
+  active: other === section && 'active',
+}))
+
+const styles = {
+  topBar: css({
+    zIndex: 'top-bar',
+    position: 'relative',
+    width: 'full',
+    _fromLg: {
+      insetBlockStart: '0',
+      position: 'fixed',
+    },
+  }),
+  navBar: css({
+    display: 'flex',
+    zIndex: '1',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    height: 'nav-height',
+    paddingInlineEnd: '8',
+    paddingInlineStart: '24',
+    backgroundColor: 'nav-bg',
+    boxShadow: 'under-soft',
+    whiteSpace: 'nowrap',
+    '&.open': {
+      boxShadow: 'under',
+    },
+    _fromMd: {
+      paddingInlineEnd: 'bar-edge',
+      paddingInlineStart: 'bar-edge',
+    },
+  }),
+  siteTitle: css({
+    display: 'flex',
+    alignItems: 'center',
+    minWidth: '0',
+    height: 'nav-height',
+    marginInlineEnd: 'auto',
+    color: 'text',
+    fontFamily: 'heading',
+    fontSize: '18',
+    fontWeight: 'title',
+    letterSpacing: 'heading',
+    _fromMd: {
+      flexShrink: '0',
+      marginInlineEnd: '24',
+    },
+    _fromLg: {
+      marginInlineEnd: '32',
+    },
+  }),
+  logo: css({
+    flex: 'none',
+    height: 'logo-height',
+    marginInlineEnd: '8',
+    imageRendering: 'pixelated',
+    _light: {
+      display: 'none',
+    },
+  }),
+  logoInk: css({
+    flex: 'none',
+    height: 'logo-height',
+    marginInlineEnd: '8',
+    imageRendering: 'pixelated',
+    _dark: {
+      display: 'none',
+    },
+  }),
+  siteName: css({
+    textOverflow: 'ellipsis',
+    overflow: 'hidden',
+  }),
+  searchButton: css({
+    display: 'flex',
+    gap: '8',
+    alignItems: 'center',
+    height: 'nav-height',
+    paddingInline: '14',
+    paddingBlock: '0',
+    fontSize: '20',
+    _fromMd: {
+      border: 'line',
+      borderRadius: 'button',
+      height: 'auto',
+      marginInlineEnd: 'auto',
+      paddingInline: '12',
+      paddingBlock: '8',
+      color: 'text-body',
+      fontSize: '14',
+      lineHeight: 'flat',
+      backgroundColor: 'bg-alt',
+      _hover: {
+        borderColor: 'border-strong',
+      },
+    },
+  }),
+  word: css({
+    display: 'none',
+    _aboveWide: {
+      display: 'inline',
+      minWidth: 'search-min',
+      fontSize: '13',
+      textAlign: 'start',
+    },
+  }),
+  keys: css({
+    display: 'none',
+    _aboveWide: {
+      display: 'flex',
+      gap: '4',
+      alignItems: 'center',
+      border: 'line',
+      borderRadius: 'key',
+      paddingInline: '6',
+      paddingBlock: '4',
+      fontSize: '12',
+      fontWeight: 'title',
+    },
+  }),
+  modifier: css({
+    _aboveWide: {
+      fontFamily: 'inherit',
+      _before: {
+        content: 'ctrl',
+      },
+      _mac: {
+        _before: {
+          content: 'command',
+        },
+      },
+    },
+  }),
+  letter: css({
+    _aboveWide: {
+      fontFamily: 'inherit',
+      _before: {
+        content: 'k',
+      },
+    },
+  }),
+  barMenu: css({
+    display: 'none',
+    _fromMd: {
+      display: 'flex',
+      flexGrow: '1',
+      justifyContent: 'center',
+      minWidth: '0',
+    },
+  }),
+  list: css({
+    _fromMd: {
+      display: 'flex',
+      '&:not(:has(> :not([hidden])))': {
+        display: 'none',
+      },
+    },
+  }),
+  barLink: css({
+    display: 'flex',
+    alignItems: 'center',
+    height: 'nav-height',
+    paddingInline: '12',
+    paddingBlock: '0',
+    color: 'text-body',
+    fontSize: '14',
+    fontWeight: 'title',
+    transitionDuration: '250',
+    transitionProperty: 'color',
+    _hover: {
+      color: 'text',
+    },
+    '&.active': {
+      color: 'text',
+      textDecorationColor: 'accent',
+      textDecorationThickness: '2',
+      textUnderlineOffset: '6',
+      textDecorationLine: 'underline',
+    },
+  }),
+  barAppearance: css({
+    display: 'none',
+    _fromMd: {
+      display: 'flex',
+      alignItems: 'center',
+    },
+  }),
+  moreOptions: css({
+    position: 'relative',
+    marginInlineEnd: '-12',
+  }),
+  moreButton: css({
+    display: 'flex',
+    alignItems: 'center',
+    height: 'nav-height',
+    paddingInline: '12',
+    paddingBlock: '0',
+    color: 'text',
+    fontSize: '20',
+  }),
+  options: css({
+    insetInlineEnd: '0',
+    insetInlineStart: 'auto',
+    insetBlockEnd: 'auto',
+    insetBlockStart: 'nav-middle-20',
+    position: 'absolute',
+    border: 'line',
+    borderRadius: 'menu',
+    maxHeight: 'below-nav',
+    backgroundColor: 'bg-2',
+    boxShadow: 'menu',
+    overflowY: 'auto',
+  }),
+  group: css({
+    padding: '12',
+    '&:not(:first-child)': {
+      borderBlockStart: 'line',
+    },
+  }),
+  menuLink: css({
+    display: 'block',
+    borderRadius: 'option',
+    paddingInline: '12',
+    paddingBlock: '0',
+    color: 'text',
+    fontSize: '14',
+    fontWeight: 'title',
+    lineHeight: 'row',
+    transitionDuration: '250',
+    transitionProperty: 'ground',
+    _hover: {
+      color: 'accent',
+      backgroundColor: 'bg-3',
+    },
+    '&.active': {
+      color: 'accent',
+    },
+  }),
+  appearance: css({
+    display: 'flex',
+    gap: '16',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBlockStart: 'line',
+    minWidth: 'options-width',
+    padding: '12',
+    paddingInline: '24',
+    color: 'text-body',
+    fontSize: '14',
+    fontWeight: 'bold',
+    lineHeight: 'row',
+  }),
+  stars: css({
+    display: 'none',
+    _fromMd: {
+      display: 'flex',
+      gap: '6',
+      alignItems: 'center',
+      border: 'line',
+      borderRadius: 'sm',
+      height: '36',
+      marginInlineStart: '12',
+      paddingInline: '12',
+      paddingBlock: '0',
+      color: 'text',
+      fontSize: '14',
+      fontVariantNumeric: 'tabular-nums',
+      fontWeight: 'title',
+      _hover: {
+        borderColor: 'border-strong',
+      },
+    },
+  }),
+  star: css({
+    _fromMd: {
+      color: 'accent',
+    },
+  }),
+  menuButton: css({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '48',
+    height: 'nav-height',
+    fontSize: '20-8',
+    _fromMd: {
+      display: 'none',
+    },
+  }),
+  listIcon: css({
+    _inOpen: {
+      '--icon': '{assets.x}',
+    },
+  }),
+  navScreen: css({
+    inset: '0',
+    position: 'fixed',
+    paddingInline: 'menu-edge',
+    paddingBlockEnd: '96',
+    paddingBlockStart: 'nav-height-24-line',
+    backgroundColor: 'bg',
+    overscrollBehavior: 'contain',
+    overflowY: 'auto',
+  }),
+  screenLink: css({
+    display: 'block',
+    borderBlockEnd: 'line',
+    paddingInline: '0',
+    paddingBlockEnd: '11',
+    paddingBlockStart: '12',
+    color: 'text',
+    fontSize: '14',
+    fontWeight: 'title',
+    lineHeight: 'menu',
+    transitionDuration: '250',
+    transitionProperty: 'color',
+    _hover: {
+      color: 'accent',
+    },
+    '&.active': {
+      color: 'accent',
+    },
+  }),
+  screenAppearance: css({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 'button',
+    marginBlockStart: '24',
+    paddingBlock: '12',
+    paddingInlineEnd: '14',
+    paddingInlineStart: '16',
+    color: 'text-body',
+    fontSize: '12',
+    fontWeight: 'title',
+    lineHeight: 'label',
+    backgroundColor: 'bg-2',
+  }),
+  github: css({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '36',
+    height: '36',
+    marginInline: 'auto',
+    marginBlockEnd: '0',
+    marginBlockStart: '16',
+    color: 'text-body',
+    fontSize: '20',
+    transitionDuration: '250',
+    transitionProperty: 'color',
+    _hover: {
+      color: 'text',
+    },
+  }),
+}
+---
+
+<header class:list={['top-bar', styles.topBar]} transition:persist="top">
+  <div class:list={['nav-bar', styles.navBar]}>
+    <a class:list={['site-title', styles.siteTitle]} href={withBase('/')} title="ClawBio">
+      <img alt="" class:list={styles.logo} src={withBase('/brand/rex-green.svg')} />
+      <img alt="" class:list={styles.logoInk} src={withBase('/brand/rex-ink.svg')} />
+      <span class:list={styles.siteName}>ClawBio</span>
+    </a>
+    <button
+      aria-keyshortcuts="control+k meta+k"
+      class:list={['search-button', styles.searchButton]}
+      title="Search"
+      type="button"
+    >
+      <span aria-hidden="true" class="icon-search"></span>
+      <span class:list={['word', styles.word]}>Search</span>
+      <span aria-hidden="true" class:list={styles.keys}>
+        <kbd class:list={styles.modifier}></kbd>
+        <kbd class:list={styles.letter}></kbd>
+      </span>
+    </button>
+    <nav aria-label="Top Navigation" class:list={['bar-menu', styles.barMenu]}>
+      <ul class:list={['list', styles.list]}>
+        {links.map(({ text, href, active }) => (
+          <li>
+            <a class:list={[styles.barLink, 'bar-link', active]} href={href}>
+              {text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <div class:list={['bar-appearance', styles.barAppearance]}>
+      <AppearanceSwitch />
+    </div>
+    <div class:list={['more-options', styles.moreOptions]} hidden>
+      <button
+        aria-controls="more-options"
+        aria-expanded="false"
+        class:list={styles.moreButton}
+        title="More options"
+        type="button"
+      >
+        <span class="visually-hidden">More options</span>
+        <span aria-hidden="true" class="icon-ellipsis"></span>
+      </button>
+      <div class:list={['options', styles.options]} hidden id="more-options">
+        <ul class:list={styles.group}>
+          {links.map(({ text, href, active }) => (
+            <li class="option">
+              <a class:list={[styles.menuLink, active]} href={href}>
+                {text}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class:list={['appearance', styles.appearance]}>
+          <AppearanceSwitch labelId="dark-mode-in-options" />
+        </div>
+      </div>
+    </div>
+    <a
+      aria-label={`GitHub ${counts.stars} stars${NEW_TAB}`}
+      class:list={['stars', styles.stars]}
+      href={GITHUB}
+      rel="noopener"
+      target="_blank"
+    >
+      GitHub <span aria-hidden="true" class:list={['icon-star', styles.star]}></span>
+      <span>{counts.stars}</span>
+    </a>
+    <button
+      aria-controls="nav-screen"
+      aria-expanded="false"
+      class:list={['menu-button', styles.menuButton]}
+      title="Menu"
+      type="button"
+    >
+      <span class="visually-hidden">Menu</span>
+      <span aria-hidden="true" class:list={['icon-list', styles.listIcon]}></span>
+    </button>
+  </div>
+  <div class:list={['nav-screen', styles.navScreen]} hidden id="nav-screen">
+    <nav aria-label="Main Navigation">
+      <ul>
+        {links.map(({ text, href, active }) => (
+          <li>
+            <a class:list={[styles.screenLink, 'screen-link', active]} href={href}>
+              {text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <div class:list={['screen-appearance', styles.screenAppearance]}>
+      <AppearanceSwitch labelId="dark-mode-in-menu" />
+    </div>
+    <a
+      aria-label={`GitHub${NEW_TAB}`}
+      class:list={['github', styles.github]}
+      href={GITHUB}
+      rel="me noopener"
+      target="_blank"
+    >
+      <span class="icon-simple-icons-github"></span>
+    </a>
+  </div>
+</header>

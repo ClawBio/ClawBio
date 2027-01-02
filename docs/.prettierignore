@@ -1,0 +1,4 @@
+*.md
+*.mdx
+!README.md
+public/

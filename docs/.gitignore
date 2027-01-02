@@ -1,0 +1,6 @@
+node_modules/
+.output/
+.astro/
+.cache/
+!src/data/
+styled-system/

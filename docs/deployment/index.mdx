@@ -1,0 +1,468 @@
+---
+title: Deployment
+description: Deploy ClawBio to Docker, Railway, or your own private cloud.
+options:
+  - badge: 🐳
+    title: Docker
+    details: Containerise ClawBio with Docker and docker-compose. Volume mounts for genomic data, GPU passthrough for ML skills.
+    link: '#docker-deployment'
+  - badge: 🚂
+    title: Railway
+    details: One-click cloud deployment with persistent storage, environment variables, and custom domains.
+    link: '#railway-deployment'
+  - badge: 🔒
+    title: Private cloud
+    details: Self-hosted on AWS, GCP, or Azure. Kubernetes, VPN, and air-gapped options for sensitive genomic data.
+    link: '#private-cloud-deployment'
+---
+
+# Deployment
+
+Run ClawBio beyond your laptop. Choose the deployment option that fits your needs.
+
+<Features features={frontmatter.options} />
+
+## Which Option?
+
+| Requirement               | Docker | Railway | Private Cloud |
+| ------------------------- | ------ | ------- | ------------- |
+| Local development         | ✅     | —       | —             |
+| Quick cloud deploy        | —      | ✅      | —             |
+| GPU for ML skills         | ✅     | —       | ✅            |
+| Data residency compliance | —      | —       | ✅            |
+| Air-gapped / no internet  | —      | —       | ✅            |
+| Cost                      | Free   | ~$5/mo  | Variable      |
+
+## Docker deployment
+
+Run ClawBio in a container for reproducible, isolated deployments. This guide covers Dockerfile patterns, docker-compose for multi-skill setups, and GPU passthrough.
+
+---
+
+### Dockerfile pattern
+
+A typical Dockerfile for ClawBio:
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git curl && \
+    rm -rf /var/lib/apt/lists/*
+
+# Copy the ClawBio repo and install it
+COPY . .
+RUN pip install --no-cache-dir -e .
+
+# Default: list the skills
+CMD ["clawbio", "list"]
+```
+
+:::info[Note]
+This Dockerfile is an example pattern — it is not committed to the ClawBio repository. Adapt it to your needs.
+:::
+
+`COPY . .` copies every file in the folder into the image. Keep your keys and data out of it with a `.dockerignore` file next to the Dockerfile:
+
+```text
+.env
+.git
+data
+results
+```
+
+### docker-compose for multi-skill setups
+
+Run ClawBio alongside supporting services:
+
+```yaml
+version: '3.8'
+
+services:
+  clawbio:
+    build: .
+    env_file: .env
+    volumes:
+      - ./data:/app/data # Genomic input data
+      - ./results:/app/results # Skill output
+
+  # Optional: local LLM with Ollama
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama-models:/root/.ollama
+    ports:
+      - '11434:11434'
+
+volumes:
+  ollama-models:
+```
+
+### Volume mounts
+
+| Mount                    | Purpose                                        |
+| ------------------------ | ---------------------------------------------- |
+| `./data:/app/data`       | Input genomic files (VCF, 23andMe .txt, FASTQ) |
+| `./results:/app/results` | Skill output (reports, figures, JSON)          |
+| `./skills:/app/skills`   | Custom skills (mount for live development)     |
+
+### Environment variables
+
+Pass your `.env` file or set variables directly:
+
+```bash
+docker run --env-file .env \
+  -v $(pwd)/data:/app/data \
+  -v $(pwd)/results:/app/results \
+  clawbio
+```
+
+Key environment variables:
+
+| Variable              | Description                   | Example                     |
+| --------------------- | ----------------------------- | --------------------------- |
+| `LLM_API_KEY`         | API key for your LLM provider | `sk-...`                    |
+| `LLM_BASE_URL`        | OpenAI-compatible endpoint    | `https://api.openai.com/v1` |
+| `CLAWBIO_MODEL`       | Model to use                  | `gpt-4o`                    |
+| `TELEGRAM_BOT_TOKEN`  | Telegram bot token            | From @BotFather             |
+| `RATE_LIMIT_PER_HOUR` | Per-user rate limit           | `10`                        |
+
+### GPU passthrough
+
+For ML-heavy skills (scRNA embedding, structure prediction), pass through your GPU:
+
+#### NVIDIA
+
+```bash
+docker run --gpus all --env-file .env clawbio
+```
+
+Requires [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html) installed on the host.
+
+#### docker-compose with GPU
+
+```yaml
+services:
+  clawbio:
+    build: .
+    env_file: .env
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+```
+
+### Building and running
+
+```bash
+# Build
+docker build -t clawbio .
+
+# List the skills
+docker run --env-file .env clawbio
+
+# Run a specific skill
+docker run --env-file .env \
+  -v $(pwd)/data:/app/data \
+  -v $(pwd)/results:/app/results \
+  clawbio \
+  python skills/pharmgx-reporter/pharmgx_reporter.py \
+  --input data/patient.txt --output results/
+
+# Run a specific skill with docker compose
+docker compose run clawbio clawbio run pharmgx --demo --output results/
+```
+
+### Health checks
+
+Add a health check to your Dockerfile:
+
+```dockerfile
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
+  CMD python -c "import clawbio; print('ok')" || exit 1
+```
+
+---
+
+**Next:** [Railway](#railway-deployment) — deploy to the cloud with one click.
+
+## Railway deployment
+
+[Railway](https://railway.app) provides managed cloud hosting with GitHub integration. Deploy ClawBio with a few clicks — no Dockerfile required.
+
+:::warning[The chat bots are no longer in ClawBio]
+The start commands on this page run the Telegram and Discord bots in `bot/`, which ClawBio has removed from `main`. Deploy a fork that still has [the `bot/` folder](https://github.com/ClawBio/ClawBio/tree/ba4f25b402de19d4ed6f769dd3c42cfad3b80e80/bot).
+:::
+
+---
+
+### 1. Connect your repository
+
+1. Sign up at [railway.app](https://railway.app) and link your GitHub account
+2. Click **New Project → Deploy from GitHub Repo**
+3. Select your ClawBio fork
+
+Railway auto-detects Python projects and installs dependencies from `pyproject.toml`.
+
+### 2. Set environment variables
+
+In the Railway dashboard, go to **Variables** and add:
+
+| Variable              | Value                                             |
+| --------------------- | ------------------------------------------------- |
+| `LLM_API_KEY`         | Your LLM provider API key                         |
+| `LLM_BASE_URL`        | Provider endpoint (optional — defaults to OpenAI) |
+| `CLAWBIO_MODEL`       | Model name (e.g. `gemini-2.0-flash`)              |
+| `TELEGRAM_BOT_TOKEN`  | From @BotFather                                   |
+| `RATE_LIMIT_PER_HOUR` | `10` (or your preferred limit)                    |
+
+:::tip[Use Google Gemini for free hosting]
+Pair Railway's free tier with Gemini's free API (1,500 req/day) for a zero-cost bot deployment.
+:::
+
+### 3. Configure the start command
+
+In **Settings → Deploy**, set the start command:
+
+```bash
+python3 bot/roboterri.py
+```
+
+Or for Discord:
+
+```bash
+python3 bot/roboterri_discord.py
+```
+
+### 4. Persistent storage
+
+By default, Railway containers are ephemeral — files written during a session are lost on redeploy. For persistent skill output:
+
+1. Go to **New → Database → Volume**
+2. Mount the volume at `/app/results`
+3. Configure skills to write output to `/app/results`
+
+This keeps genomic reports and analysis results across deploys.
+
+### 5. Custom domains
+
+1. Go to **Settings → Networking → Custom Domain**
+2. Add your domain (e.g. `bot.clawbio.ai`)
+3. Add the CNAME record Railway provides to your DNS
+
+### 6. Monitoring
+
+Railway provides built-in logging and metrics:
+
+- **Logs**: Real-time stdout/stderr from your bot
+- **Metrics**: CPU, memory, and network usage
+- **Deploy history**: Rollback to any previous deployment
+
+### Cost considerations
+
+| Plan  | Included                | Overage       |
+| ----- | ----------------------- | ------------- |
+| Hobby | $5/mo, 8 GB RAM, 8 vCPU | $0.000231/min |
+| Pro   | $20/mo, more resources  | Usage-based   |
+
+A Telegram bot running ClawBio skills typically uses minimal resources — the LLM provider handles the heavy computation. The main cost is your LLM API usage, not Railway hosting.
+
+### Example: Full stack
+
+Deploy the bot with a local Ollama instance for fully self-hosted LLM:
+
+```text
+Railway project
+├── clawbio (GitHub deploy)
+│   ├── Start: python3 bot/roboterri.py
+│   └── Env: LLM_BASE_URL=http://ollama:11434/v1
+└── ollama (Docker image: ollama/ollama)
+    └── Volume: /root/.ollama
+```
+
+:::warning[GPU not available on Railway]
+Railway does not currently offer GPU instances. For ML-heavy skills (scRNA embedding, structure prediction), use [Docker with GPU passthrough](#gpu-passthrough) or a [private cloud](#private-cloud-deployment) deployment.
+:::
+
+---
+
+**Next:** [Private Cloud](#private-cloud-deployment) — self-hosted deployment for sensitive data.
+
+## Private cloud deployment
+
+For organisations handling sensitive genomic data, regulatory compliance, or air-gapped environments, self-hosted deployment gives you full control.
+
+---
+
+### When to self-host
+
+- **Data residency requirements** — genomic data must stay in a specific jurisdiction
+- **Institutional policy** — no patient data on third-party cloud platforms
+- **Air-gapped environments** — no internet access (clinical, government, defence)
+- **GPU workloads** — ML-heavy skills need dedicated GPU hardware
+- **Cost optimisation** — high-volume usage is cheaper on owned infrastructure
+
+### VM setup
+
+#### AWS EC2
+
+```bash
+# Launch an instance
+aws ec2 run-instances \
+  --image-id ami-0abcdef1234567890 \
+  --instance-type t3.xlarge \
+  --key-name your-key \
+  --security-group-ids sg-xxx
+
+# SSH in and clone ClawBio
+ssh -i your-key.pem ubuntu@<instance-ip>
+git clone https://github.com/ClawBio/ClawBio.git
+cd ClawBio
+pip3 install -e .
+```
+
+For GPU skills, use a `g5.xlarge` (NVIDIA A10G) or `p3.2xlarge` (V100) instance.
+
+#### GCP Compute Engine
+
+```bash
+gcloud compute instances create clawbio-vm \
+  --zone=europe-west2-a \
+  --machine-type=e2-standard-4 \
+  --image-family=ubuntu-2204-lts \
+  --image-project=ubuntu-os-cloud
+```
+
+#### Azure Virtual Machines
+
+```bash
+az vm create \
+  --resource-group clawbio-rg \
+  --name clawbio-vm \
+  --image Ubuntu2204 \
+  --size Standard_D4s_v3 \
+  --admin-username azureuser \
+  --generate-ssh-keys
+```
+
+### Kubernetes deployment
+
+For teams running multiple ClawBio instances or integrating with existing infrastructure:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clawbio
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: clawbio
+  template:
+    metadata:
+      labels:
+        app: clawbio
+    spec:
+      containers:
+        - name: clawbio
+          image: your-registry/clawbio:latest
+          envFrom:
+            - secretRef:
+                name: clawbio-secrets
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: results
+              mountPath: /app/results
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: clawbio-data
+        - name: results
+          persistentVolumeClaim:
+            claimName: clawbio-results
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: clawbio-secrets
+type: Opaque
+stringData:
+  LLM_API_KEY: 'your-key'
+  CLAWBIO_MODEL: 'gpt-4o'
+  TELEGRAM_BOT_TOKEN: 'your-token'
+```
+
+### Security considerations
+
+#### Network
+
+- Run ClawBio behind a VPN or bastion host — no direct internet exposure
+- Use security groups / firewall rules to restrict inbound access
+- TLS termination at a reverse proxy (nginx, Caddy, or cloud load balancer)
+
+#### Data
+
+- Encrypt volumes at rest (AWS EBS encryption, GCP CMEK, Azure Disk Encryption)
+- Genomic data should never leave the instance — ClawBio processes everything locally
+- Audit log all file access and skill invocations
+
+#### Secrets
+
+- Store API keys in a secrets manager (AWS Secrets Manager, GCP Secret Manager, HashiCorp Vault)
+- Never bake secrets into Docker images
+- Rotate keys regularly
+
+#### Access control
+
+- SSH key-based access only — no password authentication
+- Use IAM roles (AWS) / service accounts (GCP) for programmatic access
+- Implement least-privilege principles for all users and services
+
+### Air-gapped deployment
+
+For environments with no internet access:
+
+1. **Pre-download** all Python dependencies:
+
+   ```bash
+   pip download . -d ./packages
+   ```
+
+2. **Transfer** the ClawBio repo and packages to the air-gapped network (USB, secure transfer)
+
+3. **Install** from local packages:
+
+   ```bash
+   pip install --no-index --find-links ./packages clawbio
+   ```
+
+4. **Use a local LLM** — Ollama or LM Studio with a downloaded model:
+
+   ```bash
+   LLM_BASE_URL=http://localhost:11434/v1
+   LLM_API_KEY=ollama
+   CLAWBIO_MODEL=llama3.1
+   ```
+
+:::warning[Model quality matters]
+Local models (7B–70B parameters) are significantly less capable than cloud models (GPT-4o, Claude Sonnet) for complex bioinformatics reasoning. Test your skills thoroughly with the chosen local model before deploying to production.
+:::
+
+### Monitoring and maintenance
+
+- **Logs**: Use systemd journal, CloudWatch, or your existing log aggregation
+- **Updates**: `git pull` and `pip install -e .` — no container rebuild needed for direct deployments
+- **Backups**: Regular snapshots of the data and results volumes
+- **Health checks**: Cron job or monitoring agent to verify the bot process is running
+
+---
+
+**See also:** [Docker](#docker-deployment) for containerised deployment, [Railway](#railway-deployment) for managed cloud hosting.

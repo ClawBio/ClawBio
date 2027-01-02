@@ -4,8 +4,9 @@ This compact Telegram walkthrough builds a small teaching bot rather than the
 current production adapters. It preserves the original request/response pattern
 in the smallest useful form.
 
-For maintained interfaces, see [`bot/`](../bot/) and [`bot/README.md`](../bot/README.md):
-there are Telegram, Discord, and WhatsApp adapters. A browser route through the
+For complete interfaces, see the Telegram, Discord, and WhatsApp adapters in
+[`bot/`](https://github.com/ClawBio/ClawBio/tree/ba4f25b402de19d4ed6f769dd3c42cfad3b80e80/bot),
+which ClawBio kept until it removed them from `main`. A browser route through the
 OpenClaw bridge is documented in [docs/custom-domain-webchat.md](custom-domain-webchat.md)
 and is more operationally involved.
 
@@ -24,7 +25,7 @@ and is more operationally involved.
 7. [Build the Bot](#7-build-the-bot)
 8. [Run It](#8-run-it)
 9. [Test It](#9-test-it)
-10. [What the Maintained Adapters Add](#10-what-the-maintained-adapters-add)
+10. [What the Earlier Adapters Add](#10-what-the-earlier-adapters-add)
 11. [Next Steps](#11-next-steps)
 12. [Troubleshooting](#12-troubleshooting)
 
@@ -55,8 +56,8 @@ The bot you'll build:
 ### Common Confusions
 
 - **LLM integration**: this toy bot does not use an LLM. It maps `/demo` and file
-  extensions directly to `python3 clawbio.py run ...`. The maintained adapters in
-  [`bot/`](../bot/) add the LLM as a planning layer: it chooses a candidate local
+  extensions directly to `python3 clawbio.py run ...`. The earlier adapters in
+  [`bot/`](https://github.com/ClawBio/ClawBio/tree/ba4f25b402de19d4ed6f769dd3c42cfad3b80e80/bot) add the LLM as a planning layer: it chooses a candidate local
   tool call from tool descriptions, argument schemas, and the user's wording.
   The adapter still validates and executes `clawbio.py` locally.
 - **Slash commands**: `/start`, `/list`, and `/demo` are Telegram bot commands
@@ -397,14 +398,14 @@ Bot: Received 23andMe_raw_data.txt. Analysing...
 
 ---
 
-## 10. What the Maintained Adapters Add
+## 10. What the Earlier Adapters Add
 
-The teaching bot above is intentionally thin. The maintained adapters in
-[`bot/`](../bot/) build on the same local `clawbio.py` runner, but add the pieces
+The teaching bot above is intentionally thin. The earlier adapters in
+[`bot/`](https://github.com/ClawBio/ClawBio/tree/ba4f25b402de19d4ed6f769dd3c42cfad3b80e80/bot) build on the same local `clawbio.py` runner, but add the pieces
 needed for conversational and multi-platform use. If you find yourself wanting
-any of these, switch to a maintained adapter rather than expanding the toy bot.
+any of these, start from an earlier adapter rather than expanding the toy bot.
 
-| Capability | Teaching bot in this tutorial | Maintained adapters |
+| Capability | Teaching bot in this tutorial | Earlier adapters |
 |------------|--------------------------------|---------------------|
 | Routing | File extension and explicit commands | LLM tool-use loop with structured tool descriptions; optional `INTENTS.json` descriptors |
 | State across messages | Stateless; every request starts a new subprocess | Pending action store with expiry, numbered replies, cancellation, and confirmation gates |
@@ -415,7 +416,7 @@ any of these, switch to a maintained adapter rather than expanding the toy bot.
 | Client compatibility | Chat-only example | The same structured result fields can also be used by richer clients and GUI panels |
 
 There is no architectural break between the two. The toy bot shows the core
-loop; the maintained adapters keep that local runner and add planning, state,
+loop; the earlier adapters keep that local runner and add planning, state,
 platform handling, and structured follow-up menus around it. The structured
 follow-up fields are described in the [Skill Action Contract](skill-action-contract.md).
 
@@ -424,7 +425,7 @@ follow-up fields are described in the [Skill Action Contract](skill-action-contr
 ## 11. Next Steps
 
 - **Add more skills**: Extend `handle_file()` to route `.fastq` to metagenomics, or add keyword detection
-- **Use a maintained adapter**: See the comparison above and the setup notes in [`bot/README.md`](../bot/README.md)
+- **Start from an earlier adapter**: See the comparison above and the setup notes in [`bot/README.md`](https://github.com/ClawBio/ClawBio/blob/ba4f25b402de19d4ed6f769dd3c42cfad3b80e80/bot/README.md)
 - **Build your own skill**: See [CONTRIBUTING.md](../CONTRIBUTING.md) and the [skill template](../templates/SKILL-TEMPLATE.md)
 - **Explore the architecture**: See [docs/architecture.md](architecture.md)
 - **Watch the demo**: [ClawBio at UK AI Agent Hack](https://www.youtube.com/watch?v=eEEA71qSOmU)
@@ -433,11 +434,11 @@ follow-up fields are described in the [Skill Action Contract](skill-action-contr
 
 ## 12. Troubleshooting
 
-### "Error: TELEGRAM_BOT_TOKEN not set"
+### `Error: TELEGRAM_BOT_TOKEN not set`
 
 Create `.env` in the ClawBio root and add `TELEGRAM_BOT_TOKEN=...`.
 
-### "ModuleNotFoundError: No module named 'telegram'"
+### `ModuleNotFoundError: No module named 'telegram'`
 
 ```bash
 pip3 install "python-telegram-bot[job-queue]"

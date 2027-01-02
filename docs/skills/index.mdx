@@ -1,0 +1,37 @@
+---
+description: "Search ClawBio skills by name, scientific task or keyword. Each card links to its documentation, generated from the skill's SKILL.md."
+frame: wide
+title: Skill Library
+---
+
+import DataList from '../src/components/list/DataList.vue'
+import SkillGraph from '../src/components/skills/SkillGraph.vue'
+import { graph, graphLabels, items, labels, view } from '../src/data/skill-list.ts'
+import { themes } from '../src/data/skills.ts'
+
+:badge[The ClawBio library]{.tip}
+
+# Skill Library
+
+Search ClawBio skills by name, scientific task or keyword. Each card links to its documentation.
+
+**Core** skills have a runnable demo and tests. **Extended** skills are the rest of the library: each page says how far its skill is, and whether it has tests and a demo ([skill lifecycle](../skill-lifecycle)).
+
+<DataList client:load items={items} labels={labels} view={view}>
+
+<SkillGraph slot="above" client:visible skills={graph} themes={themes} labels={graphLabels} />
+
+<Fragment slot="empty">
+
+No matching skills. Try a broader search or clear the search box.
+
+</Fragment>
+</DataList>
+
+[Skill metadata (JSON)](/docs/.well-known/agent-skills/index.json)
+
+---
+
+Names, descriptions, versions and licences come from each skill’s frontmatter.
+
+ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.

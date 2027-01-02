@@ -8,8 +8,7 @@ refreshed whenever the figures go stale.
     python3 build_stats_hero.py          # live numbers via gh
     python3 build_stats_hero.py --check  # print the numbers, render nothing
 
-Stars, forks, contributors and skills come from scripts/build_site.py, the same
-counting rules as the homepage.
+Stars, forks, contributors and skills come from scripts/repo_stats.py.
 """
 import argparse
 import base64
@@ -46,12 +45,10 @@ def gh(*args: str) -> str:
 
 
 def live_stats() -> dict:
-    # The homepage's numbers and counting rules (scripts/build_site.py). github_facts()
-    # runs outside site_facts() so a gh failure stops the render instead of falling back.
     sys.path.insert(0, str(REPO_ROOT / "scripts"))
-    from build_site import github_facts, site_facts
+    from repo_stats import github_facts, repo_stats
 
-    facts = site_facts(github=dict) | github_facts()
+    facts = repo_stats(github=dict) | github_facts()
     clones = json.loads(gh("api", f"repos/{REPO}/traffic/clones"))
     return {
         "stars": facts["stars"],

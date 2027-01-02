@@ -1,0 +1,72 @@
+{
+  "name": "clawbio-docs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "npm run build:quick && npm run check",
+    "build:quick": "astro build --force && pagefind --site .output",
+    "preview": "node checks/serve.ts",
+    "typecheck": "panda codegen && astro check && vue-tsc --noEmit",
+    "format": "prettier --write .",
+    "lint": "prettier --check . && astro sync && panda codegen && eslint --max-warnings=0 . && fallow dead-code --fail-on-findings && fallow architecture --fail-on-findings && fallow duplication --fail-on-findings",
+    "test": "astro sync && panda codegen && vitest run",
+    "check": "npm run test:links && npm run test:http && npm run test:files && npm run test:a11y && npm run test:e2e",
+    "test:links": "node checks/links.ts",
+    "test:http": "node checks/http.ts",
+    "test:a11y": "node checks/a11y-axe.ts",
+    "test:contrast": "node checks/contrast.ts",
+    "test:a11y-ibm": "node checks/a11y-ibm.ts",
+    "test:e2e": "playwright test -c checks/e2e.config.ts",
+    "test:live": "node checks/live.ts",
+    "test:files": "node checks/files.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@github/combobox-nav": "3.0.2",
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/markdown-satteri": "^0.5.1",
+    "@astrojs/mdx": "^8.2.1",
+    "@astrojs/vue": "^7.1.7",
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/css": "^2.0.1",
+    "@eslint/js": "^10.0.1",
+    "@pandacss/dev": "^2.8.0",
+    "@pandacss/eslint-plugin": "^2.8.0",
+    "@pandacss/preset-base": "^2.8.0",
+    "@pandacss/vite": "^2.8.0",
+    "@phosphor-icons/core": "^2.1.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "accessibility-checker-engine": "^4.0.36",
+    "astro": "^7.5.3",
+    "axe-core": "^4.14.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "eslint-plugin-jsx-a11y-x": "^0.2.1",
+    "eslint-plugin-vue": "^10.14.0",
+    "eslint-plugin-vuejs-accessibility": "^2.6.3",
+    "fallow": "^4.3.0",
+    "pagefind": "^1.6.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "satteri": "^0.11.7",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.3"
+  },
+  "browserslist": [
+    "baseline widely available"
+  ]
+}

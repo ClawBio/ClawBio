@@ -1,0 +1,552 @@
+---
+title: '🦖 ClawBio — Bioinformatics AI Agent Skills'
+description: 'ClawBio is where biological AI gets its skills: a curated, reproducible, open repository any agent can call.'
+frame: bands
+social:
+  title: '🦖 ClawBio — Bioinformatics AI Agent Skills'
+  description: 'ClawBio is where biological AI gets its skills: a curated, reproducible, open repository any agent can call.'
+  image: 'https://raw.githubusercontent.com/ClawBio/ClawBio/main/img/clawbio-social-preview.png'
+agents: ['Claude Code', 'Codex', 'Cursor', 'VS Code', 'Zed']
+prompt:
+  where: 'in {agent}'
+  ran: 'Ran'
+  pause: 'Pause animations'
+  play: 'Play animations'
+examples:
+  - ask: 'Check whether warfarin is safe with my genotype file'
+    skill: 'pharmgx-reporter'
+    result: 'pharmacogenomic report, CPIC guidelines cited'
+  - ask: 'Annotate the variants in sample.vcf against ClinVar'
+    skill: 'vcf-annotator'
+    result: 'report.md and checksums written'
+  - ask: 'What microbes and resistance genes are in this sample?'
+    skill: 'claw-metagenomics'
+    result: 'taxonomy, resistance genes and diversity report'
+  - ask: 'Find recruiting trials for EGFR exon 19 lung cancer'
+    skill: 'clinical-trial-finder'
+    result: 'de-duplicated trial list and a CSV'
+  - ask: 'What does my DNA say about my diet?'
+    skill: 'nutrigx'
+    result: 'nutrition report with a radar chart'
+  - ask: 'Cluster and label the cells in this sample'
+    skill: 'scrna-orchestrator'
+    result: 'clusters, markers and figures'
+sources:
+  - { name: 'CPIC', text: 'Dosing by genotype', art: pill, link: '/docs/skills/pharmgx-reporter' }
+  - { name: 'ClinVar', text: 'What a variant means', art: dna, link: '/docs/skills/vcf-annotator' }
+  - { name: 'gnomAD', text: 'How common a variant is', art: crowd, link: '/docs/skills/vcf-annotator' }
+  - { name: 'PubMed', text: 'Published research', art: paper, link: '/docs/skills/pubmed-summariser' }
+  - {
+      name: 'GWAS Catalog',
+      text: 'Variants linked to traits',
+      art: peaks,
+      link: '/docs/skills/gwas-catalog-region-fetch',
+    }
+  - { name: 'UniProt', text: 'What a protein does', art: fold, link: '/docs/skills/omics-target-evidence-mapper' }
+  - { name: 'PGS Catalog', text: 'Published risk scores', art: peaks, link: '/docs/skills/gwas-prs' }
+  - {
+      name: 'ClinicalTrials.gov',
+      text: 'Trials that are open now',
+      art: flask,
+      link: '/docs/skills/clinical-trial-finder',
+    }
+  - { name: 'GEO', text: 'Gene expression datasets', art: grid, link: '/docs/skills/geo-fetch' }
+  - { name: '1000 Genomes', text: 'DNA from 26 populations', art: crowd, link: '/docs/skills/ld-1000g-region-compute' }
+  - { name: 'ClinPGx', text: 'Genes and medicines, once PharmGKB', art: pill, link: '/docs/skills/clinpgx' }
+  - { name: 'Ensembl', text: 'The annotated genome', art: dna, link: '/docs/skills/variant-annotation' }
+  - { name: 'Open Targets', text: 'Genes worth a drug', art: flask, link: '/docs/skills/omics-target-evidence-mapper' }
+  - { name: 'GTEx', text: 'Gene activity by tissue', art: grid, link: '/docs/skills/gwas-lookup' }
+  - { name: 'bioRxiv', text: 'Preprints', art: paper, link: '/docs/skills/lit-synthesizer' }
+  - { name: 'FinnGen', text: 'Health and DNA in Finland', art: crowd, link: '/docs/skills/gwas-lookup' }
+  - { name: 'PRIDE', text: 'Proteomics datasets', art: fold, link: '/docs/skills/pride-fetch' }
+  - {
+      name: 'eQTL Catalogue',
+      text: 'Variants that switch genes',
+      art: peaks,
+      link: '/docs/skills/eqtl-catalogue-region-fetch',
+    }
+  - { name: 'ENA', text: 'Raw sequencing reads', art: dna, link: '/docs/skills/ena-fetch' }
+  - { name: 'ArrayExpress', text: 'Functional genomics studies', art: grid, link: '/docs/skills/arrayexpress-fetch' }
+herd:
+  hint: 'Every rex is a contributor. Choose one to say hello, or tap the ground to feed them.'
+install:
+  ways:
+    - { name: 'pip', command: 'pip install clawbio' }
+    - { name: 'conda', command: 'conda install -c bioconda clawbio' }
+    - { name: 'AI agent' }
+  labels: { ways: 'Ways to install', copy: 'Copy', copied: 'Copied', prompt: 'Copy setup prompt' }
+broken:
+  left: [100, 66, 8, 6]
+  steps:
+    - { figure: '100', text: 'code notebooks from published papers listed the software they need.' }
+    - { figure: '66', text: 'could still be installed.' }
+    - { figure: '8', text: 'ran without errors.' }
+    - { figure: '6', text: 'gave the same results as the paper’s authors got.' }
+  labels: { going: 'Passed', lost: 'Failed at this step' }
+same:
+  labels:
+    { medicine: 'Drug', first: 'First run', second: 'Second run', match: 'Match', same: 'Same', differs: 'Different' }
+  answers: { avoid: 'Avoid', caution: 'Caution', standard: 'Standard', indeterminate: 'Unclear' }
+rule:
+  steps:
+    - figure: 'Clopidogrel needs a gene to work'
+      text: 'Without it, this blood thinner may do little.'
+    - figure: 'PharmGx Reporter checks that gene'
+      text: 'It applies CPIC guidelines to your DNA file.'
+    - figure: 'It works in any AI agent'
+      text: 'Claude Code, Codex and Cursor all run it.'
+  medicine: 'Clopidogrel'
+  people:
+    - { gene: 'CYP2C19 works', result: 'Activated', works: true }
+    - { gene: 'No working CYP2C19', result: 'May not work', works: false }
+  file: 'pharmgx_reporter.py'
+  code: ['"Poor Metabolizer": ["*2/*2", …]', '"Clopidogrel": {', '  "poor_metabolizer": "avoid"', '}']
+  agents: ['Claude Code', 'Codex', 'Cursor']
+  answer: 'Avoid'
+skyline: { demo: 'Has demo data', none: 'No demo data yet' }
+---
+
+import ContributorHerd from '../src/components/community/ContributorHerd.vue'
+import ContributorRace from '../src/components/community/ContributorRace.vue'
+import CopyPrompt from '../src/components/home/CopyPrompt.vue'
+import HelixHero from '../src/components/home/HelixHero.vue'
+import InstallBar from '../src/components/home/InstallBar.vue'
+import PixelCards from '../src/components/shared/PixelCards.vue'
+import SameAnswer from '../src/components/home/SameAnswer.vue'
+import ScrollScene from '../src/components/home/ScrollScene.vue'
+import SkillSkyline from '../src/components/home/SkillSkyline.vue'
+import SourceBelt from '../src/components/home/SourceBelt.vue'
+import installPrompt from '../src/parts/install-prompt.txt?raw'
+import { siteDate } from '../src/components/shared/text.ts'
+import { withBase } from '../src/components/shared/links.ts'
+import { people, source } from '../src/data/contributors.ts'
+import { library, openCards, showcase } from '../src/data/home.ts'
+import { forks, stars } from '../src/data/related-projects.ts'
+import replay from '../src/data/replay.json'
+import { counts } from '../src/data/site-facts.ts'
+import { towers } from '../src/data/skills.ts'
+
+<HelixHero client:load examples={frontmatter.examples} agents={frontmatter.agents} labels={frontmatter.prompt}>
+
+# The first _bioinformatics-native_ AI agent skill library
+
+ClawBio is where biological AI gets its skills: a curated, reproducible, open repository any agent can call.
+
+<CopyPrompt slot="copy" client:load prompt={installPrompt} labels={frontmatter.install.labels} />
+<Fragment slot="actions">
+
+:::actions
+
+[Read the docs](/docs/)
+[Browse skills](/docs/skills/)
+
+:::
+
+</Fragment>
+
+</HelixHero>
+
+**Skills draw on {frontmatter.sources.length} open evidence sources.** Pick one to see a skill that uses it.
+
+<SourceBelt client:visible={{ rootMargin: '600px' }} sources={frontmatter.sources} label="Evidence sources" />
+
+:::::section{#skills .cb-lead}
+
+## {counts.skills} skills, {counts.demo} with runnable demo data
+
+Try one immediately, without your own files.
+
+<SkillSkyline
+  client:visible={{ rootMargin: '600px' }}
+  towers={towers}
+  examples={frontmatter.examples}
+  labels={{ ...frontmatter.skyline, summary: library }}
+/>
+
+<PixelCards cards={showcase} layout="row" />
+
+:::::
+
+:::::section{#broken .cb-lead}
+
+## Reproducing bioinformatics analyses is broken
+
+Researchers tried to re-run the code behind published biomedical papers. Only 6 in 100 notebooks gave the same results.
+
+<ScrollScene
+  client:visible={{ rootMargin: '600px' }}
+  steps={frontmatter.broken.steps}
+  picture={{ left: frontmatter.broken.left, labels: frontmatter.broken.labels }}
+/>
+
+Source: [Samuel and Mietchen, GigaScience, 2024](https://doi.org/10.1093/gigascience/giad113). It tried to re-run the 15,817 Python notebooks that listed the software they need, shown here per 100 and rounded.
+
+:::::
+
+:::::section{#replay .cb-proof .cb-lead}
+
+## Run PharmGx Reporter twice, get the same answers
+
+A drug warning should be the same every time. We checked one person's DNA against {replay.total} drugs, twice. All {replay.same} matched.
+
+<SameAnswer
+  medicines={replay.medicines}
+  labels={frontmatter.same.labels}
+  answers={frontmatter.same.answers}
+  total={`${replay.medicines.length} of the ${replay.total} drugs are shown. ${replay.same} of ${replay.total} matched.`}
+/>
+
+Tested with [PharmGx Reporter](/docs/skills/pharmgx-reporter) on {siteDate(replay.date)}, using its demo file: a real person's public 23andMe data. Only the timestamp differed. Exact files vary by skill, and some replays still require local tools or original inputs.
+
+:::::
+
+:::::section{#why .cb-lead}
+
+## Written by researchers. _Run by any AI agent._
+
+ClawBio skills are domain experts' proven pipelines.
+
+<ScrollScene client:visible={{ rootMargin: '600px' }} steps={frontmatter.rule.steps} picture={frontmatter.rule} />
+
+Source: [CPIC guideline for CYP2C19 and clopidogrel, 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9287492/).
+
+:::::
+
+:::::section{#open}
+
+## Open, local and tested
+
+<PixelCards cards={openCards} layout="mosaic" />
+
+:::::
+
+:::::section{#mcp .cb-editor}
+
+## Genomics skills, in your editor
+
+Every ClawBio skill is a plain [Agent Skills](https://agentskills.io) folder.
+
+::::tabs{.code}
+
+:::tab[Any AI agent]
+
+```text file=docs/src/parts/install-prompt.txt
+
+```
+
+:::
+
+:::tab[Terminal (Mac, Linux)]
+
+```text
+git clone --depth 1 https://github.com/ClawBio/ClawBio.git
+cd ClawBio
+curl -LsSf https://astral.sh/uv/install.sh | sh
+~/.local/bin/uv run python clawbio.py run pharmgx --demo
+```
+
+:::
+
+:::tab[Claude Code]
+
+```text
+/plugin marketplace add ClawBio/ClawBio
+/plugin install clawbio
+```
+
+:::
+
+:::tab[Agent Skills]
+
+```text
+# Cursor, VS Code, Codex, Zed: Agent Skills
+git clone https://github.com/ClawBio/ClawBio
+cp -r ClawBio/skills/pharmgx-reporter ~/.agents/skills/
+```
+
+:::
+
+:::tab[Python]
+
+```text
+# Python, any language
+pip install clawbio
+clawbio run pharmgx --demo
+```
+
+:::
+
+::::
+
+Other editors: copy or symlink the skill folders you need into `~/.agents/skills/`.
+
+::::tabs{.code}
+
+:::tab[SKILL.md]
+
+```md file=skills/pharmgx-reporter/SKILL.md lines=16 from="## Input Formats"
+
+```
+
+:::
+
+:::tab[pharmgx_reporter.py]
+
+```python file=skills/pharmgx-reporter/pharmgx_reporter.py lines=16
+
+```
+
+:::
+
+:::tab[demo_patient.txt]
+
+```text file=skills/pharmgx-reporter/demo_patient.txt lines=8
+
+```
+
+:::
+
+:::tab[tests/test_repro_bundle.py]
+
+```python file=skills/pharmgx-reporter/tests/test_repro_bundle.py lines=16
+
+```
+
+:::
+
+:::tab[output/report.md]
+
+```text
+# ClawBio PharmGx Report
+
+**Date**: 2026-12-22 23:54 UTC
+**Input**: `demo_patient.txt`
+**Format detected**: 23andme
+**Checksum (SHA-256)**: `ffe44b340edfbb21abf648f00c2ce68715f5c9453a590caef753bc25e316c5cc`
+**Total SNPs in file**: 23
+**Pharmacogenomic SNPs found**: 23/33
+**Genes profiled**: 13
+**Drugs assessed**: 59
+
+```
+
+:::
+
+:::tab[output/result.json]
+
+```json
+{
+  "skill": "pharmgx",
+  "version": "0.2.0",
+  "completed_at": "2026-12-22T23:54:04.359963+00:00",
+  "input_checksum": "sha256:ffe44b340edfbb21",
+  "datasets": [
+    {
+      "namespace": "https://api.cpicpgx.org",
+      "name": "diplotype_phenotype",
+      "version": "2026-10-05"
+    },
+    {
+      "namespace": "https://files.cpicpgx.org",
+      "name": "DPYD_Diplotype_Phenotype_Table.xlsx",
+      "version": "2026-08-07"
+    }
+```
+
+:::
+
+:::tab[output/reproducibility/commands.sh]
+
+```bash
+#!/usr/bin/env bash
+# Reproduce this ClawBio PharmGx report. Input SHA-256: ffe44b340edfbb21abf648f00c2ce68715f5c9453a590caef753bc25e316c5cc
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUTPUT_DIR="$(dirname "$SCRIPT_DIR")"
+if [ -z "${CLAWBIO_ROOT:-}" ]; then
+  for _start in "$SCRIPT_DIR" "$PWD"; do
+    _dir="$_start"
+    while [ "$_dir" != "/" ] && [ ! -d "$_dir/skills" ]; do _dir="$(dirname "$_dir")"; done
+    if [ -d "$_dir/skills" ]; then CLAWBIO_ROOT="$_dir"; break; fi
+  done
+fi
+CLAWBIO_ROOT="${CLAWBIO_ROOT:-}"
+if [ ! -d "$CLAWBIO_ROOT/skills" ]; then
+  echo "Cannot find the ClawBio checkout (CLAWBIO_ROOT=${CLAWBIO_ROOT:-unset})." >&2
+  echo "Run this from inside a ClawBio clone, or set CLAWBIO_ROOT=/path/to/ClawBio." >&2
+  exit 1
+fi
+
+"${PYTHON:-python3}" "$CLAWBIO_ROOT/skills/pharmgx-reporter/pharmgx_reporter.py" \
+  --demo \
+  --output \
+  "$OUTPUT_DIR"
+```
+
+:::
+
+:::tab[output/reproducibility/checksums.sha256]
+
+```text
+9d6a8c512ba3a73cc01ad83c7cc2920f166c13d18d4fe840855861e135fe8a9b  report.md
+5bfd4865f7a5a0161de3611302333fdbabccef6fa7433cedbe77c48cf5814978  report.html
+56f48f2e075ae8b4e8262366ce8001f3c59cc95de4ac8ee6f77f1aaf167abb41  result.json
+3f8bf0dd57fd9e94e14ebaa2a931d89cde84e54ec0c6da90aa89c938e5d07375  reproducibility/commands.sh
+018da3da44bc8bb38fbba5e4311df046ccf1bbd040cdea8f1faf18b8f0b309d9  reproducibility/environment.yml
+```
+
+:::
+
+::::
+
+- **{counts.skills} skills**, {counts.cli} with a deterministic CLI entry point
+- **Demo data included**, your files only when you pass them
+- **Local-first**. No server, no hosted endpoint, by design
+- **New in [v0.7.0](/releases/v0.7.0/)**: installs as a Claude Code plugin
+
+:::actions{.primary}
+
+[What is new in v0.7.0](/releases/v0.7.0/)
+[Release notes](https://github.com/ClawBio/ClawBio/releases/tag/v0.7.0)
+
+:::
+
+:::::
+
+:::::section{#contributors .cb-lead}
+
+## Built in the open by a global community
+
+{counts.contributors} contributors from labs around the world have shipped skills, fixes, and benchmarks.
+
+<ContributorHerd client:visible={{ rootMargin: '600px' }} people={people} labels={frontmatter.herd} />
+
+### The commit race
+
+The top ten contributors. Crowns mark the people who run the project.
+
+<ContributorRace client:visible={{ rootMargin: '600px' }} people={people.slice(0, 10)} />
+
+Commits on the main branch, as GitHub counts them ({source}). Bots are left out.
+
+:::actions{.primary}
+
+[Add your skill](/docs/contributing/)
+[Join the Slack](/join/slack/)
+[See all contributors](https://github.com/ClawBio/ClawBio/graphs/contributors)
+
+:::
+
+:::::
+
+:::::section{#updates .cb-beside}
+
+## Latest from the community
+
+Merged in December 2026 and January 2027.
+
+[View all merged pull requests on GitHub](https://github.com/ClawBio/ClawBio/pulls?q=is%3Apr+is%3Amerged)
+
+- [PharmGx names one NUDT15 variant as CPIC does](https://github.com/ClawBio/ClawBio/pull/1250)
+
+  @camlloyd, 2 Jan 2027
+
+- [prs-abstain reports point to one script that repeats the run](https://github.com/ClawBio/ClawBio/pull/1280)
+
+  @Samakcha, 2 Jan 2027
+
+- [PharmGx tests also fail an agent that only tries to open the genotypes](https://github.com/ClawBio/ClawBio/pull/1236)
+
+  @camlloyd, 1 Jan 2027
+
+- [NutriGx scores the right risk allele for three genes](https://github.com/ClawBio/ClawBio/pull/1286)
+
+  @akzarma, 1 Jan 2027
+
+- [scRNA Orchestrator lists cell types that tie](https://github.com/ClawBio/ClawBio/pull/1300)
+
+  @rohan-ynwa, 1 Jan 2027
+
+- [Drug repurposing ranks tied compounds the same way every time](https://github.com/ClawBio/ClawBio/pull/1295)
+
+  @krudo-taco, 1 Jan 2027
+
+- [Each variant keeps its own VEP annotation](https://github.com/ClawBio/ClawBio/pull/1294)
+
+  @ksuvar, 1 Jan 2027
+
+- [Equity Scorer reads sample names that are only numbers](https://github.com/ClawBio/ClawBio/pull/1293)
+
+  @ksuvar, 31 Dec 2026
+
+- [Saved commands keep spaces and quotes when they run again](https://github.com/ClawBio/ClawBio/pull/1297)
+
+  @krudo-taco, 31 Dec 2026
+
+- [PharmGx says which CYP2C9 markers are missing](https://github.com/ClawBio/ClawBio/pull/1256)
+
+  @camlloyd, 31 Dec 2026
+
+:::::
+
+:::::section{#marketplace .cb-beside}
+
+## 2,100+ skills across 6 repositories
+
+From Stanford, Imperial, and the community.
+
+[See the related projects](/docs/community/related-projects)
+
+| Repository                                                                                | OpenClaw |                                                  Stars |                                                  Forks |     Skills |
+| ----------------------------------------------------------------------------------------- | -------- | -----------------------------------------------------: | -----------------------------------------------------: | ---------: |
+| [ClawBio](https://github.com/ClawBio/ClawBio)                                             | Yes      |                                         {counts.stars} |                                         {counts.forks} | {counts.skills} |
+| [OpenClaw-Medical-Skills](https://github.com/FreedomIntelligence/OpenClaw-Medical-Skills) | Yes      | {stars('FreedomIntelligence/OpenClaw-Medical-Skills')} | {forks('FreedomIntelligence/OpenClaw-Medical-Skills')} |        869 |
+| [bioSkills](https://github.com/GPTomics/bioSkills)                                        | Yes      |                          {stars('GPTomics/bioSkills')} |                          {forks('GPTomics/bioSkills')} |        425 |
+| [Biomni](https://github.com/snap-stanford/Biomni)                                         | No       |                        {stars('snap-stanford/Biomni')} |                        {forks('snap-stanford/Biomni')} |        314 |
+| [claude-scientific-skills](https://github.com/K-Dense-AI/claude-scientific-skills)        | Partly   |         {stars('K-Dense-AI/claude-scientific-skills')} |         {forks('K-Dense-AI/claude-scientific-skills')} |        250 |
+| [LabClaw](https://github.com/wu-yc/LabClaw)                                               | Yes      |                               {stars('wu-yc/LabClaw')} |                               {forks('wu-yc/LabClaw')} |        211 |
+
+:::::
+
+:::::section{#events .cb-centre}
+
+## Build agentic bioinformatics with us
+
+Follow the official calendar to join hackathons, workshops and meetups.
+
+:::actions{.primary}
+
+[Follow ClawBio on Luma](https://luma.com/clawbio)
+
+:::
+
+<video width="1280" height="640" controls poster={frontmatter.social.image} preload="metadata">
+  <source src="https://github.com/ClawBio/ClawBio/releases/download/v0.2.0/david-nutrigx-demo.mp4" type="video/mp4" />
+  <track kind="captions" srclang="en" label="English" src={withBase('/captions/nutrigx-demo.vtt')} />
+</video>
+
+NutriGx Advisor, a community-contributed skill, running locally on raw genetic data
+
+:::::
+
+:::::section{#start .cb-call}
+
+## Get started in 30 seconds
+
+Install with pip or through your AI agent.
+
+<InstallBar
+  client:visible={{ rootMargin: '600px' }}
+  prompt={installPrompt}
+  ways={frontmatter.install.ways.filter((w) => w.name !== 'conda')}
+  labels={frontmatter.install.labels}
+/>
+
+:::actions{.primary}
+
+[Read the docs](/docs/)
+[Star on GitHub](https://github.com/ClawBio/ClawBio)
+
+:::
+
+:::::

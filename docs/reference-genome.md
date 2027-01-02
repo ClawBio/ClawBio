@@ -51,7 +51,6 @@ Run the full PharmGx pipeline on a real genome instead of a demo snippet. Star-a
 **Skills:** pharmgx-reporter, clinpgx, drug-photo, profile-report
 
 **Try it:**
-- `clawbio pharmgx --vcf corpas-30x/subsets/pgx_loci.vcf.gz`
 - "What pharmacogenomic variants does the reference genome carry?"
 
 ### 3. Structural Variant Exploration
