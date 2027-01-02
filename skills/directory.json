@@ -2320,6 +2320,27 @@
       ]
     },
     {
+      "name": "scrna-doublets",
+      "slug": "scrna-doublets",
+      "license": "MIT",
+      "description": "Per-sample Scrublet doublet detection on raw-count scRNA-seq .h5ad, exporting a doublet-free filtered.h5ad with raw counts for downstream integration.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "doublet removal",
+        "scrublet",
+        "per-sample doublets",
+        "remove doublets",
+        "doublet detection before integration"
+      ],
+      "tags": [
+        "scrna",
+        "single-cell",
+        "doublets",
+        "scrublet",
+        "qc"
+      ]
+    },
+    {
       "name": "scrna-embedding",
       "slug": "scrna-embedding",
       "license": "MIT",
