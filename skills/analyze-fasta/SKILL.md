@@ -55,6 +55,11 @@ metadata:
       description: Synthetic ~120 aa protein sequence (CC0, no real organism)
   endpoints:
     cli: python skills/analyze-fasta/analyze_fasta.py --input {input_file} --output {output_dir}
+  runtime:
+    alias: analyze-fasta
+    demo_args:
+    - --demo
+    accepts_genotypes: false
   openclaw:
     requires:
       bins:
