@@ -83,7 +83,7 @@ def run_mcp_server():
     except ImportError:
         print(
             "ERROR: mcp SDK not found in current environment.\n"
-            "Please run:  pip install mcp",
+            "Please run: uv pip install mcp",
             file=sys.stderr
         )
         sys.exit(1)
@@ -1118,7 +1118,7 @@ def main():
             # Check binaries
             if not shutil.which("fastqc") or not shutil.which("multiqc"):
                 print("ERROR: fastqc or multiqc binaries missing on PATH.\n"
-                      "Install with: brew install fastqc && pip install multiqc", file=sys.stderr)
+                      "Install with: brew install fastqc && uv pip install multiqc", file=sys.stderr)
                 sys.exit(1)
 
             # Run QC
