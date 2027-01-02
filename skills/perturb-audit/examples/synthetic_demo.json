@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "mode": "generic",
+  "effect_scale": "log2fc_mean_fraction",
+  "effect_definition": "synthetic signed effects simulating log2 fold changes of equal-cell mean normalized fractions; upstream fraction pseudocount 1e-6",
+  "effect_direction": "perturbed_minus_control",
+  "gene_namespace": "synthetic-outcome-identifiers-v1",
+  "baseline_scale": "mean_fraction",
+  "baseline_mode": "expressed",
+  "pairing_policy": "same_condition",
+  "eligible_intervention_types": ["crispri"],
+  "magnitude_threshold": 0.5,
+  "expression_floor": 0.00001,
+  "synthetic": true
+}

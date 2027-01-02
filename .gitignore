@@ -54,3 +54,8 @@ PR-AUDITS/
 
 # Local issue tracker (mattpocock-skills)
 .scratch/
+
+# Temporary perturb-audit transfer artifacts, not contribution sources.
+.handoff/
+signature_concordance*.zip
+*perturb*audit*.zip
