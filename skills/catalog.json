@@ -3259,7 +3259,7 @@
       "name": "nfcore-rnastructurome-wrapper",
       "cli_alias": null,
       "description": "Wrapper skill for running nf-core/rnastructurome — chemical-probing RNA structure analysis (SHAPE/DMS, RT-stop/MaP readout) from FASTQ to per-base reactivity, secondary-structure predictions, and 2D diagrams.",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "status": "planned",
       "maturity_tier": "spec-only",
       "maturity_evidence": {
