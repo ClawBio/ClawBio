@@ -1,0 +1,46 @@
+---
+title: Contributors
+description: Everyone who has committed to ClawBio on GitHub, with their contribution counts.
+herd:
+  hint: 'Every rex is a contributor. Choose one to say hello, or tap the ground to feed them.'
+  pause: 'Pause animations'
+  play: 'Play animations'
+---
+
+import ContributorHerd from '../src/components/community/ContributorHerd.vue'
+import ContributorRace from '../src/components/community/ContributorRace.vue'
+import { formatCount } from '../src/components/shared/numbers.ts'
+import { everyone, people, source } from '../src/data/contributors.ts'
+import { github } from '../src/data/site-facts.ts'
+
+export const total = everyone.reduce((sum, { contributions }) => sum + contributions, 0)
+
+# Contributors
+
+ClawBio is built by **{github.contributors} people** with
+**{formatCount(total)} commits** between them.
+
+<ContributorHerd client:load people={people} labels={frontmatter.herd} />
+
+## The commit race
+
+The top ten contributors. Crowns mark the people who run the project.
+
+<ContributorRace client:visible people={people.slice(0, 10)} />
+
+## Everyone
+
+Each card links to the contributor's GitHub profile; the count is commits on the default branch, as
+GitHub counts them.
+
+<Features
+  features={everyone.map(({ login, avatar_url, contributions, html_url }) => ({
+    title: login,
+    details: `${formatCount(contributions)} ${contributions === 1 ? 'commit' : 'commits'}`,
+    link: html_url,
+    avatar: `${avatar_url}?s=96`,
+  }))}
+/>
+
+List from the GitHub REST API (`/repos/ClawBio/ClawBio/contributors`),
+read when the site is built ({source}). Bots are left out.
