@@ -202,7 +202,7 @@ Risk categories:
 
 Outputs a structured Markdown report with:
 - Executive summary (top 3 personalised findings)
-- Per-nutrient sections: genotype table → interpretation → recommendation
+- Per-nutrient sections: SNP count → interpretation → recommendation (per-SNP genotypes go to `tables/nutrigx_snps.tsv`)
 - Radar chart (matplotlib) of nutrient risk scores
 - Gene × nutrient heatmap (seaborn)
 - Supplement interactions table
@@ -280,9 +280,11 @@ skills/nutrigx/
 All computation runs **locally**. No genetic data is transmitted. Input files are
 read-only.
 
-The outputs are not genotype-free: `nutrigx_report.md` prints a per-SNP genotype
-column and `result.json` stores the genotype call for every SNP alongside the risk
-scores. Treat both files as genetic data when you share them.
+`nutrigx_report.md` holds no per-SNP genotypes, so an AI agent that reads it to
+explain the results does not receive them. The other outputs are not genotype-free:
+`tables/nutrigx_snps.tsv` lists the genotype call for every scored SNP and
+`result.json` stores one for every SNP alongside the risk scores. Treat both files
+as genetic data when you share them.
 
 ---
 
