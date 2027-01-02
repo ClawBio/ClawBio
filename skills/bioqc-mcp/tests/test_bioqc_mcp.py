@@ -38,6 +38,27 @@ def test_frontmatter_loads():
     assert len(meta["metadata"]["openclaw"]["trigger_keywords"]) >= 3
 
 
+def test_missing_mcp_install_hint(monkeypatch, capsys):
+    monkeypatch.setitem(sys.modules, "mcp.server", None)
+    monkeypatch.setattr(sys, "argv", ["bioqc_mcp.py", "--mode", "mcp"])
+    with pytest.raises(SystemExit) as exc:
+        bioqc_mcp.main()
+    assert exc.value.code == 1
+    assert "uv pip install mcp" in capsys.readouterr().err
+
+
+def test_missing_multiqc_install_hint(tmp_path, monkeypatch, capsys):
+    (tmp_path / "reads.fastq").touch()
+    monkeypatch.setattr(bioqc_mcp.shutil, "which", {"fastqc": "fastqc"}.get)
+    monkeypatch.setattr(sys, "argv", [
+        "bioqc_mcp.py", "--input", str(tmp_path), "--output", str(tmp_path / "out"),
+    ])
+    with pytest.raises(SystemExit) as exc:
+        bioqc_mcp.main()
+    assert exc.value.code == 1
+    assert "brew install fastqc && uv pip install multiqc" in capsys.readouterr().err
+
+
 def test_fastq_file_finder(tmp_path):
     """find_fastq_files scans and retrieves all fastq formats."""
     # Write empty files
