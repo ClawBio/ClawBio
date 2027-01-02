@@ -639,6 +639,37 @@
       ]
     },
     {
+      "name": "coloc-abf-region-run",
+      "slug": "coloc-abf-region-run",
+      "license": "MIT",
+      "description": "Colocalise two traits over one genomic region with coloc.abf. Computes the five\nposterior probabilities (PP.H0 to PP.H4) from each trait's regional beta and\nstandard error using Wakefield approximate Bayes factors and the\nGiambartolomei single-causal-variant combine, and reports whether the\nconclusion survives the p12 prior. Answers whether two association signals\nshare a causal variant or merely sit in the same locus: a molecular QTL of any\nkind (expression, protein, chromatin accessibility, splicing, methylation and\nothers) against a GWAS, two QTLs, or two GWAS. A clean-room Python implementation: nothing is imported from the GPL R\ncoloc package.\n",
+      "version": "0.1.1",
+      "trigger_keywords": [
+        "colocalisation",
+        "colocalization",
+        "coloc",
+        "coloc.abf",
+        "PP.H4",
+        "posterior probability of colocalisation",
+        "do these two signals share a causal variant",
+        "same causal variant",
+        "eQTL GWAS colocalisation",
+        "shared causal variant",
+        "H3 versus H4"
+      ],
+      "tags": [
+        "colocalisation",
+        "colocalization",
+        "coloc",
+        "coloc-abf",
+        "bayesian",
+        "gwas",
+        "eqtl",
+        "statistical-genetics",
+        "drug-target-validation"
+      ]
+    },
+    {
       "name": "crispr-screen-triage",
       "slug": "crispr-screen-triage",
       "license": "MIT",
