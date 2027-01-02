@@ -2028,6 +2028,29 @@
       ]
     },
     {
+      "name": "prescription-checker",
+      "slug": "prescription-checker",
+      "license": "MIT",
+      "description": "Flags a new prescription that interacts with a patient's current medicines (drug-drug, DDInter severities), worsens one of their conditions (drug-condition, cited Beers/FDA/AHA rules) or matches a recorded allergy.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "drug-drug interaction",
+        "drug interaction check",
+        "is it safe to prescribe",
+        "contraindicated with",
+        "drug-disease interaction",
+        "polypharmacy check",
+        "prescription safety"
+      ],
+      "tags": [
+        "drug-drug-interactions",
+        "drug-disease-interactions",
+        "prescribing-safety",
+        "polypharmacy",
+        "DDInter"
+      ]
+    },
+    {
       "name": "pride-fetch",
       "slug": "pride-fetch",
       "license": "MIT",

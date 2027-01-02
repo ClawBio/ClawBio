@@ -3743,6 +3743,49 @@
       "data_license": ""
     },
     {
+      "name": "prescription-checker",
+      "cli_alias": "rxcheck",
+      "description": "Flags a new prescription that interacts with a patient's current medicines (drug-drug, DDInter severities), worsens one of their conditions (drug-condition, cited Beers/FDA/AHA rules) or matches a recorded allergy.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run rxcheck --demo",
+      "dependencies": [
+        "python>=3.10"
+      ],
+      "tags": [
+        "drug-drug-interactions",
+        "drug-disease-interactions",
+        "prescribing-safety",
+        "polypharmacy",
+        "DDInter"
+      ],
+      "trigger_keywords": [
+        "drug-drug interaction",
+        "drug interaction check",
+        "is it safe to prescribe",
+        "contraindicated with",
+        "drug-disease interaction",
+        "polypharmacy check",
+        "prescription safety"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": "DDInter data CC BY-NC-SA 4.0 (credit DDInter; non-commercial use only). The full DDInter (234,981 drug pairs) is bundled in data/ddinter_interactions.csv.gz. Curated rule tables are original and cite their sources."
+    },
+    {
       "name": "pride-fetch",
       "cli_alias": "pride-fetch",
       "description": "Query metadata and download data from the PRIDE Archive, EMBL-EBI's proteomics identifications database, via the PRIDE Archive REST API v3. Works with PRIDE/ProteomeXchange accessions (PXD, PRD) to fetch project metadata, list and download files (RAW, mzIdentML, mzML, mzTab, MGF, SDRF), search projects, emit a standardised metadata.tsv, write a quantms-ready minimal SDRF sample sheet, and generate a bash + SLURM download script.",
