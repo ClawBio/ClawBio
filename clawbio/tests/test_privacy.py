@@ -438,3 +438,12 @@ def test_generated_sealed_command_expands_home_before_quoting():
         "run", "pharmgx", "--input", str(input_path), "--sealed",
     ]
     assert privacy.is_sealed_run(command)
+
+
+@pytest.mark.parametrize("command, expected", [
+    ("head examples/panel.vcf", ["examples/panel.vcf"]),
+    ("cat ./data/x.vcf.gz", ["./data/x.vcf.gz"]),
+])
+def test_raw_genomic_targets_does_not_read_a_relative_paths_tail_as_absolute(command, expected):
+    """`examples/panel.vcf` names one file; its tail `/panel.vcf` is not a second, absolute one."""
+    assert privacy.raw_genomic_targets(command) == expected

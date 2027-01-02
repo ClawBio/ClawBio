@@ -39,7 +39,9 @@ skills/proteomics-de/output_diann_test/
 skills/proteomics-de/output_maxquant_test/
 .venv/
 .cursor/
-.claude/
+# Only the shared project settings (the privacy hook) are committed.
+.claude/*
+!.claude/settings.json
 .claire/
 brief.md
 
