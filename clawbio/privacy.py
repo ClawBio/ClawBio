@@ -10,7 +10,8 @@ Two parts, stdlib only:
   :func:`replace_uploads` and :func:`scrub_text`.
 
 ``dirs`` is the list of ClawBio checkouts (CLAWBIO_DIR) whose ``output/`` folder
-holds reports; the adapter decides where it comes from.
+holds demo reports; the adapter decides where it comes from. Real-run reports
+under ~/work/clawbio are protected even without a registered checkout.
 """
 
 from __future__ import annotations
@@ -143,15 +144,20 @@ def is_sealed_run(command: str) -> bool:
     return "--sealed" in flags and all(f in SEALED_RUN_FLAGS for f in flags)
 
 
+def _output_roots(dirs: list[str]) -> list[Path]:
+    return [(Path.home() / "work" / "clawbio").resolve(),
+            *((Path(d).expanduser().resolve() / "output").resolve() for d in dirs)]
+
+
 def is_under_output(path: str, dirs: list[str]) -> bool:
-    """A path in a ClawBio output/ folder: under one of ``dirs``, or relative to a cwd this process cannot see."""
+    """A path in a real-run or demo output folder, including relative run names."""
     if _RELATIVE_OUTPUT_RE.search(path):
         return True
     try:
         target = Path(path).expanduser().resolve()
     except (OSError, RuntimeError, ValueError):
         return False
-    return any(target.is_relative_to(Path(d).expanduser().resolve() / "output") for d in dirs)
+    return any(target.is_relative_to(root) for root in _output_roots(dirs))
 
 
 def _reaches_output(path: str, dirs: list[str]) -> bool:
@@ -162,7 +168,7 @@ def _reaches_output(path: str, dirs: list[str]) -> bool:
         target = Path(path).expanduser().resolve()
     except (OSError, RuntimeError, ValueError):
         return False
-    return any((Path(d).expanduser().resolve() / "output").is_relative_to(target) for d in dirs)
+    return any(root.is_relative_to(target) for root in _output_roots(dirs))
 
 
 def _command_touches_output(command: str, dirs: list[str]) -> bool:
