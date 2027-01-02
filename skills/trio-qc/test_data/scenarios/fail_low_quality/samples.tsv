@@ -1,0 +1,4 @@
+#sample_id	family_id	n_hom_ref	n_het	n_hom_alt	n_unknown	X_het	X_hom_ref	Y_het	Y_hom_ref	sex	gt_depth_mean	gt_depth_sd	depth_mean	depth_sd	ab_mean	ab_std	n_snps	p_het_x	p_middling_x
+NA19240	YRI001	1000	700	300	15000	0.42	0.55	0.0	0.0	female	5.2	10.0	35.0	10.0	0.5	0.1	17000	0.1	0.1
+NA19238	YRI001	8600	6100	2050	200	0.42	0.55	0.0	0.0	female	35.0	10.0	35.0	10.0	0.5	0.1	17000	0.1	0.1
+NA19239	YRI001	8550	6150	2080	200	0.02	0.95	0.0	0.9	male	35.0	10.0	35.0	10.0	0.5	0.1	17000	0.1	0.1

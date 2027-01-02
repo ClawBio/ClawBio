@@ -1,0 +1,4 @@
+sample_a,sample_b,relatedness,ibs0,ibs2,hom_concordance,n,expected_relatedness
+PROBAND_01,MOTHER_01,0.498,0,12500,0.95,16800,0.5
+PROBAND_01,FATHER_01,0.502,0,12480,0.94,16750,0.5
+MOTHER_01,FATHER_01,0.001,1850,8200,0.72,16700,0.0
