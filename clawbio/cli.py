@@ -206,7 +206,7 @@ def format_pharmgx_preview(report_text: str, report_path: str):
     print(f"\n{CYAN}╭{'─' * W}╮{RESET}")
     print(f"{CYAN}│{RESET}  {BOLD}{CYAN}ClawBio PharmGx Report{RESET}"
           f"{' ' * (W - 24)}{CYAN}│{RESET}")
-    print(f"{CYAN}│{RESET}  {DIM}Corpasome (CC0) · doi:10.6084/m9.figshare.693052{RESET}"
+    print(f"{CYAN}│{RESET}  {DIM}Corpasome (CC0) · doi:10.6084/m9.figshare.92682{RESET}"
           f"{' ' * (W - 51)}{CYAN}│{RESET}")
     print(f"{CYAN}╰{'─' * W}╯{RESET}")
     print()
