@@ -1,53 +1,88 @@
 name: Deploy site
 
-# Publishes the repository root to GitHub Pages (clawbio.ai), byte-for-byte what
-# legacy "Deploy from a branch" (main, /) serves today. Needs the repo's Pages
-# source set to "GitHub Actions" (Settings -> Pages); until then the deploy job fails.
-# Before upload, scripts/build_site.py fills index.html's live numbers (data-stat spans),
-# so they no longer need daily PRs. The daily schedule keeps stars and forks current.
-
 on:
   push:
     branches: [main]
   schedule:
     - cron: "17 5 * * *"
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "skills/*/SKILL.md"
+      - "skills/catalog.json"
+      - "skills/*/*.py"
+      - "skills/nutrigx/tests/synthetic_patient.csv"
+      - "skills/pharmgx-reporter/**"
+      - "clawbio/cli.py"
+      - "examples/**"
+      - "templates/**"
+      - "commands/**"
+      - "img/**"
+      - "LICENSE"
+      - "*.md"
+      - "bench_runs/leaderboard.json"
+      - ".github/workflows/pages.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
       pull-requests: read # merged-PR authors count as contributors
+    outputs:
+      build-id: ${{ steps.build.outputs.id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
 
-      # Only pyyaml: build_catalog() needs nothing else, and the project's core deps are heavy.
-      - name: Fill live numbers
+      - run: npm ci
+        working-directory: docs
+
+      - name: Install the browser that checks the pages
+        run: npx playwright install --with-deps chromium
+        working-directory: docs
+
+      - name: Build and check the site, with live numbers from GitHub
+        id: build
+        working-directory: docs
         env:
           GH_TOKEN: ${{ github.token }}
-        run: uv run --no-project --python 3.12 --with pyyaml python scripts/build_site.py
+        run: |
+          npm run build
+          echo "id=$(node -p 'JSON.parse(fs.readFileSync(".output/build.json")).id')" >> "$GITHUB_OUTPUT"
+
+      - name: Lint, types, unit tests, contrast and IBM's accessibility rules
+        if: github.event_name == 'pull_request'
+        working-directory: docs
+        run: npm run lint && npm run typecheck && npm test && npm run test:contrast && npm run test:a11y-ibm
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.event_name != 'pull_request'
         with:
-          path: .
-          # legacy Pages serves dotfiles too (.claude-plugin/, .zenodo.json); .git and .github stay out
+          path: docs/.output
           include-hidden-files: true
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     permissions:
       pages: write
       id-token: write
@@ -57,3 +92,15 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Wait until the new build is live and check every link on it
+        working-directory: docs
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          BUILD_ID: ${{ needs.build.outputs.build-id }}
+        run: node checks/live.ts "$PAGE_URL" "$BUILD_ID"
