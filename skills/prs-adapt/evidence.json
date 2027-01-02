@@ -1,0 +1,121 @@
+{
+  "target": "Qatar Biobank",
+  "endpoint": "prevalent_t2d",
+  "prevalent_t2d": [
+    {
+      "id": "PGS000036",
+      "auroc": 0.56,
+      "with_covariates": 0.83,
+      "age_sex_matched": 0.61,
+      "origin": "European-trained"
+    },
+    {
+      "id": "PGS000804",
+      "auroc": 0.66,
+      "with_covariates": 0.83,
+      "age_sex_matched": 0.65,
+      "origin": "Multi-ancestry GWAS"
+    }
+  ],
+  "primary_source": {
+    "doi": "10.1186/s12920-024-01855-1",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11059680/",
+    "figure": "Figure 4 and Results",
+    "population": "Qatar Biobank",
+    "study_design": "Cross-sectional case-control evaluation",
+    "gwas_n": 11436,
+    "gwas_cases": 2765,
+    "gwas_controls": 8671,
+    "analysis_sample": "The GWAS used 2,765 cases and 8,671 non-diabetic controls. For the PRS comparison, Results describe including 8,671 non-diabetic and 2,271 prediabetic controls. Supplemental Table 4 separately describes the matched PRS subset.",
+    "covariates": [
+      "age",
+      "sex",
+      "BMI"
+    ],
+    "limitations": "The Results give 0.56 for PGS000036 and the Discussion gives 0.57. The covariate model is influenced by case-control age differences.",
+    "matched_prs_subset": {
+      "cases": 2469,
+      "controls": 2469,
+      "matched_on": [
+        "age",
+        "sex"
+      ],
+      "source": "https://static-content.springer.com/esm/art%3A10.1186%2Fs12920-024-01855-1/MediaObjects/12920_2024_1855_MOESM5_ESM.pdf"
+    },
+    "method_covariates_note": "Figure 4 and its Results describe age, sex and BMI for the 0.83 values; PRS Methods also describe PC1–PC4 with and without BMI. The Catalog attaches the 0.83 entries to PSS013832, which has the same counts as the matched cohort. These reporting differences preclude assigning a single cohort denominator to every AUC."
+  },
+  "prediabetes": [
+    {
+      "id": "PGS004838",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12232356/",
+      "cases": 2267,
+      "controls": 8665,
+      "base_auroc": 0.771,
+      "with_prs_auroc": 0.778,
+      "gwas": [
+        "GCST90502762",
+        "GCST90502763"
+      ],
+      "covariates": "Age, sex, BMI and PC1–PC10 in both null and augmented models."
+    }
+  ],
+  "incident_t2d": [
+    {
+      "id": "PGS004838",
+      "n": 2143,
+      "events": 199,
+      "median_followup_years": 6,
+      "hr_per_sd": 1.79,
+      "ci": [
+        1.53,
+        2.1
+      ],
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12232356/",
+      "covariates": "Baseline age, sex, BMI and PC1–PC10 in adjusted Cox regression."
+    }
+  ],
+  "context": [
+    {
+      "id": "PGS002308",
+      "trait": "T2D",
+      "source": "https://www.nature.com/articles/s41467-025-63546-4",
+      "scope": "Multi-cohort evidence. Pooled MENAQ includes Qatar and Arab Americans."
+    },
+    {
+      "id": "PGS003867",
+      "trait": "T2D",
+      "source": "https://www.pgscatalog.org/publication/PGP000501/",
+      "scope": "Saudi cardiovascular referral cohort, adjusted AUROC 0.7384."
+    },
+    {
+      "trait": "Lebanese vitamin D",
+      "source": "https://doi.org/10.3390/nu15143216",
+      "scope": "Related transferability example with a distinct endpoint."
+    },
+    {
+      "trait": "Qatar vitamin D",
+      "source": "https://doi.org/10.3389/fnut.2023.1242257",
+      "scope": "Related transferability example with a distinct endpoint."
+    },
+    {
+      "trait": "Qatar arrhythmia",
+      "source": "https://doi.org/10.3390/jcm13041102",
+      "scope": "Related transferability example with a distinct endpoint."
+    },
+    {
+      "trait": "Phytosterols",
+      "source": "https://doi.org/10.1186/s40246-024-00649-x",
+      "scope": "Related transferability example with a distinct endpoint."
+    },
+    {
+      "trait": "Depression and obesity",
+      "source": "https://doi.org/10.1186/s12986-025-01030-y",
+      "scope": "Related transferability example with a distinct endpoint."
+    },
+    {
+      "trait": "Longitudinal LDL-C",
+      "source": "https://doi.org/10.1016/j.ajpc.2026.101768",
+      "scope": "Related transferability example with a distinct endpoint."
+    }
+  ]
+}
