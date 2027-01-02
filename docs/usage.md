@@ -66,8 +66,8 @@ python clawbio.py run rnaseq --demo              # RNA-seq DE demo (bulk/pseudo-
 python clawbio.py run methylation --demo        # Epigenetic methylation clocks via PyAging
 python clawbio.py run protocols-io --demo       # Protocols.io protocol search
 python clawbio.py run variant-annotation --demo # VCF variant annotation (VEP + ClinVar + gnomAD)
-python clawbio.py run proteomics --demo         # Proteomics differential expression
-python clawbio.py run clinical-trial --demo     # Clinical trial finder
+python clawbio.py run proteomics-de --demo      # Proteomics differential expression
+python clawbio.py run clinical-trial-finder --demo # Clinical trial finder
 ```
 
 ## Run with your own data
