@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
+from hypothesis import given, settings, strategies as st
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL_DIR))
@@ -765,6 +766,171 @@ class TestLoadImage:
                 cell_detection.load_image(str(path), z_projection="max")
             with pytest.raises(ValueError, match="Cannot infer channel vs Z axis"):
                 cell_detection.load_image(str(path), z_projection="none")
+
+
+# ---------------------------------------------------------------------------
+# TestLoadOmeZarr
+# ---------------------------------------------------------------------------
+
+
+def _write_ome_zarr(path, levels, axes, version="0.4"):
+    """Write an OME-Zarr image with one array per level and the given axes."""
+    import zarr
+
+    zarr_format = 3 if version == "0.5" else 2
+    group = zarr.open_group(str(path), mode="w", zarr_format=zarr_format)
+    datasets = []
+    for i, data in enumerate(levels):
+        group.create_array(str(i), data=data, chunks=data.shape)
+        datasets.append({"path": str(i), "coordinateTransformations": [{"type": "scale", "scale": [1.0] * data.ndim}]})
+    multiscales = [{"version": version, "axes": axes, "datasets": datasets}]
+    if version == "0.5":
+        multiscales[0].pop("version")
+        group.attrs["ome"] = {"version": "0.5", "multiscales": multiscales}
+    else:
+        group.attrs["multiscales"] = multiscales
+    return path
+
+
+_CZYX_AXES = [
+    {"name": "c", "type": "channel"},
+    {"name": "z", "type": "space"},
+    {"name": "y", "type": "space"},
+    {"name": "x", "type": "space"},
+]
+
+
+class TestLoadOmeZarr:
+    """OME-Zarr input: a directory read through its multiscales metadata."""
+
+    def _czyx(self, seed=0):
+        rng = np.random.default_rng(seed)
+        return rng.integers(0, 4000, (2, 5, 32, 24), dtype=np.uint16)
+
+    def test_v04_czyx_max_projects_to_hwc(self, tmp_path):
+        data = self._czyx()
+        path = _write_ome_zarr(tmp_path / "img.ome.zarr", [data, data[:, :, ::2, ::2]], _CZYX_AXES)
+        arr, n = cell_detection.load_image(str(path))
+        assert n == 2
+        np.testing.assert_array_equal(arr, data.max(axis=1).transpose(1, 2, 0))
+
+    def test_v05_tczyx_drops_singleton_time(self, tmp_path):
+        data = self._czyx()
+        axes = [{"name": "t", "type": "time"}] + _CZYX_AXES
+        path = _write_ome_zarr(tmp_path / "img.zarr", [data[None]], axes, version="0.5")
+        arr, n = cell_detection.load_image(str(path), z_projection="none")
+        assert n == 2
+        np.testing.assert_array_equal(arr, data.transpose(1, 0, 2, 3))
+
+    def test_level_flag_selects_dataset(self, tmp_path):
+        data = self._czyx()
+        path = _write_ome_zarr(tmp_path / "img.zarr", [data, data[:, :, ::2, ::2]], _CZYX_AXES)
+        arr, _ = cell_detection.load_image(str(path), level=1)
+        np.testing.assert_array_equal(arr, data[:, :, ::2, ::2].max(axis=1).transpose(1, 2, 0))
+
+    def test_default_level_is_first_within_pixel_budget(self, tmp_path, monkeypatch):
+        data = self._czyx()
+        levels = [data, data[:, :, ::2, ::2], data[:, :, ::4, ::4]]
+        path = _write_ome_zarr(tmp_path / "img.zarr", levels, _CZYX_AXES)
+        # level 0 is 32x24 = 768 pixels, level 1 is 16x12 = 192
+        monkeypatch.setattr(cell_detection, "OME_ZARR_MAX_PIXELS", 200)
+        arr, _ = cell_detection.load_image(str(path))
+        assert arr.shape == (16, 12, 2)
+
+    def test_default_level_falls_back_to_smallest(self, tmp_path, monkeypatch):
+        data = self._czyx()
+        path = _write_ome_zarr(tmp_path / "img.zarr", [data, data[:, :, ::2, ::2]], _CZYX_AXES)
+        monkeypatch.setattr(cell_detection, "OME_ZARR_MAX_PIXELS", 10)
+        arr, _ = cell_detection.load_image(str(path))
+        assert arr.shape == (16, 12, 2)
+
+    def test_level_out_of_range_raises(self, tmp_path):
+        path = _write_ome_zarr(tmp_path / "img.zarr", [self._czyx()], _CZYX_AXES)
+        with pytest.raises(ValueError, match="level 1"):
+            cell_detection.load_image(str(path), level=1)
+
+    def test_level_on_non_zarr_input_raises(self, tmp_path):
+        from PIL import Image as PILImage
+
+        path = tmp_path / "img.png"
+        PILImage.fromarray(np.zeros((16, 16), dtype=np.uint8)).save(str(path))
+        with pytest.raises(ValueError, match="OME-Zarr input only"):
+            cell_detection.load_image(str(path), level=0)
+
+    def test_directory_without_multiscales_raises(self, tmp_path):
+        import zarr
+
+        zarr.open_group(str(tmp_path / "plain.zarr"), mode="w")
+        with pytest.raises(ValueError, match="multiscales"):
+            cell_detection.load_image(str(tmp_path / "plain.zarr"))
+
+    def test_plain_directory_raises(self, tmp_path):
+        with pytest.raises(ValueError, match="not an OME-Zarr"):
+            cell_detection.load_image(str(tmp_path))
+
+    def test_non_singleton_time_raises(self, tmp_path):
+        data = np.zeros((3, 16, 16), dtype=np.uint8)
+        axes = [{"name": "t", "type": "time"}, {"name": "y", "type": "space"}, {"name": "x", "type": "space"}]
+        path = _write_ome_zarr(tmp_path / "img.zarr", [data], axes)
+        with pytest.raises(ValueError, match="non-singleton axis 'T'"):
+            cell_detection.load_image(str(path))
+
+    @pytest.mark.parametrize("name", ["s", "t", "time"])
+    def test_time_axis_type_wins_over_name(self, tmp_path, name):
+        """A time axis is T whatever its name; "s" used to be read as a channel axis."""
+        data = np.zeros((3, 16, 16), dtype=np.uint8)
+        axes = [{"name": name, "type": "time"}, {"name": "y", "type": "space"}, {"name": "x", "type": "space"}]
+        path = _write_ome_zarr(tmp_path / "img.zarr", [data], axes)
+        with pytest.raises(ValueError, match="non-singleton axis 'T'"):
+            cell_detection.load_image(str(path))
+
+    def test_v06_raises(self, tmp_path):
+        import zarr
+
+        path = _write_ome_zarr(tmp_path / "img.zarr", [self._czyx()], _CZYX_AXES, version="0.5")
+        group = zarr.open_group(str(path), mode="r+")
+        multiscale = dict(group.attrs["ome"]["multiscales"][0])
+        multiscale["coordinateSystems"] = [{"name": "physical", "axes": multiscale.pop("axes")}]
+        group.attrs["ome"] = {"version": "0.6", "multiscales": [multiscale]}
+        with pytest.raises(ValueError, match="version 0.6 is not supported"):
+            cell_detection.load_image(str(path))
+
+    def test_idr0062a_6001240_metadata(self, tmp_path):
+        """Axes and datasets from a real OME-Zarr image.
+
+        Metadata copied from IDR's idr0062A/6001240.zarr, the image in
+        ClawBio#1237: https://livingobjects.ebi.ac.uk/idr/zarr/v0.4/idr0062A/6001240.zarr/.zattrs
+        and its 2/.zarray (shape [2, 236, 68, 67], <u2), captured 2026-12-15.
+        The pixels here are synthetic; the real store loads to 275 x 271 x 2
+        (level 0) with the default budget.
+        """
+        axes = [
+            {"name": "c", "type": "channel"},
+            {"name": "z", "type": "space", "unit": "micrometer"},
+            {"name": "y", "type": "space", "unit": "micrometer"},
+            {"name": "x", "type": "space", "unit": "micrometer"},
+        ]
+        data = np.arange(2 * 236 * 68 * 67, dtype=np.uint16).reshape(2, 236, 68, 67)
+        path = _write_ome_zarr(tmp_path / "6001240.zarr", [data], axes)
+        arr, n = cell_detection.load_image(str(path))
+        assert (arr.shape, n) == ((68, 67, 2), 2)
+        np.testing.assert_array_equal(arr[..., 1], data[1].max(axis=0))
+
+    @settings(deadline=None, max_examples=25)
+    @given(order=st.permutations("czyx"), shape=st.tuples(*[st.integers(1, 4)] * 2, *[st.integers(5, 9)] * 2))
+    def test_result_does_not_depend_on_axis_order(self, order, shape):
+        """Storing the same C/Z/Y/X data with axes in any order loads the same image."""
+        import tempfile
+
+        rng = np.random.default_rng(0)
+        czyx = rng.integers(0, 255, shape, dtype=np.uint8)
+        stored = np.transpose(czyx, ["czyx".index(a) for a in order])
+        axes = [{"name": a, "type": "channel" if a == "c" else "space"} for a in order]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write_ome_zarr(Path(tmp) / "img.zarr", [stored], axes)
+            arr, n = cell_detection.load_image(str(path), z_projection="none")
+        assert n == shape[0]
+        np.testing.assert_array_equal(arr, czyx.transpose(1, 0, 2, 3))
 
 
 # ---------------------------------------------------------------------------
