@@ -1,0 +1,8 @@
+ 20.00	200	200	U	0	unclassified
+ 80.00	800	0	R	1	root
+ 75.00	750	0	R1	131567	  cellular organisms
+ 70.00	700	0	D	2	    Bacteria
+ 60.00	600	600	S	47770	      Lactobacillus crispatus
+ 10.00	100	100	S	2702	      Gardnerella vaginalis
+  5.00	50	0	D	2759	    Eukaryota
+  5.00	50	50	S	9606	      Homo sapiens

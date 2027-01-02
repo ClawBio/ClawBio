@@ -1,0 +1,4 @@
+name	taxonomy_id	taxonomy_lvl	kraken_assigned_reads	added_reads	new_est_reads	fraction_total_reads
+Lactobacillus crispatus	47770	S	600	0	600	0.80000
+Gardnerella vaginalis	2702	S	100	0	100	0.13333
+Homo sapiens	9606	S	50	0	50	0.06667
